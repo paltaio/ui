@@ -1,6 +1,7 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 @import './base.css';
+@import '../components/badge/badge.css';
 @import '../components/button/button.css';
 @import '../components/button-group/button-group.css';
 @import '../components/icon/icon.css';
