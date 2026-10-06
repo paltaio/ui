@@ -16,8 +16,10 @@ const labels: Record<PageId, string> = {
 	'/badge': 'Badge',
 	'/button': 'Button',
 	'/icons': 'Icons',
+	'/kbd': 'Kbd',
 	'/spinner': 'Spinner',
-	'/tokens': 'Tokens'
+	'/tokens': 'Tokens',
+	'/tooltip': 'Tooltip'
 };
 
 const isPageId = (id: string): id is PageId => Object.hasOwn(labels, id);

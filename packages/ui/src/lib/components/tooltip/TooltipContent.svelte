@@ -1,0 +1,152 @@
+<!--
+@component
+The tooltip text, with `role="tooltip"`. While open it renders at the end of `document.body`, or
+of `to`, placed next to the trigger and kept in view.
+-->
+<script lang="ts">
+	import {
+		autoUpdate,
+		computePosition,
+		flip,
+		limitShift,
+		offset,
+		platform,
+		shift,
+		size,
+		type Placement
+	} from '@floating-ui/dom';
+	import { onMount, type Snippet } from 'svelte';
+	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { getConfig } from '../../config/context.js';
+	import { getTooltipRoot, repeatsName } from './tooltip.svelte.js';
+	import type { TooltipAlign, TooltipSide } from './types.js';
+	import './tooltip.css';
+
+	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'id' | 'role'> {
+		/** Preferred side of the trigger. Flips to the opposite side when there is no room. */
+		side?: TooltipSide;
+		/** Alignment along the side. `start` and `end` follow the `Config` direction. */
+		align?: TooltipAlign;
+		/** Distance from the trigger in pixels. */
+		sideOffset?: number;
+		/** Where the content renders: an element, or a selector for one. */
+		to?: HTMLElement | string;
+		class?: ClassValue;
+		children?: Snippet;
+		ref?: HTMLDivElement | null;
+	}
+
+	let {
+		side = 'top',
+		align = 'center',
+		sideOffset = 6,
+		to = 'body',
+		class: className,
+		children,
+		ref = $bindable(null),
+		...rest
+	}: Props = $props();
+
+	/** Space kept between the content and the edges of the viewport, in pixels. */
+	const collisionPadding = 8;
+
+	const root = getTooltipRoot('Tooltip.Content');
+	const config = getConfig();
+
+	let mounted = $state(false);
+	let closing = $state(false);
+	let placed = $state<{ side: TooltipSide; align: TooltipAlign } | null>(null);
+	const present = $derived(mounted && (root.open || closing));
+
+	onMount(() => {
+		mounted = true;
+	});
+
+	// Stays mounted after closing until its exit animation ends.
+	let exit = 0;
+	$effect(() => {
+		if (root.open) {
+			closing = false;
+			return;
+		}
+		const node = ref;
+		if (!node) return;
+		closing = true;
+		const current = ++exit;
+		Promise.allSettled(node.getAnimations().map((animation) => animation.finished)).then(() => {
+			if (current === exit) closing = false;
+		});
+	});
+
+	function portal(node: HTMLElement) {
+		const target = typeof to === 'string' ? document.querySelector(to) : to;
+		(target ?? document.body).append(node);
+		// An unmounting ancestor removes only the nodes still inside its own range.
+		return () => node.remove();
+	}
+
+	function describe(node: HTMLElement) {
+		const trigger = root.triggerNode;
+		if (trigger) root.describesTrigger = !repeatsName(node, trigger);
+		return () => {
+			root.describesTrigger = true;
+		};
+	}
+
+	function position(node: HTMLElement) {
+		const reference = root.triggerNode;
+		if (!reference) return;
+		const placement = (align === 'center' ? side : `${side}-${align}`) as Placement;
+		const rtl = config.dir === 'rtl';
+		const middleware = [
+			offset(sideOffset),
+			flip({ padding: collisionPadding }),
+			shift({ padding: collisionPadding, limiter: limitShift() }),
+			size({
+				padding: collisionPadding,
+				apply({ availableWidth }) {
+					node.style.setProperty('--palta-tooltip-available-width', `${availableWidth}px`);
+				}
+			})
+		];
+		let active = true;
+		const stop = autoUpdate(reference, node, () => {
+			computePosition(reference, node, {
+				placement,
+				middleware,
+				platform: { ...platform, isRTL: () => rtl }
+			}).then((result) => {
+				if (!active) return;
+				node.style.left = `${result.x}px`;
+				node.style.top = `${result.y}px`;
+				const [placedSide, placedAlign = 'center'] = result.placement.split('-');
+				placed = { side: placedSide as TooltipSide, align: placedAlign as TooltipAlign };
+			});
+		});
+		return () => {
+			active = false;
+			stop();
+			placed = null;
+		};
+	}
+</script>
+
+{#if present}
+	<div
+		bind:this={ref}
+		{...rest}
+		{@attach portal}
+		{@attach position}
+		{@attach describe}
+		{@attach root.attachContent}
+		id={root.contentId}
+		role="tooltip"
+		class={['palta-tooltip-content', className]}
+		data-slot="tooltip-content"
+		data-state={root.open ? 'open' : 'closed'}
+		data-side={placed?.side ?? side}
+		data-align={placed?.align ?? align}
+	>
+		{@render children?.()}
+	</div>
+{/if}

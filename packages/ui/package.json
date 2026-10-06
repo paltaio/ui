@@ -49,6 +49,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
+		"@floating-ui/dom": "^1.8.0",
 		"esm-env": "^1.2.2"
 	},
 	"peerDependencies": {

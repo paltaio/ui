@@ -63,6 +63,13 @@
 		}
 	},
 	"gutter": { "$type": "dimension", "$value": "{space.5}" },
+	"measure": {
+		"$type": "dimension",
+		"tooltip": {
+			"$description": "Widest a tooltip grows before its text wraps.",
+			"$value": { "value": 280, "unit": "px" }
+		}
+	},
 	"control": {
 		"$type": "dimension",
 		"sm": { "$value": { "value": 28, "unit": "px" } },

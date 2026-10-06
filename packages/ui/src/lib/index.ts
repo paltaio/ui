@@ -9,3 +9,10 @@ export { default as ButtonGroup } from './components/button-group/ButtonGroup.sv
 export { default as Badge } from './components/badge/Badge.svelte';
 export { default as StatusBadge } from './components/status-badge/StatusBadge.svelte';
 export type { BadgeTone } from './components/badge/types.js';
+export { default as Kbd } from './components/kbd/Kbd.svelte';
+export * as Tooltip from './components/tooltip/index.js';
+export type {
+	TooltipAlign,
+	TooltipSide,
+	TooltipTriggerChildProps
+} from './components/tooltip/types.js';
