@@ -14,17 +14,17 @@
 		"build": "bun run --filter '*' build",
 		"check": "bun run --filter '*' check",
 		"test": "bun run --filter '*' test",
-		"lint": "prettier --check . && eslint .",
-		"format": "prettier --write ."
+		"lint": "oxfmt --check && oxlint && eslint .",
+		"format": "oxfmt"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
 		"eslint": "^10.12.0",
-		"eslint-config-prettier": "^10.1.8",
+		"eslint-plugin-oxlint": "^1.87.0",
 		"eslint-plugin-svelte": "^3.23.0",
 		"globals": "^17.13.0",
-		"prettier": "^3.9.9",
-		"prettier-plugin-svelte": "^4.1.1",
+		"oxfmt": "^0.72.0",
+		"oxlint": "^1.87.0",
 		"svelte": "^5.57.2",
 		"typescript": "~6.0.3",
 		"typescript-eslint": "^8.71.1"

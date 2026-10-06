@@ -1,6 +1,6 @@
-import prettier from 'eslint-config-prettier';
 import path from 'node:path';
 import js from '@eslint/js';
+import oxlint from 'eslint-plugin-oxlint';
 import svelte from 'eslint-plugin-svelte';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
@@ -13,7 +13,6 @@ export default defineConfig(
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,
-	prettier,
 	svelte.configs.prettier,
 	{
 		languageOptions: { globals: { ...globals.browser, ...globals.node } },
@@ -29,5 +28,7 @@ export default defineConfig(
 				parser: ts.parser
 			}
 		}
-	}
+	},
+	// Oxlint runs first; this turns off the ESLint rules it already covers.
+	oxlint.buildFromOxlintConfigFile(path.resolve(import.meta.dirname, '.oxlintrc.json'))
 );

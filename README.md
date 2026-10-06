@@ -16,4 +16,4 @@ bun run test
 
 `check` and `test` read the packages' `dist` output, so run `build` first and again after changing a package.
 
-`bun run format` rewrites files with prettier.
+`bun run format` rewrites files with oxfmt. `bun run lint` checks formatting, then runs oxlint, then ESLint for the Svelte template rules.
