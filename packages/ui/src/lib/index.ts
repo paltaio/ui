@@ -1,1 +1,4 @@
-export {};
+export { default as Config } from './config/Config.svelte';
+export { getConfig } from './config/context.js';
+export type { ConfigProps, Direction, ResolvedConfig } from './config/context.js';
+export type { Messages } from './config/messages.js';
