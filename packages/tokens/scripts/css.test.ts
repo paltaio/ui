@@ -1,0 +1,78 @@
+import { expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { emitCss } from './css.ts';
+import { inlineSteps } from './inline.ts';
+import { readSteps } from './resolver.ts';
+
+const css = emitCss(await readSteps(join(import.meta.dir, '../src/palta.resolver.json')));
+
+function ruleOf(selector: string): string {
+	const start = css.indexOf(`${selector} {\n`);
+	if (start === -1) throw new Error(`no rule for ${selector}`);
+	return css.slice(start, css.indexOf('}', start));
+}
+
+test('starts with the layer order and wraps tokens in palta.tokens', () => {
+	expect(
+		css.startsWith(
+			'@layer palta.reset, palta.tokens, palta.base, palta.components;\n\n@layer palta.tokens {\n'
+		)
+	).toBe(true);
+});
+
+test('base tokens', () => {
+	const base = ruleOf('\t:root');
+	expect(base).toContain('--palta-text-display: 28px;');
+	expect(base).toContain('--palta-tracking-display: -0.025em;');
+	expect(base).toContain('--palta-weight-strong: 600;');
+	expect(base).toContain('--palta-gutter: var(--palta-space-5);');
+	expect(base).toContain('--palta-duration-hover: var(--palta-duration-fast);');
+	expect(base).toContain('--palta-ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);');
+	expect(base).toContain("--palta-font-display: 'Bricolage Grotesque', sans-serif;");
+});
+
+test('theme rule', () => {
+	const theme = ruleOf(':root, [data-theme="graphite"]');
+	expect(theme).toContain('color-scheme: dark;');
+	expect(theme).toContain('--palta-color-surface-base: oklch(0.15 0.01 60);');
+	expect(theme).toContain('--palta-color-border-default: oklch(0.95 0.02 80 / 0.1);');
+	expect(theme).toContain('--palta-color-find-current: var(--palta-color-status-warning);');
+	expect(theme).toContain(
+		'--palta-color-switch-off: color-mix(in oklch, var(--palta-color-content-primary) 24%, transparent);'
+	);
+	expect(theme).toContain(
+		'--palta-shadow-popover: 0 0 0 1px var(--palta-color-border-default), 0 4px 12px 0 oklch(0 0 0 / 0.25), 0 16px 40px 0 oklch(0 0 0 / 0.35);'
+	);
+});
+
+test('accents redeclare under nested themes and scope to the nearest accent', () => {
+	const fallback = ruleOf('\t:root, [data-theme]');
+	expect(fallback).toContain('--palta-color-accent: var(--palta-color-content-primary);');
+	expect(css).toContain(
+		'\t@scope ([data-accent="neutral"]) {\n\t\t:scope, [data-theme] {\n\t\t\t--palta-color-accent: var(--palta-color-content-primary);'
+	);
+});
+
+test('derived tokens redeclare under nested themes and accents', () => {
+	const derived = ruleOf(':root, [data-theme], [data-accent]');
+	expect(derived).toContain(
+		'--palta-color-action-hover: color-mix(in oklab, var(--palta-color-accent) 86%, var(--palta-color-surface-base));'
+	);
+	expect(derived).toContain('--palta-ring: 0 0 0 2px var(--palta-color-accent);');
+});
+
+test('density and font contexts', () => {
+	expect(ruleOf(':root, [data-density="comfortable"]')).toContain('--palta-row-h: 40px;');
+	expect(ruleOf('\t[data-density="compact"]')).toContain('--palta-row-h: 34px;');
+	expect(ruleOf('\t[data-font="onest"]')).toContain(
+		"--palta-font-sans: 'Onest', sans-serif;\n\t\t--palta-font-mono: 'Commit Mono', monospace;"
+	);
+});
+
+test('paths that collide as custom property names', async () => {
+	const steps = await inlineSteps({
+		a: { b: { $type: 'number', $value: 1 } },
+		'a-b': { $type: 'number', $value: 2 }
+	});
+	expect(() => emitCss(steps)).toThrow('a.b and a-b both map to --palta-a-b');
+});

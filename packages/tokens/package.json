@@ -3,5 +3,26 @@
 	"version": "0.0.1",
 	"description": "Design tokens as CSS custom properties, fonts and JSON",
 	"license": "MIT",
-	"type": "module"
+	"type": "module",
+	"scripts": {
+		"build": "bun scripts/build.ts",
+		"check": "tsc -p tsconfig.json",
+		"test": "bun test",
+		"prepack": "bun run build"
+	},
+	"files": [
+		"dist",
+		"src"
+	],
+	"sideEffects": [
+		"**/*.css"
+	],
+	"exports": {
+		"./css/*.css": "./dist/css/*.css",
+		"./tokens.json": "./dist/tokens.json"
+	},
+	"devDependencies": {
+		"@types/bun": "^1.4.2",
+		"typescript": "~6.0.3"
+	}
 }
