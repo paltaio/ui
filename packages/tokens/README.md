@@ -2,13 +2,13 @@
 
 Design tokens. The sources in `src/` are DTCG 2025.10 token files and a resolver; `bun run build` writes `dist/`.
 
-| Import                                | Contents                                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `@palta/tokens/css/tokens.css`        | Every token as a `--palta-*` custom property in `@layer palta.tokens`                             |
-| `@palta/tokens/css/fonts/<font>.css`  | `@font-face` rules for one font context: `instrument` (default), `onest`, or `figtree`            |
-| `@palta/tokens/fonts/<family>/<file>` | WOFF2 files, latin and latin-ext subsets, and each family's `LICENSE` (SIL Open Font License 1.1) |
-| `@palta/tokens/tokens.json`           | Resolved values for every combination of contexts, and each modifier's contexts and default       |
-| `@palta/tokens/prepaint.js`           | `paltaPrepaint`, which applies a saved appearance before first paint                              |
+| Import                                | Contents                                                                                            |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `@palta/tokens/css/tokens.css`        | Every token as a `--palta-*` custom property in `@layer palta.tokens`                               |
+| `@palta/tokens/css/fonts/<font>.css`  | `@font-face` rules for one font context: `instrument` (default), `onest`, or `figtree`              |
+| `@palta/tokens/fonts/<family>/<file>` | WOFF2 files, latin and latin-ext subsets, and each family's `LICENSE` (SIL Open Font License 1.1)   |
+| `@palta/tokens/tokens.json`           | Resolved and CSS values for every combination of contexts, and each modifier's contexts and default |
+| `@palta/tokens/prepaint.js`           | `paltaPrepaint`, which applies a saved appearance before first paint                                |
 
 ## CSS
 
@@ -26,6 +26,24 @@ The defaults apply on `:root`. The `data-theme`, `data-accent`, `data-density`, 
 Under `prefers-reduced-motion: reduce`, and on an element with a `data-rm` attribute and its descendants, every duration token is `0ms`.
 
 `instrument.css` holds the default sans and mono families and the display family. `onest.css` and `figtree.css` hold their sans and mono families; load one when its `data-font` value is in use. The stylesheets reference `../../fonts/`, so serve `css/fonts/` and `fonts/` with the package's layout.
+
+## JSON
+
+`tokens.json` has two keys. `modifiers` maps each modifier name to its `contexts` and `default`. A modifier whose contexts set a color scheme lists them in `schemes`. The font modifier has `stylesheets: true`: each of its contexts other than the default has a stylesheet at `css/fonts/<context>.css`.
+
+`permutations` has one entry per combination of contexts. `input` names the context of each modifier, and `tokens` maps each token path to its resolved value:
+
+```json
+{
+	"color.border.default": {
+		"type": "color",
+		"value": { "colorSpace": "oklch", "components": [0.95, 0.02, 80], "alpha": 0.1 },
+		"css": { "name": "--palta-color-border-default", "value": "oklch(0.95 0.02 80 / 0.1)" }
+	}
+}
+```
+
+`value` is the DTCG value with aliases and color mixes resolved, and `unit` is set on numbers that carry one, such as `em` on tracking. `css.name` is the custom property in `tokens.css`, and `css.value` is the value in CSS syntax.
 
 ## Pre-paint
 

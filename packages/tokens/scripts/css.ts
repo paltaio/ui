@@ -3,6 +3,7 @@ import {
 	isAlias,
 	type Alias,
 	type Measure,
+	type ResolvedToken,
 	type Source,
 	type SourceLiteral,
 	type SourceToken,
@@ -77,6 +78,9 @@ function literal(value: SourceLiteral, unit: string | null): string {
 				.join(', ');
 	}
 }
+
+/** The CSS value of a resolved token, as a literal with no `var()` references. */
+export const cssValue = (token: ResolvedToken) => literal(token, token.unit);
 
 function declaration(token: SourceToken): string {
 	const value = isAlias(token.value) ? varRef(token.value) : literal(token.value, token.unit);

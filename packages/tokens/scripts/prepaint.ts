@@ -1,4 +1,3 @@
-import { FONT_MODIFIER } from './fonts.ts';
 import type { ModifierInfo } from './resolver.ts';
 
 /**
@@ -21,7 +20,7 @@ export function prepaintSource(modifiers: Record<string, ModifierInfo>): string 
 		const value = axis.contexts.includes(saved[name]) ? saved[name] : axis.default;
 		root.setAttribute('data-' + name, value);
 		if (axis.schemes && axis.schemes[value]) root.style.colorScheme = axis.schemes[value];
-		if (name === ${JSON.stringify(FONT_MODIFIER)} && value !== axis.default) {
+		if (axis.stylesheets && value !== axis.default) {
 			const link = document.createElement('link');
 			link.rel = 'stylesheet';
 			link.href = fontsHref.replace(/[/]+$/, '') + '/' + value + '.css';

@@ -309,6 +309,8 @@ export interface ModifierInfo {
 	contexts: string[];
 	default: string;
 	schemes?: Record<string, string>;
+	/** Each context other than the default has its own stylesheet, `css/fonts/<context>.css`. */
+	stylesheets?: true;
 }
 
 /** Each modifier's contexts and default, plus the color scheme of contexts that declare one. */

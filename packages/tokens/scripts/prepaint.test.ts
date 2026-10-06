@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
+import { modifiersOf } from './json.ts';
 import { prepaintSource } from './prepaint.ts';
-import { describeModifiers, readSteps } from './resolver.ts';
+import { readSteps } from './resolver.ts';
 
 const source = prepaintSource(
-	describeModifiers(await readSteps(join(import.meta.dir, '../src/palta.resolver.json')))
+	modifiersOf(await readSteps(join(import.meta.dir, '../src/palta.resolver.json')))
 );
 
 const KEY = 'app.appearance';

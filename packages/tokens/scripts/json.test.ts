@@ -1,0 +1,57 @@
+import { describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { emitCss } from './css.ts';
+import { tokensJson } from './json.ts';
+import { readSteps } from './resolver.ts';
+
+const steps = await readSteps(join(import.meta.dir, '../src/palta.resolver.json'));
+const json = tokensJson(steps);
+const css = emitCss(steps);
+
+const permutation = (input: Record<string, string>) => {
+	const found = json.permutations.find((p) =>
+		Object.entries(input).every(([name, context]) => p.input[name] === context)
+	);
+	if (!found) throw new Error(`no permutation for ${JSON.stringify(input)}`);
+	return found.tokens;
+};
+
+describe('tokens.json', () => {
+	const defaults = permutation({ density: 'comfortable', font: 'instrument' });
+	const value = (path: string) => defaults[path].css.value;
+
+	test('names every token by the custom property tokens.css declares', () => {
+		for (const { tokens } of json.permutations) {
+			for (const token of Object.values(tokens)) expect(css).toContain(`${token.css.name}: `);
+		}
+		expect(defaults['color.surface.base'].css.name).toBe('--palta-color-surface-base');
+	});
+
+	test('writes CSS values in the tokens.css format', () => {
+		expect(value('color.surface.base')).toBe('oklch(0.15 0.01 60)');
+		expect(value('color.border.default')).toBe('oklch(0.95 0.02 80 / 0.1)');
+		expect(value('shadow.card')).toBe('0 1px 3px 0 oklch(0 0 0 / 0.28)');
+		expect(value('font.sans')).toBe("'Instrument Sans', sans-serif");
+		expect(value('tracking.display')).toBe('-0.025em');
+		expect(value('ease.standard')).toBe('cubic-bezier(0.2, 0, 0, 1)');
+	});
+
+	test('resolves aliases and mixes to literals', () => {
+		expect(value('gutter')).toBe('20px');
+		expect(value('duration.hover')).toBe('120ms');
+		expect(value('color.action-hover')).toBe('oklch(0.838 0.0082 76.6563)');
+		expect(value('ring')).toBe('0 0 0 2px oklch(0.95 0.008 80)');
+	});
+
+	test('follows the permutation input', () => {
+		const compact = permutation({ density: 'compact', font: 'onest' });
+		expect(compact['row-h'].css.value).toBe('34px');
+		expect(compact['font.sans'].css.value).toBe("'Onest', sans-serif");
+	});
+
+	test('marks the font modifier as having stylesheets', () => {
+		expect(json.modifiers.font.stylesheets).toBe(true);
+		expect(json.modifiers.theme.stylesheets).toBeUndefined();
+		expect(json.modifiers.theme.schemes).toEqual({ graphite: 'dark' });
+	});
+});
