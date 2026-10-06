@@ -1,0 +1,21 @@
+{
+	"name": "@palta/fixture-vite-spa",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "vite build",
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"test": "vite build && bun scripts/verify.ts"
+	},
+	"dependencies": {
+		"@palta/ui": "workspace:^",
+		"svelte": "^5.57.2"
+	},
+	"devDependencies": {
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@types/node": "^24",
+		"svelte-check": "^4.7.6",
+		"typescript": "~6.0.3",
+		"vite": "^8.3.3"
+	}
+}

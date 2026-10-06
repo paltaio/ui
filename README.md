@@ -8,10 +8,12 @@ Needs Node 22.17 or later and bun.
 
 ```sh
 bun install
+bun run build
 bun run lint
 bun run check
 bun run test
-bun run build
 ```
+
+`check` and `test` read the packages' `dist` output, so run `build` first and again after changing a package.
 
 `bun run format` rewrites files with prettier.
