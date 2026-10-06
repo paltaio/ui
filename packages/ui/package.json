@@ -5,16 +5,19 @@
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
-		"prepare": "svelte-kit sync || echo ''",
-		"dev": "vite dev --host 0.0.0.0 --strictPort",
-		"watch": "svelte-package --watch",
-		"build": "svelte-kit sync && svelte-package && publint",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"test": "vitest run",
+		"prepare": "bun scripts/icons.ts && svelte-kit sync || echo ''",
+		"icons": "bun scripts/icons.ts",
+		"dev": "bun run icons && vite dev --host 0.0.0.0 --strictPort",
+		"watch": "bun run icons && svelte-package --watch",
+		"build": "bun run icons && svelte-kit sync && svelte-package && publint",
+		"check": "bun run icons && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"test": "bun run icons && vitest run",
 		"prepack": "bun run build"
 	},
 	"files": [
 		"dist",
+		"icons-dist",
+		"THIRD_PARTY_NOTICES",
 		"!dist/**/*.test.*",
 		"!dist/**/*.spec.*"
 	],
@@ -28,7 +31,14 @@
 			"types": "./dist/index.d.ts",
 			"svelte": "./dist/index.js",
 			"default": "./dist/index.js"
-		}
+		},
+		"./icons": {
+			"types": "./dist/icons/index.d.ts",
+			"svelte": "./dist/icons/index.js",
+			"default": "./dist/icons/index.js"
+		},
+		"./icons/manifest.json": "./icons-dist/manifest.json",
+		"./icons/svg/*.svg": "./icons-dist/svg/*.svg"
 	},
 	"imports": {
 		"#lib": "./src/lib/index.js",
@@ -38,11 +48,15 @@
 		"svelte": "^5.57.1"
 	},
 	"devDependencies": {
+		"@iconify-json/fluent": "^1.2.59",
+		"@iconify-json/ph": "^1.2.2",
+		"@iconify/utils": "^3.1.7",
 		"@sveltejs/kit": "^3.0.1",
 		"@sveltejs/package": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@types/node": "^24",
 		"@vitest/browser-playwright": "^5.0.3",
+		"axe-core": "^4.14.0",
 		"playwright": "1.63.0",
 		"publint": "^0.3.25",
 		"svelte": "^5.57.2",

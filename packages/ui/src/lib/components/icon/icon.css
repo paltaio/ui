@@ -1,0 +1,10 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-icon {
+		inline-size: 1em;
+		block-size: 1em;
+		flex-shrink: 0;
+		fill: currentColor;
+	}
+}
