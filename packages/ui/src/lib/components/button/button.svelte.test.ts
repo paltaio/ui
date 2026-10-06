@@ -164,14 +164,40 @@ test('a loading link drops href and does not navigate on any click', async () =>
 	expect(location.hash).toBe('');
 });
 
+/**
+ * axe cannot measure contrast over a gradient, so each button with a sheen gets a solid fill:
+ * its background color composited with the sheen color at one end of the gradient.
+ */
+function flattenSheen(container: HTMLElement, end: 'top' | 'bottom') {
+	const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+	if (!context) throw new Error('no 2d canvas context');
+	for (const button of container.querySelectorAll<HTMLElement>('[data-slot="button"]')) {
+		const style = getComputedStyle(button);
+		if (style.backgroundImage === 'none') continue;
+		context.clearRect(0, 0, 1, 1);
+		context.fillStyle = style.backgroundColor;
+		context.fillRect(0, 0, 1, 1);
+		context.fillStyle = style.getPropertyValue(`--palta-color-sheen-${end}`);
+		context.fillRect(0, 0, 1, 1);
+		const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+		button.style.backgroundImage = 'none';
+		button.style.backgroundColor = `rgb(${r} ${g} ${b})`;
+	}
+}
+
 test('every variant, size and state has no axe violations', async () => {
 	const { container } = await render(ButtonVariants);
 
 	expect(page.getByRole('button').all()).toHaveLength(32);
-	const results = await axe.run(container);
-	const contrast = (list: axe.Result[]) => list.find((rule) => rule.id === 'color-contrast');
-
+	const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
 	expect(results.violations).toEqual([]);
-	expect(contrast(results.incomplete)).toBeUndefined();
-	expect(contrast(results.passes)?.nodes.length).toBeGreaterThan(0);
+
+	for (const end of ['top', 'bottom'] as const) {
+		flattenSheen(container, end);
+		const contrast = await axe.run(container, { runOnly: ['color-contrast'] });
+
+		expect(contrast.violations).toEqual([]);
+		expect(contrast.incomplete).toEqual([]);
+		expect(contrast.passes[0]?.nodes.length).toBeGreaterThan(0);
+	}
 });

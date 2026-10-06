@@ -14,7 +14,7 @@
 		text-decoration: none;
 		white-space: nowrap;
 		cursor: pointer;
-		transition-property: background-color, color;
+		transition-property: background-color, color, box-shadow, scale;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-standard);
 	}
@@ -35,31 +35,23 @@
 		line-height: var(--palta-leading-body);
 	}
 
+	.palta-button:is([data-variant='primary'], [data-variant='danger']) {
+		background-image: linear-gradient(
+			var(--palta-color-sheen-top),
+			var(--palta-color-sheen-bottom)
+		);
+		box-shadow: var(--palta-shadow-solid);
+	}
+
 	.palta-button[data-variant='primary'] {
 		background-color: var(--palta-color-action);
 		color: var(--palta-color-on-action);
 	}
 
-	.palta-button[data-variant='primary']:focus-visible {
-		outline-offset: 1px;
-	}
-
-	.palta-button[data-variant='primary']:hover:not([data-disabled], [data-loading]) {
-		background-color: var(--palta-color-action-hover);
-	}
-
 	.palta-button[data-variant='soft'] {
-		background-color: var(--palta-color-surface-card);
-		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
+		background-color: var(--palta-color-control-fill);
+		box-shadow: var(--palta-shadow-raised);
 		color: var(--palta-color-content-primary);
-	}
-
-	.palta-button[data-variant='soft']:hover:not([data-disabled], [data-loading]) {
-		background-color: color-mix(
-			in oklch,
-			var(--palta-color-surface-card),
-			var(--palta-color-content-primary) 6%
-		);
 	}
 
 	.palta-button[data-variant='ghost'] {
@@ -67,31 +59,78 @@
 		color: var(--palta-color-content-secondary);
 	}
 
-	.palta-button[data-variant='ghost']:hover:not([data-disabled], [data-loading]) {
-		background-color: var(--palta-color-state-hover);
-		color: var(--palta-color-content-primary);
-	}
-
-	.palta-button[data-variant='ghost']:active:not([data-disabled], [data-loading]) {
-		background-color: var(--palta-color-state-selected);
-	}
-
 	.palta-button[data-variant='danger'] {
 		background-color: var(--palta-color-status-danger);
 		color: var(--palta-color-on-danger);
 	}
 
-	.palta-button[data-variant='danger']:hover:not([data-disabled], [data-loading]) {
-		background-color: color-mix(
-			in oklab,
-			var(--palta-color-status-danger) 88%,
-			var(--palta-color-content-primary)
-		);
+	.palta-button:focus-visible {
+		outline-offset: 1px;
+	}
+
+	/* Touch screens keep :hover after a tap, so hover styles need a hovering pointer. */
+	@media (hover: hover) {
+		.palta-button[data-variant='primary']:hover:not([data-disabled], [data-loading]) {
+			background-color: var(--palta-color-action-hover);
+		}
+
+		.palta-button[data-variant='soft']:hover:not([data-disabled], [data-loading]) {
+			background-color: var(--palta-color-control-fill-hover);
+		}
+
+		.palta-button[data-variant='ghost']:hover:not([data-disabled], [data-loading]) {
+			background-color: var(--palta-color-state-hover);
+			color: var(--palta-color-content-primary);
+		}
+
+		.palta-button[data-variant='danger']:hover:not([data-disabled], [data-loading]) {
+			background-color: color-mix(
+				in oklab,
+				var(--palta-color-status-danger) 88%,
+				var(--palta-color-content-primary)
+			);
+		}
+	}
+
+	.palta-button:active:not([data-disabled], [data-loading]) {
+		scale: 0.97;
+	}
+
+	.palta-button:is(
+			[data-variant='primary'],
+			[data-variant='soft'],
+			[data-variant='danger']
+		):active:not([data-disabled], [data-loading]) {
+		background-image: none;
+		box-shadow: var(--palta-shadow-pressed);
+	}
+
+	.palta-button[data-variant='primary']:active:not([data-disabled], [data-loading]) {
+		background-color: var(--palta-color-action-hover);
+	}
+
+	.palta-button[data-variant='soft']:active:not([data-disabled], [data-loading]) {
+		background-color: var(--palta-color-control-fill);
+	}
+
+	.palta-button[data-variant='ghost']:active:not([data-disabled], [data-loading]) {
+		background-color: var(--palta-color-state-selected);
+		color: var(--palta-color-content-primary);
+	}
+
+	.palta-button[data-variant='danger']:active:not([data-disabled], [data-loading]) {
+		background-color: var(--palta-color-status-danger);
 	}
 
 	.palta-button[data-disabled] {
+		background-image: none;
+		box-shadow: none;
 		color: var(--palta-color-content-disabled);
 		cursor: not-allowed;
+	}
+
+	.palta-button[data-variant='soft'][data-disabled] {
+		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.palta-button:is([data-variant='primary'], [data-variant='danger'])[data-disabled] {
