@@ -1,8 +1,6 @@
-export interface Color {
-	colorSpace: 'oklch';
-	components: [number, number, number];
-	alpha?: number;
-}
+import type { Color } from './types.ts';
+
+export type { Color };
 
 export type MixSpace = 'oklch' | 'oklab';
 

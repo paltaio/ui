@@ -10,6 +10,7 @@ Design tokens: CSS custom properties, self-hosted fonts, every resolved value as
 | `@palta/tokens/css/fonts/<font>.css`  | `@font-face` rules for one font context: `instrument` (default), `onest`, or `figtree`              |
 | `@palta/tokens/fonts/<family>/<file>` | WOFF2 files, latin and latin-ext subsets, and each family's `LICENSE` (SIL Open Font License 1.1)   |
 | `@palta/tokens/tokens.json`           | Resolved and CSS values for every combination of contexts, and each modifier's contexts and default |
+| `@palta/tokens/appearance`            | `applyAppearance`, `readAppearance`, `modifiers`, and the types of an appearance and `tokens.json`  |
 | `@palta/tokens/prepaint.js`           | `paltaPrepaint`, which applies a saved appearance before first paint                                |
 
 ## CSS
@@ -47,18 +48,11 @@ Under `prefers-reduced-motion: reduce`, and on an element with a `data-rm` attri
 
 `value` is the DTCG value with aliases and color mixes resolved, and `unit` is set on numbers that carry one, such as `em` on tracking. `css.name` is the custom property in `tokens.css`, and `css.value` is the value in CSS syntax.
 
-## Pre-paint
+`TokensFile`, `Permutation`, and `TokenEntry` from `@palta/tokens/appearance` describe this file, and importing `@palta/tokens/tokens.json` in TypeScript gives a `TokensFile`.
 
-`prepaint.js` defines one function, `paltaPrepaint(storageKey, fontsHref)`. Inline the file in a `<script>` in the document head and call it:
+## Appearance
 
-```html
-<script>
-	/* contents of @palta/tokens/prepaint.js */
-	paltaPrepaint('myapp.appearance', '/palta/css/fonts');
-</script>
-```
-
-It reads a JSON object from `localStorage[storageKey]`:
+An appearance is an object with a context for any modifier and a `reducedMotion` flag:
 
 ```json
 {
@@ -70,9 +64,50 @@ It reads a JSON object from `localStorage[storageKey]`:
 }
 ```
 
-Every field is optional. A missing or unknown value falls back to that attribute's default, and unreadable storage applies every default. The allowed values and defaults are the modifier contexts listed under `modifiers` in `tokens.json`.
+`@palta/tokens/appearance` applies one to an element:
 
-On `<html>`, it sets `data-theme`, `data-accent`, `data-density`, and `data-font`, sets `color-scheme` to the theme's scheme, and adds an empty `data-rm` attribute when `reducedMotion` is `true`. For a font other than the default, it appends `<link rel="stylesheet" href="<fontsHref>/<font>.css">` to the head.
+```js
+import { applyAppearance, readAppearance } from '@palta/tokens/appearance';
+
+const appearance = applyAppearance(document.documentElement, readAppearance('myapp.appearance'), {
+	fontsHref: '/palta/css/fonts'
+});
+localStorage.setItem('myapp.appearance', JSON.stringify(appearance));
+```
+
+`readAppearance(storageKey)` reads the JSON saved under `storageKey` in `localStorage`. A missing or unknown value gives that modifier's default, and unreadable storage gives every default.
+
+`applyAppearance(root, appearance, { fontsHref })` sets `data-theme`, `data-accent`, `data-density`, and `data-font` on `root`, using the default for a missing or unknown value, and sets `color-scheme` to the theme's scheme. It adds an empty `data-rm` attribute when `reducedMotion` is `true` and removes it otherwise. For a font other than the default, it appends `<link rel="stylesheet">` with that font's stylesheet to the head, once per URL. When the theme changes, `root` gets the `palta-theme-swap` class for two frames. It returns the appearance it applied, with every default filled in.
+
+`fontsHref` is either the URL of a directory holding `<font>.css` for each font, such as `css/fonts/` served with the package's layout, or an object that maps each font to its stylesheet URL.
+
+`modifiers` is the `modifiers` object of `tokens.json`, typed with its contexts, so `Appearance` only accepts known contexts.
+
+### Fonts in a Vite build
+
+Import each font stylesheet the app offers with `?url`. Vite emits the stylesheet and the font files it references, and the import is the stylesheet's URL:
+
+```js
+import figtree from '@palta/tokens/css/fonts/figtree.css?url';
+import onest from '@palta/tokens/css/fonts/onest.css?url';
+
+applyAppearance(document.documentElement, readAppearance('myapp.appearance'), {
+	fontsHref: { onest, figtree }
+});
+```
+
+A font without an entry gets no stylesheet, and the page uses its fallback families.
+
+## Pre-paint
+
+`prepaint.js` defines one function, `paltaPrepaint(storageKey, fontsHref)`, which runs the same code as `applyAppearance(document.documentElement, readAppearance(storageKey), { fontsHref })`. Inline the file in a `<script>` in the document head and call it:
+
+```html
+<script>
+	/* contents of @palta/tokens/prepaint.js */
+	paltaPrepaint('myapp.appearance', '/palta/css/fonts');
+</script>
+```
 
 ## Development
 

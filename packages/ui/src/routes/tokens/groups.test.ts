@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { groupTokens, type Token } from './groups.js';
 
-const token = (type: string, path: string, value: string): Token => ({
+const token = (type: Token['type'], path: string, value: string): Token => ({
 	type,
 	css: { name: `--palta-${path.replaceAll('.', '-')}`, value }
 });
@@ -36,7 +36,7 @@ describe('groupTokens', () => {
 	it('places every token outside the type scale in exactly one group', () => {
 		const grouped = groups.flatMap((group) => group.entries.map((entry) => entry.path));
 		const scaled = typeScale.flatMap(({ size, leading, tracking }) =>
-			[size, leading, tracking].filter((entry) => entry !== undefined).map((entry) => entry.path)
+			[size, leading, tracking].filter((entry) => entry !== null).map((entry) => entry.path)
 		);
 		expect([...grouped, ...scaled].sort()).toEqual(Object.keys(tokens).sort());
 	});
@@ -56,6 +56,6 @@ describe('groupTokens', () => {
 		expect(display?.leading?.value).toBe('34px');
 		expect(display?.tracking?.value).toBe('-0.025em');
 		expect(display?.family?.name).toBe('--palta-font-display');
-		expect(typeScale.find((role) => role.role === 'body')?.tracking).toBeUndefined();
+		expect(typeScale.find((role) => role.role === 'body')?.tracking).toBeNull();
 	});
 });

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import '#lib/styles/base.css';
-	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { applyAppearance, modifiers, readAppearance } from '@palta/tokens/appearance';
 	import prepaint from '@palta/tokens/prepaint.js?raw';
 	import tokensSheet from '@palta/tokens/css/tokens.css?url';
-	import { setAppearance, tokens, type Appearance } from './appearance.js';
+	import { setAppearance } from './appearance.js';
 	import { pages } from './pages.js';
 	import type { LayoutProps } from './$types.js';
 
@@ -18,64 +18,24 @@
 	const prepaintScript = `<script>${prepaint}paltaPrepaint(${JSON.stringify(storageKey)}, ${JSON.stringify(fontsHref)});<${'/'}script>`;
 	const labels: Record<string, string> = { font: 'Font pair' };
 
-	const modifiers = Object.entries(tokens.modifiers);
-	const appearance: Appearance = $state({
-		contexts: Object.fromEntries(modifiers.map(([name, modifier]) => [name, modifier.default])),
-		reducedMotion: false
-	});
+	// On the server this is every default; in the browser it matches what the pre-paint script
+	// applied.
+	const appearance = $state(readAppearance(storageKey));
 	setAppearance(appearance);
+	const selected: Readonly<Record<string, unknown>> = appearance;
 
-	onMount(() => {
-		// The pre-paint script has applied the saved appearance to <html> already.
-		const root = document.documentElement;
-		for (const [name, modifier] of modifiers) {
-			appearance.contexts[name] = root.getAttribute(`data-${name}`) ?? modifier.default;
-		}
-		appearance.reducedMotion = root.hasAttribute('data-rm');
-	});
-
-	function save() {
+	function update(change: Record<string, string | boolean>) {
+		const applied = applyAppearance(
+			document.documentElement,
+			{ ...appearance, ...change },
+			{ fontsHref }
+		);
+		Object.assign(appearance, applied);
 		try {
-			localStorage.setItem(
-				storageKey,
-				JSON.stringify({ ...appearance.contexts, reducedMotion: appearance.reducedMotion })
-			);
+			localStorage.setItem(storageKey, JSON.stringify(applied));
 		} catch {
 			// Without storage the choice lasts until the next reload.
 		}
-	}
-
-	function loadFontSheet(font: string) {
-		const href = `${fontsHref}/${font}.css`;
-		const links = document.head.querySelectorAll('link[rel="stylesheet"]');
-		if ([...links].some((link) => link.getAttribute('href') === href)) return;
-		const link = document.createElement('link');
-		link.rel = 'stylesheet';
-		link.href = href;
-		document.head.append(link);
-	}
-
-	function selectContext(name: string, value: string) {
-		const root = document.documentElement;
-		const modifier = tokens.modifiers[name];
-		if (modifier.schemes) {
-			root.classList.add('palta-theme-swap');
-			requestAnimationFrame(() =>
-				requestAnimationFrame(() => root.classList.remove('palta-theme-swap'))
-			);
-		}
-		if (modifier.stylesheets && value !== modifier.default) loadFontSheet(value);
-		root.setAttribute(`data-${name}`, value);
-		const scheme = modifier.schemes?.[value];
-		if (scheme) root.style.colorScheme = scheme;
-		appearance.contexts[name] = value;
-		save();
-	}
-
-	function setReducedMotion(on: boolean) {
-		document.documentElement.toggleAttribute('data-rm', on);
-		appearance.reducedMotion = on;
-		save();
 	}
 </script>
 
@@ -100,13 +60,13 @@
 
 		<fieldset>
 			<legend>Appearance</legend>
-			{#each modifiers as [name, modifier] (name)}
+			{#each Object.entries(modifiers) as [name, modifier] (name)}
 				<label>
 					{labels[name] ?? name[0].toUpperCase() + name.slice(1)}
 					<select
 						{name}
-						value={appearance.contexts[name]}
-						onchange={(event) => selectContext(name, event.currentTarget.value)}
+						value={selected[name]}
+						onchange={(event) => update({ [name]: event.currentTarget.value })}
 					>
 						{#each modifier.contexts as context (context)}
 							<option>{context}</option>
@@ -119,7 +79,7 @@
 					type="checkbox"
 					name="reducedMotion"
 					checked={appearance.reducedMotion}
-					onchange={(event) => setReducedMotion(event.currentTarget.checked)}
+					onchange={(event) => update({ reducedMotion: event.currentTarget.checked })}
 				/>
 				Reduced motion
 			</label>

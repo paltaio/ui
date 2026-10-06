@@ -1,16 +1,17 @@
 <script lang="ts">
-	import { getAppearance, tokens } from '../appearance.js';
+	import tokens from '@palta/tokens/tokens.json';
+	import { getAppearance } from '../appearance.js';
 	import { groupTokens, type Entry } from './groups.js';
 
-	const appearance = getAppearance();
+	const appearance: Readonly<Record<string, unknown>> = getAppearance();
 	const permutation = $derived(
 		tokens.permutations.find(({ input }) =>
-			Object.entries(input).every(([name, context]) => appearance.contexts[name] === context)
+			Object.entries(input).every(([name, context]) => appearance[name] === context)
 		) ?? tokens.permutations[0]
 	);
 	const { groups, typeScale } = $derived(groupTokens(permutation.tokens));
 	const cssVar = (name: string | undefined) => name && `var(${name})`;
-	const metrics = (size: Entry, leading?: Entry, tracking?: Entry) =>
+	const metrics = (size: Entry, leading: Entry | null, tracking: Entry | null) =>
 		[size.value, leading?.value].filter(Boolean).join(' / ') +
 		(tracking ? `, tracking ${tracking.value}` : '');
 </script>

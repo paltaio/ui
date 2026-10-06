@@ -1,8 +1,10 @@
 // Checks the output of `vite build` against the package contract of @palta/ui.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const assets = join(import.meta.dirname, '../dist/assets');
+const dist = join(import.meta.dirname, '../dist');
+const assets = join(dist, 'assets');
 if (!existsSync(assets)) {
 	console.error(`${assets} not found: run \`bun run build\` from the repository root first.`);
 	process.exit(1);
@@ -49,5 +51,39 @@ check(unused.length > 0 && !unused.some(bundled), 'JS omits the path data of ico
 
 const spinnerMarkup = js.some((file) => file.text.includes('palta-spinner-label'));
 check(!spinnerMarkup, 'JS omits the Spinner component');
+
+// Font sheets reference their files with relative url(); the build emits each file and rewrites
+// the reference to the emitted name, `<name>-<hash>.woff2`.
+const fontUrls = (text: string) =>
+	[...text.matchAll(/url\(\s*['"]?([^'")]+\.woff2)['"]?\s*\)/g)].map((match) => match[1]);
+
+function checkFonts(label: string, text: string, sheet: string) {
+	const urls = fontUrls(text);
+	const emitted = urls.filter((url) => existsSync(join(dist, url)));
+	check(urls.length > 0 && emitted.length === urls.length, `${label}: every font url() is emitted`);
+	const source = readFileSync(fileURLToPath(import.meta.resolve(sheet)), 'utf8');
+	for (const name of fontUrls(source).map((url) => basename(url, '.woff2'))) {
+		const pattern = new RegExp(`^${name}-[\\w-]{8}\\.woff2$`);
+		check(
+			emitted.some((url) => pattern.test(basename(url))),
+			`${label} references ${name}.woff2`
+		);
+	}
+}
+
+// The app imports `@palta/tokens/css/fonts/onest.css?url` and passes the URL to applyAppearance.
+const onestUrl = js
+	.map((file) => /\/assets\/onest-[\w-]{8}\.css/.exec(file.text)?.[0])
+	.find((url) => url !== undefined);
+const onest = onestUrl && css.find((file) => file.name === basename(onestUrl));
+check(onest !== undefined, `JS links the emitted onest stylesheet: ${onestUrl ?? 'none'}`);
+if (onest) checkFonts(onest.name, onest.text, '@palta/tokens/css/fonts/onest.css');
+
+const main = css.filter((file) => file !== onest);
+checkFonts(
+	main.map((file) => file.name).join(', '),
+	main.map((file) => file.text).join('\n'),
+	'@palta/tokens/css/fonts/instrument.css'
+);
 
 if (failed) process.exit(1);

@@ -1,5 +1,11 @@
 import { dirname, join } from 'node:path';
 import { mix, type Color, type MixSpace } from './color.ts';
+import type {
+	Measure,
+	ModifierInfo,
+	ModifierMap,
+	ShadowLayer as ResolvedShadowLayer
+} from './types.ts';
 
 export const TOKEN_TYPES = [
 	'color',
@@ -18,19 +24,8 @@ export interface Alias {
 	alias: string;
 }
 
-export interface Measure {
-	value: number;
-	unit: string;
-}
-
-export interface ShadowLayer<C> {
-	color: C;
-	offsetX: Measure;
-	offsetY: Measure;
-	blur: Measure;
-	spread: Measure;
-	inset: boolean;
-}
+/** A shadow layer whose color may still be an alias before resolution. */
+export type ShadowLayer<C> = Omit<ResolvedShadowLayer, 'color'> & { color: C };
 
 export type Literal<ShadowColor> =
 	| { type: 'color'; value: Color }
@@ -308,16 +303,8 @@ export async function readSteps(resolverPath: string): Promise<Step[]> {
 	return loadSteps(await Bun.file(resolverPath).json(), (ref) => Bun.file(join(dir, ref)).json());
 }
 
-export interface ModifierInfo {
-	contexts: string[];
-	default: string;
-	schemes?: Record<string, string>;
-	/** Each context other than the default has its own stylesheet, `css/fonts/<context>.css`. */
-	stylesheets?: true;
-}
-
 /** Each modifier's contexts and default, plus the color scheme of contexts that declare one. */
-export function describeModifiers(steps: Step[]): Record<string, ModifierInfo> {
+export function describeModifiers(steps: Step[]): ModifierMap {
 	return Object.fromEntries(
 		steps.flatMap((step) => {
 			if (step.kind !== 'modifier') return [];

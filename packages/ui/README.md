@@ -27,14 +27,12 @@ import '@palta/ui/base.css';
 
 Each component imports its own stylesheet. `styles.css` loads all of them at once for builds that do not process the component modules' CSS imports. Its `@import` rules name package exports, and the font files are referenced with relative `url()`, so the bundler must resolve package exports in CSS `@import` and rebase `url()` to the imported file.
 
-While switching theme, add the `palta-theme-swap` class to `<html>` for two frames. It turns off transitions, so colors change at once.
+Switch the appearance with `applyAppearance` from `@palta/tokens/appearance`. On a theme change it adds the `palta-theme-swap` class to `<html>` for two frames, which turns off transitions so colors change at once.
 
 ```js
-document.documentElement.classList.add('palta-theme-swap');
-document.documentElement.dataset.theme = theme;
-requestAnimationFrame(() =>
-	requestAnimationFrame(() => document.documentElement.classList.remove('palta-theme-swap'))
-);
+import { applyAppearance } from '@palta/tokens/appearance';
+
+appearance = applyAppearance(document.documentElement, { ...appearance, theme }, { fontsHref });
 ```
 
 ## Config

@@ -18,8 +18,15 @@
 	],
 	"exports": {
 		"./css/*.css": "./dist/css/*.css",
-		"./tokens.json": "./dist/tokens.json",
+		"./tokens.json": {
+			"types": "./dist/tokens.json.d.ts",
+			"default": "./dist/tokens.json"
+		},
 		"./fonts/*": "./dist/fonts/*",
+		"./appearance": {
+			"types": "./dist/appearance.d.ts",
+			"default": "./dist/appearance.js"
+		},
 		"./prepaint.js": "./dist/prepaint.js"
 	},
 	"devDependencies": {

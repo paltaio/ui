@@ -25,6 +25,9 @@ test('the tarball holds the license, readme, manifest, and build output', () => 
 		'dist/css/tokens.css',
 		'dist/css/fonts/instrument.css',
 		'dist/tokens.json',
+		'dist/tokens.json.d.ts',
+		'dist/appearance.js',
+		'dist/appearance.d.ts',
 		'dist/prepaint.js'
 	]) {
 		expect(files).toContain(file);

@@ -2,7 +2,6 @@ import type { Color } from './color.ts';
 import {
 	isAlias,
 	type Alias,
-	type Measure,
 	type ResolvedToken,
 	type Source,
 	type SourceLiteral,
@@ -10,6 +9,7 @@ import {
 	type Step,
 	type TokenType
 } from './resolver.ts';
+import type { Measure } from './types.ts';
 
 export const LAYER_ORDER = '@layer palta.reset, palta.tokens, palta.base, palta.components;';
 

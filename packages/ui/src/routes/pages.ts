@@ -5,10 +5,17 @@ export interface GalleryPage {
 	label: string;
 }
 
-export const pages: GalleryPage[] = Object.keys(import.meta.glob('./**/+page.svelte'))
-	.map((file) => {
-		const id = file.slice(1, -'/+page.svelte'.length) || '/';
-		const name = id.slice(id.lastIndexOf('/') + 1) || 'index';
-		return { id: id as RouteId, label: name[0].toUpperCase() + name.slice(1) };
-	})
-	.sort((a, b) => a.id.localeCompare(b.id));
+// Typed by route id, so adding or removing a page route without updating this list fails the check.
+const labels: Record<RouteId, string> = {
+	'/': 'Index',
+	'/button': 'Button',
+	'/icons': 'Icons',
+	'/spinner': 'Spinner',
+	'/tokens': 'Tokens'
+};
+
+const isRouteId = (id: string): id is RouteId => Object.hasOwn(labels, id);
+
+export const pages: GalleryPage[] = Object.keys(labels)
+	.filter(isRouteId)
+	.map((id) => ({ id, label: labels[id] }));
