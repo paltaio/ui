@@ -9,9 +9,9 @@ import {
 	type Step
 } from './resolver.ts';
 
-const LAYER_ORDER = '@layer palta.reset, palta.tokens, palta.base, palta.components;';
+export const LAYER_ORDER = '@layer palta.reset, palta.tokens, palta.base, palta.components;';
 
-const GENERIC_FAMILIES = new Set([
+export const GENERIC_FAMILIES = new Set([
 	'serif',
 	'sans-serif',
 	'monospace',
@@ -41,7 +41,7 @@ function color({ components, alpha }: Color): string {
 		: `oklch(${channels} / ${num(alpha)})`;
 }
 
-const family = (name: string) =>
+export const family = (name: string) =>
 	GENERIC_FAMILIES.has(name) ? name : `'${name.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
 
 function literal(value: SourceLiteral, unit: string | null): string {

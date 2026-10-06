@@ -2,7 +2,7 @@
 	"name": "@palta/tokens",
 	"version": "0.0.1",
 	"description": "Design tokens as CSS custom properties, fonts and JSON",
-	"license": "MIT",
+	"license": "MIT AND OFL-1.1",
 	"type": "module",
 	"scripts": {
 		"build": "bun scripts/build.ts",
@@ -19,9 +19,18 @@
 	],
 	"exports": {
 		"./css/*.css": "./dist/css/*.css",
-		"./tokens.json": "./dist/tokens.json"
+		"./tokens.json": "./dist/tokens.json",
+		"./fonts/*": "./dist/fonts/*",
+		"./prepaint.js": "./dist/prepaint.js"
 	},
 	"devDependencies": {
+		"@fontsource-variable/bricolage-grotesque": "^5.3.0",
+		"@fontsource-variable/figtree": "^5.3.0",
+		"@fontsource-variable/instrument-sans": "^5.3.0",
+		"@fontsource-variable/jetbrains-mono": "^5.3.0",
+		"@fontsource-variable/onest": "^5.3.1",
+		"@fontsource/commit-mono": "^5.3.0",
+		"@fontsource/fragment-mono": "^5.3.0",
 		"@types/bun": "^1.4.2",
 		"typescript": "~6.0.3"
 	}

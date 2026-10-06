@@ -305,6 +305,28 @@ export async function readSteps(resolverPath: string): Promise<Step[]> {
 	return loadSteps(await Bun.file(resolverPath).json(), (ref) => Bun.file(join(dir, ref)).json());
 }
 
+export interface ModifierInfo {
+	contexts: string[];
+	default: string;
+	schemes?: Record<string, string>;
+}
+
+/** Each modifier's contexts and default, plus the color scheme of contexts that declare one. */
+export function describeModifiers(steps: Step[]): Record<string, ModifierInfo> {
+	return Object.fromEntries(
+		steps.flatMap((step) => {
+			if (step.kind !== 'modifier') return [];
+			const schemes = Object.entries(step.contexts).flatMap(([context, sources]) => {
+				const scheme = sources.find((source) => source.scheme)?.scheme;
+				return scheme ? [[context, scheme]] : [];
+			});
+			const info: ModifierInfo = { contexts: Object.keys(step.contexts), default: step.default };
+			if (schemes.length) info.schemes = Object.fromEntries(schemes);
+			return [[step.name, info]];
+		})
+	);
+}
+
 /** Every combination of modifier contexts, in resolution order. */
 export function inputs(steps: Step[]): Input[] {
 	let result: Input[] = [{}];

@@ -1,7 +1,9 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { emitCss } from './css.ts';
-import { permutations, readSteps } from './resolver.ts';
+import { planFonts } from './fonts.ts';
+import { prepaintSource } from './prepaint.ts';
+import { describeModifiers, permutations, readSteps } from './resolver.ts';
 
 const root = join(import.meta.dir, '..');
 const dist = join(root, 'dist');
@@ -16,18 +18,7 @@ const round = (value: unknown): unknown => {
 };
 
 const steps = await readSteps(join(root, 'src/palta.resolver.json'));
-
-const modifiers = Object.fromEntries(
-	steps.flatMap((step) => {
-		if (step.kind !== 'modifier') return [];
-		const schemes = Object.entries(step.contexts).flatMap(([context, sources]) => {
-			const scheme = sources.find((source) => source.scheme)?.scheme;
-			return scheme ? [[context, scheme]] : [];
-		});
-		const info = { contexts: Object.keys(step.contexts), default: step.default };
-		return [[step.name, schemes.length ? { ...info, schemes: Object.fromEntries(schemes) } : info]];
-	})
-);
+const modifiers = describeModifiers(steps);
 
 const json = {
 	modifiers,
@@ -42,6 +33,15 @@ const json = {
 	}))
 };
 
+const fonts = await planFonts(steps);
+
 await rm(dist, { recursive: true, force: true });
-await Bun.write(join(dist, 'css/tokens.css'), emitCss(steps));
-await Bun.write(join(dist, 'tokens.json'), `${JSON.stringify(json, null, '\t')}\n`);
+await Promise.all([
+	Bun.write(join(dist, 'css/tokens.css'), emitCss(steps)),
+	Bun.write(join(dist, 'tokens.json'), `${JSON.stringify(json, null, '\t')}\n`),
+	Bun.write(join(dist, 'prepaint.js'), prepaintSource(modifiers)),
+	...Object.entries(fonts.sheets).map(([context, css]) =>
+		Bun.write(join(dist, `css/fonts/${context}.css`), css)
+	),
+	...fonts.files.map((file) => Bun.write(join(dist, file.to), Bun.file(file.from)))
+]);
