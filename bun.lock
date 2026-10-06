@@ -50,6 +50,9 @@
     "packages/ui": {
       "name": "@palta/ui",
       "version": "0.0.1",
+      "dependencies": {
+        "esm-env": "^1.2.2",
+      },
       "devDependencies": {
         "@iconify-json/fluent": "^1.2.59",
         "@iconify-json/ph": "^1.2.2",

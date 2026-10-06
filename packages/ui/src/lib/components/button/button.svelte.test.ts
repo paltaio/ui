@@ -3,6 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { iconEdit } from '../../icons/index.js';
 import Button from './Button.svelte';
 import ButtonForm from './ButtonForm.test.svelte';
 import ButtonVariants from './ButtonVariants.test.svelte';
@@ -15,7 +16,7 @@ test('renders a button of type button with default variant and size', async () =
 
 	await expect.element(button).toHaveAttribute('type', 'button');
 	await expect.element(button).toHaveAttribute('data-slot', 'button');
-	await expect.element(button).toHaveAttribute('data-variant', 'primary');
+	await expect.element(button).toHaveAttribute('data-variant', 'soft');
 	await expect.element(button).toHaveAttribute('data-size', 'md');
 	await expect.element(button).not.toHaveAttribute('aria-busy');
 	await expect.element(button).not.toHaveAttribute('data-loading');
@@ -113,6 +114,16 @@ test('loading description comes from loadingLabel and keeps aria-describedby', a
 		.toHaveAccessibleDescription('Saving Saves a draft');
 });
 
+test('loading keeps the width of a button with no icon', async () => {
+	const { rerender } = await render(ButtonForm, { onsubmit: vi.fn() });
+	const button = page.getByRole('button', { name: 'Send', exact: true }).element();
+	const idle = button.getBoundingClientRect().width;
+
+	await rerender({ loading: true });
+	await expect.element(button).toHaveAttribute('aria-busy', 'true');
+	expect(button.getBoundingClientRect().width).toBe(idle);
+});
+
 test('focus stays on a button that starts loading', async () => {
 	const onsubmit = vi.fn();
 	const { rerender } = await render(ButtonForm, { onsubmit });
@@ -162,6 +173,46 @@ test('a loading link drops href and does not navigate on any click', async () =>
 	expect(auxclick).toHaveBeenCalledOnce();
 	expect(onclick).not.toHaveBeenCalled();
 	expect(location.hash).toBe('');
+});
+
+test('shows the icon before the children', async () => {
+	await render(Button, { icon: iconEdit, children: text('Edit') });
+	const button = page.getByRole('button', { name: 'Edit', exact: true }).element();
+
+	expect(button.firstElementChild?.getAttribute('data-slot')).toBe('icon');
+	expect(button.hasAttribute('data-icon-only')).toBe(false);
+});
+
+test('an icon without children is square at every size', async () => {
+	const { container } = await render(ButtonVariants);
+	const buttons = container.querySelectorAll('[data-icon-only]');
+
+	expect(buttons.length).toBeGreaterThan(0);
+	for (const button of buttons) {
+		const { width, height } = button.getBoundingClientRect();
+		expect(width).toBe(height);
+	}
+});
+
+test('the spinner takes the place of the icon while loading', async () => {
+	await render(Button, { icon: iconEdit, loading: true, 'aria-label': 'Edit' });
+	const icons = page
+		.getByRole('button', { name: 'Edit', exact: true })
+		.element()
+		.querySelectorAll('svg');
+
+	expect(icons).toHaveLength(1);
+	expect(icons[0].classList).toContain('palta-spinner-icon');
+});
+
+test('warns in development when an icon-only button has no name', async () => {
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	await render(Button, { icon: iconEdit });
+
+	expect(warn).toHaveBeenCalledWith(
+		'Button: an icon-only button needs aria-label or aria-labelledby'
+	);
+	warn.mockRestore();
 });
 
 /**

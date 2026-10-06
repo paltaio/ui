@@ -1,9 +1,10 @@
 <!--
 @component
 Renders a `<button type="button">`, or an `<a>` when `href` is set.
-A button with no text content, such as a single `Icon`, needs an `aria-label`.
+With `icon` and no children the button is square and needs an `aria-label`.
 -->
 <script lang="ts">
+	import { DEV } from 'esm-env';
 	import type { Snippet } from 'svelte';
 	import type {
 		ClassValue,
@@ -13,13 +14,19 @@ A button with no text content, such as a single `Icon`, needs an `aria-label`.
 	} from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
 	import { iconSpinner } from '../../icons/index.js';
+	import type { IconData } from '../../icons/types.js';
 	import Icon from '../icon/Icon.svelte';
 	import '../spinner/spinner.css';
+	import { getButtonDefaults, type ButtonSize, type ButtonVariant } from './context.js';
 	import './button.css';
 
 	interface BaseProps {
-		variant?: 'primary' | 'soft' | 'ghost' | 'danger';
-		size?: 'sm' | 'md';
+		/** Defaults to `soft`. Inside a `ButtonGroup` the group's variant applies instead. */
+		variant?: ButtonVariant;
+		/** Defaults to `md`. Inside a `ButtonGroup` the group's size applies instead. */
+		size?: ButtonSize;
+		/** Shown before the children. The spinner replaces it while loading. */
+		icon?: IconData;
 		disabled?: boolean;
 		/**
 		 * Shows a spinner, sets `aria-busy`, adds `loadingLabel` to the description, and ignores
@@ -57,8 +64,9 @@ A button with no text content, such as a single `Icon`, needs an `aria-label`.
 	type LinkProps = Branch<LinkElementProps> & { href: string };
 
 	let {
-		variant = 'primary',
-		size = 'md',
+		variant: variantProp,
+		size: sizeProp,
+		icon,
 		disabled = false,
 		loading = false,
 		loadingLabel,
@@ -71,11 +79,22 @@ A button with no text content, such as a single `Icon`, needs an `aria-label`.
 	}: ButtonProps | LinkProps = $props();
 
 	const config = getConfig();
+	const group = getButtonDefaults();
+	const variant = $derived(group?.variant ?? variantProp ?? 'soft');
+	const size = $derived(group?.size ?? sizeProp ?? 'md');
 	const loadingId = $props.id();
 	const description = $derived(
 		[loading ? loadingId : undefined, describedBy].filter(Boolean).join(' ') || undefined
 	);
 	const inactiveLink = $derived(disabled || loading);
+	const iconOnly = $derived(icon !== undefined && children === undefined);
+
+	if (DEV) {
+		$effect(() => {
+			if (iconOnly && !rest['aria-label'] && !rest['aria-labelledby'])
+				console.warn('Button: an icon-only button needs aria-label or aria-labelledby');
+		});
+	}
 
 	function guard<E extends HTMLButtonElement | HTMLAnchorElement>(
 		handler: MouseEventHandler<E> | null | undefined
@@ -92,12 +111,16 @@ A button with no text content, such as a single `Icon`, needs an `aria-label`.
 
 {#snippet content()}
 	{#if loading}
-		<Icon icon={iconSpinner} class="palta-spinner-icon" />
+		<Icon icon={iconSpinner} class={['palta-spinner-icon', !icon && 'palta-button-spinner']} />
 		<span id={loadingId} data-slot="button-loading" hidden>
 			{loadingLabel ?? config.messages.loading}
 		</span>
+	{:else if icon}
+		<Icon {icon} />
 	{/if}
-	{@render children?.()}
+	{#if children}
+		<span class="palta-button-label">{@render children()}</span>
+	{/if}
 {/snippet}
 
 {#if rest.href === undefined}
@@ -107,6 +130,7 @@ A button with no text content, such as a single `Icon`, needs an `aria-label`.
 		data-slot="button"
 		data-variant={variant}
 		data-size={size}
+		data-icon-only={iconOnly ? '' : undefined}
 		data-disabled={disabled ? '' : undefined}
 		data-loading={loading ? '' : undefined}
 		{type}
@@ -125,6 +149,7 @@ A button with no text content, such as a single `Icon`, needs an `aria-label`.
 		data-slot="button"
 		data-variant={variant}
 		data-size={size}
+		data-icon-only={iconOnly ? '' : undefined}
 		data-disabled={disabled ? '' : undefined}
 		data-loading={loading ? '' : undefined}
 		role={inactiveLink ? 'link' : undefined}

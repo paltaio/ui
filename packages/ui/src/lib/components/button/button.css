@@ -2,6 +2,7 @@
 
 @layer palta.components {
 	.palta-button {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -33,6 +34,37 @@
 		padding-inline: var(--palta-space-4);
 		font-size: var(--palta-text-body);
 		line-height: var(--palta-leading-body);
+	}
+
+	.palta-button[data-size='sm'] > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-button[data-size='md'] > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+	}
+
+	/* Without an icon to replace, the spinner sits over the label, which keeps its space. */
+	.palta-button-spinner {
+		position: absolute;
+		inset: 0;
+		margin: auto;
+	}
+
+	.palta-button-spinner ~ .palta-button-label {
+		opacity: 0;
+	}
+
+	.palta-button[data-icon-only][data-size='sm'] {
+		inline-size: var(--palta-control-sm);
+		padding-inline: 0;
+	}
+
+	.palta-button[data-icon-only][data-size='md'] {
+		inline-size: var(--palta-control-md);
+		padding-inline: 0;
 	}
 
 	.palta-button:is([data-variant='primary'], [data-variant='danger']) {
@@ -93,7 +125,7 @@
 	}
 
 	.palta-button:active:not([data-disabled], [data-loading]) {
-		scale: 0.97;
+		scale: 0.985;
 	}
 
 	.palta-button:is(

@@ -47,6 +47,9 @@
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	},
+	"dependencies": {
+		"esm-env": "^1.2.2"
+	},
 	"peerDependencies": {
 		"@palta/tokens": "workspace:^",
 		"svelte": "^5.57.1"

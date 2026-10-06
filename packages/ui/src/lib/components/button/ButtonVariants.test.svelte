@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Icon from '../icon/Icon.svelte';
 	import { iconClose } from '../../icons/index.js';
 	import Button from './Button.svelte';
 
@@ -14,6 +13,6 @@
 		<Button {variant} {size} loading>Save</Button>
 		<Button {variant} {size} href="#target">Open</Button>
 		<Button {variant} {size} href="#target" disabled>Open</Button>
-		<Button {variant} {size} aria-label="Close"><Icon icon={iconClose} /></Button>
+		<Button {variant} {size} icon={iconClose} aria-label="Close" />
 	{/each}
 {/each}
