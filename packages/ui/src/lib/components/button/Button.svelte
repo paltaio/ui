@@ -32,19 +32,29 @@ A button with no text content, such as a single `Icon`, needs an `aria-label`.
 		children?: Snippet;
 	}
 
-	type ButtonProps = BaseProps &
-		Omit<HTMLButtonAttributes, keyof BaseProps | 'href' | 'onclick'> & {
-			href?: undefined;
-			onclick?: MouseEventHandler<HTMLButtonElement> | null;
-			ref?: HTMLButtonElement | null;
-		};
-	type LinkProps = BaseProps &
-		Omit<HTMLAnchorAttributes, keyof BaseProps | 'href' | 'type' | 'onclick'> & {
-			href: string;
-			type?: undefined;
-			onclick?: MouseEventHandler<HTMLAnchorElement> | null;
-			ref?: HTMLAnchorElement | null;
-		};
+	interface ButtonElementProps extends BaseProps, Omit<HTMLButtonAttributes, keyof BaseProps> {
+		href?: undefined;
+		ref?: HTMLButtonElement | null;
+	}
+
+	interface LinkElementProps
+		extends BaseProps, Omit<HTMLAnchorAttributes, keyof BaseProps | 'href' | 'type'> {
+		href: string;
+		ref?: HTMLAnchorElement | null;
+	}
+
+	type PropKeys = keyof ButtonElementProps | keyof LinkElementProps;
+
+	/**
+	 * Both branches map over the same keys, so `keyof` of the union is one key set. With two
+	 * different key sets that each hold a `data-${string}` index signature, TypeScript expands
+	 * their intersection past its union size limit (TS2590). Keys of the other branch take
+	 * only `undefined`.
+	 */
+	type Branch<T> = { [K in PropKeys]?: K extends keyof T ? T[K] : undefined };
+
+	type ButtonProps = Branch<ButtonElementProps>;
+	type LinkProps = Branch<LinkElementProps> & { href: string };
 
 	let {
 		variant = 'primary',

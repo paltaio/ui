@@ -5,7 +5,7 @@
 		"moduleResolution": "bundler",
 		"verbatimModuleSyntax": true,
 		"noEmit": true,
-		"skipLibCheck": true,
+		"skipLibCheck": false,
 		"types": ["vite/client", "node"]
 	},
 	"include": ["src", "scripts", "vite.config.ts"]
