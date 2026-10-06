@@ -17,7 +17,12 @@ const permutation = (input: Record<string, string>) => {
 };
 
 describe('tokens.json', () => {
-	const defaults = permutation({ density: 'comfortable', font: 'instrument' });
+	const defaults = permutation({
+		theme: 'carbon',
+		accent: 'neutral',
+		density: 'comfortable',
+		font: 'instrument'
+	});
 	const value = (path: string) => defaults[path].css.value;
 
 	test('names every token by the custom property tokens.css declares', () => {
@@ -28,8 +33,8 @@ describe('tokens.json', () => {
 	});
 
 	test('writes CSS values in the tokens.css format', () => {
-		expect(value('color.surface.base')).toBe('oklch(0.15 0.01 60)');
-		expect(value('color.border.default')).toBe('oklch(0.95 0.02 80 / 0.1)');
+		expect(value('color.surface.base')).toBe('oklch(0.145 0 0)');
+		expect(value('color.border.default')).toBe('oklch(1 0 0 / 0.1)');
 		expect(value('shadow.card')).toBe('0 1px 3px 0 oklch(0 0 0 / 0.28)');
 		expect(value('font.sans')).toBe("'Instrument Sans', sans-serif");
 		expect(value('tracking.display')).toBe('-0.025em');
@@ -39,9 +44,9 @@ describe('tokens.json', () => {
 	test('resolves aliases and mixes to literals', () => {
 		expect(value('gutter')).toBe('20px');
 		expect(value('duration.hover')).toBe('120ms');
-		expect(value('color.action-hover')).toBe('oklch(0.838 0.0082 76.6563)');
+		expect(value('color.action-hover')).toBe('oklch(0.8416 0 0)');
 		expect(value('shadow.popover')).toBe(
-			'0 0 0 1px oklch(0.95 0.02 80 / 0.1), 0 4px 12px 0 oklch(0 0 0 / 0.25), 0 16px 40px 0 oklch(0 0 0 / 0.35)'
+			'0 0 0 1px oklch(1 0 0 / 0.1), 0 4px 12px 0 oklch(0 0 0 / 0.25), 0 16px 40px 0 oklch(0 0 0 / 0.35)'
 		);
 	});
 
@@ -49,11 +54,14 @@ describe('tokens.json', () => {
 		const compact = permutation({ density: 'compact', font: 'onest' });
 		expect(compact['row-h'].css.value).toBe('34px');
 		expect(compact['font.sans'].css.value).toBe("'Onest', sans-serif");
+		const graphite = permutation({ theme: 'graphite' });
+		expect(graphite['color.surface.base'].css.value).toBe('oklch(0.15 0.01 60)');
+		expect(graphite['color.action-hover'].css.value).toBe('oklch(0.838 0.0082 76.6563)');
 	});
 
 	test('marks the font modifier as having stylesheets', () => {
 		expect(json.modifiers.font.stylesheets).toBe(true);
 		expect(json.modifiers.theme.stylesheets).toBeUndefined();
-		expect(json.modifiers.theme.schemes).toEqual({ graphite: 'dark' });
+		expect(json.modifiers.theme.schemes).toEqual({ carbon: 'dark', graphite: 'dark' });
 	});
 });

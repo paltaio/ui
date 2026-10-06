@@ -31,11 +31,13 @@ test('base tokens', () => {
 	expect(base).toContain("--palta-font-display: 'Bricolage Grotesque', sans-serif;");
 });
 
-test('theme rule', () => {
-	const theme = ruleOf(':root, [data-theme="graphite"]');
+test('default theme rule', () => {
+	const theme = ruleOf(':root, [data-theme="carbon"]');
 	expect(theme).toContain('color-scheme: dark;');
-	expect(theme).toContain('--palta-color-surface-base: oklch(0.15 0.01 60);');
-	expect(theme).toContain('--palta-color-border-default: oklch(0.95 0.02 80 / 0.1);');
+	expect(theme).toContain('--palta-color-surface-base: oklch(0.145 0 0);');
+	expect(theme).toContain('--palta-color-border-default: oklch(1 0 0 / 0.1);');
+	expect(theme).toContain('--palta-color-backdrop: oklch(0.08 0 0 / 0.7);');
+	expect(theme).toContain('--palta-color-terminal-error: oklch(0.74 0.15 30);');
 	expect(theme).toContain('--palta-color-find-current: var(--palta-color-status-warning);');
 	expect(theme).toContain(
 		'--palta-color-switch-off: color-mix(in oklch, var(--palta-color-content-primary) 24%, transparent);'
@@ -43,6 +45,14 @@ test('theme rule', () => {
 	expect(theme).toContain(
 		'--palta-shadow-popover: 0 0 0 1px var(--palta-color-border-default), 0 4px 12px 0 oklch(0 0 0 / 0.25), 0 16px 40px 0 oklch(0 0 0 / 0.35);'
 	);
+});
+
+test('other theme rules', () => {
+	expect(css).not.toContain(':root, [data-theme="graphite"]');
+	const theme = ruleOf('\t[data-theme="graphite"]');
+	expect(theme).toContain('color-scheme: dark;');
+	expect(theme).toContain('--palta-color-surface-base: oklch(0.15 0.01 60);');
+	expect(theme).toContain('--palta-color-border-default: oklch(0.95 0.02 80 / 0.1);');
 });
 
 test('accents redeclare under nested themes and scope to the nearest accent', () => {

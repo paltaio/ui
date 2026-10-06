@@ -83,7 +83,7 @@ interface AppearanceModule {
 }
 
 const DEFAULTS = {
-	'data-theme': 'graphite',
+	'data-theme': 'carbon',
 	'data-accent': 'neutral',
 	'data-density': 'comfortable',
 	'data-font': 'instrument'
@@ -127,6 +127,12 @@ describe('prepaint.js', () => {
 			'data-rm': ''
 		});
 		expect(result.links).toEqual([{ rel: 'stylesheet', href: '/fonts/onest.css' }]);
+	});
+
+	test('applies a saved theme other than the default', () => {
+		const result = run(stored(JSON.stringify({ theme: 'graphite' })));
+		expect(result.attributes).toEqual({ ...DEFAULTS, 'data-theme': 'graphite' });
+		expect(result.colorScheme).toBe('dark');
 	});
 
 	test('falls back to the defaults on corrupt storage', () => {
@@ -187,7 +193,7 @@ describe('appearance.js', async () => {
 			default: 'instrument',
 			stylesheets: true
 		});
-		expect(modifiers.theme.schemes).toEqual({ graphite: 'dark' });
+		expect(modifiers.theme.schemes).toEqual({ carbon: 'dark', graphite: 'dark' });
 	});
 
 	test('applies an appearance and returns it with the defaults filled in', () => {
@@ -198,7 +204,7 @@ describe('appearance.js', async () => {
 			{ fontsHref: '/fonts' }
 		);
 		expect(applied).toEqual({
-			theme: 'graphite',
+			theme: 'carbon',
 			accent: 'neutral',
 			density: 'compact',
 			font: 'onest',
@@ -232,8 +238,8 @@ describe('appearance.js', async () => {
 		const dom = setup();
 		applyAppearance(dom.root, {}, { fontsHref: '/fonts' });
 		expect(dom.classes.size).toBe(0);
-		dom.root.setAttribute('data-theme', 'other');
-		applyAppearance(dom.root, { density: 'compact' }, { fontsHref: '/fonts' });
+		applyAppearance(dom.root, { theme: 'graphite' }, { fontsHref: '/fonts' });
+		expect(dom.attributes.get('data-theme')).toBe('graphite');
 		expect(dom.classes.has('palta-theme-swap')).toBe(true);
 		dom.nextFrame();
 		expect(dom.classes.has('palta-theme-swap')).toBe(true);
@@ -268,7 +274,7 @@ describe('appearance.js', async () => {
 			)
 		});
 		expect(readAppearance(KEY)).toEqual({
-			theme: 'graphite',
+			theme: 'carbon',
 			accent: 'neutral',
 			density: 'compact',
 			font: 'instrument',

@@ -17,18 +17,31 @@ describe('palta tokens', () => {
 		const hover = token('color.state.hover');
 		expect(hover?.type).toBe('color');
 		if (hover?.type !== 'color') return;
-		expect(hover.value.components).toEqual([0.95, 0.008, 80]);
+		expect(hover.value.components).toEqual([0.955, 0, 0]);
 		expect(hover.value.alpha).toBeCloseTo(0.05, 6);
 	});
 
 	test('action-hover mixes accent and base surface in oklab', () => {
 		const hover = token('color.action-hover');
 		if (hover?.type !== 'color') throw new Error('action-hover is not a color');
+		const [l, c] = hover.value.components;
+		expect(l).toBeCloseTo(0.8416, 4);
+		expect(c).toBeCloseTo(0, 6);
+		expect(hover.value.alpha).toBeUndefined();
+	});
+
+	test('the graphite theme replaces the theme tokens and what derives from them', () => {
+		const graphite = resolve(merge(steps, { theme: 'graphite' }));
+		expect(graphite.get('color.surface.base')?.value).toEqual({
+			colorSpace: 'oklch',
+			components: [0.15, 0.01, 60]
+		});
+		const hover = graphite.get('color.action-hover');
+		if (hover?.type !== 'color') throw new Error('action-hover is not a color');
 		const [l, c, h] = hover.value.components;
 		expect(l).toBeCloseTo(0.838, 3);
 		expect(c).toBeCloseTo(0.0082, 3);
 		expect(h).toBeCloseTo(76.7, 0);
-		expect(hover.value.alpha).toBeUndefined();
 	});
 
 	test('modifier contexts override the defaults', () => {

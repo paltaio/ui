@@ -8,8 +8,11 @@
 	},
 	"modifiers": {
 		"theme": {
-			"contexts": { "graphite": [{ "$ref": "theme/graphite.tokens.json" }] },
-			"default": "graphite"
+			"contexts": {
+				"carbon": [{ "$ref": "theme/carbon.tokens.json" }],
+				"graphite": [{ "$ref": "theme/graphite.tokens.json" }]
+			},
+			"default": "carbon"
 		},
 		"accent": {
 			"contexts": { "neutral": [{ "$ref": "accent/neutral.tokens.json" }] },
