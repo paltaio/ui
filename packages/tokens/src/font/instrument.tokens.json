@@ -1,0 +1,8 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+	"font": {
+		"$type": "fontFamily",
+		"sans": { "$value": ["Instrument Sans", "sans-serif"] },
+		"mono": { "$value": ["Fragment Mono", "monospace"] }
+	}
+}

@@ -1,0 +1,8 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+	"font": {
+		"$type": "fontFamily",
+		"sans": { "$value": ["Figtree", "sans-serif"] },
+		"mono": { "$value": ["JetBrains Mono", "monospace"] }
+	}
+}

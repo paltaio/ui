@@ -17,6 +17,10 @@
         "typescript-eslint": "^8.71.1",
       },
     },
+    "packages/tokens": {
+      "name": "@palta/tokens",
+      "version": "0.0.1",
+    },
     "packages/ui": {
       "name": "@palta/ui",
       "version": "0.0.1",
@@ -88,6 +92,8 @@
     "@keyv/serialize": ["@keyv/serialize@1.1.1", "", {}, "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.152.0", "", {}, "sha512-oM/5rLBm2tPkg0iBgkH/FOeR3PCDpY19GTgAZjMFM8h9WI9VW7cLgzp6nwtarYKmovavIQZ+Fe/RKX/8C8O/Rw=="],
+
+    "@palta/tokens": ["@palta/tokens@workspace:packages/tokens"],
 
     "@palta/ui": ["@palta/ui@workspace:packages/ui"],
 

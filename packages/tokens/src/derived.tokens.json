@@ -1,0 +1,59 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+	"$description": "Tokens computed from the selected theme and accent. Hover and selected are translucent overlays that work on any surface.",
+	"color": {
+		"$type": "color",
+		"state": {
+			"hover": {
+				"$value": "{color.content.primary}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.05 }
+				}
+			},
+			"selected": {
+				"$value": "{color.content.primary}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.09 }
+				}
+			}
+		},
+		"action": { "$value": "{color.accent}" },
+		"on-action": { "$value": "{color.on-accent}" },
+		"action-hover": {
+			"$value": "{color.accent}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklab", "with": "{color.surface.base}", "amount": 0.86 }
+			}
+		},
+		"accent-soft": {
+			"$value": "{color.accent}",
+			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.14 } }
+		},
+		"link": { "$value": "{color.accent}" },
+		"selection": {
+			"$value": "{color.accent}",
+			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
+		},
+		"switch": {
+			"on": { "$value": "{color.accent}" }
+		},
+		"progress": { "$value": "{color.accent}" }
+	},
+	"focus-line": {
+		"$type": "color",
+		"$description": "Keyboard focus on list rows: a hairline, lighter than the control ring.",
+		"$value": "{color.accent}",
+		"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
+	},
+	"ring": {
+		"$type": "shadow",
+		"$description": "Keyboard focus on controls.",
+		"$value": {
+			"color": "{color.accent}",
+			"offsetX": { "value": 0, "unit": "px" },
+			"offsetY": { "value": 0, "unit": "px" },
+			"blur": { "value": 0, "unit": "px" },
+			"spread": { "value": 2, "unit": "px" }
+		}
+	}
+}

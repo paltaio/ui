@@ -1,0 +1,42 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+	"version": "2025.10",
+	"name": "palta",
+	"sets": {
+		"base": { "sources": [{ "$ref": "base.tokens.json" }] },
+		"derived": { "sources": [{ "$ref": "derived.tokens.json" }] }
+	},
+	"modifiers": {
+		"theme": {
+			"contexts": { "graphite": [{ "$ref": "theme/graphite.tokens.json" }] },
+			"default": "graphite"
+		},
+		"accent": {
+			"contexts": { "neutral": [{ "$ref": "accent/neutral.tokens.json" }] },
+			"default": "neutral"
+		},
+		"density": {
+			"contexts": {
+				"comfortable": [{ "$ref": "density/comfortable.tokens.json" }],
+				"compact": [{ "$ref": "density/compact.tokens.json" }]
+			},
+			"default": "comfortable"
+		},
+		"font": {
+			"contexts": {
+				"instrument": [{ "$ref": "font/instrument.tokens.json" }],
+				"onest": [{ "$ref": "font/onest.tokens.json" }],
+				"figtree": [{ "$ref": "font/figtree.tokens.json" }]
+			},
+			"default": "instrument"
+		}
+	},
+	"resolutionOrder": [
+		{ "$ref": "#/sets/base" },
+		{ "$ref": "#/modifiers/theme" },
+		{ "$ref": "#/modifiers/accent" },
+		{ "$ref": "#/modifiers/density" },
+		{ "$ref": "#/modifiers/font" },
+		{ "$ref": "#/sets/derived" }
+	]
+}
