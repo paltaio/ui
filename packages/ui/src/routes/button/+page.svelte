@@ -1,64 +1,42 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { Button, Icon } from '#lib';
-	import { iconClose } from '#lib/icons/index.js';
-
-	const variants = ['primary', 'soft', 'ghost', 'danger'] as const;
-	const sizes = ['sm', 'md'] as const;
-
-	let clicks = $state(0);
+	import { iconClose, iconDownload, iconEdit } from '#lib/icons/index.js';
+	import ComponentPage from '../ComponentPage.svelte';
+	import Example from '../Example.svelte';
 </script>
 
-<svelte:head>
-	<title>Button - palta-ui</title>
-</svelte:head>
+<ComponentPage name="Button">
+	<Example title="Variants">
+		<Button>Primary</Button>
+		<Button variant="soft">Soft</Button>
+		<Button variant="ghost">Ghost</Button>
+		<Button variant="danger">Danger</Button>
+	</Example>
 
-<h1>Button</h1>
+	<Example title="Sizes">
+		<Button size="sm">Small</Button>
+		<Button>Medium</Button>
+		<Button variant="soft" size="sm">Small</Button>
+		<Button variant="soft">Medium</Button>
+	</Example>
 
-<p>Clicks: <output>{clicks}</output></p>
+	<Example title="Icons">
+		<Button variant="soft"><Icon icon={iconDownload} />Download</Button>
+		<Button variant="soft" aria-label="Edit"><Icon icon={iconEdit} /></Button>
+		<Button variant="ghost" aria-label="Close"><Icon icon={iconClose} /></Button>
+		<Button variant="ghost" size="sm" aria-label="Close"><Icon icon={iconClose} /></Button>
+	</Example>
 
-<table>
-	<thead>
-		<tr>
-			<th scope="col">Variant</th>
-			<th scope="col">Size</th>
-			<th scope="col">Default</th>
-			<th scope="col">Disabled</th>
-			<th scope="col">Loading</th>
-			<th scope="col">Link</th>
-			<th scope="col">Disabled link</th>
-			<th scope="col">Icon only</th>
-		</tr>
-	</thead>
-	<tbody>
-		{#each variants as variant (variant)}
-			{#each sizes as size (size)}
-				<tr>
-					<th scope="row">{variant}</th>
-					<td>{size}</td>
-					<td><Button {variant} {size} onclick={() => clicks++}>Save</Button></td>
-					<td><Button {variant} {size} disabled onclick={() => clicks++}>Save</Button></td>
-					<td><Button {variant} {size} loading onclick={() => clicks++}>Save</Button></td>
-					<td><Button {variant} {size} href="#docs">Docs</Button></td>
-					<td><Button {variant} {size} href="#docs" disabled>Docs</Button></td>
-					<td>
-						<Button {variant} {size} aria-label="Close" onclick={() => clicks++}>
-							<Icon icon={iconClose} />
-						</Button>
-					</td>
-				</tr>
-			{/each}
-		{/each}
-	</tbody>
-</table>
+	<Example title="Disabled and loading">
+		<Button disabled>Save</Button>
+		<Button variant="soft" disabled>Save</Button>
+		<Button loading>Save</Button>
+		<Button variant="soft" loading>Save</Button>
+	</Example>
 
-<style>
-	table {
-		border-collapse: separate;
-		border-spacing: 1rem 0.5rem;
-	}
-
-	th,
-	td {
-		text-align: start;
-	}
-</style>
+	<Example title="Link">
+		<Button variant="soft" href={resolve('/tokens')}>Tokens</Button>
+		<Button variant="soft" href={resolve('/tokens')} disabled>Tokens</Button>
+	</Example>
+</ComponentPage>
