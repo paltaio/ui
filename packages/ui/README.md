@@ -17,6 +17,8 @@ bun add @palta/ui @palta/tokens svelte
 | `@palta/ui/base.css`             | Tokens, the default fonts, a reset, and base element styles                      |
 | `@palta/ui/styles.css`           | `base.css` plus the stylesheet of every component                                |
 
+Each component has a markdown reference in `docs/`.
+
 ## Styles
 
 Import `base.css` once, at the root of the app:

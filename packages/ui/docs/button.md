@@ -1,0 +1,68 @@
+# Button
+
+`Button` renders a `<button type="button">`, or an `<a>` when `href` is set. `ButtonGroup` joins buttons into one control.
+
+```js
+import { Button, ButtonGroup } from '@palta/ui';
+import { iconBack, iconDown, iconEdit, iconForward } from '@palta/ui/icons';
+```
+
+## Button
+
+```svelte
+<Button>Cancel</Button>
+<Button variant="primary">Save</Button>
+<Button variant="primary" icon={iconEdit}>Edit</Button>
+<Button icon={iconEdit} aria-label="Edit" />
+<Button href="/settings">Settings</Button>
+<Button variant="primary" loading>Save</Button>
+```
+
+| Prop           | Type                                         | Default     | Notes                                                        |
+| -------------- | -------------------------------------------- | ----------- | ------------------------------------------------------------ |
+| `variant`      | `'primary' \| 'soft' \| 'ghost' \| 'danger'` | `'soft'`    | Inside a `ButtonGroup`, the group's variant applies instead  |
+| `size`         | `'sm' \| 'md'`                               | `'md'`      | 28px and 32px tall. Inside a group, the group's size applies |
+| `icon`         | icon data                                    |             | Shown before the children                                    |
+| `disabled`     | `boolean`                                    | `false`     |                                                              |
+| `loading`      | `boolean`                                    | `false`     | See below                                                    |
+| `loadingLabel` | `string`                                     | `'Loading'` | Description while loading, from the `loading` message        |
+| `href`         | `string`                                     |             | Renders an `<a>`                                             |
+| `type`         | `'button' \| 'submit' \| 'reset'`            | `'button'`  |                                                              |
+| `ref`          | element                                      |             | Bindable                                                     |
+
+Variants: `primary` for the one main action of a view, `soft` for everything else, `ghost` for toolbars and dense rows, `danger` for destructive actions.
+
+### Icon only
+
+With `icon` and no children the button is square, and it needs `aria-label` or `aria-labelledby`. In development a missing name logs a warning.
+
+### Loading
+
+`loading` shows a spinner, sets `aria-busy`, adds `loadingLabel` to the accessible description, and ignores clicks and form submission while keeping focus. The spinner takes the place of the icon, or sits over the label when there is no icon, so the width stays the same. A loading or disabled link drops its `href`; a disabled link also leaves the tab order.
+
+### Styling hooks
+
+`data-slot="button"`, `data-variant`, `data-size`, and, when they apply, `data-disabled`, `data-loading`, and `data-icon-only`.
+
+## ButtonGroup
+
+```svelte
+<ButtonGroup aria-label="History">
+	<Button icon={iconBack} aria-label="Back" />
+	<Button>Today</Button>
+	<Button icon={iconForward} aria-label="Forward" />
+</ButtonGroup>
+
+<ButtonGroup aria-label="Deploy" variant="primary">
+	<Button>Deploy</Button>
+	<Button icon={iconDown} aria-label="More deploy options" />
+</ButtonGroup>
+```
+
+| Prop      | Type                                         | Default  | Notes                          |
+| --------- | -------------------------------------------- | -------- | ------------------------------ |
+| `variant` | `'primary' \| 'soft' \| 'ghost' \| 'danger'` | `'soft'` | Applies to every button inside |
+| `size`    | `'sm' \| 'md'`                               | `'md'`   | Applies to every button inside |
+| `ref`     | `HTMLDivElement`                             |          | Bindable                       |
+
+The group renders `role="group"`; give it an `aria-label` naming what the buttons act on. The group draws the fill, the outline, and the shadow, and the buttons inside are transparent segments with dividers between them.

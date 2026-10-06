@@ -17,6 +17,7 @@
 	},
 	"files": [
 		"dist",
+		"docs",
 		"icons-dist",
 		"THIRD_PARTY_NOTICES",
 		"!dist/**/*.test.*",

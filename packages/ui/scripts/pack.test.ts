@@ -31,17 +31,21 @@ test('the tarball holds the license, notices, readme, manifest, and build output
 		'README.md',
 		'package.json',
 		'dist/index.js',
+		'docs/setup.md',
 		'icons-dist/manifest.json'
 	]) {
 		expect(files).toContain(file);
 	}
 });
 
-test('the tarball holds nothing outside dist and icons-dist besides the top-level files', () => {
+test('the tarball holds nothing outside dist, icons-dist and docs besides the top-level files', () => {
 	const topLevel = ['LICENSE', 'THIRD_PARTY_NOTICES', 'README.md', 'package.json'];
 	const outside = files.filter(
 		(file) =>
-			!file.startsWith('dist/') && !file.startsWith('icons-dist/') && !topLevel.includes(file)
+			!file.startsWith('dist/') &&
+			!file.startsWith('icons-dist/') &&
+			!file.startsWith('docs/') &&
+			!topLevel.includes(file)
 	);
 	expect(outside).toEqual([]);
 	expect(files.filter((file) => /\.(test|spec)\./.test(file))).toEqual([]);
