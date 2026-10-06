@@ -43,7 +43,7 @@ test('default theme rule', () => {
 		'--palta-color-switch-off: color-mix(in oklch, var(--palta-color-content-primary) 24%, transparent);'
 	);
 	expect(theme).toContain(
-		'--palta-shadow-popover: 0 0 0 1px var(--palta-color-border-default), 0 4px 12px 0 oklch(0 0 0 / 0.25), 0 16px 40px 0 oklch(0 0 0 / 0.35);'
+		'--palta-shadow-popover: 0 -1px 0 0 var(--palta-color-edge-light), 0 0 0 1px var(--palta-color-border-default), 0 18px 44px -18px oklch(0 0 0 / 0.8);'
 	);
 });
 
@@ -66,7 +66,7 @@ test('accents redeclare under nested themes and scope to the nearest accent', ()
 test('derived tokens redeclare under nested themes and accents', () => {
 	const derived = ruleOf(':root, [data-theme], [data-accent]');
 	expect(derived).toContain(
-		'--palta-color-action-hover: color-mix(in oklab, var(--palta-color-accent) 86%, var(--palta-color-surface-base));'
+		'--palta-color-action-hover: color-mix(in oklab, var(--palta-color-accent) 93%, var(--palta-color-surface-base));'
 	);
 });
 

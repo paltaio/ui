@@ -25,7 +25,7 @@ describe('palta tokens', () => {
 		const hover = token('color.action-hover');
 		if (hover?.type !== 'color') throw new Error('action-hover is not a color');
 		const [l, c] = hover.value.components;
-		expect(l).toBeCloseTo(0.8416, 4);
+		expect(l).toBeCloseTo(0.8983, 4);
 		expect(c).toBeCloseTo(0, 6);
 		expect(hover.value.alpha).toBeUndefined();
 	});
@@ -39,9 +39,9 @@ describe('palta tokens', () => {
 		const hover = graphite.get('color.action-hover');
 		if (hover?.type !== 'color') throw new Error('action-hover is not a color');
 		const [l, c, h] = hover.value.components;
-		expect(l).toBeCloseTo(0.838, 3);
-		expect(c).toBeCloseTo(0.0082, 3);
-		expect(h).toBeCloseTo(76.7, 0);
+		expect(l).toBeCloseTo(0.894, 3);
+		expect(c).toBeCloseTo(0.0081, 3);
+		expect(h).toBeCloseTo(78.3, 0);
 	});
 
 	test('modifier contexts override the defaults', () => {
