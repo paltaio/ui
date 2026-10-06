@@ -32,11 +32,11 @@
 			"success": { "$value": { "colorSpace": "oklch", "components": [0.72, 0.13, 150] } },
 			"info": { "$value": { "colorSpace": "oklch", "components": [0.76, 0.1, 235] } },
 			"warning": { "$value": { "colorSpace": "oklch", "components": [0.83, 0.13, 84] } },
-			"danger": { "$value": { "colorSpace": "oklch", "components": [0.72, 0.13, 39] } },
+			"danger": { "$value": { "colorSpace": "oklch", "components": [0.71, 0.155, 28] } },
 			"neutral": { "$value": { "colorSpace": "oklch", "components": [0.68, 0.01, 75] } },
 			"disabled": { "$value": { "colorSpace": "oklch", "components": [0.6, 0.01, 75] } }
 		},
-		"on-danger": { "$value": { "colorSpace": "oklch", "components": [0.2, 0.04, 40] } },
+		"on-danger": { "$value": { "colorSpace": "oklch", "components": [0.2, 0.04, 28] } },
 		"backdrop": {
 			"$value": { "colorSpace": "oklch", "components": [0.1, 0.006, 60], "alpha": 0.68 }
 		},
