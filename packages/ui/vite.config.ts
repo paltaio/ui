@@ -1,6 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
+import type { BrowserCommand } from 'vitest/node';
+
+const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async ({ page }, reduce) => {
+	await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
+};
 
 export default defineConfig({
 	plugins: [
@@ -22,9 +27,11 @@ export default defineConfig({
 					browser: {
 						enabled: true,
 						provider: playwright(),
-						instances: [{ browser: 'chromium', headless: true }]
+						instances: [{ browser: 'chromium', headless: true }],
+						commands: { emulateReducedMotion }
 					},
-					include: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+					setupFiles: ['src/vitest-setup-client.ts']
 				}
 			},
 			{

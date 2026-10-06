@@ -1,0 +1,37 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-spinner {
+		display: inline-flex;
+		vertical-align: middle;
+	}
+
+	.palta-spinner-icon {
+		animation: palta-spinner-turn calc(var(--palta-duration-slow) * 3) linear infinite;
+	}
+
+	.palta-spinner-label {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	[data-rm] .palta-spinner-icon {
+		animation: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-spinner-icon {
+			animation: none;
+		}
+	}
+
+	@keyframes palta-spinner-turn {
+		to {
+			rotate: 1turn;
+		}
+	}
+}

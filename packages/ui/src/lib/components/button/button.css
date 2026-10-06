@@ -1,0 +1,104 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--palta-space-2);
+		margin: 0;
+		border: 0;
+		border-radius: var(--palta-radius-md);
+		font-family: inherit;
+		font-weight: var(--palta-weight-medium);
+		text-decoration: none;
+		white-space: nowrap;
+		cursor: pointer;
+		transition-property: background-color, color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-button[data-size='sm'] {
+		block-size: var(--palta-control-sm);
+		min-inline-size: var(--palta-control-sm);
+		padding-inline: var(--palta-space-3);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-button[data-size='md'] {
+		block-size: var(--palta-control-md);
+		min-inline-size: var(--palta-control-md);
+		padding-inline: var(--palta-space-4);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	.palta-button[data-variant='primary'] {
+		background-color: var(--palta-color-action);
+		color: var(--palta-color-on-action);
+	}
+
+	.palta-button[data-variant='primary']:focus-visible {
+		outline-offset: 1px;
+	}
+
+	.palta-button[data-variant='primary']:hover:not([data-disabled], [data-loading]) {
+		background-color: var(--palta-color-action-hover);
+	}
+
+	.palta-button[data-variant='soft'] {
+		background-color: var(--palta-color-surface-card);
+		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
+		color: var(--palta-color-content-primary);
+	}
+
+	.palta-button[data-variant='soft']:hover:not([data-disabled], [data-loading]) {
+		background-color: color-mix(
+			in oklch,
+			var(--palta-color-surface-card),
+			var(--palta-color-content-primary) 6%
+		);
+	}
+
+	.palta-button[data-variant='ghost'] {
+		background-color: transparent;
+		color: var(--palta-color-content-secondary);
+	}
+
+	.palta-button[data-variant='ghost']:hover:not([data-disabled], [data-loading]) {
+		background-color: var(--palta-color-state-hover);
+		color: var(--palta-color-content-primary);
+	}
+
+	.palta-button[data-variant='ghost']:active:not([data-disabled], [data-loading]) {
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-button[data-variant='danger'] {
+		background-color: var(--palta-color-status-danger);
+		color: var(--palta-color-on-danger);
+	}
+
+	.palta-button[data-variant='danger']:hover:not([data-disabled], [data-loading]) {
+		background-color: color-mix(
+			in oklab,
+			var(--palta-color-status-danger) 88%,
+			var(--palta-color-content-primary)
+		);
+	}
+
+	.palta-button[data-disabled] {
+		color: var(--palta-color-content-disabled);
+		cursor: not-allowed;
+	}
+
+	.palta-button:is([data-variant='primary'], [data-variant='danger'])[data-disabled] {
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-button[data-loading] {
+		cursor: progress;
+	}
+}

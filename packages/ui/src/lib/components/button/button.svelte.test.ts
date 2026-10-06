@@ -1,0 +1,177 @@
+import axe from 'axe-core';
+import { createRawSnippet } from 'svelte';
+import { expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import Button from './Button.svelte';
+import ButtonForm from './ButtonForm.test.svelte';
+import ButtonVariants from './ButtonVariants.test.svelte';
+
+const text = (value: string) => createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
+
+test('renders a button of type button with default variant and size', async () => {
+	await render(Button, { children: text('Save') });
+	const button = page.getByRole('button', { name: 'Save', exact: true });
+
+	await expect.element(button).toHaveAttribute('type', 'button');
+	await expect.element(button).toHaveAttribute('data-slot', 'button');
+	await expect.element(button).toHaveAttribute('data-variant', 'primary');
+	await expect.element(button).toHaveAttribute('data-size', 'md');
+	await expect.element(button).not.toHaveAttribute('aria-busy');
+	await expect.element(button).not.toHaveAttribute('data-loading');
+	await expect.element(button).not.toHaveAttribute('aria-describedby');
+});
+
+test('sets variant and size attributes', async () => {
+	await render(Button, { variant: 'danger', size: 'sm', children: text('Delete') });
+	const button = page.getByRole('button', { name: 'Delete', exact: true });
+
+	await expect.element(button).toHaveAttribute('data-variant', 'danger');
+	await expect.element(button).toHaveAttribute('data-size', 'sm');
+	await expect.element(button).toHaveClass('palta-button');
+});
+
+test('renders a link when href is set', async () => {
+	await render(Button, { href: '/docs', children: text('Docs') });
+	const link = page.getByRole('link', { name: 'Docs', exact: true });
+
+	await expect.element(link).toHaveAttribute('href', '/docs');
+	await expect.element(link).not.toHaveAttribute('type');
+	await expect.element(link).not.toHaveAttribute('aria-disabled');
+	expect(page.getByRole('button').query()).toBeNull();
+});
+
+test('a disabled link drops href and leaves the tab order', async () => {
+	const onclick = vi.fn();
+	await render(Button, { href: '/docs', disabled: true, onclick, children: text('Docs') });
+	const link = page.getByRole('link', { name: 'Docs', exact: true });
+
+	await expect.element(link).not.toHaveAttribute('href');
+	await expect.element(link).toHaveAttribute('aria-disabled', 'true');
+	await expect.element(link).toHaveAttribute('role', 'link');
+	await expect.element(link).toHaveAttribute('tabindex', '-1');
+	link.element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+	expect(onclick).not.toHaveBeenCalled();
+});
+
+test('a disabled button ignores clicks', async () => {
+	const onclick = vi.fn();
+	await render(Button, { disabled: true, onclick, children: text('Save') });
+	const button = page.getByRole('button', { name: 'Save', exact: true });
+
+	await expect.element(button).toBeDisabled();
+	await expect.element(button).toHaveAttribute('data-disabled');
+	button.element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+	expect(onclick).not.toHaveBeenCalled();
+});
+
+test('activates from the keyboard', async () => {
+	const onclick = vi.fn();
+	await render(Button, { onclick, children: text('Save') });
+	const button = page.getByRole('button', { name: 'Save', exact: true });
+
+	button.element().focus();
+	await expect.element(button).toHaveFocus();
+	await userEvent.keyboard('{Enter}');
+	await userEvent.keyboard(' ');
+	expect(onclick).toHaveBeenCalledTimes(2);
+});
+
+test('loading keeps the name, describes the state and blocks activation', async () => {
+	const onclick = vi.fn();
+	await render(Button, { loading: true, onclick, children: text('Save') });
+	const button = page.getByRole('button', { name: 'Save', exact: true });
+
+	await expect.element(button).toHaveAccessibleName('Save');
+	await expect.element(button).toHaveAccessibleDescription('Loading');
+	await expect.element(button).toHaveAttribute('aria-busy', 'true');
+	await expect.element(button).toHaveAttribute('data-loading');
+	await expect.element(button).toBeEnabled();
+	expect(page.getByRole('status').query()).toBeNull();
+	expect(button.element().querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+
+	button.element().focus();
+	await userEvent.keyboard('{Enter}');
+	await button.click();
+	expect(onclick).not.toHaveBeenCalled();
+});
+
+test('loading description comes from loadingLabel and keeps aria-describedby', async () => {
+	const { container } = await render(Button, {
+		loading: true,
+		loadingLabel: 'Saving',
+		'aria-describedby': 'hint',
+		children: text('Save')
+	});
+	const hint = document.createElement('p');
+	hint.id = 'hint';
+	hint.textContent = 'Saves a draft';
+	container.append(hint);
+
+	await expect
+		.element(page.getByRole('button', { name: 'Save', exact: true }))
+		.toHaveAccessibleDescription('Saving Saves a draft');
+});
+
+test('focus stays on a button that starts loading', async () => {
+	const onsubmit = vi.fn();
+	const { rerender } = await render(ButtonForm, { onsubmit });
+	const button = page.getByRole('button', { name: 'Send', exact: true });
+
+	await page.getByRole('textbox', { name: 'Name' }).click();
+	await userEvent.tab();
+	await expect.element(button).toHaveFocus();
+
+	await rerender({ loading: true });
+	await expect.element(button).toHaveAttribute('aria-busy', 'true');
+	await expect.element(button).toHaveFocus();
+});
+
+test('a loading submit button blocks click and implicit submission', async () => {
+	const onsubmit = vi.fn();
+	const { rerender } = await render(ButtonForm, { onsubmit, loading: true });
+	const button = page.getByRole('button', { name: 'Send', exact: true });
+	const field = page.getByRole('textbox', { name: 'Name' });
+
+	await button.click();
+	await field.click();
+	await userEvent.keyboard('{Enter}');
+	expect(onsubmit).not.toHaveBeenCalled();
+
+	await rerender({ loading: false });
+	await field.click();
+	await userEvent.keyboard('{Enter}');
+	expect(onsubmit).toHaveBeenCalledOnce();
+});
+
+test('a loading link drops href and does not navigate on any click', async () => {
+	const onclick = vi.fn();
+	await render(Button, { href: '#moved', loading: true, onclick, children: text('Docs') });
+	const link = page.getByRole('link', { name: 'Docs', exact: true });
+
+	await expect.element(link).not.toHaveAttribute('href');
+	await expect.element(link).toHaveAttribute('role', 'link');
+	await expect.element(link).toHaveAttribute('aria-disabled', 'true');
+	await expect.element(link).toHaveAttribute('aria-busy', 'true');
+	await expect.element(link).toHaveAttribute('tabindex', '0');
+
+	const auxclick = vi.fn();
+	link.element().addEventListener('auxclick', auxclick);
+	await link.click({ force: true });
+	await link.click({ button: 'middle', force: true });
+	expect(auxclick).toHaveBeenCalledOnce();
+	expect(onclick).not.toHaveBeenCalled();
+	expect(location.hash).toBe('');
+});
+
+test('every variant, size and state has no axe violations', async () => {
+	const { container } = await render(ButtonVariants);
+
+	expect(page.getByRole('button').all()).toHaveLength(32);
+	const results = await axe.run(container);
+	const contrast = (list: axe.Result[]) => list.find((rule) => rule.id === 'color-contrast');
+
+	expect(results.violations).toEqual([]);
+	expect(contrast(results.incomplete)).toBeUndefined();
+	expect(contrast(results.passes)?.nodes.length).toBeGreaterThan(0);
+});
