@@ -1,21 +1,27 @@
 import type { RouteId } from '$app/types';
 
+/** Routes that serve markdown or text, not gallery pages. */
+type Endpoint = '/[doc].md' | '/llms.txt' | '/tokens.md';
+
+type PageId = Exclude<RouteId, Endpoint>;
+
 export interface GalleryPage {
-	id: RouteId;
+	id: PageId;
 	label: string;
 }
 
 // Typed by route id, so adding or removing a page route without updating this list fails the check.
-const labels: Record<RouteId, string> = {
+const labels: Record<PageId, string> = {
 	'/': 'Index',
+	'/badge': 'Badge',
 	'/button': 'Button',
 	'/icons': 'Icons',
 	'/spinner': 'Spinner',
 	'/tokens': 'Tokens'
 };
 
-const isRouteId = (id: string): id is RouteId => Object.hasOwn(labels, id);
+const isPageId = (id: string): id is PageId => Object.hasOwn(labels, id);
 
 export const pages: GalleryPage[] = Object.keys(labels)
-	.filter(isRouteId)
+	.filter(isPageId)
 	.map((id) => ({ id, label: labels[id] }));

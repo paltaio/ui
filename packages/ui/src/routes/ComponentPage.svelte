@@ -1,18 +1,24 @@
 <!--
 @component
-A gallery page for one component: its name, its import line, and the `Example` sections passed as
-children.
+A gallery page for one component: its name, its import line, a link to its markdown doc, and the
+`Example` sections passed as children. `imports` names the exports in the import line and
+defaults to `name`; `doc` names the file in `docs/` and defaults to `name` in lower case.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { Button } from '#lib';
+	import { iconEntry } from '#lib/icons/index.js';
 
 	interface Props {
 		name: string;
+		imports?: string[];
+		doc?: string;
 		children: Snippet;
 	}
 
-	let { name, children }: Props = $props();
-	const importLine = $derived(`import { ${name} } from '@palta/ui';`);
+	let { name, imports = [name], doc = name.toLowerCase(), children }: Props = $props();
+	const importLine = $derived(`import { ${imports.join(', ')} } from '@palta/ui';`);
 </script>
 
 <svelte:head>
@@ -21,8 +27,19 @@ children.
 
 <article>
 	<header>
-		<h1>{name}</h1>
-		<code>{importLine}</code>
+		<div class="title">
+			<h1>{name}</h1>
+			<code>{importLine}</code>
+		</div>
+		<Button
+			size="sm"
+			icon={iconEntry}
+			href={resolve('/[doc].md', { doc })}
+			target="_blank"
+			rel="noopener"
+		>
+			Markdown
+		</Button>
 	</header>
 	{@render children()}
 </article>
@@ -36,8 +53,16 @@ children.
 	}
 
 	header {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--palta-space-4);
+	}
+
+	.title {
 		display: grid;
 		gap: var(--palta-space-2);
+		min-inline-size: 0;
 	}
 
 	h1 {

@@ -13,7 +13,7 @@
 	import Example from '../Example.svelte';
 </script>
 
-<ComponentPage name="Button">
+<ComponentPage name="Button" imports={['Button', 'ButtonGroup']}>
 	<Example title="Variants">
 		<Button variant="primary">Primary</Button>
 		<Button variant="soft">Soft</Button>
