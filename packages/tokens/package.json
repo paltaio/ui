@@ -11,8 +11,7 @@
 		"prepack": "bun run build"
 	},
 	"files": [
-		"dist",
-		"src"
+		"dist"
 	],
 	"sideEffects": [
 		"**/*.css"

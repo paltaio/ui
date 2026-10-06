@@ -110,4 +110,17 @@ describe('parsing rejects', () => {
 			},
 			'me.palta.mix needs'
 		));
+
+	test('a mix of two colors in oklch', () =>
+		rejects(
+			{
+				b: { $type: 'color', $value: { colorSpace: 'oklch', components: [0.2, 0, 0] } },
+				a: {
+					$type: 'color',
+					$value: { colorSpace: 'oklch', components: [0.5, 0, 0] },
+					$extensions: { 'me.palta.mix': { space: 'oklch', with: '{b}', amount: 0.5 } }
+				}
+			},
+			'a: me.palta.mix with an alias needs space oklab'
+		));
 });

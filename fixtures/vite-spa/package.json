@@ -8,6 +8,7 @@
 		"test": "vite build && bun scripts/verify.ts"
 	},
 	"dependencies": {
+		"@palta/tokens": "workspace:^",
 		"@palta/ui": "workspace:^",
 		"svelte": "^5.57.2"
 	},

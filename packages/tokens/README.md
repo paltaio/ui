@@ -1,6 +1,8 @@
 # @palta/tokens
 
-Design tokens. The sources in `src/` are DTCG 2025.10 token files and a resolver; `bun run build` writes `dist/`.
+Design tokens: CSS custom properties, self-hosted fonts, every resolved value as JSON, and a pre-paint script.
+
+`@palta/ui` lists this package as a peer dependency, so an app that uses `@palta/ui` installs both.
 
 | Import                                | Contents                                                                                            |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -71,3 +73,7 @@ It reads a JSON object from `localStorage[storageKey]`:
 Every field is optional. A missing or unknown value falls back to that attribute's default, and unreadable storage applies every default. The allowed values and defaults are the modifier contexts listed under `modifiers` in `tokens.json`.
 
 On `<html>`, it sets `data-theme`, `data-accent`, `data-density`, and `data-font`, sets `color-scheme` to the theme's scheme, and adds an empty `data-rm` attribute when `reducedMotion` is `true`. For a font other than the default, it appends `<link rel="stylesheet" href="<fontsHref>/<font>.css">` to the head.
+
+## Development
+
+The sources in `src/` are DTCG 2025.10 token files and a resolver. `bun run build` writes `dist/`.

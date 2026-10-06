@@ -20,6 +20,7 @@
     "fixtures/vite-spa": {
       "name": "@palta/fixture-vite-spa",
       "dependencies": {
+        "@palta/tokens": "workspace:^",
         "@palta/ui": "workspace:^",
         "svelte": "^5.57.2",
       },
@@ -49,13 +50,11 @@
     "packages/ui": {
       "name": "@palta/ui",
       "version": "0.0.1",
-      "dependencies": {
-        "@palta/tokens": "workspace:^",
-      },
       "devDependencies": {
         "@iconify-json/fluent": "^1.2.59",
         "@iconify-json/ph": "^1.2.2",
         "@iconify/utils": "^3.1.7",
+        "@palta/tokens": "workspace:^",
         "@sveltejs/kit": "^3.0.1",
         "@sveltejs/package": "^3.0.0",
         "@sveltejs/vite-plugin-svelte": "^7.3.1",
@@ -72,6 +71,7 @@
         "vitest-browser-svelte": "^3.1.0",
       },
       "peerDependencies": {
+        "@palta/tokens": "workspace:^",
         "svelte": "^5.57.1",
       },
     },

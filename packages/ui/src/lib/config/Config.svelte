@@ -1,3 +1,10 @@
+<!--
+@component
+Sets the locale, direction, and messages for the components inside it.
+It renders nothing and writes nothing to the DOM: set `dir` and `lang` on the DOM yourself,
+and CSS logical properties follow them. Components read `dir` and `locale` from `Config`
+only for behavior computed in JavaScript, such as arrow keys, placement, and `Intl` formatting.
+-->
 <script lang="ts">
 	import { getConfig, setConfig, type ConfigProps } from './context.js';
 	import type { Messages } from './messages.js';

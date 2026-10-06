@@ -9,7 +9,7 @@
 		"icons": "bun scripts/icons.ts",
 		"dev": "bun run icons && bun run --filter @palta/tokens build && vite dev --host 0.0.0.0 --strictPort",
 		"watch": "bun run icons && svelte-package --watch",
-		"build": "bun run icons && svelte-kit sync && svelte-package && publint && bun run check:dist",
+		"build": "bun run icons && svelte-kit sync && svelte-package && bun scripts/strip-css-imports.ts && publint && bun run check:dist",
 		"check:dist": "tsc -p tsconfig.dist.json",
 		"check": "bun run icons && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "bun run icons && vitest run",
@@ -47,16 +47,15 @@
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	},
-	"dependencies": {
-		"@palta/tokens": "workspace:^"
-	},
 	"peerDependencies": {
+		"@palta/tokens": "workspace:^",
 		"svelte": "^5.57.1"
 	},
 	"devDependencies": {
 		"@iconify-json/fluent": "^1.2.59",
 		"@iconify-json/ph": "^1.2.2",
 		"@iconify/utils": "^3.1.7",
+		"@palta/tokens": "workspace:^",
 		"@sveltejs/kit": "^3.0.1",
 		"@sveltejs/package": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",

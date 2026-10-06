@@ -40,7 +40,9 @@ describe('tokens.json', () => {
 		expect(value('gutter')).toBe('20px');
 		expect(value('duration.hover')).toBe('120ms');
 		expect(value('color.action-hover')).toBe('oklch(0.838 0.0082 76.6563)');
-		expect(value('ring')).toBe('0 0 0 2px oklch(0.95 0.008 80)');
+		expect(value('shadow.popover')).toBe(
+			'0 0 0 1px oklch(0.95 0.02 80 / 0.1), 0 4px 12px 0 oklch(0 0 0 / 0.25), 0 16px 40px 0 oklch(0 0 0 / 0.35)'
+		);
 	});
 
 	test('follows the permutation input', () => {

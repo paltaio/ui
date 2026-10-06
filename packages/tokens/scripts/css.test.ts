@@ -58,7 +58,6 @@ test('derived tokens redeclare under nested themes and accents', () => {
 	expect(derived).toContain(
 		'--palta-color-action-hover: color-mix(in oklab, var(--palta-color-accent) 86%, var(--palta-color-surface-base));'
 	);
-	expect(derived).toContain('--palta-ring: 0 0 0 2px var(--palta-color-accent);');
 });
 
 test('density and font contexts', () => {

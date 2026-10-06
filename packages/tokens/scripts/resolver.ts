@@ -199,6 +199,9 @@ function parseMix(path: string, raw: unknown): Mix | null {
 	) {
 		return fail(path, invalid);
 	}
+	if (space === 'oklch' && target !== 'transparent') {
+		return fail(path, `${MIX_KEY} with an alias needs space oklab`);
+	}
 	return { space, with: target, amount };
 }
 

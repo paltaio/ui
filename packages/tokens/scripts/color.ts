@@ -41,10 +41,12 @@ export function mix(
 	if (alpha === 0) return { colorSpace: 'oklch', components: base.components, alpha: 0 };
 	const a = toOklab(base.components);
 	const b = toOklab(other.components);
-	const mixed = a.map(
-		(value, i) => (value * baseAlpha * amount + b[i] * otherAlpha * (1 - amount)) / alpha
-	) as [number, number, number];
-	const result: Color = { colorSpace: 'oklch', components: toOklch(mixed) };
+	const channel = (i: 0 | 1 | 2) =>
+		(a[i] * baseAlpha * amount + b[i] * otherAlpha * (1 - amount)) / alpha;
+	const result: Color = {
+		colorSpace: 'oklch',
+		components: toOklch([channel(0), channel(1), channel(2)])
+	};
 	if (alpha !== 1) result.alpha = alpha;
 	return result;
 }

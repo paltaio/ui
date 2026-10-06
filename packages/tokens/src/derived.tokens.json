@@ -41,19 +41,8 @@
 	},
 	"focus-line": {
 		"$type": "color",
-		"$description": "Keyboard focus on list rows: a hairline, lighter than the control ring.",
+		"$description": "Keyboard focus on list rows: a hairline, lighter than the focus outline on controls.",
 		"$value": "{color.accent}",
 		"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
-	},
-	"ring": {
-		"$type": "shadow",
-		"$description": "Keyboard focus on controls.",
-		"$value": {
-			"color": "{color.accent}",
-			"offsetX": { "value": 0, "unit": "px" },
-			"offsetY": { "value": 0, "unit": "px" },
-			"blur": { "value": 0, "unit": "px" },
-			"spread": { "value": 2, "unit": "px" }
-		}
 	}
 }

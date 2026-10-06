@@ -2,6 +2,12 @@
 
 Svelte 5 components, styled with the `--palta-*` custom properties from `@palta/tokens`.
 
+`@palta/tokens` and `svelte` are peer dependencies, so the app installs them next to `@palta/ui`:
+
+```sh
+bun add @palta/ui @palta/tokens svelte
+```
+
 | Import                           | Contents                                                                         |
 | -------------------------------- | -------------------------------------------------------------------------------- |
 | `@palta/ui`                      | Components, such as `Icon` and `Config`                                          |
@@ -30,3 +36,17 @@ requestAnimationFrame(() =>
 	requestAnimationFrame(() => document.documentElement.classList.remove('palta-theme-swap'))
 );
 ```
+
+## Config
+
+`Config` sets the locale, direction, and messages for the components inside it. It renders nothing and writes nothing to the DOM, so the app sets `dir` and `lang` on the DOM itself, and CSS logical properties follow them. Components read `dir` and `locale` from `Config` only for behavior computed in JavaScript, such as arrow keys, placement, and `Intl` formatting.
+
+```svelte
+<Config locale="ar" dir="rtl">
+	<div dir="rtl" lang="ar">...</div>
+</Config>
+```
+
+## Development
+
+`bun run watch` rebuilds `dist/` on change. Its declarations keep each component's CSS import, so a linked app with `skipLibCheck: false` needs Vite client types or a `*.css` module declaration. `bun run build` removes those imports.
