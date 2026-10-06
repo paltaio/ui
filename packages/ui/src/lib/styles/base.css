@@ -1,0 +1,46 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@import '@palta/tokens/css/tokens.css';
+@import '@palta/tokens/css/fonts/instrument.css';
+@import './reset.css';
+
+@layer palta.base {
+	html,
+	[data-font] {
+		font-family: var(--palta-font-sans);
+	}
+
+	html,
+	[data-theme] {
+		color: var(--palta-color-content-primary);
+		background-color: var(--palta-color-surface-base);
+	}
+
+	body {
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	::selection {
+		background-color: var(--palta-color-selection);
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--palta-color-accent);
+		outline-offset: 0;
+	}
+
+	code,
+	kbd,
+	pre,
+	samp {
+		font-family: var(--palta-font-mono);
+	}
+
+	.palta-theme-swap,
+	.palta-theme-swap *,
+	.palta-theme-swap *::before,
+	.palta-theme-swap *::after {
+		transition: none !important;
+	}
+}

@@ -6,7 +6,8 @@ import {
 	type Source,
 	type SourceLiteral,
 	type SourceToken,
-	type Step
+	type Step,
+	type TokenType
 } from './resolver.ts';
 
 export const LAYER_ORDER = '@layer palta.reset, palta.tokens, palta.base, palta.components;';
@@ -111,13 +112,34 @@ function rule(selector: string, sources: Source[], depth = 1): string {
 	return `${pad}${selector} {\n${lines.map((line) => `${pad}\t${line}`).join('\n')}\n${pad}}`;
 }
 
+function durations(tokens: SourceToken[]): Set<string> {
+	const byPath = new Map(tokens.map((token) => [token.path, token]));
+	const typeOf = (token: SourceToken | undefined, seen = new Set<string>()): TokenType | null => {
+		if (!token || seen.has(token.path)) return null;
+		seen.add(token.path);
+		if (token.type) return token.type;
+		return isAlias(token.value) ? typeOf(byPath.get(token.value.alias), seen) : null;
+	};
+	return new Set(tokens.filter((token) => typeOf(token) === 'duration').map((t) => t.path));
+}
+
+function stillRule(selector: string, paths: string[], depth: number): string {
+	const pad = '\t'.repeat(depth);
+	const lines = paths.map((path) => `${pad}\t${cssVar(path)}: 0ms;`);
+	return `${pad}${selector} {\n${lines.join('\n')}\n${pad}}`;
+}
+
 /**
  * Emits every set and modifier context as custom properties. A custom
  * property holding `var()` is computed on the element that declares it, so
  * anything that aliases tokens of an earlier modifier is redeclared on that
  * modifier's attribute. Contexts with such dependencies are wrapped in
  * `@scope`, so the nearest ancestor with the attribute wins, whatever the
- * specificity or source order.
+ * specificity or source order. Reduced motion, from the media query or a
+ * `data-rm` attribute, sets every duration to `0ms`. Aliases are zeroed too,
+ * because an alias inherited from `:root` keeps the value computed there.
+ * Durations must be declared on `:root` only: a declaration on a nested
+ * element would override the zeroed value inherited from `[data-rm]`.
  */
 export function emitCss(steps: Step[]): string {
 	const names = new Map<string, string>();
@@ -151,9 +173,17 @@ export function emitCss(steps: Step[]): string {
 			.map((step) => `[data-${step.name}]`);
 	};
 
+	const still = durations(steps.flatMap(stepTokens));
 	const rules: string[] = [];
 	for (const [index, step] of steps.entries()) {
 		const dependsOn = dependencies(index, stepTokens(step));
+		if (step.kind === 'modifier' || dependsOn.length > 0) {
+			const nested = stepTokens(step).find((token) => still.has(token.path));
+			if (nested)
+				throw new Error(
+					`${nested.path}: durations can only be declared in a set emitted on :root, not in ${step.kind} ${step.name}`
+				);
+		}
 		if (step.kind === 'set') {
 			rules.push(rule([':root', ...dependsOn].join(', '), step.sources));
 			continue;
@@ -170,6 +200,12 @@ export function emitCss(steps: Step[]): string {
 				`\t@scope (${own}) {\n${rule([':scope', ...dependsOn].join(', '), sources, 2)}\n\t}`
 			);
 		}
+	}
+	if (still.size > 0) {
+		rules.push(
+			`\t@media (prefers-reduced-motion: reduce) {\n${stillRule(':root', [...still], 2)}\n\t}`,
+			stillRule('[data-rm]', [...still], 1)
+		);
 	}
 	return `${LAYER_ORDER}\n\n@layer palta.tokens {\n${rules.join('\n\n')}\n}\n`;
 }

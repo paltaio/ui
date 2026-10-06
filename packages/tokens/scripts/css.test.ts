@@ -69,6 +69,42 @@ test('density and font contexts', () => {
 	);
 });
 
+test('reduced motion zeroes every duration, aliases included', () => {
+	const durations = ['fast', 'quick', 'moderate', 'slow', 'hover', 'menu', 'dialog', 'panel'].map(
+		(name) => `--palta-duration-${name}: 0ms;`
+	);
+	const media = css.indexOf('\t@media (prefers-reduced-motion: reduce) {\n\t\t:root {\n');
+	expect(media).toBeGreaterThan(css.indexOf('\t:root {\n'));
+	for (const selector of ['\t\t:root', '\t[data-rm]']) {
+		const still = css.slice(css.indexOf(`${selector} {\n`, media));
+		const block = still.slice(0, still.indexOf('}'));
+		const lines = block.trim().split('\n').slice(1);
+		expect(lines.map((line) => line.trim())).toEqual(durations);
+	}
+});
+
+test('untyped aliases of durations count as durations', async () => {
+	const steps = await inlineSteps({
+		motion: { $type: 'duration', base: { $value: { value: 100, unit: 'ms' } } },
+		size: { $type: 'dimension', $value: { value: 4, unit: 'px' } },
+		hover: { $value: '{motion.base}' }
+	});
+	const rm = emitCss(steps).split('[data-rm] {\n')[1];
+	expect(rm).toContain('--palta-motion-base: 0ms;');
+	expect(rm).toContain('--palta-hover: 0ms;');
+	expect(rm).not.toContain('--palta-size');
+});
+
+test('durations in a modifier context', async () => {
+	const steps = await inlineSteps(
+		{ motion: { $type: 'duration', base: { $value: { value: 100, unit: 'ms' } } } },
+		{ calm: { slow: { $value: '{motion.base}' } } }
+	);
+	expect(() => emitCss(steps)).toThrow(
+		'slow: durations can only be declared in a set emitted on :root, not in modifier mode'
+	);
+});
+
 test('paths that collide as custom property names', async () => {
 	const steps = await inlineSteps({
 		a: { b: { $type: 'number', $value: 1 } },

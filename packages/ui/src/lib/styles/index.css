@@ -1,0 +1,4 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@import './base.css';
+@import '../components/icon/icon.css';

@@ -11,6 +11,8 @@ export default defineConfig({
 			}
 		})
 	],
+	// The workspace links @palta/tokens to its source directory, outside node_modules.
+	server: { fs: { allow: ['../tokens/dist'] } },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

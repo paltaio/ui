@@ -1,0 +1,47 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.reset {
+	*,
+	::before,
+	::after {
+		box-sizing: border-box;
+	}
+
+	html {
+		-webkit-text-size-adjust: 100%;
+		text-size-adjust: 100%;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	body,
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6,
+	p,
+	figure,
+	blockquote,
+	dl,
+	dd,
+	pre {
+		margin: 0;
+	}
+
+	:where(img, picture, video, canvas):not([hidden]) {
+		display: block;
+		max-inline-size: 100%;
+	}
+
+	svg {
+		max-inline-size: 100%;
+	}
+
+	button,
+	input,
+	select,
+	textarea {
+		font: inherit;
+	}
+}

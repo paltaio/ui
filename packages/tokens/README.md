@@ -23,6 +23,8 @@ The defaults apply on `:root`. The `data-theme`, `data-accent`, `data-density`, 
 <section data-density="compact">...</section>
 ```
 
+Under `prefers-reduced-motion: reduce`, and on an element with a `data-rm` attribute and its descendants, every duration token is `0ms`.
+
 `instrument.css` holds the default sans and mono families and the display family. `onest.css` and `figtree.css` hold their sans and mono families; load one when its `data-font` value is in use. The stylesheets reference `../../fonts/`, so serve `css/fonts/` and `fonts/` with the package's layout.
 
 ## Pre-paint

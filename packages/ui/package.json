@@ -7,7 +7,7 @@
 	"scripts": {
 		"prepare": "bun scripts/icons.ts && svelte-kit sync || echo ''",
 		"icons": "bun scripts/icons.ts",
-		"dev": "bun run icons && vite dev --host 0.0.0.0 --strictPort",
+		"dev": "bun run icons && bun run --filter @palta/tokens build && vite dev --host 0.0.0.0 --strictPort",
 		"watch": "bun run icons && svelte-package --watch",
 		"build": "bun run icons && svelte-kit sync && svelte-package && publint",
 		"check": "bun run icons && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -38,11 +38,16 @@
 			"default": "./dist/icons/index.js"
 		},
 		"./icons/manifest.json": "./icons-dist/manifest.json",
-		"./icons/svg/*.svg": "./icons-dist/svg/*.svg"
+		"./icons/svg/*.svg": "./icons-dist/svg/*.svg",
+		"./base.css": "./dist/styles/base.css",
+		"./styles.css": "./dist/styles/index.css"
 	},
 	"imports": {
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
+	},
+	"dependencies": {
+		"@palta/tokens": "workspace:^"
 	},
 	"peerDependencies": {
 		"svelte": "^5.57.1"
