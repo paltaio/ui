@@ -68,6 +68,12 @@
 		"sm": { "$value": { "value": 28, "unit": "px" } },
 		"md": { "$value": { "value": 32, "unit": "px" } }
 	},
+	"icon": {
+		"$type": "dimension",
+		"$description": "Icon size inside a control of the same size.",
+		"sm": { "$value": { "value": 14, "unit": "px" } },
+		"md": { "$value": { "value": 16, "unit": "px" } }
+	},
 	"duration": {
 		"$type": "duration",
 		"fast": { "$value": { "value": 120, "unit": "ms" } },
