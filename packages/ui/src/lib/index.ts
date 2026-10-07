@@ -30,3 +30,8 @@ export type {
 	DialogTriggerChildProps
 } from './components/dialog/types.js';
 export * as AlertDialog from './components/alert-dialog/index.js';
+export * as Sidebar from './components/sidebar/index.js';
+export type {
+	SidebarButtonChildProps,
+	SidebarTriggerChildProps
+} from './components/sidebar/types.js';

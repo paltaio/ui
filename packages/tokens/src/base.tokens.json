@@ -81,6 +81,21 @@
 		"sheet": {
 			"$description": "Width of a sheet that slides in from the left or right edge.",
 			"$value": { "value": 360, "unit": "px" }
+		},
+		"sidebar": {
+			"$description": "Width of an expanded sidebar beside the page.",
+			"$value": { "value": 256, "unit": "px" }
+		},
+		"sidebar-collapsed": {
+			"$description": "Width of a sidebar collapsed to its icons.",
+			"$value": { "value": 48, "unit": "px" }
+		}
+	},
+	"breakpoint": {
+		"$type": "dimension",
+		"sidebar": {
+			"$description": "Viewport width below which a sidebar opens as a sheet over the page.",
+			"$value": { "value": 768, "unit": "px" }
 		}
 	},
 	"layer": {

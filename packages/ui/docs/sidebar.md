@@ -1,0 +1,229 @@
+# Sidebar
+
+`Sidebar` is an app's left navigation beside the page, holding groups of rows such as projects and their sessions. It collapses to its icons, and below a breakpoint opens over the page as a sheet. Its parts are `Sidebar.Root`, `Sidebar.Panel`, `Sidebar.Header`, `Sidebar.Content`, `Sidebar.Footer`, `Sidebar.Group`, `Sidebar.Menu`, `Sidebar.Item`, `Sidebar.Button`, `Sidebar.Action`, `Sidebar.Trigger`, and `Sidebar.Inset`.
+
+```js
+import { Badge, Button, Sidebar } from '@palta/ui';
+import { iconCompose, iconHome, iconMore, iconRuns } from '@palta/ui/icons';
+```
+
+## Examples
+
+An app shell: the panel, then the page in `Sidebar.Inset` with a trigger in its top bar:
+
+```svelte
+<Sidebar.Root>
+	<Sidebar.Panel label="Projects">
+		<Sidebar.Header>
+			<Sidebar.Menu>
+				<Sidebar.Item>
+					<Sidebar.Button href="/" icon={iconHome} active={path === '/'}>Overview</Sidebar.Button>
+				</Sidebar.Item>
+			</Sidebar.Menu>
+		</Sidebar.Header>
+		<Sidebar.Content>
+			{#each projects as project (project.id)}
+				<Sidebar.Group label={project.name} collapsible>
+					<Sidebar.Menu>
+						{#each project.sessions as session (session.id)}
+							<Sidebar.Item>
+								<Sidebar.Button
+									href={`/sessions/${session.id}`}
+									icon={iconRuns}
+									active={path === `/sessions/${session.id}`}
+								>
+									{session.title}
+								</Sidebar.Button>
+							</Sidebar.Item>
+						{/each}
+					</Sidebar.Menu>
+				</Sidebar.Group>
+			{/each}
+		</Sidebar.Content>
+		<Sidebar.Footer>...</Sidebar.Footer>
+	</Sidebar.Panel>
+	<Sidebar.Inset>
+		<header><Sidebar.Trigger /></header>
+		<main>...</main>
+	</Sidebar.Inset>
+</Sidebar.Root>
+```
+
+A status or a count at the end of a row goes in the `badge` snippet, and a control that shows over the end of the row goes in `Sidebar.Action`:
+
+```svelte
+<Sidebar.Item>
+	<Sidebar.Button href="/runs/r5" icon={iconRuns}>
+		Migrate the invoices table
+		{#snippet badge()}
+			<Badge tone="danger">Failed</Badge>
+		{/snippet}
+	</Sidebar.Button>
+	<Sidebar.Action>
+		<Button
+			size="sm"
+			variant="ghost"
+			icon={iconMore}
+			aria-label="More for the invoices migration"
+		/>
+	</Sidebar.Action>
+</Sidebar.Item>
+```
+
+A group with a control at the end of its label, and a message when it has no rows:
+
+```svelte
+<Sidebar.Group label="edge-cache" collapsible>
+	{#snippet action()}
+		<Button size="sm" variant="ghost" icon={iconCompose} aria-label="New session in edge-cache" />
+	{/snippet}
+	<p class="empty">No sessions yet.</p>
+</Sidebar.Group>
+```
+
+A mark of your own, such as an avatar, goes in an `icon` snippet. Give it a 16px footprint, the size of an icon, so it stays on the icons' center line; a larger mark can take a negative inline margin to keep that footprint:
+
+```svelte
+<Sidebar.Button href="/account">
+	{#snippet icon()}
+		<span class="avatar" aria-hidden="true">AP</span>
+	{/snippet}
+	Ada Park
+</Sidebar.Button>
+```
+
+A link component of your own renders from the `child` snippet. Spread `props` onto it and render `content` inside it:
+
+```svelte
+<Sidebar.Button icon={iconHome} active>
+	{#snippet child({ props, content })}
+		<Link {...props} to="/">{@render content()}</Link>
+	{/snippet}
+	Overview
+</Sidebar.Button>
+```
+
+The sidebar keeps no state between visits. To keep the collapsed state, store it from `onOpenChange` and pass it back as `open` on load, from a cookie when the page renders on the server:
+
+```svelte
+<Sidebar.Root
+	open={data.sidebarOpen}
+	onOpenChange={(open) => (document.cookie = `sidebar=${open}; path=/`)}
+>
+	...
+</Sidebar.Root>
+```
+
+A different shortcut, or none, and a different timing:
+
+```svelte
+<Sidebar.Root shortcut="alt+s">...</Sidebar.Root>
+<Sidebar.Root shortcut={false}>...</Sidebar.Root>
+<Sidebar.Panel duration={300} easing="cubic-bezier(0.05, 0.7, 0.1, 1)">...</Sidebar.Panel>
+```
+
+## Sidebar.Root
+
+Renders a `<div>` that lays out the panel and the page in a row, as tall as the viewport (`100dvh`). Give it a `block-size` to fit it in a page of your own. Attributes it does not name go to the `<div>`.
+
+| Prop                | Type                      | Default   | Notes                                                                                                                                           |
+| ------------------- | ------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`              | `boolean`                 | `true`    | Bindable. Expanded beside the page, or collapsed to icons                                                                                       |
+| `onOpenChange`      | `(open: boolean) => void` |           | Called when the trigger or the shortcut expands or collapses the panel                                                                          |
+| `sheetOpen`         | `boolean`                 | `false`   | Bindable. Whether the sheet is open, below the breakpoint                                                                                       |
+| `onSheetOpenChange` | `(open: boolean) => void` |           | Called when the trigger or the shortcut opens the sheet, or Escape, the backdrop, a link, the shortcut, or a trigger inside the panel closes it |
+| `shortcut`          | `string \| false`         | `'mod+b'` | Keys that toggle the panel; `false` turns them off                                                                                              |
+| `breakpoint`        | `string`                  |           | CSS length: below this viewport width the panel is a sheet                                                                                      |
+| `ref`               | `HTMLDivElement`          |           | Bindable                                                                                                                                        |
+
+`shortcut` is modifiers, then one key, joined by `+`: `mod`, `ctrl`, `meta`, `alt`, and `shift`, then a character or a key name such as `ArrowLeft`, `Enter`, `Escape`, or `F2`, in any case: `mod+b`, `alt+shift+s`, `mod+arrowleft`. `mod` is Control or Meta, so `mod+b` is Ctrl+B and Cmd+B. In development, a shortcut with a part it does not know logs a warning and does nothing.
+
+`breakpoint` defaults to `--palta-breakpoint-sidebar` (768px), read from the `Sidebar.Root` element when it mounts.
+
+## Sidebar.Panel
+
+| Prop       | Type          | Default     | Notes                                                         |
+| ---------- | ------------- | ----------- | ------------------------------------------------------------- |
+| `label`    | `string`      | `'Sidebar'` | Names the navigation landmark and the sheet                   |
+| `duration` | `number`      |             | Milliseconds of the width animation, and of the sheet's slide |
+| `easing`   | `string`      |             | CSS easing function of the same animations                    |
+| `ref`      | `HTMLElement` |             | Bindable                                                      |
+
+Renders a `<nav>`, which gets the attributes it does not name. Beside the page it is `--palta-measure-sidebar` (256px) wide, and `--palta-measure-sidebar-collapsed` (48px) collapsed. Below the breakpoint it renders inside a `Dialog.Content` with `side="start"` while the sheet is open, and nothing while it is closed. `label` defaults to the `sidebar` message of `Config`.
+
+`duration` and `easing` are the only per-sidebar timing settings. Without them the width animates over `--palta-duration-panel` with `--palta-ease-standard`, and the sheet slides as a `Dialog` sheet does.
+
+## Sidebar.Header, Sidebar.Content, Sidebar.Footer
+
+The three parts of the panel, top to bottom. `Sidebar.Header` and `Sidebar.Footer` render a `<div>` that keeps its height; put a `Sidebar.Menu` in them, such as a workspace row or the signed-in user. `Sidebar.Content` takes the height left and scrolls through a `ScrollArea` that fades its edges. Put `Sidebar.Group`s and `Sidebar.Menu`s in it.
+
+## Sidebar.Group
+
+| Prop           | Type                      | Default | Notes                                                   |
+| -------------- | ------------------------- | ------- | ------------------------------------------------------- |
+| `label`        | `string`                  |         | Required. Names the group                               |
+| `collapsible`  | `boolean`                 | `false` | Makes the label a button that opens and closes the rows |
+| `open`         | `boolean`                 | `true`  | Bindable. Whether a collapsible group shows its rows    |
+| `onOpenChange` | `(open: boolean) => void` |         | Called when the label or page search opens or closes it |
+| `action`       | `Snippet`                 |         | Controls at the end of the label row                    |
+| `ref`          | `HTMLDivElement`          |         | Bindable                                                |
+
+Renders a `<div role="group">` named by its label, which gets the attributes it does not name. A collapsible group is a `Collapsible`: its rows stay in the DOM while closed, and page search opens it.
+
+## Sidebar.Menu and Sidebar.Item
+
+`Sidebar.Menu` renders a `<ul>` and `Sidebar.Item` an `<li>`. An item holds one `Sidebar.Button` and an optional `Sidebar.Action`.
+
+## Sidebar.Button
+
+| Prop       | Type                            | Default | Notes                                                                           |
+| ---------- | ------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `href`     | `string`                        |         | Renders an `<a>`; without it a `<button type="button">`                         |
+| `icon`     | icon data or `Snippet`          |         | Shown before the label, and alone while the panel is collapsed                  |
+| `active`   | `boolean`                       | `false` | The current row: `aria-current="page"` on a link, and `data-active`             |
+| `disabled` | `boolean`                       | `false` | A disabled link drops its `href` and leaves the tab order                       |
+| `badge`    | `Snippet`                       |         | A count, a time, or a `Badge` at the end of the row                             |
+| `tooltip`  | `string`                        |         | Tooltip text while the panel is collapsed. Defaults to the children             |
+| `child`    | `Snippet<[{ props, content }]>` |         | Renders your own element; spread `props` onto it and render `content` inside it |
+| `ref`      | `HTMLElement`                   |         | Bindable                                                                        |
+
+The children are the label, which ends in an ellipsis when it does not fit. Attributes it does not name go to the `<a>` or `<button>`, such as `onclick`, or `aria-pressed` on a row that toggles a filter. `props` from `child` holds the class, `data-slot`, `data-active`, `data-disabled`, `aria-current` when active, and the tooltip's attributes and listeners; a disabled row from `child` needs its own `aria-disabled`.
+
+## Sidebar.Action
+
+Renders a `<div>` over the end of the row; put a small ghost `Button` inside it, or a menu trigger. It takes no room in the row. It shows while the pointer is over the row, while the row or the control has focus, and while a control inside has `aria-expanded="true"` or `data-state="open"`; on screens without hover, also on the active row. Shown, it covers the end of the row: the badge fades out under it, and a label that runs to the end fades where the action covers it. The label keeps its width and its ellipsis.
+
+## Sidebar.Trigger
+
+| Prop    | Type                   | Default | Notes                                                                        |
+| ------- | ---------------------- | ------- | ---------------------------------------------------------------------------- |
+| `child` | `Snippet<[{ props }]>` |         | Renders your own element; spread `props` onto it. Other attributes go unused |
+| `ref`   | `HTMLElement`          |         | Bindable. The trigger element, with or without `child`                       |
+
+Renders a small ghost icon button named by the `toggleSidebar` message of `Config` ("Toggle sidebar"). It expands and collapses the panel, and below the breakpoint opens and closes the sheet. `props` holds `aria-expanded`, `aria-controls`, `aria-keyshortcuts`, `data-state` (`expanded` or `collapsed`), and an attachment that adds the click listener. The default icon mirrors under `dir="rtl"`; mirror one of your own with `:dir(rtl) { scale: -1 1 }`.
+
+## Sidebar.Inset
+
+Renders a `<div>` for the page beside the panel, after `Sidebar.Panel` in `Sidebar.Root`. It takes the width left, scrolls, and sits on `--palta-color-surface-canvas` with `--palta-shadow-canvas`, `--palta-gap-canvas` from the window edges. Put a `<main>` inside it. While the panel is a sheet it fills the root, with no gap, radius, or shadow.
+
+## Behavior
+
+- The trigger and the shortcut collapse the panel to its icons and expand it again, and the width animates. The page beside it narrows and widens with the panel on every frame. Under reduced motion the change is instant, also with `duration` set.
+- The shortcut works anywhere on the page except in a text field: an `<input>` that takes text, a `<textarea>`, or a `contenteditable` element. It ignores held keys and keys pressed during text composition.
+- Collapsed, each row shows its icon on the same line as when expanded. Its label stays in the DOM as its accessible name, and a tooltip with the label opens on hover and on keyboard focus. Badges and actions give way, and so does everything in the header, the footer, the content, and a group other than menus, groups, and `Sidebar.Trigger`: it fades out and leaves the tab order. A group label turns into a hairline.
+- Below the breakpoint the panel is a sheet: a modal `Dialog.Content` that slides in from the start edge, with the full panel whatever `open` is. Focus moves into it on open. Escape, a press on the backdrop, the shortcut, a trigger inside the panel, and following a link inside it close it; the rest of the page, with a trigger outside the panel, is inert while it is open. Focus then goes back to the element that had it before, such as the trigger. A link opened in a new tab or window leaves it open. Growing past the breakpoint closes the sheet and puts the panel back beside the page.
+- A server-rendered page shows the panel beside the page until it hydrates.
+- Tab moves through the rows in page order. Arrow keys do nothing.
+
+## Accessibility
+
+The panel is a navigation landmark named by `label`. Give it a name that says what it lists, such as "Projects", when the page has other navigation. Rows are links in lists: the active one has `aria-current="page"`. A collapsible group's label is a button with `aria-expanded`, and each group is a `group` named by its label. The trigger has `aria-expanded`, `aria-controls` pointing at the panel while it is in the DOM, and `aria-keyshortcuts` with the shortcut.
+
+A row's accessible name is its label, then its badge, such as "Migrate the invoices table Failed", so put text in a badge, not only a color. An icon-only `Button` in an action or a group action needs an `aria-label` that names its row, such as "Pin Deploy 4f2a1c to production".
+
+## Styling hooks
+
+- Root: `data-slot="sidebar-root"`, `data-state` (`expanded` or `collapsed`), and `data-sheet` below the breakpoint.
+- Panel: `data-slot="sidebar-panel"`, `data-state`, and `data-sheet` in the sheet. In the sheet the `Dialog.Content` has the class `palta-sidebar-sheet`.
+- `data-slot` on the other parts: `sidebar-header`, `sidebar-content`, `sidebar-footer`, `sidebar-group` (with `data-collapsible`), `sidebar-group-label`, `sidebar-group-action`, `sidebar-menu`, `sidebar-item`, `sidebar-button` (with `data-active` and `data-disabled`), `sidebar-badge`, `sidebar-action`, `sidebar-trigger` (with `data-state`), and `sidebar-inset`.
+- The panel sits on `--palta-color-surface-base`. Rows are `--palta-control-md` tall, and `--palta-row-h` on a coarse pointer (40px, or 34px with `data-density="compact"`), with `--palta-text-small` labels in `--palta-color-content-secondary`; the active row takes `--palta-color-state-selected` and a lit top edge, and hover `--palta-color-state-hover` on devices with hover. Group labels are `--palta-text-caption` in `--palta-color-content-tertiary`.

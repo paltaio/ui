@@ -1,11 +1,29 @@
 import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
+import type { CDPSession, Page } from 'playwright';
 import type { BrowserCommand } from 'vitest/node';
 import type { MouseOptions } from './src/vitest-setup-client.js';
 
 const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async ({ page }, reduce) => {
 	await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
+};
+
+const sessions = new WeakMap<Page, CDPSession>();
+
+/**
+ * Emulates a touch screen, whose pointer is coarse and cannot hover, or puts back the real
+ * pointer with `false`. Only Chromium can; elsewhere this returns false and changes nothing.
+ */
+const emulateTouch: BrowserCommand<[touch: boolean]> = async ({ page }, touch) => {
+	if (page.context().browser()?.browserType().name() !== 'chromium') return false;
+	let session = sessions.get(page);
+	if (!session) {
+		session = await page.context().newCDPSession(page);
+		sessions.set(page, session);
+	}
+	await session.send('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 1 });
+	return true;
 };
 
 /**
@@ -38,7 +56,7 @@ const browserProject = (
 			// Linux and Windows.
 			provider: playwright({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } }),
 			instances: browsers.map((browser) => ({ browser, headless: true })),
-			commands: { emulateReducedMotion, mouse }
+			commands: { emulateReducedMotion, emulateTouch, mouse }
 		},
 		include,
 		setupFiles: ['src/vitest-setup-client.ts']
@@ -71,6 +89,7 @@ export default defineConfig({
 					'src/lib/components/collapsible/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/dialog/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/scroll-area/*.svelte.{test,spec}.{js,ts}',
+					'src/lib/components/sidebar/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/tooltip/*.svelte.{test,spec}.{js,ts}'
 				],
 				false

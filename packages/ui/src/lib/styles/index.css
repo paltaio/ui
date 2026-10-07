@@ -10,5 +10,6 @@
 @import '../components/kbd/kbd.css';
 @import '../components/scroll-area/scroll-area.css';
 @import '../components/separator/separator.css';
+@import '../components/sidebar/sidebar.css';
 @import '../components/spinner/spinner.css';
 @import '../components/tooltip/tooltip.css';

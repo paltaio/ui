@@ -1,0 +1,696 @@
+import axe from 'axe-core';
+import { tick } from 'svelte';
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { commands, page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import SidebarHarness, { long, restore } from './SidebarHarness.test.svelte';
+import SidebarTrigger from './SidebarTrigger.svelte';
+
+const panel = () => page.getByTestId('panel');
+const nav = () => page.getByRole('navigation', { name: 'Sidebar' });
+const sheet = () => page.getByRole('dialog', { name: 'Sidebar' });
+const trigger = () => page.getByRole('button', { name: 'Toggle sidebar' });
+const link = (name: string) => page.getByRole('link', { name });
+const state = () => page.getByTestId('state');
+const sheetState = () => page.getByTestId('sheet-state');
+/** The accessible name of the active row: its label, then its badge. */
+const web = 'Deploy web-01 Running';
+const restoreRow = `${restore} 2m`;
+const root = () => page.getByTestId('root');
+
+const box = (element: Element) => element.getBoundingClientRect();
+const token = (name: string) =>
+	parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+const label = (row: Element) => {
+	const node = row.querySelector('.palta-sidebar-label');
+	if (!node) throw new Error('the row has no label');
+	return node;
+};
+
+/** Records whether each keydown that reaches the window was already prevented. */
+function prevented() {
+	const seen: boolean[] = [];
+	const record = (event: KeyboardEvent) => seen.push(event.defaultPrevented);
+	addEventListener('keydown', record);
+	onTestFinished(() => removeEventListener('keydown', record));
+	return seen;
+}
+
+/** Moves focus into the harness from its first field, so Tab starts from a known place. */
+async function tabFromStart() {
+	await page.getByRole('textbox', { name: 'Search' }).click();
+	await userEvent.tab();
+}
+
+test('renders a named navigation landmark of lists, and a trigger that controls it', async () => {
+	await render(SidebarHarness);
+	await expect.element(nav()).toBeVisible();
+	const node = nav().element();
+
+	expect(node.tagName).toBe('NAV');
+	await expect.element(nav()).toHaveAttribute('data-slot', 'sidebar-panel');
+	await expect.element(nav()).toHaveAttribute('data-state', 'expanded');
+	await expect.element(root()).toHaveAttribute('data-slot', 'sidebar-root');
+	await expect.element(root()).toHaveAttribute('data-state', 'expanded');
+	await expect.element(root()).not.toHaveAttribute('data-sheet');
+	await expect.element(trigger()).toHaveAttribute('type', 'button');
+	await expect.element(trigger()).toHaveAttribute('data-slot', 'sidebar-trigger');
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
+	await expect.element(trigger()).toHaveAttribute('aria-controls', node.id);
+	await expect.element(trigger()).toHaveAttribute('aria-keyshortcuts', 'Control+B Meta+B');
+
+	for (const list of node.querySelectorAll('ul')) {
+		expect(list.dataset.slot).toBe('sidebar-menu');
+		for (const item of list.children) {
+			expect(item.tagName).toBe('LI');
+			expect(item.getAttribute('data-slot')).toBe('sidebar-item');
+		}
+	}
+	await expect.element(page.getByRole('group', { name: 'Deployments' })).toBeVisible();
+	const slots = [...document.querySelectorAll('[data-slot^="sidebar-"]')].map(
+		(element) => element.getAttribute('data-slot') ?? ''
+	);
+	for (const slot of [
+		'header',
+		'content',
+		'footer',
+		'group',
+		'group-label',
+		'group-action',
+		'menu',
+		'item',
+		'button',
+		'badge',
+		'action',
+		'inset'
+	]) {
+		expect(slots).toContain(`sidebar-${slot}`);
+	}
+});
+
+test('the trigger collapses and expands the panel, open is bindable both ways, and only interaction reports', async () => {
+	const onOpenChange = vi.fn();
+	const { rerender } = await render(SidebarHarness, { onOpenChange });
+	const node = panel().element();
+	expect(box(node).width).toBe(token('--palta-measure-sidebar'));
+
+	await trigger().click();
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+	await expect.element(root()).toHaveAttribute('data-state', 'collapsed');
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+	await expect.element(trigger()).toHaveAttribute('data-state', 'collapsed');
+	await expect.element(state()).toHaveTextContent('Closed');
+	expect(box(node).width).toBe(token('--palta-measure-sidebar-collapsed'));
+	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+
+	await trigger().click();
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+	expect(onOpenChange).toHaveBeenLastCalledWith(true);
+
+	await rerender({ open: false });
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+	await rerender({ open: true });
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+	expect(onOpenChange).toHaveBeenCalledTimes(2);
+});
+
+test('mod+B toggles the panel with Control or Meta, and keeps focus on the row it is on', async () => {
+	const onOpenChange = vi.fn();
+	await render(SidebarHarness, { onOpenChange });
+	const seen = prevented();
+	await tabFromStart();
+	await expect.element(link('Overview')).toHaveFocus();
+
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+	await expect.element(link('Overview')).toHaveFocus();
+	await userEvent.keyboard('{Meta>}b{/Meta}');
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+	expect(onOpenChange.mock.calls).toEqual([[false], [true]]);
+	expect(seen.at(-1)).toBe(true);
+
+	await userEvent.keyboard('{Control>}{Shift>}b{/Shift}{/Control}');
+	await tick();
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+	expect(seen.at(-1)).toBe(false);
+});
+
+test('the shortcut is configurable', async () => {
+	await render(SidebarHarness, { shortcut: 'alt+shift+s' });
+	const seen = prevented();
+	await expect.element(trigger()).toHaveAttribute('aria-keyshortcuts', 'Alt+Shift+S');
+
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await tick();
+	expect(seen.at(-1)).toBe(false);
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+
+	await userEvent.keyboard('{Alt>}{Shift>}s{/Shift}{/Alt}');
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+});
+
+test('a named key shows in aria-keyshortcuts as the browser names it, and works', async () => {
+	await render(SidebarHarness, { shortcut: 'mod+arrowleft' });
+	await expect
+		.element(trigger())
+		.toHaveAttribute('aria-keyshortcuts', 'Control+ArrowLeft Meta+ArrowLeft');
+
+	await userEvent.keyboard('{Control>}{ArrowLeft}{/Control}');
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+});
+
+test('a shortcut with Shift and a digit fires, though Shift changes the character typed', async () => {
+	await render(SidebarHarness, { shortcut: 'shift+1' });
+	const keys: string[] = [];
+	const record = (event: KeyboardEvent) => keys.push(event.key);
+	addEventListener('keydown', record);
+	onTestFinished(() => removeEventListener('keydown', record));
+	await expect.element(trigger()).toHaveAttribute('aria-keyshortcuts', 'Shift+1');
+
+	await userEvent.keyboard('{Shift>}!{/Shift}');
+	expect(keys.at(-1)).toBe('!');
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+});
+
+test('shortcut={false} turns the shortcut off', async () => {
+	await render(SidebarHarness, { shortcut: false });
+	const seen = prevented();
+	await expect.element(trigger()).not.toHaveAttribute('aria-keyshortcuts');
+
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await tick();
+	expect(seen).toEqual([false, false]);
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+});
+
+test('the shortcut does nothing while focus is in a text field, and works from other controls', async () => {
+	await render(SidebarHarness);
+	const seen = prevented();
+	const fields = [
+		page.getByRole('textbox', { name: 'Search' }),
+		page.getByRole('textbox', { name: 'Notes' }),
+		page.getByRole('textbox', { name: 'Editor' })
+	];
+	for (const field of fields) {
+		await field.click();
+		await expect.element(field).toHaveFocus();
+		await userEvent.keyboard('{Control>}b{/Control}');
+		await tick();
+		expect(seen.at(-1)).toBe(false);
+		await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+	}
+
+	await page.getByRole('checkbox', { name: 'Done' }).click();
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+});
+
+test('a collapsed panel keeps each row named by its label, and keyboard focus shows the label in a tooltip', async () => {
+	const { rerender } = await render(SidebarHarness, { open: false });
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+	const overview = link('Overview');
+
+	await expect.element(overview).toHaveAccessibleName('Overview');
+	await expect.element(link(web)).toHaveAccessibleName(web);
+	await expect.element(page.getByRole('button', { name: 'Activity' })).toBeVisible();
+	const text = label(overview.element());
+	expect(getComputedStyle(text).opacity).toBe('0');
+	expect(box(text).width).toBe(0);
+
+	await tabFromStart();
+	await expect.element(overview).toHaveFocus();
+	const tip = page.getByRole('tooltip');
+	await expect.element(tip).toHaveTextContent('Overview');
+	await expect.element(tip).toHaveAttribute('data-side', 'right');
+	expect(box(tip.element()).left).toBeGreaterThanOrEqual(box(overview.element()).right);
+
+	await rerender({ open: true });
+	await expect.element(tip).not.toBeInTheDocument();
+	await tabFromStart();
+	await expect.element(overview).toHaveFocus();
+	await tick();
+	expect(tip.query()).toBeNull();
+	expect(getComputedStyle(text).opacity).toBe('1');
+});
+
+test('below the breakpoint the panel is a sheet that the trigger opens as a modal dialog', async () => {
+	const onOpenChange = vi.fn();
+	const onSheetOpenChange = vi.fn();
+	await render(SidebarHarness, {
+		breakpoint: '100000px',
+		open: false,
+		onOpenChange,
+		onSheetOpenChange
+	});
+	await expect.element(root()).toHaveAttribute('data-sheet', '');
+	expect(panel().query()).toBeNull();
+	const button = trigger().element();
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+	await expect.element(trigger()).not.toHaveAttribute('aria-controls');
+
+	await trigger().click();
+	await expect.element(sheet()).toBeVisible();
+	const dialog = sheet().element();
+	expect(dialog.tagName).toBe('DIALOG');
+	expect(dialog.matches(':modal')).toBe(true);
+	expect(dialog.getAttribute('data-side')).toBe('start');
+	expect(dialog.contains(document.activeElement)).toBe(true);
+	// The sheet shows the full panel, whatever the collapsed state beside the page.
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+	await expect.element(panel()).toHaveAttribute('data-sheet', '');
+	expect(button.getAttribute('aria-expanded')).toBe('true');
+	expect(button.getAttribute('aria-controls')).toBe(panel().element().id);
+	await expect.element(state()).toHaveTextContent('Closed');
+	await expect.element(sheetState()).toHaveTextContent('Sheet open');
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(sheet()).not.toBeInTheDocument();
+	await expect.element(trigger()).toHaveFocus();
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+	expect(onSheetOpenChange.mock.calls).toEqual([[true], [false]]);
+	expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+test('following a link in the sheet closes it and gives focus back to the trigger', async () => {
+	await render(SidebarHarness, { breakpoint: '100000px' });
+	await trigger().click();
+	await expect.element(sheet()).toBeVisible();
+
+	await page.getByRole('button', { name: 'Activity' }).click();
+	await expect.element(sheet()).toBeVisible();
+
+	await link(web).click();
+	await expect.element(sheet()).not.toBeInTheDocument();
+	expect(location.hash).toBe('#web');
+	await expect.element(trigger()).toHaveFocus();
+	await expect.element(sheetState()).toHaveTextContent('Sheet closed');
+});
+
+test('the shortcut opens and closes the sheet', async () => {
+	await render(SidebarHarness, { breakpoint: '100000px' });
+
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await expect.element(sheet()).toBeVisible();
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await expect.element(sheet()).not.toBeInTheDocument();
+	await expect.element(state()).toHaveTextContent('Open');
+	await expect.element(sheetState()).toHaveTextContent('Sheet closed');
+});
+
+test('the breakpoint defaults to the --palta-breakpoint-sidebar token', async () => {
+	expect(
+		getComputedStyle(document.documentElement).getPropertyValue('--palta-breakpoint-sidebar').trim()
+	).toBe('768px');
+
+	const narrow = await render(SidebarHarness, { breakpoint: null, token: `${innerWidth + 1}px` });
+	await expect.element(root()).toHaveAttribute('data-sheet', '');
+	expect(panel().query()).toBeNull();
+	narrow.unmount();
+
+	await render(SidebarHarness, { breakpoint: null, token: `${innerWidth}px` });
+	await expect.element(nav()).toBeVisible();
+	await expect.element(root()).not.toHaveAttribute('data-sheet');
+});
+
+test('leaving the sheet layout closes the sheet and puts the panel back beside the page', async () => {
+	const onSheetOpenChange = vi.fn();
+	const { rerender } = await render(SidebarHarness, {
+		breakpoint: '100000px',
+		onSheetOpenChange
+	});
+	await trigger().click();
+	await expect.element(sheet()).toBeVisible();
+
+	await rerender({ breakpoint: '0px' });
+	await expect.element(sheet()).not.toBeInTheDocument();
+	await expect.element(nav()).toBeVisible();
+	await expect.element(panel()).not.toHaveAttribute('data-sheet');
+	await expect.element(state()).toHaveTextContent('Open');
+	await expect.element(sheetState()).toHaveTextContent('Sheet closed');
+	expect(onSheetOpenChange).toHaveBeenLastCalledWith(false);
+});
+
+test('the active row is marked, with aria-current="page" on a link', async () => {
+	await render(SidebarHarness);
+
+	await expect.element(link(web)).toHaveAttribute('aria-current', 'page');
+	await expect.element(link(web)).toHaveAttribute('data-active', '');
+	await expect.element(link('Overview')).not.toHaveAttribute('aria-current');
+	await expect.element(link('Overview')).not.toHaveAttribute('data-active');
+	const activity = page.getByRole('button', { name: 'Activity' });
+	await expect.element(activity).toHaveAttribute('data-active', '');
+	await expect.element(activity).not.toHaveAttribute('aria-current');
+	await expect.element(activity).toHaveAttribute('type', 'button');
+	const active = getComputedStyle(link(web).element()).backgroundColor;
+	expect(active).not.toBe(getComputedStyle(link('Overview').element()).backgroundColor);
+});
+
+test('a disabled link row has no href and leaves the tab order', async () => {
+	await render(SidebarHarness);
+	const archived = link('Archived');
+
+	await expect.element(archived).toHaveAttribute('aria-disabled', 'true');
+	await expect.element(archived).toHaveAttribute('data-disabled', '');
+	await expect.element(archived).toHaveAttribute('tabindex', '-1');
+	await expect.element(archived).not.toHaveAttribute('href');
+});
+
+test('collapsed, every icon keeps its size and its place, on the center line of the collapsed width', async () => {
+	const { rerender } = await render(SidebarHarness);
+	const node = panel().element();
+	const icons = [...node.querySelectorAll('[data-slot="sidebar-button"] > svg')];
+	expect(icons.length).toBe(7);
+	const center = box(node).left + token('--palta-measure-sidebar-collapsed') / 2;
+	const places = icons.map((icon) => box(icon).left);
+	for (const icon of icons) {
+		expect(box(icon).left + box(icon).width / 2).toBe(center);
+	}
+
+	await rerender({ open: false });
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+	for (const [index, icon] of icons.entries()) {
+		expect(box(icon).width).toBe(token('--palta-icon-md'));
+		expect(box(icon).left).toBe(places[index]);
+	}
+});
+
+test('collapsed, content beside the menus and groups is hidden and leaves the tab order', async () => {
+	const { rerender } = await render(SidebarHarness);
+	const filter = page.getByRole('textbox', { name: 'Filter' }).element() as HTMLElement;
+	const synced = page.getByTestId('synced').element();
+	expect(getComputedStyle(filter).visibility).toBe('visible');
+	expect(getComputedStyle(synced).visibility).toBe('visible');
+
+	await rerender({ open: false });
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+	for (const element of [filter, synced]) {
+		expect(getComputedStyle(element).visibility).toBe('hidden');
+		expect(getComputedStyle(element).opacity).toBe('0');
+	}
+	filter.focus();
+	expect(document.activeElement).not.toBe(filter);
+	await expect.element(link(web)).toBeVisible();
+});
+
+test('a long label stays on one line and ends in an ellipsis', async () => {
+	await render(SidebarHarness);
+	const row = link(long).element();
+	const text = label(row);
+
+	expect(getComputedStyle(text).textOverflow).toBe('ellipsis');
+	expect(getComputedStyle(text).whiteSpace).toBe('nowrap');
+	expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
+	expect(box(row).height).toBe(token('--palta-control-md'));
+	expect(box(text).right).toBeLessThanOrEqual(box(row).right);
+});
+
+/** The parts of a row with an action. */
+function parts(name: string) {
+	const row = link(name).element() as HTMLElement;
+	const action = row.closest('li')?.querySelector<HTMLElement>('[data-slot="sidebar-action"]');
+	if (!action) throw new Error('the row has no action');
+	return { row, action, text: label(row), badge: row.querySelector('[data-slot="sidebar-badge"]') };
+}
+
+test('hover and focus reveal the row action over the end of the row, the keyboard reaches it, and the label holds still', async () => {
+	await render(SidebarHarness);
+	onTestFinished(() => page.getByRole('textbox', { name: 'Search' }).hover());
+	for (const [name, more] of [
+		[web, 'More for web-01'],
+		[restoreRow, 'More for restore'],
+		[long, 'More for billing']
+	]) {
+		const { row, action, text, badge } = parts(name);
+		const before = box(text).toJSON();
+		const mask = getComputedStyle(text).maskImage;
+		expect(getComputedStyle(action).opacity).toBe('0');
+		if (badge) expect(getComputedStyle(badge).opacity).toBe('1');
+
+		await userEvent.hover(row);
+		expect(getComputedStyle(action).opacity).toBe('1');
+		if (badge) expect(getComputedStyle(badge).opacity).toBe('0');
+		expect(box(text).toJSON()).toEqual(before);
+		await page.getByRole('textbox', { name: 'Search' }).hover();
+		expect(getComputedStyle(action).opacity).toBe('0');
+
+		row.focus();
+		await userEvent.tab();
+		const button = page.getByRole('button', { name: more });
+		await expect.element(button).toHaveFocus();
+		expect(getComputedStyle(action).opacity).toBe('1');
+		if (badge) expect(getComputedStyle(badge).opacity).toBe('0');
+		expect(box(text).toJSON()).toEqual(before);
+		// The action covers the badge, or the end of a label with no badge after it, which fades.
+		const end = box(badge ?? text).right;
+		expect(box(button.element()).left).toBeLessThan(end);
+		if (!badge) expect(getComputedStyle(text).maskImage).not.toBe(mask);
+	}
+});
+
+test('an action inside the row that reports an open menu keeps it revealed', async () => {
+	await render(SidebarHarness, { actionOpen: true });
+	const { action, badge } = parts(web);
+
+	expect(getComputedStyle(action).opacity).toBe('1');
+	expect(badge && getComputedStyle(badge).opacity).toBe('0');
+	expect(getComputedStyle(parts(long).action).opacity).toBe('0');
+});
+
+test('at rest the action takes no room: a label runs up to its badge, or to the end of the row', async () => {
+	await render(SidebarHarness);
+	for (const name of [web, restoreRow]) {
+		const { row, text, badge } = parts(name);
+		if (!badge) throw new Error('the row has no badge');
+		expect(box(text).right).toBeCloseTo(
+			box(badge).left - parseFloat(getComputedStyle(row).columnGap),
+			1
+		);
+	}
+	expect(box(parts(restoreRow).badge as Element).width).toBeLessThan(token('--palta-control-sm'));
+	const { row, text } = parts(long);
+	expect(box(text).right).toBeCloseTo(
+		box(row).right - parseFloat(getComputedStyle(row).paddingInlineEnd),
+		1
+	);
+	expect(getComputedStyle(row).paddingInlineEnd).toBe(getComputedStyle(row).paddingInlineStart);
+});
+
+test('an aria-describedby on a row stays, and joins the tooltip while collapsed', async () => {
+	const { rerender } = await render(SidebarHarness);
+	await expect.element(link(web)).toHaveAttribute('aria-describedby', 'row-note');
+	await expect.element(link(web)).toHaveAccessibleDescription('Builds from main');
+
+	await rerender({ open: false });
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+	await tabFromStart();
+	await userEvent.tab();
+	await userEvent.tab();
+	await expect.element(link(web)).toHaveFocus();
+	const tip = page.getByRole('tooltip');
+	await expect.element(tip).toHaveTextContent('Deploy web-01');
+	await expect
+		.element(link(web))
+		.toHaveAttribute('aria-describedby', `${tip.element().id} row-note`);
+	await expect.element(link(web)).toHaveAccessibleDescription('Deploy web-01 Builds from main');
+});
+
+test('on a coarse pointer, rows take the row height of the density, collapsed too', async (context) => {
+	onTestFinished(async () => {
+		await commands.emulateTouch(false);
+	});
+	if (!(await commands.emulateTouch(true)))
+		context.skip('the engine cannot emulate a touch screen');
+	const { rerender } = await render(SidebarHarness);
+	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+	const node = panel().element();
+	const center = box(node).left + token('--palta-measure-sidebar-collapsed') / 2;
+
+	for (const [density, height] of [
+		['comfortable', 40],
+		['compact', 34]
+	] as const) {
+		await rerender({ density, open: true });
+		await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+		const rows = [...node.querySelectorAll<HTMLElement>('[data-slot="sidebar-button"]')];
+		for (const row of rows) expect(box(row).height).toBe(height);
+
+		await rerender({ open: false });
+		await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+		for (const row of rows) {
+			expect(box(row).height).toBe(height);
+			expect(box(row).width).toBeLessThanOrEqual(token('--palta-measure-sidebar-collapsed'));
+			const icon = row.querySelector('svg');
+			if (!icon) throw new Error('the row has no icon');
+			expect(box(icon).left + box(icon).width / 2).toBe(center);
+		}
+	}
+});
+
+test('right to left, the panel sits on the right, its tooltips open to the left, and the trigger icon mirrors', async () => {
+	await render(SidebarHarness, { dir: 'rtl', open: false });
+	const node = panel().element();
+	expect(box(node).right).toBe(box(root().element()).right);
+	expect(box(page.getByTestId('inset').element()).right).toBeLessThanOrEqual(box(node).left);
+	const icon = trigger().element().querySelector('svg');
+	if (!icon) throw new Error('the trigger has no icon');
+	expect(getComputedStyle(icon).scale).toBe('-1 1');
+
+	await tabFromStart();
+	const tip = page.getByRole('tooltip');
+	await expect.element(tip).toHaveAttribute('data-side', 'left');
+	expect(box(tip.element()).right).toBeLessThanOrEqual(box(link('Overview').element()).left);
+});
+
+test('right to left, the sheet comes in from the right edge', async () => {
+	await render(SidebarHarness, { dir: 'rtl', breakpoint: '100000px' });
+	await trigger().click();
+	await expect.element(sheet()).toBeVisible();
+
+	const edges = box(sheet().element());
+	expect(edges.right).toBe(innerWidth);
+	expect(edges.left).toBeGreaterThan(0);
+});
+
+test('the width animates over duration and easing, and the page beside it follows without a jump', async () => {
+	await render(SidebarHarness, { duration: 10000, easing: 'linear' });
+	const node = panel().element();
+	const inset = page.getByTestId('inset').element();
+	const full = token('--palta-measure-sidebar');
+	const collapsed = token('--palta-measure-sidebar-collapsed');
+
+	(trigger().element() as HTMLElement).click();
+	await expect.poll(() => node.getAnimations().length).toBe(1);
+	const [animation] = node.getAnimations();
+	animation.pause();
+	const timing = animation.effect?.getComputedTiming();
+	expect(timing?.duration).toBe(10000);
+	expect(timing?.easing).toBe('linear');
+
+	let previous = Infinity;
+	for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+		animation.currentTime = 10000 * fraction;
+		const width = box(node).width;
+		expect(width).toBeLessThanOrEqual(previous);
+		expect(width).toBeCloseTo(full - (full - collapsed) * fraction, 0);
+		expect(box(inset).left).toBeCloseTo(box(node).right, 1);
+		previous = width;
+	}
+	animation.finish();
+	await expect.poll(() => node.getAnimations()).toEqual([]);
+	expect(box(node).width).toBe(collapsed);
+});
+
+test('by default the width animates over the panel duration with the standard easing', async () => {
+	await render(SidebarHarness, { panelDuration: '10s' });
+	const node = panel().element();
+
+	(trigger().element() as HTMLElement).click();
+	await expect.poll(() => node.getAnimations().length).toBe(1);
+	const [animation] = node.getAnimations();
+	const timing = animation.effect?.getComputedTiming();
+	expect(timing?.duration).toBe(10000);
+	expect(timing?.easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
+	animation.finish();
+});
+
+test('reduced motion collapses at once, even with a duration set', async () => {
+	await render(SidebarHarness, { duration: 5000, reducedMotion: true });
+	const node = panel().element();
+
+	await trigger().click();
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+	expect(node.getAnimations()).toEqual([]);
+	expect(box(node).width).toBe(token('--palta-measure-sidebar-collapsed'));
+});
+
+test('prefers-reduced-motion makes a set duration 0', async () => {
+	onTestFinished(() => commands.emulateReducedMotion(false));
+	await commands.emulateReducedMotion(true);
+	await render(SidebarHarness, { duration: 5000 });
+	const node = panel().element();
+
+	await trigger().click();
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+	expect(node.getAnimations()).toEqual([]);
+	expect(box(node).width).toBe(token('--palta-measure-sidebar-collapsed'));
+});
+
+test('a collapsible group opens and closes its rows, and gives way to a hairline when collapsed', async () => {
+	const { rerender } = await render(SidebarHarness);
+	const group = page.getByRole('button', { name: 'Deployments' });
+
+	const row = link(web).element();
+	await expect.element(group).toHaveAttribute('aria-expanded', 'true');
+	await group.click();
+	await expect.element(group).toHaveAttribute('aria-expanded', 'false');
+	await expect.poll(() => row.checkVisibility()).toBe(false);
+	await group.click();
+	await expect.element(link(web)).toBeVisible();
+
+	const controls = [
+		group.element(),
+		page.getByRole('button', { name: 'New deployment' }).element()
+	];
+	const labelRow = group.element().parentElement;
+	if (!(labelRow instanceof HTMLElement)) throw new Error('the trigger has no label row');
+	await page.getByRole('textbox', { name: 'Search' }).click();
+	await rerender({ open: false });
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+	for (const control of controls) {
+		expect(getComputedStyle(control).visibility).toBe('hidden');
+		(control as HTMLElement).focus();
+		expect(document.activeElement).not.toBe(control);
+	}
+	expect(getComputedStyle(labelRow, '::after').blockSize).toBe('1px');
+	expect(box(labelRow).height).toBe(token('--palta-control-sm'));
+	await expect.element(page.getByRole('group', { name: 'Deployments' })).toBeInTheDocument();
+});
+
+test('warns in development about a shortcut it cannot read', async () => {
+	onTestFinished(() => {
+		vi.restoreAllMocks();
+	});
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	const valid = await render(SidebarHarness);
+	await expect.element(nav()).toBeVisible();
+	valid.unmount();
+	expect(warn).not.toHaveBeenCalled();
+
+	await render(SidebarHarness, { shortcut: 'mod+hyper+b' });
+	await expect.poll(() => warn.mock.calls.length).toBe(1);
+	expect(warn.mock.calls[0][0]).toContain('hyper');
+	await expect.element(trigger()).not.toHaveAttribute('aria-keyshortcuts');
+});
+
+test('a part outside Sidebar.Root says where it belongs', async () => {
+	onTestFinished(() => {
+		vi.restoreAllMocks();
+	});
+	vi.spyOn(console, 'error').mockImplementation(() => {});
+	await expect(async () => render(SidebarTrigger)).rejects.toThrow(
+		'Sidebar.Trigger must be inside Sidebar.Root'
+	);
+});
+
+test('expanded, collapsed, and as a sheet, in both themes, there are no axe violations', async () => {
+	for (const theme of ['carbon', 'graphite']) {
+		const wide = await render(SidebarHarness, { theme });
+		await expect.element(nav()).toBeVisible();
+		expect((await axe.run(wide.container)).violations).toEqual([]);
+		const contrast = await axe.run(nav().element(), { runOnly: ['color-contrast'] });
+		expect(contrast.violations).toEqual([]);
+
+		await trigger().click();
+		await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+		expect((await axe.run(wide.container)).violations).toEqual([]);
+		wide.unmount();
+
+		const narrow = await render(SidebarHarness, { theme, breakpoint: '100000px' });
+		await trigger().click();
+		await expect.element(sheet()).toBeVisible();
+		expect((await axe.run(narrow.container)).violations).toEqual([]);
+		const inSheet = await axe.run(sheet().element(), { runOnly: ['color-contrast'] });
+		expect(inSheet.violations).toEqual([]);
+		narrow.unmount();
+	}
+});

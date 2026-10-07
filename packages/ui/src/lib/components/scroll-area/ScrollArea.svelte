@@ -97,7 +97,7 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 		</div>
 	</div>
 	{#each axes as axis (axis)}
-		{@const scrollbar = area.scrollbars[axis]}
+		{const scrollbar = $derived(area.scrollbars[axis])}
 		<div
 			{@attach scrollbar.attachBar}
 			class="palta-scroll-area-scrollbar"
