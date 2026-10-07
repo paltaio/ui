@@ -1,0 +1,91 @@
+<script lang="ts">
+	import ScrollArea from './ScrollArea.svelte';
+	import type { ScrollAreaOrientation, ScrollAreaType } from './types.js';
+
+	let {
+		orientation = 'vertical',
+		type = 'hover',
+		scrollHideDelay = 0,
+		label,
+		fade = false,
+		snap = false,
+		rows = 40,
+		wide = false,
+		dir = 'ltr',
+		inGrid = false,
+		onViewport
+	}: {
+		orientation?: ScrollAreaOrientation;
+		type?: ScrollAreaType;
+		scrollHideDelay?: number;
+		label?: string;
+		fade?: boolean;
+		/** Renders a row of twelve cards that the viewport snaps to. */
+		snap?: boolean;
+		rows?: number;
+		wide?: boolean;
+		dir?: 'ltr' | 'rtl';
+		/** Puts the area in a grid, whose auto column would grow to fit wide content. */
+		inGrid?: boolean;
+		onViewport?: (viewport: HTMLDivElement | null) => void;
+	} = $props();
+
+	let viewportRef = $state<HTMLDivElement | null>(null);
+	$effect(() => onViewport?.(viewportRef));
+</script>
+
+<input aria-label="Start" />
+
+<div
+	{dir}
+	data-testid="frame"
+	style:display={inGrid ? 'grid' : undefined}
+	style:inline-size="calc(var(--palta-space-12) * 5)"
+>
+	<ScrollArea
+		{orientation}
+		{type}
+		{scrollHideDelay}
+		{label}
+		{fade}
+		viewportClass={snap ? 'snap' : undefined}
+		bind:viewportRef
+		data-testid="area"
+		style="block-size: calc(var(--palta-space-12) * 4)"
+	>
+		{#if wide}
+			<div data-testid="wide" style:inline-size="calc(var(--palta-space-12) * 15)">
+				Retention runs nightly at 02:00 and keeps the last 30 days of snapshots.
+			</div>
+		{/if}
+		{#if snap}
+			<div class="cards">
+				{#each { length: 12 }, index (index)}
+					<div class="card">Snapshot {index + 1}</div>
+				{/each}
+			</div>
+		{:else}
+			{#each { length: rows }, index (index)}
+				<p data-testid={`row-${index + 1}`}>Snapshot {index + 1}</p>
+			{/each}
+		{/if}
+	</ScrollArea>
+</div>
+
+<p>Outside</p>
+
+<style>
+	:global(.snap) {
+		scroll-snap-type: x mandatory;
+	}
+
+	.cards {
+		display: flex;
+	}
+
+	.card {
+		flex: none;
+		inline-size: calc(var(--palta-space-12) * 2);
+		scroll-snap-align: start;
+	}
+</style>

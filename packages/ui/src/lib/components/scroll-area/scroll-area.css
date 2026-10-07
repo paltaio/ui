@@ -1,0 +1,219 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/* Registered so the edge fades can transition. */
+	@property --palta-scroll-area-fade-x-start {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+
+	@property --palta-scroll-area-fade-x-end {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+
+	@property --palta-scroll-area-fade-y-start {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+
+	@property --palta-scroll-area-fade-y-end {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+
+	.palta-scroll-area {
+		--palta-scroll-area-size: var(--palta-space-3);
+		--palta-scroll-area-fade: var(--palta-fade);
+
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+		min-block-size: 0;
+	}
+
+	/*
+	 * A scroller's intrinsic width includes its content, so a wide table would widen every grid
+	 * and flex ancestor instead of scrolling. With a horizontal axis the width comes from the
+	 * container alone.
+	 */
+	.palta-scroll-area:not([data-orientation='vertical']) {
+		contain: inline-size;
+	}
+
+	/* The flex column lets a max-block-size on the root bound the viewport, not only a height. */
+	.palta-scroll-area-viewport {
+		flex: 1 1 auto;
+		min-block-size: 0;
+		border-radius: inherit;
+		scrollbar-width: none;
+	}
+
+	.palta-scroll-area-viewport::-webkit-scrollbar {
+		display: none;
+	}
+
+	/* Inside the edge, where an ancestor's overflow cannot clip it. */
+	.palta-scroll-area-viewport:focus-visible {
+		outline-offset: -2px;
+	}
+
+	/*
+	 * The mask hides the viewport's own outline at a faded edge, so the root draws the focus ring.
+	 * The scrollbars are siblings of the viewport and stay unmasked.
+	 */
+	.palta-scroll-area[data-fade]:has(> .palta-scroll-area-viewport:focus-visible) {
+		outline: 2px solid var(--palta-color-accent);
+		outline-offset: -2px;
+	}
+
+	.palta-scroll-area[data-fade] > .palta-scroll-area-viewport {
+		--palta-scroll-area-fade-inline: to right;
+
+		mask-image:
+			linear-gradient(
+				to bottom,
+				transparent,
+				#000 var(--palta-scroll-area-fade-y-start),
+				#000 calc(100% - var(--palta-scroll-area-fade-y-end)),
+				transparent
+			),
+			linear-gradient(
+				var(--palta-scroll-area-fade-inline),
+				transparent,
+				#000 var(--palta-scroll-area-fade-x-start),
+				#000 calc(100% - var(--palta-scroll-area-fade-x-end)),
+				transparent
+			);
+		mask-composite: intersect;
+		transition-property:
+			--palta-scroll-area-fade-x-start, --palta-scroll-area-fade-x-end,
+			--palta-scroll-area-fade-y-start, --palta-scroll-area-fade-y-end;
+		transition-duration: var(--palta-duration-fast);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-scroll-area[data-fade] > .palta-scroll-area-viewport:dir(rtl) {
+		--palta-scroll-area-fade-inline: to left;
+	}
+
+	.palta-scroll-area[data-fade] > .palta-scroll-area-viewport:focus-visible {
+		outline: none;
+	}
+
+	.palta-scroll-area[data-fade][data-overflow-x-start] > .palta-scroll-area-viewport {
+		--palta-scroll-area-fade-x-start: var(--palta-scroll-area-fade);
+	}
+
+	.palta-scroll-area[data-fade][data-overflow-x-end] > .palta-scroll-area-viewport {
+		--palta-scroll-area-fade-x-end: var(--palta-scroll-area-fade);
+	}
+
+	.palta-scroll-area[data-fade][data-overflow-y-start] > .palta-scroll-area-viewport {
+		--palta-scroll-area-fade-y-start: var(--palta-scroll-area-fade);
+	}
+
+	.palta-scroll-area[data-fade][data-overflow-y-end] > .palta-scroll-area-viewport {
+		--palta-scroll-area-fade-y-end: var(--palta-scroll-area-fade);
+	}
+
+	.palta-scroll-area[data-orientation='vertical'] > .palta-scroll-area-viewport {
+		overflow: hidden auto;
+	}
+
+	.palta-scroll-area[data-orientation='horizontal'] > .palta-scroll-area-viewport {
+		overflow: auto hidden;
+	}
+
+	.palta-scroll-area[data-orientation='both'] > .palta-scroll-area-viewport {
+		overflow: auto;
+	}
+
+	/* Grows with wide children, so its resize tells the thumb that the scroll width changed. */
+	.palta-scroll-area:not([data-orientation='vertical'])
+		> .palta-scroll-area-viewport
+		> .palta-scroll-area-content {
+		min-inline-size: fit-content;
+	}
+
+	.palta-scroll-area-scrollbar {
+		position: absolute;
+		z-index: 1;
+		box-sizing: border-box;
+		padding: calc(var(--palta-scroll-area-size) / 4);
+		opacity: 0;
+		pointer-events: none;
+		touch-action: none;
+		user-select: none;
+		transition: opacity var(--palta-duration-moderate) var(--palta-ease-exit);
+	}
+
+	.palta-scroll-area-scrollbar[data-state='visible'] {
+		opacity: 1;
+		pointer-events: auto;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-enter);
+	}
+
+	.palta-scroll-area-scrollbar[data-orientation='vertical'] {
+		inset-block: 0;
+		inset-inline-end: 0;
+		inline-size: var(--palta-scroll-area-size);
+	}
+
+	.palta-scroll-area-scrollbar[data-orientation='horizontal'] {
+		inset-inline: 0;
+		inset-block-end: 0;
+		block-size: var(--palta-scroll-area-size);
+	}
+
+	/* With both scrollbars, each stops short of the corner the other one runs into. */
+	.palta-scroll-area[data-orientation='both']
+		> .palta-scroll-area-scrollbar[data-orientation='vertical'] {
+		inset-block-end: var(--palta-scroll-area-size);
+	}
+
+	.palta-scroll-area[data-orientation='both']
+		> .palta-scroll-area-scrollbar[data-orientation='horizontal'] {
+		inset-inline-end: var(--palta-scroll-area-size);
+	}
+
+	/* The script sets the length along the axis and moves the thumb with `translate`. */
+	.palta-scroll-area-thumb {
+		border-radius: var(--palta-radius-full);
+		background-color: color-mix(in oklab, var(--palta-color-content-primary) 40%, transparent);
+		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	.palta-scroll-area-scrollbar[data-orientation='vertical'] > .palta-scroll-area-thumb {
+		min-block-size: var(--palta-space-6);
+	}
+
+	.palta-scroll-area-scrollbar[data-orientation='horizontal'] > .palta-scroll-area-thumb {
+		block-size: 100%;
+		min-inline-size: var(--palta-space-6);
+	}
+
+	.palta-scroll-area-scrollbar:active > .palta-scroll-area-thumb {
+		background-color: color-mix(in oklab, var(--palta-color-content-primary) 60%, transparent);
+	}
+
+	@media (hover: hover) {
+		.palta-scroll-area-scrollbar:hover > .palta-scroll-area-thumb {
+			background-color: color-mix(in oklab, var(--palta-color-content-primary) 60%, transparent);
+		}
+	}
+
+	/* Forced colors replace backgrounds, which would leave the thumb invisible. */
+	@media (forced-colors: active) {
+		.palta-scroll-area-thumb {
+			forced-color-adjust: none;
+			background-color: CanvasText;
+		}
+	}
+}

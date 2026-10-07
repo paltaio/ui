@@ -1,0 +1,17 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-separator {
+		flex-shrink: 0;
+		align-self: stretch;
+		background-color: var(--palta-color-border-subtle);
+	}
+
+	.palta-separator[data-orientation='horizontal'] {
+		block-size: 1px;
+	}
+
+	.palta-separator[data-orientation='vertical'] {
+		inline-size: 1px;
+	}
+}

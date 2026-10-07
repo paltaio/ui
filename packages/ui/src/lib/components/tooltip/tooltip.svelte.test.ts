@@ -1,4 +1,5 @@
 import axe from 'axe-core';
+import { flushSync } from 'svelte';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -19,9 +20,13 @@ async function tab() {
 
 // Parks the mouse away from the triggers, so the next harness does not render under it.
 afterEach(async () => {
+	vi.useRealTimers();
 	const start = page.getByRole('textbox', { name: 'Start' });
 	if (start.query()) await start.hover({ force: true });
 });
+
+/** Fakes the timers behind the delays, so a test steps through a delay instead of waiting. */
+const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
 async function settled(element: Element) {
 	await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
@@ -56,23 +61,25 @@ test('a closed tooltip renders nothing and describes nothing', async () => {
 
 test('hover opens the tooltip after the delay', async () => {
 	await render(TooltipHarness, { delayDuration: 500 });
-	const start = performance.now();
+	fakeTimers();
 	await button('Edit').hover();
 
+	vi.advanceTimersByTime(499);
+	flushSync();
 	expect(tooltip().query()).toBeNull();
-	await expect.element(tooltip(), { timeout: 2000 }).toBeVisible();
-	expect(performance.now() - start).toBeGreaterThanOrEqual(500);
+	vi.advanceTimersByTime(1);
+	await expect.element(tooltip()).toBeVisible();
 });
 
 test('moving to another trigger opens its tooltip without the delay', async () => {
 	await render(TooltipHarness, { delayDuration: 1000 });
+	fakeTimers();
 	await button('Edit').hover();
-	await expect.element(tooltip('Edit the file'), { timeout: 3000 }).toBeVisible();
+	vi.advanceTimersByTime(1000);
+	await expect.element(tooltip('Edit the file')).toBeVisible();
 
-	const start = performance.now();
 	await button('Close').hover();
 	await expect.element(tooltip('Close')).toBeVisible();
-	expect(performance.now() - start).toBeLessThan(1000);
 	await expect.element(tooltip('Edit the file')).not.toBeInTheDocument();
 });
 
@@ -91,9 +98,11 @@ test('stays open while the pointer is over the content', async () => {
 	await button('Edit').hover();
 	await expect.element(tooltip()).toBeVisible();
 
+	fakeTimers();
 	await tooltip().hover();
-	await sleep(300);
-	await expect.element(tooltip()).toHaveAttribute('data-state', 'open');
+	vi.runAllTimers();
+	flushSync();
+	expect(tooltip().element().getAttribute('data-state')).toBe('open');
 });
 
 test('Escape closes the tooltip and keeps focus on the trigger', async () => {

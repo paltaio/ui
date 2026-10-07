@@ -1,0 +1,115 @@
+<!--
+@component
+A scroll container with thin scrollbars drawn over its edge. Scrolling is the browser's own: wheel,
+touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a height, or a
+`max-block-size`, and bind `viewportRef` to read or set the scroll position.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { ScrollAreaState } from './scroll-area.svelte.js';
+	import type { ScrollAreaOrientation, ScrollAreaType } from './types.js';
+	import './scroll-area.css';
+
+	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
+		orientation?: ScrollAreaOrientation;
+		/** When the scrollbars show. */
+		type?: ScrollAreaType;
+		/** Milliseconds the scrollbars stay after the pointer leaves or scrolling stops. */
+		scrollHideDelay?: number;
+		/** Names the viewport, which then is a `region` landmark. */
+		label?: string;
+		/** Fades the content at each edge that has more content beyond it. */
+		fade?: boolean;
+		class?: ClassValue;
+		/** Class of the viewport, for scroll snapping, `scroll-padding`, and other scroll styles. */
+		viewportClass?: ClassValue;
+		children?: Snippet;
+		ref?: HTMLDivElement | null;
+		/** Bindable. The element that scrolls. */
+		viewportRef?: HTMLDivElement | null;
+	}
+
+	let {
+		orientation = 'vertical',
+		type = 'hover',
+		scrollHideDelay = 600,
+		label,
+		fade = false,
+		class: className,
+		viewportClass,
+		children,
+		ref = $bindable(null),
+		viewportRef = $bindable(null),
+		...rest
+	}: Props = $props();
+
+	const area = new ScrollAreaState({
+		get type() {
+			return type;
+		},
+		get scrollHideDelay() {
+			return scrollHideDelay;
+		}
+	});
+
+	const axes = $derived(
+		orientation === 'both'
+			? (['y', 'x'] as const)
+			: orientation === 'horizontal'
+				? (['x'] as const)
+				: (['y'] as const)
+	);
+
+	const flag = (on: boolean) => (on ? '' : undefined);
+</script>
+
+<div
+	bind:this={ref}
+	{...rest}
+	{@attach area.attachRoot}
+	class={['palta-scroll-area', className]}
+	data-slot="scroll-area"
+	data-orientation={orientation}
+	data-fade={flag(fade)}
+	data-overflow-x-start={flag(area.scrollbars.x.before)}
+	data-overflow-x-end={flag(area.scrollbars.x.after)}
+	data-overflow-y-start={flag(area.scrollbars.y.before)}
+	data-overflow-y-end={flag(area.scrollbars.y.after)}
+>
+	<!-- Focusable so the keyboard can scroll it, whatever the content. -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div
+		bind:this={viewportRef}
+		{@attach area.attachViewport}
+		class={['palta-scroll-area-viewport', viewportClass]}
+		data-slot="scroll-area-viewport"
+		role={label === undefined ? undefined : 'region'}
+		aria-label={label}
+		tabindex="0"
+	>
+		<div
+			{@attach area.attachContent}
+			class="palta-scroll-area-content"
+			data-slot="scroll-area-content"
+		>
+			{@render children?.()}
+		</div>
+	</div>
+	{#each axes as axis (axis)}
+		{@const scrollbar = area.scrollbars[axis]}
+		<div
+			{@attach scrollbar.attachBar}
+			class="palta-scroll-area-scrollbar"
+			data-slot="scroll-area-scrollbar"
+			data-orientation={axis === 'y' ? 'vertical' : 'horizontal'}
+			data-state={area.visible(axis) ? 'visible' : 'hidden'}
+		>
+			<div
+				{@attach scrollbar.attachThumb}
+				class="palta-scroll-area-thumb"
+				data-slot="scroll-area-thumb"
+			></div>
+		</div>
+	{/each}
+</div>

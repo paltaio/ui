@@ -63,6 +63,11 @@
 		}
 	},
 	"gutter": { "$type": "dimension", "$value": "{space.5}" },
+	"fade": {
+		"$type": "dimension",
+		"$description": "Length of the fade at an edge where content continues out of view.",
+		"$value": "{space.6}"
+	},
 	"measure": {
 		"$type": "dimension",
 		"tooltip": {

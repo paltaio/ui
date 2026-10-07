@@ -85,6 +85,25 @@
 		transition: opacity var(--palta-duration-hover) var(--palta-ease-standard);
 	}
 
+	/* A Separator between segments looks like a divider, in the text color of the variant. */
+	.palta-button-group > .palta-separator[data-slot] {
+		margin-block: var(--palta-space-2);
+		background-color: color-mix(in oklab, currentColor 18%, transparent);
+		color: var(--palta-color-content-primary);
+	}
+
+	.palta-button-group[data-variant='ghost'] > .palta-separator[data-slot] {
+		color: var(--palta-color-content-secondary);
+	}
+
+	.palta-button-group[data-variant='primary'] > .palta-separator[data-slot] {
+		color: var(--palta-color-on-action);
+	}
+
+	.palta-button-group[data-variant='danger'] > .palta-separator[data-slot] {
+		color: var(--palta-color-on-danger);
+	}
+
 	/* Dividers next to a tinted or focused segment step aside. */
 	@media (hover: hover) {
 		.palta-button-group > .palta-button:hover:not([data-disabled], [data-loading])::before,

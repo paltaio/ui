@@ -50,7 +50,9 @@
 			</Tooltip.Root>
 
 			<Tooltip.Root>
-				<Tooltip.Trigger>Plain</Tooltip.Trigger>
+				<!-- An unstyled button takes the engine's system colors. In a dark color scheme WebKit
+				pairs white text with a light gray face, which fails the contrast check. -->
+				<Tooltip.Trigger style="color: inherit; background: none">Plain</Tooltip.Trigger>
 				<Tooltip.Content>Opens the plain view</Tooltip.Content>
 			</Tooltip.Root>
 		</Tooltip.Provider>

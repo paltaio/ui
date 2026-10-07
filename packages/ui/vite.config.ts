@@ -1,11 +1,47 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
 import type { BrowserCommand } from 'vitest/node';
+import type { MouseOptions } from './src/vitest-setup-client.js';
 
 const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async ({ page }, reduce) => {
 	await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
 };
+
+/**
+ * Moves the mouse to a point of an element, given as fractions of its box, then presses or
+ * releases the button. A drag made of these steps can be checked between moves.
+ */
+const mouse: BrowserCommand<[options: MouseOptions]> = async ({ page, iframe }, options) => {
+	if (options.to) {
+		const { selector, x, y } = options.to;
+		const box = await iframe.locator(selector).boundingBox();
+		if (!box) throw new Error(`${selector} is not visible`);
+		await page.mouse.move(box.x + box.width * x, box.y + box.height * y);
+	}
+	if (options.button === 'down') await page.mouse.down();
+	if (options.button === 'up') await page.mouse.up();
+};
+
+const browserProject = (
+	name: string,
+	browsers: ('chromium' | 'firefox' | 'webkit')[],
+	include: string[],
+	fileParallelism = true
+): TestProjectInlineConfiguration => ({
+	test: {
+		name,
+		fileParallelism,
+		browser: {
+			enabled: true,
+			provider: playwright(),
+			instances: browsers.map((browser) => ({ browser, headless: true })),
+			commands: { emulateReducedMotion, mouse }
+		},
+		include,
+		setupFiles: ['src/vitest-setup-client.ts']
+	}
+});
 
 export default defineConfig({
 	plugins: [
@@ -21,19 +57,19 @@ export default defineConfig({
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
-			{
-				test: {
-					name: 'client',
-					browser: {
-						enabled: true,
-						provider: playwright(),
-						instances: [{ browser: 'chromium', headless: true }],
-						commands: { emulateReducedMotion }
-					},
-					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
-					setupFiles: ['src/vitest-setup-client.ts']
-				}
-			},
+			browserProject('client', ['chromium'], ['src/**/*.svelte.{test,spec}.{js,ts}']),
+			// The suites that also run in Firefox and WebKit. Their files run one at a time: the pages
+			// of one Firefox take window focus from each other, which blurs the page that lost it and
+			// stalls its animations.
+			browserProject(
+				'engines',
+				['firefox', 'webkit'],
+				[
+					'src/lib/components/scroll-area/*.svelte.{test,spec}.{js,ts}',
+					'src/lib/components/tooltip/*.svelte.{test,spec}.{js,ts}'
+				],
+				false
+			),
 			{
 				test: {
 					name: 'server',

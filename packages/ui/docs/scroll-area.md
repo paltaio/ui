@@ -1,0 +1,151 @@
+# ScrollArea
+
+`ScrollArea` is a scroll container with thin, rounded scrollbars drawn over its edge, for sidebars, message columns, and panels. Scrolling is the browser's own; the scrollbars show while the pointer is over the area or it scrolls.
+
+```js
+import { ScrollArea } from '@palta/ui';
+```
+
+## Examples
+
+Give the area a height, or a `max-block-size`, and put the content inside:
+
+```svelte
+<ScrollArea style="block-size: 320px" label="Recent events">
+	<ol>
+		{#each events as event (event.id)}
+			<li>{event.text}</li>
+		{/each}
+	</ol>
+</ScrollArea>
+```
+
+A wide table scrolls sideways:
+
+```svelte
+<ScrollArea orientation="horizontal" label="Servers">
+	<table>...</table>
+</ScrollArea>
+```
+
+Bind `viewportRef` to read or set the scroll position, for example to keep a message column at its latest message:
+
+```svelte
+<script>
+	let viewport = $state(null);
+
+	function showLatest() {
+		viewport?.scrollTo({ top: viewport.scrollHeight });
+	}
+</script>
+
+<ScrollArea bind:viewportRef={viewport} style="block-size: 100%">...</ScrollArea>
+```
+
+Set `fade` to fade the content at each edge that has more content beyond it:
+
+```svelte
+<ScrollArea fade style="block-size: 320px" label="Recent events">...</ScrollArea>
+```
+
+### Scroll styles on the viewport
+
+`class` styles the root. `viewportClass` styles the viewport, the element that scrolls, so scroll snapping, `scroll-padding`, `overscroll-behavior`, and `scroll-behavior` go there. The viewport renders inside `ScrollArea`, so a scoped style in the app's component reaches it through `:global`.
+
+A row of cards that snaps to the start of each card:
+
+```svelte
+<ScrollArea orientation="horizontal" viewportClass="snap-row" label="Snapshots">
+	<ul class="cards">
+		{#each snapshots as snapshot (snapshot.id)}
+			<li>{snapshot.name}</li>
+		{/each}
+	</ul>
+</ScrollArea>
+
+<style>
+	:global(.snap-row) {
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: 12px;
+	}
+
+	.cards {
+		display: flex;
+		gap: 12px;
+		padding: 12px;
+	}
+
+	.cards li {
+		flex: none;
+		scroll-snap-align: start;
+	}
+</style>
+```
+
+`scroll-padding-inline` matches the padding of the list, so the first card snaps where it starts.
+
+A panel whose scrolling stops at its ends instead of moving the page behind it:
+
+```css
+.contained {
+	overscroll-behavior: contain;
+}
+```
+
+Smooth scrolling for `scrollTo` and `scrollIntoView`:
+
+```css
+.smooth {
+	scroll-behavior: smooth;
+}
+```
+
+Leave `overflow` and the scrollbar properties of the viewport to the component.
+
+## Props
+
+| Prop              | Type                                   | Default      | Notes                                                                        |
+| ----------------- | -------------------------------------- | ------------ | ---------------------------------------------------------------------------- |
+| `orientation`     | `'vertical' \| 'horizontal' \| 'both'` | `'vertical'` | The axes that scroll. The other axis clips                                   |
+| `type`            | `'hover' \| 'scroll' \| 'auto'`        | `'hover'`    | When the scrollbars show, see below                                          |
+| `scrollHideDelay` | `number`                               | `600`        | Milliseconds the scrollbars stay after the pointer leaves or scrolling stops |
+| `label`           | `string`                               |              | Names the viewport, which then is a `region` landmark                        |
+| `fade`            | `boolean`                              | `false`      | Fades the content at each edge that has more content beyond it               |
+| `viewportClass`   | `ClassValue`                           |              | Class of the viewport, for scroll snapping and other scroll styles           |
+| `ref`             | `HTMLDivElement`                       |              | Bindable. The root element                                                   |
+| `viewportRef`     | `HTMLDivElement`                       |              | Bindable. The element that scrolls                                           |
+
+Attributes the component does not name, such as `style` and `id`, go to the root element.
+
+## Behavior
+
+- The viewport is a native scroll container with its scrollbars hidden. Wheel, trackpad, touch with momentum, keyboard, scroll anchoring, `scrollIntoView`, and `scrollTo` work as on any element that scrolls; the component never sets the scroll position on its own.
+- The scrollbars lie over the content at the end edge and the bottom edge, so they take no space and the content never shifts when they appear. They follow the direction set by `dir` on the page: in right-to-left text the vertical scrollbar is on the left and the horizontal thumb starts at the right.
+- `type` sets when they show:
+  - `hover`: while a mouse or pen pointer is over the area, and while it scrolls, so touch and keyboard scrolling show them too.
+  - `scroll`: while it scrolls, and while the pointer is on a scrollbar.
+  - `auto`: always, when the content overflows.
+- A scrollbar shows only on an axis where the content overflows. Once hidden it lets clicks through to the content under it.
+- The thumb length is the visible share of the content, at least 24px, and it updates when the viewport or the content resizes. Dragging the thumb scrolls; pressing the track moves the thumb under the pointer and keeps dragging. The wheel over a scrollbar scrolls the viewport.
+- Over the horizontal scrollbar, a mouse wheel that turns only vertically scrolls the viewport sideways: turned down, toward the end, which is to the left in right-to-left text. At the limit in that direction, the wheel scrolls the page. Over the content, the wheel scrolls as the browser does.
+- Scrolling past either end moves the page, as on any element that scrolls. Set `overscroll-behavior: contain` through `viewportClass` to stop it there.
+- With scroll snapping on the viewport, the wheel over a scrollbar moves to a snap position. Dragging the thumb turns snapping off until the pointer is released, so the content follows the pointer, then settles on the nearest snap position.
+- With `fade`, the content fades over 24px at each edge that has more content beyond it: top and bottom with `vertical`, start and end with `horizontal`, all four with `both`. An edge at its limit does not fade, so content that fits does not fade at all. Start and end follow the direction, so in right-to-left text the start fade is on the right. The fade is a mask on the viewport; the scrollbars and the focus ring sit outside it.
+- The root is a flex column that may shrink to zero, so a `max-block-size` on it bounds the viewport, and it shrinks inside a flex or grid parent.
+- With `horizontal` or `both`, the root takes its width from its container and never widens it, so a wide table scrolls instead of stretching the page. In a container that sizes to its content, such as an inline-block or a flex row item without a width, give the root an `inline-size`.
+
+## Accessibility
+
+The viewport has `tabindex="0"`, so keyboard users can reach it and scroll it with the arrow keys, Page Up, Page Down, Home, End, and Space. It shows the focus outline inside its edge. With `label` it is a `region` named by the label; set one when the area holds a distinct part of the page, such as a message list.
+
+The scrollbars are empty elements with no role, so assistive technology skips them, as it skips native scrollbars. In forced colors mode the thumb takes the system text color. The thumb is 40% of the primary text color over the surface, at least 3.4:1 against every theme surface.
+
+## Styling hooks
+
+- Root: `data-slot="scroll-area"`, `data-orientation`, `data-fade` when `fade` is set.
+- Root: `data-overflow-x-start`, `data-overflow-x-end`, `data-overflow-y-start`, and `data-overflow-y-end`, each present while that edge has more content beyond it. `x-start` is the inline start, the right edge in right-to-left text. They are set without `fade` too, for an app's own edge styles, such as a shadow.
+- Viewport: `data-slot="scroll-area-viewport"`. Content wrapper: `data-slot="scroll-area-content"`.
+- Scrollbar: `data-slot="scroll-area-scrollbar"`, `data-orientation` (`vertical` or `horizontal`), `data-state` (`visible` or `hidden`). Thumb: `data-slot="scroll-area-thumb"`.
+- `--palta-scroll-area-size` on the root sets the scrollbar thickness, 12px by default; the thumb is half of it.
+- `--palta-scroll-area-fade` on the root sets the length of the edge fade, `--palta-fade` by default.
+- The scrollbars fade in and out, and an edge fade eases in and out as the edge reaches its limit. Under reduced motion both change at once.

@@ -10,6 +10,9 @@ export { default as Badge } from './components/badge/Badge.svelte';
 export { default as StatusBadge } from './components/status-badge/StatusBadge.svelte';
 export type { BadgeTone } from './components/badge/types.js';
 export { default as Kbd } from './components/kbd/Kbd.svelte';
+export { default as Separator } from './components/separator/Separator.svelte';
+export { default as ScrollArea } from './components/scroll-area/ScrollArea.svelte';
+export type { ScrollAreaOrientation, ScrollAreaType } from './components/scroll-area/types.js';
 export * as Tooltip from './components/tooltip/index.js';
 export type {
 	TooltipAlign,
