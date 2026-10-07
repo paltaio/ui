@@ -23,6 +23,7 @@ const tokens: Record<string, Token> = Object.fromEntries(
 			['duration', 'duration.fast', '120ms'],
 			['cubicBezier', 'ease.standard', 'cubic-bezier(0.2, 0, 0, 1)'],
 			['fontWeight', 'weight.strong', '600'],
+			['number', 'layer.tooltip', '1200'],
 			['number', 'ratio', '1.5']
 		] as const
 	).map(([type, path, value]) => [path, token(type, path, value)])
@@ -47,6 +48,7 @@ describe('groupTokens', () => {
 		expect(titleOf('color.accent')).toBe('Other colors');
 		expect(titleOf('space.4')).toBe('Spacing');
 		expect(titleOf('row-h')).toBe('Sizes');
+		expect(titleOf('layer.tooltip')).toBe('Stacking order');
 		expect(titleOf('ratio')).toBe('Other');
 		expect(groups.map((group) => group.title)).not.toContain('Radius');
 	});

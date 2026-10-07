@@ -25,6 +25,7 @@ test('base tokens', () => {
 	expect(base).toContain('--palta-text-display: 28px;');
 	expect(base).toContain('--palta-tracking-display: -0.025em;');
 	expect(base).toContain('--palta-weight-strong: 600;');
+	expect(base).toContain('--palta-layer-tooltip: 1200;');
 	expect(base).toContain('--palta-gutter: var(--palta-space-5);');
 	expect(base).toContain('--palta-duration-hover: var(--palta-duration-fast);');
 	expect(base).toContain('--palta-ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);');

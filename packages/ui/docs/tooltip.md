@@ -81,10 +81,10 @@ Renders no element.
 | `side`       | `'top' \| 'right' \| 'bottom' \| 'left'` | `'top'`    | Flips to the opposite side when there is no room        |
 | `align`      | `'start' \| 'center' \| 'end'`           | `'center'` | Alignment along the side                                |
 | `sideOffset` | `number`                                 | `6`        | Distance from the trigger in pixels                     |
-| `to`         | `HTMLElement \| string`                  | `'body'`   | Element, or selector, the content renders at the end of |
+| `to`         | `HTMLElement \| string`                  |            | Element, or selector, the content renders at the end of |
 | `ref`        | `HTMLDivElement`                         |            | Bindable                                                |
 
-The content is at most `--palta-measure-tooltip` (280px) wide and wraps longer text. It stays 8px inside the viewport, shifting along its side to do so. `start` and `end` follow the direction set on `Config`. Content rendered into `document.body` takes the theme, font, and direction of the page; set `to` to an element inside a `data-theme` or `dir` subtree to keep that subtree's.
+The content is at most `--palta-measure-tooltip` (280px) wide and wraps longer text. It stays 8px inside the viewport, shifting along its side to do so. `start` and `end` follow the direction set on `Config`. Without `to`, the content renders at the end of the open `Dialog.Content` it is in, so it shows above the dialog's backdrop, or else at the end of `document.body`. Content rendered into `document.body` takes the theme, font, and direction of the page; set `to` to an element inside a `data-theme` or `dir` subtree to keep that subtree's.
 
 ## Behavior
 

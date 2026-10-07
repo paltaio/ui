@@ -8,7 +8,7 @@
 		position: absolute;
 		top: 0;
 		left: 0;
-		z-index: 50;
+		z-index: var(--palta-layer-tooltip);
 		inline-size: max-content;
 		max-inline-size: min(
 			var(--palta-measure-tooltip),

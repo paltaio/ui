@@ -13,9 +13,11 @@ export interface GalleryPage {
 // Typed by route id, so adding or removing a page route without updating this list fails the check.
 const labels: Record<PageId, string> = {
 	'/': 'Index',
+	'/alert-dialog': 'AlertDialog',
 	'/badge': 'Badge',
 	'/button': 'Button',
 	'/collapsible': 'Collapsible',
+	'/dialog': 'Dialog',
 	'/icons': 'Icons',
 	'/kbd': 'Kbd',
 	'/scroll-area': 'ScrollArea',

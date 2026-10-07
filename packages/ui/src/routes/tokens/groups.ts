@@ -43,6 +43,7 @@ const rules: Rule[] = [
 	prefix('Status', 'color.status.'),
 	prefix('Spacing', 'space.'),
 	prefix('Radius', 'radius.'),
+	prefix('Stacking order', 'layer.'),
 	ofType('Shadows', 'shadow'),
 	ofType('Durations', 'duration'),
 	ofType('Easing', 'cubicBezier'),

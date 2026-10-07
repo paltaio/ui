@@ -21,3 +21,12 @@ export type {
 	TooltipSide,
 	TooltipTriggerChildProps
 } from './components/tooltip/types.js';
+export * as Dialog from './components/dialog/index.js';
+export type {
+	DialogCloseChildProps,
+	DialogEscapeKeydownBehavior,
+	DialogInteractOutsideBehavior,
+	DialogSide,
+	DialogTriggerChildProps
+} from './components/dialog/types.js';
+export * as AlertDialog from './components/alert-dialog/index.js';

@@ -34,7 +34,9 @@ const browserProject = (
 		fileParallelism,
 		browser: {
 			enabled: true,
-			provider: playwright(),
+			// Headless Chromium hides scrollbars; without the flag they take up space, as on desktop
+			// Linux and Windows.
+			provider: playwright({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } }),
 			instances: browsers.map((browser) => ({ browser, headless: true })),
 			commands: { emulateReducedMotion, mouse }
 		},
@@ -65,7 +67,9 @@ export default defineConfig({
 				'engines',
 				['firefox', 'webkit'],
 				[
+					'src/lib/components/alert-dialog/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/collapsible/*.svelte.{test,spec}.{js,ts}',
+					'src/lib/components/dialog/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/scroll-area/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/tooltip/*.svelte.{test,spec}.{js,ts}'
 				],

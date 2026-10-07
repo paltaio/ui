@@ -73,7 +73,22 @@
 		"tooltip": {
 			"$description": "Widest a tooltip grows before its text wraps.",
 			"$value": { "value": 280, "unit": "px" }
+		},
+		"dialog": {
+			"$description": "Width of a dialog, on screens wide enough for it.",
+			"$value": { "value": 540, "unit": "px" }
+		},
+		"sheet": {
+			"$description": "Width of a sheet that slides in from the left or right edge.",
+			"$value": { "value": 360, "unit": "px" }
 		}
+	},
+	"layer": {
+		"$type": "number",
+		"$description": "z-index of floating parts that render in the page. Dialogs and sheets are in the browser's top layer, above all of these.",
+		"popover": { "$value": 1000 },
+		"toast": { "$value": 1100 },
+		"tooltip": { "$value": 1200 }
 	},
 	"control": {
 		"$type": "dimension",

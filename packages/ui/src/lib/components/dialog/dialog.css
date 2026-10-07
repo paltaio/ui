@@ -1,0 +1,216 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-dialog-content {
+		--palta-dialog-from: 0 calc(var(--palta-space-1) * 1.5);
+		--palta-dialog-from-scale: 0.985;
+		--palta-dialog-from-opacity: 0;
+
+		position: fixed;
+		inset: 0;
+		inline-size: min(var(--palta-measure-dialog), 100% - 2 * var(--palta-space-4));
+		block-size: fit-content;
+		max-inline-size: none;
+		max-block-size: calc(100% - 2 * var(--palta-space-8));
+		margin: auto;
+		padding: var(--palta-space-5);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border: 0;
+		border-radius: var(--palta-radius-lg);
+		background-color: var(--palta-color-surface-overlay);
+		box-shadow: var(--palta-shadow-modal);
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		text-align: start;
+		white-space: normal;
+	}
+
+	/* Only while open: a display set on a closed dialog would override the browser's display: none. */
+	.palta-dialog-content[open] {
+		display: flex;
+		flex-direction: column;
+		gap: var(--palta-space-4);
+	}
+
+	/* Focus lands on the dialog itself only when it has nothing focusable inside. */
+	.palta-dialog-content:focus-visible {
+		outline: none;
+	}
+
+	/*
+	 * The duration and easing props set these inline, which overrides this reset, so a nested dialog
+	 * takes its own timing, not the one of the dialog around it.
+	 */
+	.palta-dialog-content .palta-dialog-content {
+		--palta-dialog-duration: initial;
+		--palta-dialog-easing: initial;
+	}
+
+	.palta-dialog-content::backdrop {
+		background-color: var(--palta-color-backdrop);
+	}
+
+	/* A nested dialog dims the one around it lightly, so the outer dialog reads as one level back. */
+	.palta-dialog-content .palta-dialog-content::backdrop {
+		background-color: color-mix(in oklch, var(--palta-color-backdrop) 40%, transparent);
+	}
+
+	.palta-dialog-content[data-state='open'] {
+		animation: palta-dialog-enter var(--palta-dialog-duration, var(--palta-duration-dialog))
+			var(--palta-dialog-easing, var(--palta-ease-enter));
+	}
+
+	.palta-dialog-content[data-state='open']::backdrop {
+		animation: palta-dialog-fade-in var(--palta-dialog-duration, var(--palta-duration-dialog))
+			var(--palta-dialog-easing, var(--palta-ease-enter));
+	}
+
+	/*
+	 * The exit holds its last frame until the dialog closes, so nothing flashes back. A closing
+	 * dialog takes no presses.
+	 */
+	.palta-dialog-content[data-state='closed'] {
+		pointer-events: none;
+		animation: palta-dialog-exit var(--palta-dialog-duration, var(--palta-duration-quick))
+			var(--palta-dialog-easing, var(--palta-ease-standard)) forwards;
+	}
+
+	.palta-dialog-content[data-state='closed']::backdrop {
+		animation: palta-dialog-fade-out var(--palta-dialog-duration, var(--palta-duration-quick))
+			var(--palta-dialog-easing, var(--palta-ease-standard)) forwards;
+	}
+
+	/* A sheet slides its full size in from its edge, with no fade or scale. */
+	.palta-dialog-content[data-side] {
+		--palta-dialog-from-scale: 1;
+		--palta-dialog-from-opacity: 1;
+
+		margin: 0;
+		border-radius: 0;
+	}
+
+	.palta-dialog-content[data-side][data-state='open'],
+	.palta-dialog-content[data-side][data-state='open']::backdrop {
+		animation-duration: var(--palta-dialog-duration, var(--palta-duration-panel));
+	}
+
+	.palta-dialog-content:is(
+		[data-side='left'],
+		[data-side='right'],
+		[data-side='start'],
+		[data-side='end']
+	) {
+		inline-size: min(var(--palta-measure-sheet), 100% - var(--palta-space-12));
+		block-size: 100%;
+		max-block-size: none;
+	}
+
+	.palta-dialog-content:is([data-side='top'], [data-side='bottom']) {
+		inline-size: 100%;
+		max-block-size: calc(100% - var(--palta-space-12));
+	}
+
+	.palta-dialog-content[data-side='top'] {
+		--palta-dialog-from: 0 -100%;
+
+		inset-block-end: auto;
+	}
+
+	.palta-dialog-content[data-side='bottom'] {
+		--palta-dialog-from: 0 100%;
+
+		inset-block-start: auto;
+	}
+
+	.palta-dialog-content[data-side='left'] {
+		--palta-dialog-from: -100% 0;
+
+		right: auto;
+	}
+
+	.palta-dialog-content[data-side='right'] {
+		--palta-dialog-from: 100% 0;
+
+		left: auto;
+	}
+
+	.palta-dialog-content[data-side='start'] {
+		--palta-dialog-from: -100% 0;
+
+		inset-inline-end: auto;
+	}
+
+	.palta-dialog-content[data-side='end'] {
+		--palta-dialog-from: 100% 0;
+
+		inset-inline-start: auto;
+	}
+
+	.palta-dialog-content[data-side='start']:dir(rtl) {
+		--palta-dialog-from: 100% 0;
+	}
+
+	.palta-dialog-content[data-side='end']:dir(rtl) {
+		--palta-dialog-from: -100% 0;
+	}
+
+	/*
+	 * A set duration drops to 0 under reduced motion, as the duration tokens do. The prop sets the
+	 * duration inline, which only an important declaration overrides.
+	 */
+	@media (prefers-reduced-motion: reduce) {
+		.palta-dialog-content {
+			--palta-dialog-duration: 0ms !important;
+		}
+	}
+
+	[data-rm] .palta-dialog-content {
+		--palta-dialog-duration: 0ms !important;
+	}
+
+	.palta-dialog-title {
+		font-size: var(--palta-text-title);
+		line-height: var(--palta-leading-title);
+		letter-spacing: var(--palta-tracking-title);
+		font-weight: var(--palta-weight-strong);
+	}
+
+	.palta-dialog-description {
+		color: var(--palta-color-content-secondary);
+	}
+
+	/* A description right after the title sits closer to it than the content's gap. */
+	.palta-dialog-content > .palta-dialog-title + .palta-dialog-description {
+		margin-block-start: calc(var(--palta-space-2) - var(--palta-space-4));
+	}
+
+	@keyframes palta-dialog-enter {
+		from {
+			opacity: var(--palta-dialog-from-opacity);
+			translate: var(--palta-dialog-from);
+			scale: var(--palta-dialog-from-scale);
+		}
+	}
+
+	@keyframes palta-dialog-exit {
+		to {
+			opacity: var(--palta-dialog-from-opacity);
+			translate: var(--palta-dialog-from);
+			scale: var(--palta-dialog-from-scale);
+		}
+	}
+
+	@keyframes palta-dialog-fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes palta-dialog-fade-out {
+		to {
+			opacity: 0;
+		}
+	}
+}
