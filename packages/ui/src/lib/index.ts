@@ -13,6 +13,8 @@ export { default as Kbd } from './components/kbd/Kbd.svelte';
 export { default as Separator } from './components/separator/Separator.svelte';
 export { default as ScrollArea } from './components/scroll-area/ScrollArea.svelte';
 export type { ScrollAreaOrientation, ScrollAreaType } from './components/scroll-area/types.js';
+export * as Collapsible from './components/collapsible/index.js';
+export type { CollapsibleTriggerChildProps } from './components/collapsible/types.js';
 export * as Tooltip from './components/tooltip/index.js';
 export type {
 	TooltipAlign,

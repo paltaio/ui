@@ -65,6 +65,7 @@ export default defineConfig({
 				'engines',
 				['firefox', 'webkit'],
 				[
+					'src/lib/components/collapsible/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/scroll-area/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/tooltip/*.svelte.{test,spec}.{js,ts}'
 				],

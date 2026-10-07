@@ -1,0 +1,42 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-collapsible-trigger {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		text-align: inherit;
+	}
+
+	.palta-collapsible-trigger:disabled {
+		color: var(--palta-color-content-disabled);
+	}
+
+	/*
+	 * A block formatting context keeps child margins inside the content at rest, as the clip does
+	 * during the animation, so the height does not jump when the animation starts or ends.
+	 */
+	.palta-collapsible-content:not([hidden]) {
+		display: flow-root;
+	}
+
+	.palta-collapsible-content[data-animating] {
+		overflow: hidden;
+		height: var(--palta-collapsible-content-height);
+		transition: height var(--palta-collapsible-duration, var(--palta-duration-panel))
+			var(--palta-collapsible-easing, var(--palta-ease-standard));
+	}
+
+	/* A set duration drops to 0 under reduced motion, as the duration tokens do. */
+	@media (prefers-reduced-motion: reduce) {
+		.palta-collapsible-content[data-animating] {
+			transition-duration: 0ms;
+		}
+	}
+
+	[data-rm] .palta-collapsible-content[data-animating] {
+		transition-duration: 0ms;
+	}
+}
