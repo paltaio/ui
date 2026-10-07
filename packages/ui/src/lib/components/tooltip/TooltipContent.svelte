@@ -15,10 +15,11 @@ in, or `document.body`, placed next to the trigger and kept in view.
 		size,
 		type Placement
 	} from '@floating-ui/dom';
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
 	import { getOverlayHost } from '../../overlay/host.js';
+	import { layoutReference } from '../../overlay/layout-reference.js';
 	import { getTooltipRoot, repeatsName } from './tooltip.svelte.js';
 	import type { TooltipAlign, TooltipSide } from './types.js';
 	import './tooltip.css';
@@ -59,27 +60,31 @@ in, or `document.body`, placed next to the trigger and kept in view.
 	const host = getOverlayHost();
 
 	let mounted = $state(false);
-	let closing = $state(false);
+	let phase: 'open' | 'closing' | 'closed' = $state('closed');
 	let placed = $state<{ side: TooltipSide; align: TooltipAlign } | null>(null);
-	const present = $derived(mounted && (root.open || closing));
+	const present = $derived(mounted && (root.open || phase !== 'closed'));
 
 	onMount(() => {
 		mounted = true;
 	});
 
-	// Stays mounted after closing until its exit animation ends.
+	// Stays mounted after closing until its exit transition ends. The phase is still `open` when the
+	// tooltip closes, so the content is in the DOM when the closed state starts the transition.
 	let exit = 0;
 	$effect(() => {
-		if (root.open) {
-			closing = false;
-			return;
-		}
-		const node = ref;
-		if (!node) return;
-		closing = true;
-		const current = ++exit;
-		Promise.allSettled(node.getAnimations().map((animation) => animation.finished)).then(() => {
-			if (current === exit) closing = false;
+		const open = root.open;
+		untrack(() => {
+			exit++;
+			const node = ref;
+			if (open || phase !== 'open' || !node) {
+				phase = open ? 'open' : 'closed';
+				return;
+			}
+			phase = 'closing';
+			const current = exit;
+			Promise.allSettled(node.getAnimations().map((animation) => animation.finished)).then(() => {
+				if (current === exit) phase = 'closed';
+			});
 		});
 	});
 
@@ -100,8 +105,10 @@ in, or `document.body`, placed next to the trigger and kept in view.
 	}
 
 	function position(node: HTMLElement) {
-		const reference = root.triggerNode;
-		if (!reference) return;
+		const trigger = root.triggerNode;
+		if (!trigger) return;
+		// The trigger's box before transforms, so a pressed trigger's scale does not move the content.
+		const reference = layoutReference(trigger);
 		const placement = (align === 'center' ? side : `${side}-${align}`) as Placement;
 		const rtl = config.dir === 'rtl';
 		const middleware = [
