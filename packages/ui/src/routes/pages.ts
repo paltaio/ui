@@ -18,6 +18,7 @@ const labels: Record<PageId, string> = {
 	'/button': 'Button',
 	'/collapsible': 'Collapsible',
 	'/dialog': 'Dialog',
+	'/dropdown-menu': 'DropdownMenu',
 	'/icons': 'Icons',
 	'/kbd': 'Kbd',
 	'/scroll-area': 'ScrollArea',

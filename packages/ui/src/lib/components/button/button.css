@@ -128,16 +128,22 @@
 		scale: 0.985;
 	}
 
-	.palta-button:is(
-			[data-variant='primary'],
-			[data-variant='soft'],
-			[data-variant='danger']
-		):active:not([data-disabled], [data-loading]) {
+	/*
+	 * Pressed, and also while the menu or dialog the button opens is open: the same fill, without the
+	 * scale of a press.
+	 */
+	.palta-button:is([data-variant='primary'], [data-variant='soft'], [data-variant='danger']):is(
+			:active,
+			[aria-haspopup]:not([aria-haspopup='false'])[aria-expanded='true']
+		):not([data-disabled], [data-loading]) {
 		background-image: none;
 		box-shadow: var(--palta-shadow-pressed);
 	}
 
-	.palta-button[data-variant='primary']:active:not([data-disabled], [data-loading]) {
+	.palta-button[data-variant='primary']:is(
+			:active,
+			[aria-haspopup]:not([aria-haspopup='false'])[aria-expanded='true']
+		):not([data-disabled], [data-loading]) {
 		background-color: var(--palta-color-action-hover);
 	}
 
@@ -145,12 +151,25 @@
 		background-color: var(--palta-color-control-fill);
 	}
 
-	.palta-button[data-variant='ghost']:active:not([data-disabled], [data-loading]) {
+	/* An open soft button keeps the hover fill, so it reads as on while the pointer is elsewhere. */
+	.palta-button[data-variant='soft'][aria-haspopup]:not(
+			[aria-haspopup='false']
+		)[aria-expanded='true']:not([data-disabled], [data-loading]) {
+		background-color: var(--palta-color-control-fill-hover);
+	}
+
+	.palta-button[data-variant='ghost']:is(
+			:active,
+			[aria-haspopup]:not([aria-haspopup='false'])[aria-expanded='true']
+		):not([data-disabled], [data-loading]) {
 		background-color: var(--palta-color-state-selected);
 		color: var(--palta-color-content-primary);
 	}
 
-	.palta-button[data-variant='danger']:active:not([data-disabled], [data-loading]) {
+	.palta-button[data-variant='danger']:is(
+			:active,
+			[aria-haspopup]:not([aria-haspopup='false'])[aria-expanded='true']
+		):not([data-disabled], [data-loading]) {
 		background-color: var(--palta-color-status-danger);
 	}
 

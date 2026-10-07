@@ -1,6 +1,7 @@
 {
 	"activity": "ph:pulse",
 	"agents": "ph:robot",
+	"archive": "ph:archive",
 	"automations": "ph:lightning",
 	"back": "ph:arrow-left",
 	"backup": "ph:archive",
@@ -11,6 +12,7 @@
 	"call": "ph:phone",
 	"cascade": "ph:cards",
 	"chart": "ph:chart-bar",
+	"check": "ph:check",
 	"chevron": "ph:caret-right",
 	"chevup": "ph:caret-up",
 	"chip": "ph:cpu",
@@ -20,6 +22,7 @@
 	"console": "ph:terminal-window",
 	"container": "ph:package",
 	"cut": "ph:scissors",
+	"delete": "ph:trash",
 	"dock": "ph:sidebar-simple",
 	"down": "ph:caret-down",
 	"download": "ph:download-simple",

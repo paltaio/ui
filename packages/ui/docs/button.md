@@ -40,6 +40,10 @@ With `icon` and no children the button is square, and it needs `aria-label` or `
 
 `loading` shows a spinner, sets `aria-busy`, adds `loadingLabel` to the accessible description, and ignores clicks and form submission while keeping focus. The spinner takes the place of the icon, or sits over the label when there is no icon, so the width stays the same. A loading or disabled link drops its `href`; a disabled link also leaves the tab order.
 
+### Opening a menu or dialog
+
+A button with `aria-haspopup` and `aria-expanded="true"`, as `DropdownMenu.Trigger` and `Dialog.Trigger` set them through `child`, keeps its pressed fill while the menu or dialog is open, without the press's scale. A `soft` button takes its hover fill instead, with the pressed shadow.
+
 ### Styling hooks
 
 `data-slot="button"`, `data-variant`, `data-size`, and, when they apply, `data-disabled`, `data-loading`, and `data-icon-only`.

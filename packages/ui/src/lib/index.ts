@@ -35,3 +35,9 @@ export type {
 	SidebarButtonChildProps,
 	SidebarTriggerChildProps
 } from './components/sidebar/types.js';
+export * as DropdownMenu from './components/dropdown-menu/index.js';
+export type {
+	DropdownMenuAlign,
+	DropdownMenuSide,
+	DropdownMenuTriggerChildProps
+} from './components/dropdown-menu/types.js';

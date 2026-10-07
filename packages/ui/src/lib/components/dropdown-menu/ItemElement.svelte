@@ -1,0 +1,106 @@
+<!--
+@component
+The element behind every menu item: a `<div>`, or an `<a>` with `href`, with an icon or a check
+indicator, the label, a shortcut, and a chevron for a submenu trigger.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
+	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { iconCheck, iconChevron } from '../../icons/index.js';
+	import type { IconData } from '../../icons/types.js';
+	import Icon from '../icon/Icon.svelte';
+	import Kbd from '../kbd/Kbd.svelte';
+
+	interface Props extends Omit<HTMLAttributes<HTMLElement>, 'class' | 'role'> {
+		role: 'menuitem' | 'menuitemcheckbox' | 'menuitemradio';
+		part: string;
+		attach: Attachment<HTMLElement>;
+		href?: string;
+		disabled: boolean;
+		variant?: 'default' | 'danger';
+		icon?: IconData;
+		shortcut?: string | readonly string[];
+		/** The mark before the label of a checkbox or radio item. */
+		indicator?: 'checkbox' | 'radio';
+		checked?: boolean;
+		/** Ends the item in a chevron, for a submenu trigger. */
+		chevron?: boolean;
+		class?: ClassValue;
+		children?: Snippet;
+		ref?: HTMLElement | null;
+	}
+
+	let {
+		role,
+		part,
+		attach,
+		href,
+		disabled,
+		variant = 'default',
+		icon,
+		shortcut,
+		indicator,
+		checked = false,
+		chevron = false,
+		class: className,
+		children,
+		ref = $bindable(null),
+		...rest
+	}: Props = $props();
+
+	const keys = $derived(typeof shortcut === 'string' ? [shortcut] : (shortcut ?? []));
+	const own = $derived({
+		role,
+		tabindex: -1,
+		class: ['palta-dropdown-menu-item', className],
+		'data-slot': part,
+		'data-variant': variant,
+		'data-disabled': disabled ? '' : undefined,
+		'aria-disabled': disabled ? ('true' as const) : undefined
+	});
+</script>
+
+{#snippet content()}
+	{#if indicator}
+		<span
+			class="palta-dropdown-menu-indicator"
+			data-slot="dropdown-menu-indicator"
+			data-indicator={indicator}
+		>
+			{#if checked && indicator === 'checkbox'}
+				<Icon icon={iconCheck} />
+			{/if}
+		</span>
+	{:else if icon}
+		<Icon {icon} />
+	{/if}
+	<span class="palta-dropdown-menu-item-label" data-slot="dropdown-menu-item-label">
+		{@render children?.()}
+	</span>
+	{#if keys.length > 0}
+		<!-- Visible only: put aria-keyshortcuts on the item for a shortcut that works. -->
+		<span
+			class="palta-dropdown-menu-shortcut"
+			data-slot="dropdown-menu-shortcut"
+			aria-hidden="true"
+		>
+			{#each keys as key, index (index)}
+				<Kbd>{key}</Kbd>
+			{/each}
+		</span>
+	{/if}
+	{#if chevron}
+		<Icon icon={iconChevron} class="palta-dropdown-menu-chevron" />
+	{/if}
+{/snippet}
+
+{#if href !== undefined && !disabled}
+	<a bind:this={ref} {...rest} {...own} {href} {@attach attach}>
+		{@render content()}
+	</a>
+{:else}
+	<div bind:this={ref} {...rest} {...own} {@attach attach}>
+		{@render content()}
+	</div>
+{/if}
