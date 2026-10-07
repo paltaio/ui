@@ -9,7 +9,7 @@ Holds the open state of one confirmation dialog and connects its parts. Renders 
 	interface Props {
 		/** Bindable. */
 		open?: boolean;
-		/** Called when the trigger, Cancel, Action, or Escape opens or closes the dialog. */
+		/** Called when the trigger opens the dialog, or Cancel, Action, or Escape closes it. */
 		onOpenChange?: (open: boolean) => void;
 		children?: Snippet;
 	}

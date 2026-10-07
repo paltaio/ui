@@ -102,10 +102,10 @@ A different timing for one dialog:
 
 Renders no element.
 
-| Prop           | Type                      | Default | Notes                                                                               |
-| -------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `open`         | `boolean`                 | `false` | Bindable                                                                            |
-| `onOpenChange` | `(open: boolean) => void` |         | Called when the trigger, a close button, Escape, or the backdrop opens or closes it |
+| Prop           | Type                      | Default | Notes                                                                                  |
+| -------------- | ------------------------- | ------- | -------------------------------------------------------------------------------------- |
+| `open`         | `boolean`                 | `false` | Bindable                                                                               |
+| `onOpenChange` | `(open: boolean) => void` |         | Called when the trigger opens it, or a close button, Escape, or the backdrop closes it |
 
 ## Dialog.Trigger
 
