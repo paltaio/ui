@@ -59,7 +59,7 @@ rendered into an overlay host, placed next to its trigger, that animates in and 
 
 	let mounted = $state(false);
 	let phase: 'open' | 'closing' | 'closed' = $state('closed');
-	let placed = $state<{ side: DropdownMenuSide; align: DropdownMenuAlign } | null>(null);
+	let placed: { side: DropdownMenuSide; align: DropdownMenuAlign } | null = $state(null);
 	const present = $derived(mounted && (menu.open || phase !== 'closed'));
 
 	onMount(() => {

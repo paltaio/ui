@@ -92,7 +92,7 @@ export class TooltipRootState {
 	readonly contentId: string;
 	readonly #options: TooltipRootOptions;
 
-	triggerNode = $state<HTMLElement | null>(null);
+	triggerNode: HTMLElement | null = $state(null);
 	/** False when the content text repeats the trigger's accessible name. */
 	describesTrigger = $state(true);
 

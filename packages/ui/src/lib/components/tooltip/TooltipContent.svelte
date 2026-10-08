@@ -61,7 +61,7 @@ in, or `document.body`, placed next to the trigger and kept in view.
 
 	let mounted = $state(false);
 	let phase: 'open' | 'closing' | 'closed' = $state('closed');
-	let placed = $state<{ side: TooltipSide; align: TooltipAlign } | null>(null);
+	let placed: { side: TooltipSide; align: TooltipAlign } | null = $state(null);
 	const present = $derived(mounted && (root.open || phase !== 'closed'));
 
 	onMount(() => {

@@ -30,7 +30,7 @@
 		onViewport?: (viewport: HTMLDivElement | null) => void;
 	} = $props();
 
-	let viewportRef = $state<HTMLDivElement | null>(null);
+	let viewportRef: HTMLDivElement | null = $state(null);
 	$effect(() => onViewport?.(viewportRef));
 </script>
 

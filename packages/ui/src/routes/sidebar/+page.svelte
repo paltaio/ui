@@ -45,7 +45,7 @@
 		{ id: 'edge-cache', open: true }
 	]);
 
-	const runs = $state<Run[]>([
+	const runs: Run[] = $state([
 		{
 			id: 'r1',
 			label: 'Deploy 4f2a1c to production',
