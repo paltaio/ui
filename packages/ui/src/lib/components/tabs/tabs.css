@@ -1,0 +1,338 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/* Registered so the glide pill's edges and the slide of its row animate. */
+	@property --palta-tabs-pill-start {
+		syntax: '<number>';
+		inherits: false;
+		initial-value: 0;
+	}
+
+	@property --palta-tabs-pill-end {
+		syntax: '<number>';
+		inherits: false;
+		initial-value: 0;
+	}
+
+	/* Registered so the glide reads its durations as resolved times. */
+	@property --palta-tabs-lead {
+		syntax: '<time>';
+		inherits: false;
+		initial-value: 0ms;
+	}
+
+	@property --palta-tabs-trail {
+		syntax: '<time>';
+		inherits: false;
+		initial-value: 0ms;
+	}
+
+	@property --palta-tabs-row {
+		syntax: '<number>';
+		inherits: false;
+		initial-value: 0;
+	}
+
+	.palta-tabs {
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+	}
+
+	.palta-tabs[data-orientation='vertical'] {
+		flex-direction: row;
+	}
+
+	.palta-tabs-content {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		min-block-size: 0;
+	}
+
+	/* A display set on a panel would otherwise show it while another tab is selected. */
+	.palta-tabs-content[hidden] {
+		display: none !important;
+	}
+
+	.palta-tabs-content:focus-visible {
+		outline-offset: -2px;
+	}
+
+	/* List */
+
+	.palta-tabs-list {
+		position: relative;
+		display: flex;
+	}
+
+	.palta-tabs-list[data-orientation='vertical'] {
+		flex-direction: column;
+		align-self: flex-start;
+	}
+
+	/* A list beside the panels keeps its width whatever the panel holds, so it never resizes. */
+	.palta-tabs-list[data-orientation='vertical'],
+	.palta-tabs-scroll[data-orientation='vertical'] {
+		flex: none;
+	}
+
+	/*
+	 * The ScrollArea around a horizontal list fills the width it is given. Its scrollbar lies over
+	 * the bottom of the tabs, thin enough to stay below their labels.
+	 */
+	.palta-tabs-scroll {
+		--palta-scroll-area-size: var(--palta-space-2);
+	}
+
+	.palta-tabs-scroll[data-orientation='horizontal'] {
+		inline-size: 100%;
+	}
+
+	/* The glide's track is the ScrollArea, so the row scrolls inside it. */
+	.palta-tabs-track {
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-control-fill);
+		box-shadow: var(--palta-shadow-raised);
+	}
+
+	/* The selection drives the row, and a scrollbar would lie over the pill. */
+	.palta-tabs-track > [data-slot='scroll-area-scrollbar'] {
+		display: none;
+	}
+
+	.palta-tabs-list[data-variant='glide'] {
+		padding: 2px;
+	}
+
+	/* Keeps a tab that the keyboard scrolls to clear of the edge fade. */
+	.palta-tabs-viewport {
+		scroll-padding-inline: var(--palta-scroll-area-fade);
+	}
+
+	.palta-tabs-list[data-variant='segmented'] {
+		display: inline-flex;
+		align-self: flex-start;
+		padding: 2px;
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-control-fill);
+		box-shadow: var(--palta-shadow-raised);
+	}
+
+	/* Triggers */
+
+	.palta-tabs-trigger {
+		position: relative;
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		gap: var(--palta-space-2);
+		margin: 0;
+		padding-block: 0;
+		border: 0;
+		border-radius: var(--palta-radius-md);
+		background: none;
+		color: var(--palta-color-content-secondary);
+		font-family: inherit;
+		font-weight: var(--palta-weight-medium);
+		white-space: nowrap;
+		cursor: pointer;
+		transition-property: color, background-color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-tabs-list[data-size='sm'] .palta-tabs-trigger {
+		block-size: var(--palta-control-sm);
+		padding-inline: var(--palta-space-2);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-tabs-list[data-size='md'] .palta-tabs-trigger {
+		block-size: var(--palta-control-md);
+		padding-inline: var(--palta-space-3);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	/* Segments fill the track inside its padding, so the track is one control height. */
+	.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])[data-size='sm']
+		.palta-tabs-trigger {
+		block-size: calc(var(--palta-control-sm) - 4px);
+	}
+
+	.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])[data-size='md']
+		.palta-tabs-trigger {
+		block-size: calc(var(--palta-control-md) - 4px);
+	}
+
+	.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide']) .palta-tabs-trigger {
+		border-radius: calc(var(--palta-radius-md) - 2px);
+	}
+
+	.palta-tabs-list[data-orientation='vertical'] .palta-tabs-trigger {
+		justify-content: flex-start;
+		text-align: start;
+	}
+
+	.palta-tabs-list[data-size='sm'] .palta-tabs-trigger > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-tabs-list[data-size='md'] .palta-tabs-trigger > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+	}
+
+	.palta-tabs-trigger[data-state='active'] {
+		color: var(--palta-color-content-primary);
+	}
+
+	@media (hover: hover) {
+		.palta-tabs-trigger:hover:not(:disabled) {
+			color: var(--palta-color-content-primary);
+		}
+
+		.palta-tabs-list[data-variant='line'][data-orientation='vertical']
+			.palta-tabs-trigger:hover:not(:disabled) {
+			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	.palta-tabs-trigger:disabled {
+		color: var(--palta-color-content-disabled);
+		cursor: not-allowed;
+	}
+
+	.palta-tabs-trigger:focus-visible {
+		outline-offset: -2px;
+	}
+
+	/* Indicator */
+
+	.palta-tabs-indicator {
+		position: absolute;
+		pointer-events: none;
+		transition-duration: var(--palta-tabs-duration, var(--palta-duration-quick));
+		transition-timing-function: var(--palta-tabs-easing, var(--palta-ease-standard));
+	}
+
+	.palta-tabs-indicator[data-instant] {
+		transition-duration: 0ms;
+	}
+
+	/*
+	 * The line is one pixel long, scaled to the length of the tab, so its slide changes only the
+	 * transform.
+	 */
+	.palta-tabs-list[data-variant='line'] > .palta-tabs-indicator {
+		background-color: var(--palta-color-accent);
+		transition-property: translate, scale;
+	}
+
+	.palta-tabs-list[data-variant='line'][data-orientation='horizontal'] > .palta-tabs-indicator {
+		bottom: 0;
+		left: 0;
+		inline-size: 1px;
+		block-size: 2px;
+		transform-origin: left;
+		translate: calc(var(--palta-tabs-indicator-x) * 1px) 0;
+		scale: var(--palta-tabs-indicator-width) 1;
+	}
+
+	.palta-tabs-list[data-variant='line'][data-orientation='vertical'] > .palta-tabs-indicator {
+		top: 0;
+		inset-inline-start: 0;
+		inline-size: 2px;
+		block-size: 1px;
+		transform-origin: top;
+		translate: 0 calc(var(--palta-tabs-indicator-y) * 1px);
+		scale: 1 var(--palta-tabs-indicator-height);
+	}
+
+	/*
+	 * The pill takes the size of the segment rather than a scale, which would stretch its corners
+	 * and its edge. It is out of the flow, so its size changes move nothing else.
+	 */
+	.palta-tabs-list[data-variant='segmented'] > .palta-tabs-indicator {
+		top: 0;
+		left: 0;
+		inline-size: calc(var(--palta-tabs-indicator-width) * 1px);
+		block-size: calc(var(--palta-tabs-indicator-height) * 1px);
+		border-radius: calc(var(--palta-radius-md) - 2px);
+		background-color: var(--palta-color-control-fill-hover);
+		box-shadow: var(--palta-shadow-raised);
+		translate: calc(var(--palta-tabs-indicator-x) * 1px) calc(var(--palta-tabs-indicator-y) * 1px);
+		transition-property: translate, inline-size, block-size;
+	}
+
+	/*
+	 * The glide pill is one element clipped to the span between its two edges on the axis of the
+	 * list, so its corners keep their radius at any length, and nothing lays out again as it moves.
+	 * The script sets each edge and the spring easing of its transition. The edge on the side the
+	 * pill moves to takes the shorter lead duration.
+	 */
+	.palta-tabs-list[data-variant='glide'] > .palta-tabs-indicator {
+		--palta-tabs-lead: calc(var(--palta-tabs-duration, var(--palta-duration-moderate)) * 1.35);
+		--palta-tabs-trail: calc(var(--palta-tabs-duration, var(--palta-duration-moderate)) * 1.75);
+
+		background-color: var(--palta-color-control-fill-hover);
+		transition-property: --palta-tabs-pill-start, --palta-tabs-pill-end;
+		transition-duration: var(--palta-tabs-trail), var(--palta-tabs-lead);
+		transition-timing-function:
+			var(--palta-tabs-start-easing, ease), var(--palta-tabs-end-easing, ease);
+	}
+
+	.palta-tabs-list[data-variant='glide'][data-orientation='horizontal'] > .palta-tabs-indicator {
+		top: calc(var(--palta-tabs-indicator-y) * 1px);
+		right: 0;
+		left: 0;
+		block-size: calc(var(--palta-tabs-indicator-height) * 1px);
+		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
+		clip-path: inset(
+			0 calc(100% - var(--palta-tabs-pill-end) * 1px) 0 calc(var(--palta-tabs-pill-start) * 1px)
+				round calc(var(--palta-radius-md) - 2px)
+		);
+	}
+
+	/* The column's pill spans its whole height, so its lit top edge moves with its start. */
+	.palta-tabs-list[data-variant='glide'][data-orientation='vertical'] > .palta-tabs-indicator {
+		top: 0;
+		bottom: 0;
+		left: calc(var(--palta-tabs-indicator-x) * 1px);
+		inline-size: calc(var(--palta-tabs-indicator-width) * 1px);
+		background-image: linear-gradient(
+			transparent calc(var(--palta-tabs-pill-start) * 1px),
+			var(--palta-color-edge-light) 0 calc(var(--palta-tabs-pill-start) * 1px + 1px),
+			transparent 0
+		);
+		clip-path: inset(
+			calc(var(--palta-tabs-pill-start) * 1px) 0 calc(100% - var(--palta-tabs-pill-end) * 1px) 0
+				round calc(var(--palta-radius-md) - 2px)
+		);
+	}
+
+	.palta-tabs-list[data-variant='glide'] > .palta-tabs-indicator[data-moving='back'] {
+		transition-duration: var(--palta-tabs-lead), var(--palta-tabs-trail);
+	}
+
+	.palta-tabs-list[data-variant='glide'] > .palta-tabs-indicator[data-instant] {
+		transition-duration: 0ms;
+	}
+
+	/*
+	 * A set duration drops to 0 under reduced motion, as the duration tokens do. The prop sets the
+	 * duration inline, which only an important declaration overrides.
+	 */
+	@media (prefers-reduced-motion: reduce) {
+		.palta-tabs-list {
+			--palta-tabs-duration: 0ms !important;
+		}
+	}
+
+	[data-rm] .palta-tabs-list {
+		--palta-tabs-duration: 0ms !important;
+	}
+}

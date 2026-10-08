@@ -27,6 +27,7 @@ const labels: Record<PageId, string> = {
 	'/separator': 'Separator',
 	'/sidebar': 'Sidebar',
 	'/spinner': 'Spinner',
+	'/tabs': 'Tabs',
 	'/textarea': 'Textarea',
 	'/tokens': 'Tokens',
 	'/tooltip': 'Tooltip'

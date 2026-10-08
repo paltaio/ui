@@ -45,3 +45,10 @@ export type {
 	DropdownMenuSide,
 	DropdownMenuTriggerChildProps
 } from './components/dropdown-menu/types.js';
+export * as Tabs from './components/tabs/index.js';
+export type {
+	TabsActivation,
+	TabsOrientation,
+	TabsTriggerChildProps,
+	TabsVariant
+} from './components/tabs/types.js';
