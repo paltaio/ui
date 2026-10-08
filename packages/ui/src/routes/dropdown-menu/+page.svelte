@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { AlertDialog, Badge, Button, Dialog, DropdownMenu, Field, Input, Sidebar } from '#lib';
 	import {
 		iconArchive,
@@ -63,12 +65,21 @@
 	]);
 
 	let list: HTMLUListElement;
+	/** Each row's menu button in the list. */
+	const menuButtons = new SvelteMap<Host, HTMLElement>();
 	let renaming: Host | null = $state(null);
 	let renameOpen = $state(false);
 	let draft = $state('');
 	let deleting: Host | null = $state(null);
 	let deleteOpen = $state(false);
 	let confirmed = false;
+
+	function menuButton(host: Host): Attachment<HTMLElement> {
+		return (node) => {
+			menuButtons.set(host, node);
+			return () => menuButtons.delete(host);
+		};
+	}
 
 	function rename(host: Host) {
 		renaming = host;
@@ -99,8 +110,8 @@
 			const index = hosts.indexOf(deleting);
 			hosts = hosts.filter((host) => host !== deleting);
 			await tick();
-			const buttons = list.querySelectorAll<HTMLElement>('[aria-haspopup="menu"]');
-			(buttons[index] ?? buttons[index - 1] ?? list).focus();
+			const next = hosts[index] ?? hosts[index - 1];
+			(next ? menuButtons.get(next) : list)?.focus();
 		};
 	}
 
@@ -119,11 +130,18 @@
 	let sidebarActive = $state('web-01');
 </script>
 
-{#snippet rowMenu(host: Host, label: string)}
+{#snippet rowMenu(host: Host, label: string, attach?: Attachment<HTMLElement>)}
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
-				<Button {...props} size="sm" variant="ghost" icon={iconMore} aria-label={label} />
+				<Button
+					{...props}
+					{@attach attach}
+					size="sm"
+					variant="ghost"
+					icon={iconMore}
+					aria-label={label}
+				/>
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end">
@@ -166,14 +184,14 @@
 	<Example title="Row actions">
 		<ul class="list" bind:this={list} tabindex="-1" aria-label="Hosts">
 			{#each hosts as host (host)}
-				<li class:archived={host.archived}>
+				<li class={{ archived: host.archived }}>
 					<span class="name">
 						{host.name}
 						{#if host.pinned}<span class="meta">Pinned</span>{/if}
 						{#if host.archived}<Badge>Archived</Badge>{/if}
 					</span>
 					<span class="meta">{host.group}</span>
-					{@render rowMenu(host, `Actions for ${host.name}`)}
+					{@render rowMenu(host, `Actions for ${host.name}`, menuButton(host))}
 				</li>
 			{:else}
 				<li class="meta">No hosts left. Reload the page to get them back.</li>

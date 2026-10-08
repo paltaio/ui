@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import { AlertDialog, Button, Field } from '#lib';
 	import { iconSnapshot } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
@@ -12,12 +13,21 @@
 	/** Set by the dialog's Delete button, read once the dialog has closed. */
 	let confirmed = false;
 	let list: HTMLUListElement;
+	/** Each row's Delete button, by snapshot name. */
+	const deleteButtons: Record<string, HTMLElement> = {};
 	let waitOpen = $state(false);
 	let removing = $state(false);
 	let error = $state('');
 	let fail = $state(false);
 	/** Counts requests, so only the latest one changes the dialog. */
 	let request = 0;
+
+	function deleteButton(name: string): Attachment<HTMLElement> {
+		return (node) => {
+			deleteButtons[name] = node;
+			return () => delete deleteButtons[name];
+		};
+	}
 
 	function ask(name: string) {
 		target = name;
@@ -35,8 +45,8 @@
 			const index = snapshots.indexOf(target);
 			snapshots = snapshots.filter((snapshot) => snapshot !== target);
 			await tick();
-			const buttons = list.querySelectorAll('button');
-			(buttons[index] ?? buttons[index - 1] ?? list).focus();
+			const next = snapshots[index] ?? snapshots[index - 1];
+			(next ? deleteButtons[next] : list)?.focus();
 		};
 	}
 
@@ -78,6 +88,7 @@
 				<li>
 					<span class="name">{name}</span>
 					<Button
+						{@attach deleteButton(name)}
 						variant="ghost"
 						size="sm"
 						aria-label="Delete {name}"

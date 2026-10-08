@@ -47,6 +47,14 @@ A dialog removed from the page along with its trigger cannot return focus: the e
 	let target = $state('');
 	let confirmed = false;
 	let list;
+	const deleteButtons = {};
+
+	function deleteButton(name) {
+		return (node) => {
+			deleteButtons[name] = node;
+			return () => delete deleteButtons[name];
+		};
+	}
 
 	function ask(name) {
 		target = name;
@@ -60,8 +68,8 @@ A dialog removed from the page along with its trigger cannot return focus: the e
 			const index = snapshots.indexOf(target);
 			snapshots = snapshots.filter((snapshot) => snapshot !== target);
 			await tick();
-			const buttons = list.querySelectorAll('button');
-			(buttons[index] ?? buttons[index - 1] ?? list).focus();
+			const next = snapshots[index] ?? snapshots[index - 1];
+			(next ? deleteButtons[next] : list)?.focus();
 		};
 	}
 </script>
@@ -70,7 +78,12 @@ A dialog removed from the page along with its trigger cannot return focus: the e
 	{#each snapshots as name (name)}
 		<li>
 			{name}
-			<Button aria-label="Delete {name}" aria-haspopup="dialog" onclick={() => ask(name)}>
+			<Button
+				{@attach deleteButton(name)}
+				aria-label="Delete {name}"
+				aria-haspopup="dialog"
+				onclick={() => ask(name)}
+			>
 				Delete
 			</Button>
 		</li>
