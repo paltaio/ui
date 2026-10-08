@@ -7,6 +7,8 @@ export interface SidebarRootOptions {
 	setSheetOpen(open: boolean): void;
 	/** The shortcut in `aria-keyshortcuts` syntax, while one is set. */
 	readonly keyShortcuts: string | undefined;
+	/** Whether the viewport is narrower than the breakpoint, so the panel is a sheet. */
+	readonly sheet: boolean;
 }
 
 /** The state shared by the parts of one `Sidebar`. */
@@ -14,8 +16,6 @@ export class SidebarRootState {
 	readonly panelId: string;
 	readonly #options: SidebarRootOptions;
 
-	/** Whether the viewport is narrower than the breakpoint, so the panel is a sheet. */
-	sheet: boolean = $state(false);
 	/** Whether the panel element is in the DOM, so the trigger only points at one that exists. */
 	panelMounted: boolean = $state(false);
 
@@ -34,6 +34,10 @@ export class SidebarRootState {
 
 	get keyShortcuts() {
 		return this.#options.keyShortcuts;
+	}
+
+	get sheet() {
+		return this.#options.sheet;
 	}
 
 	/** Collapsed to icons beside the page. A sheet always shows the full panel. */

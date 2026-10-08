@@ -9,6 +9,7 @@ the page.
 	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
+	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		fromTextField,
 		keyShortcuts,
@@ -80,6 +81,9 @@ the page.
 			},
 			get keyShortcuts() {
 				return keys ? keyShortcuts(keys) : undefined;
+			},
+			get sheet() {
+				return sheet;
 			}
 		},
 		`palta-sidebar-${uid}`
@@ -110,24 +114,31 @@ the page.
 		});
 	});
 
-	/** Follows the viewport across the breakpoint. Leaving the sheet layout closes the sheet. */
-	function watch(node: HTMLElement) {
-		const width =
-			breakpoint ?? getComputedStyle(node).getPropertyValue('--palta-breakpoint-sidebar').trim();
-		const query = matchMedia(`(width < ${width})`);
-		const update = () => {
-			root.sheet = query.matches;
-			if (!query.matches) root.setSheetOpen(false);
-		};
-		untrack(update);
-		return on(query, 'change', update);
+	/**
+	 * The breakpoint token as the element computes it, so an override on an ancestor applies. It is
+	 * read on mount, so the server and hydration render the panel beside the page.
+	 */
+	let token: string | undefined = $state();
+	const narrow = $derived(
+		token === undefined ? null : new MediaQuery(`(width < ${breakpoint ?? token})`)
+	);
+	const sheet = $derived(narrow?.current ?? false);
+
+	function readToken(node: HTMLElement) {
+		token = getComputedStyle(node).getPropertyValue('--palta-breakpoint-sidebar').trim();
 	}
+
+	// Leaving the sheet layout closes the sheet. The parent owns `sheetOpen` and hears about the
+	// close through `onSheetOpenChange`, which a value derived here would not reach.
+	$effect(() => {
+		if (narrow && !narrow.current) untrack(() => root.setSheetOpen(false));
+	});
 </script>
 
 <div
 	bind:this={ref}
 	{...rest}
-	{@attach watch}
+	{@attach readToken}
 	class={['palta-sidebar-root', className]}
 	data-slot="sidebar-root"
 	data-state={root.collapsed ? 'collapsed' : 'expanded'}
