@@ -56,6 +56,8 @@ Renders no element.
 		else root.provider.closed(root);
 	});
 
+	// The parent owns `open` and hears about the close through `onOpenChange`. Deriving the open
+	// state from `disabled` would leave `open` true and show the tooltip again once re-enabled.
 	$effect(() => {
 		if (open && disabled) root.close();
 	});
