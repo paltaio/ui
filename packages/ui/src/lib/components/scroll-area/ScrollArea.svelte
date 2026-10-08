@@ -21,6 +21,11 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 		label?: string;
 		/** Fades the content at each edge that has more content beyond it. */
 		fade?: boolean;
+		/**
+		 * Puts the viewport in the tab order. Set `false` when the controls inside scroll it to
+		 * themselves as they take focus.
+		 */
+		focusable?: boolean;
 		class?: ClassValue;
 		/** Class of the viewport, for scroll snapping, `scroll-padding`, and other scroll styles. */
 		viewportClass?: ClassValue;
@@ -36,6 +41,7 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 		scrollHideDelay = 600,
 		label,
 		fade = false,
+		focusable = true,
 		class: className,
 		viewportClass,
 		children,
@@ -86,7 +92,7 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 		data-slot="scroll-area-viewport"
 		role={label === undefined ? undefined : 'region'}
 		aria-label={label}
-		tabindex="0"
+		tabindex={focusable ? 0 : -1}
 	>
 		<div
 			{@attach area.attachContent}

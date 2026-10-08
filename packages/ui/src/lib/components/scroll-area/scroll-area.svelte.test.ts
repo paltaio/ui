@@ -73,6 +73,13 @@ test('the viewport is focusable, and a named region when labelled', async () => 
 		.toHaveAttribute('data-slot', 'scroll-area-viewport');
 });
 
+test('focusable={false} keeps the viewport out of the tab order', async () => {
+	await render(ScrollAreaHarness, { focusable: false });
+	const { viewport } = parts();
+
+	expect(viewport.tabIndex).toBe(-1);
+});
+
 test('native scrollbars are hidden and take no space', async () => {
 	await render(ScrollAreaHarness, { orientation: 'both', wide: true });
 	const { viewport } = parts();

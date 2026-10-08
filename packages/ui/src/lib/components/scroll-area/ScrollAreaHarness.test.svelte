@@ -8,6 +8,7 @@
 		scrollHideDelay = 0,
 		label,
 		fade = false,
+		focusable = true,
 		snap = false,
 		rows = 40,
 		wide = false,
@@ -20,6 +21,7 @@
 		scrollHideDelay?: number;
 		label?: string;
 		fade?: boolean;
+		focusable?: boolean;
 		/** Renders a row of twelve cards that the viewport snaps to. */
 		snap?: boolean;
 		rows?: number;
@@ -48,6 +50,7 @@
 		{scrollHideDelay}
 		{label}
 		{fade}
+		{focusable}
 		viewportClass={snap ? 'snap' : undefined}
 		bind:viewportRef
 		data-testid="area"

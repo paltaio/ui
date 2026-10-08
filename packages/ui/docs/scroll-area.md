@@ -111,6 +111,7 @@ Leave `overflow` and the scrollbar properties of the viewport to the component.
 | `scrollHideDelay` | `number`                               | `600`        | Milliseconds the scrollbars stay after the pointer leaves or scrolling stops |
 | `label`           | `string`                               |              | Names the viewport, which then is a `region` landmark                        |
 | `fade`            | `boolean`                              | `false`      | Fades the content at each edge that has more content beyond it               |
+| `focusable`       | `boolean`                              | `true`       | Puts the viewport in the tab order                                           |
 | `viewportClass`   | `ClassValue`                           |              | Class of the viewport, for scroll snapping and other scroll styles           |
 | `ref`             | `HTMLDivElement`                       |              | Bindable. The root element                                                   |
 | `viewportRef`     | `HTMLDivElement`                       |              | Bindable. The element that scrolls                                           |
@@ -136,7 +137,7 @@ Attributes the component does not name, such as `style` and `id`, go to the root
 
 ## Accessibility
 
-The viewport has `tabindex="0"`, so keyboard users can reach it and scroll it with the arrow keys, Page Up, Page Down, Home, End, and Space. It shows the focus outline inside its edge. With `label` it is a `region` named by the label; set one when the area holds a distinct part of the page, such as a message list.
+The viewport has `tabindex="0"`, so keyboard users can reach it and scroll it with the arrow keys, Page Up, Page Down, Home, End, and Space. It shows the focus outline inside its edge. With `focusable={false}` it has `tabindex="-1"` and is out of the tab order; use it when the controls inside scroll the viewport to themselves as they take focus, as the tabs of a `Tabs.List` do. With `label` it is a `region` named by the label; set one when the area holds a distinct part of the page, such as a message list.
 
 The scrollbars are empty elements with no role, so assistive technology skips them, as it skips native scrollbars. In forced colors mode the thumb takes the system text color. The thumb is 40% of the primary text color over the surface, at least 3.4:1 against every theme surface.
 
