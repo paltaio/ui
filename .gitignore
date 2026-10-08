@@ -2,6 +2,7 @@ node_modules
 dist
 .svelte-kit
 test-results
+.vitest
 packages/ui/src/lib/icons/generated
 packages/ui/icons-dist
 
