@@ -61,6 +61,25 @@ A range picker in the segmented look, as tall as a `Button` of the same size:
 </Tabs.Root>
 ```
 
+A long row of tabs in the glide look, which slides the selected tab to the middle of its track:
+
+```svelte
+<Tabs.Root bind:value={section}>
+	<Tabs.List variant="glide" size="sm" aria-label="Deployment">
+		<Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+		<Tabs.Trigger value="deployments">Deployments</Tabs.Trigger>
+		<Tabs.Trigger value="logs">Logs</Tabs.Trigger>
+		<Tabs.Trigger value="snapshots">Snapshots</Tabs.Trigger>
+		<Tabs.Trigger value="tokens">Access tokens</Tabs.Trigger>
+		<Tabs.Trigger value="hooks">Webhooks</Tabs.Trigger>
+	</Tabs.List>
+	<Tabs.Content value="overview">...</Tabs.Content>
+	...
+</Tabs.Root>
+```
+
+A vertical glide list scrolls a column the same way once the root has a height, such as `<Tabs.Root orientation="vertical" style="block-size: 240px">`.
+
 With `activation="manual"` the arrow keys only move focus, and Enter or Space selects the focused tab:
 
 ```svelte
@@ -106,15 +125,15 @@ Renders a `<div>`, which gets the attributes it does not name.
 
 ## Tabs.List
 
-| Prop       | Type                    | Default  | Notes                                                      |
-| ---------- | ----------------------- | -------- | ---------------------------------------------------------- |
-| `variant`  | `'line' \| 'segmented'` | `'line'` | A line under the selected tab, or a raised pill in a track |
-| `size`     | `'sm' \| 'md'`          | `'md'`   | Tabs 28px and 32px tall, the `Button` heights              |
-| `duration` | `number`                |          | Milliseconds the indicator slides to a newly selected tab  |
-| `easing`   | `string`                |          | CSS easing function of the slide                           |
-| `ref`      | `HTMLDivElement`        |          | Bindable. The `role="tablist"` element                     |
+| Prop       | Type                               | Default  | Notes                                                                                     |
+| ---------- | ---------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `variant`  | `'line' \| 'segmented' \| 'glide'` | `'line'` | A line under the selected tab, a raised pill in a track, or a pill in a track that slides |
+| `size`     | `'sm' \| 'md'`                     | `'md'`   | Tabs 28px and 32px tall, the `Button` heights                                             |
+| `duration` | `number`                           |          | Milliseconds the indicator slides to a newly selected tab                                 |
+| `easing`   | `string`                           |          | CSS easing function of the slide. Not used by `glide`                                     |
+| `ref`      | `HTMLDivElement`                   |          | Bindable. The `role="tablist"` element                                                    |
 
-Attributes it does not name, such as `aria-label` and `class`, go to the `role="tablist"` element. A horizontal `line` list renders inside a `ScrollArea` that fills the width of its container.
+Attributes it does not name, such as `aria-label` and `class`, go to the `role="tablist"` element. A horizontal `line` list renders inside a `ScrollArea` that fills the width of its container, and a `glide` list renders inside one in either orientation.
 
 ## Tabs.Trigger
 
@@ -149,8 +168,12 @@ Attributes it does not name go to the panel `<div>`, except `id`, `role`, `tabin
 - A panel that holds nothing Tab stops on has `tabindex="0"`, so Tab reaches it. A panel that holds a link, a button, a field, or other tabbable content has no `tabindex`, and Tab goes to that content. The panel updates this as its content changes.
 - The indicator is a 2px line under the selected tab in `line`, beside it at the inline start in a vertical list, and a raised pill behind it in `segmented`. It slides to a newly selected tab over `--palta-duration-quick` with `--palta-ease-standard`; `duration` and `easing` on `Tabs.List` change them. A change during the slide continues from where the indicator is.
 - The line slides by `translate` and `scale` only. The pill slides by `translate` and takes the size of the segment, so its corners and edge keep their shape.
-- When the list or a tab changes size, from a resized container, a font that loads, or a label that changes, the indicator moves to the tab at once. Under reduced motion it always moves at once. It is out of the flow, so it moves no tab and no panel, and the first render shows it in place.
-- A horizontal `line` list scrolls sideways when its tabs do not fit, with the fades of a `ScrollArea` and its scrollbar at 8px, below the labels. The viewport stays out of the tab order. A tab that the arrow keys, Home, or End reach scrolls into view clear of the edge fade, and so does a newly selected tab. Only the list scrolls, never the page. Segmented and vertical lists do not scroll.
+- In `glide`, a raised pill springs to the selected tab: the edge facing it moves first and passes it a little, and the other edge follows, so the pill stretches across the gap and settles on the tab. The row, or the column of a vertical list, slides at the same time until the selected tab sits in the middle of the track, as near as the ends allow, and each end of the track fades while tabs go on past it. A change during the slide carries on from where the pill and the row are.
+- Pressing another tab in `glide` reaches the pill a few pixels toward it. Releasing on the tab selects it; Escape, or a release elsewhere, takes the pill back. The keys select without the reach, and the tab that takes focus slides to the middle.
+- The timing of `glide` follows `--palta-duration-moderate`. `duration` replaces it and scales the pill and the slide alike, and the curves keep their shape. Under reduced motion the pill and the row move at once, and a press does not reach.
+- A `glide` track shows no scrollbar. Touch and a trackpad still scroll it, as does the wheel in a vertical list and Shift with the wheel in a horizontal one.
+- When the list or a tab changes size, from a resized container, a font that loads, or a label that changes, the indicator moves to the tab at once; in `glide`, a slide under way goes on to the tab's new place. Under reduced motion it always moves at once. It is out of the flow, so it moves no tab and no panel, and the first render shows it in place.
+- A horizontal `line` list scrolls sideways when its tabs do not fit, with the fades of a `ScrollArea` and its scrollbar at 8px, below the labels. The viewport stays out of the tab order. A tab that the arrow keys, Home, or End reach scrolls into view clear of the edge fade, and so does a newly selected tab. Only the list scrolls, never the page. Segmented lists and vertical `line` lists do not scroll.
 
 ## Accessibility
 
@@ -164,7 +187,7 @@ Tab text is the secondary text color, and the primary text color when selected; 
 
 ## Styling hooks
 
-- Root: `data-slot="tabs"`, `data-orientation`. It is a flex column, or a row when vertical, and each panel grows to fill the rest of it.
+- Root: `data-slot="tabs"`, `data-orientation`. It is a flex column, or a row when vertical, and each panel grows to fill the rest of it. A vertical list keeps its width whatever the panels hold.
 - List: `data-slot="tabs-list"`, `data-variant`, `data-size`, `data-orientation`.
 - Indicator: `data-slot="tabs-indicator"`, and `data-instant` while it moves without sliding.
 - Trigger: `data-state` (`active` or `inactive`), `data-disabled`; the default `<button>` has `data-slot="tabs-trigger"`.

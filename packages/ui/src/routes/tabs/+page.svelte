@@ -300,7 +300,7 @@
 		</Example>
 
 		<Example title="Glide">
-			<div class="experiment">
+			<div class="glide">
 				<Tabs.Root bind:value={stage}>
 					<Tabs.List variant="glide" size="sm" duration={slowDuration} aria-label="Deployment">
 						{#each stages as { value, label } (value)}
@@ -544,13 +544,13 @@
 		flex: 1 1 auto;
 	}
 
-	.experiment {
+	.glide {
 		display: grid;
 		gap: var(--palta-space-2);
 		inline-size: min(100%, calc(var(--palta-space-12) * 6));
 	}
 
-	.experiment :global(.glide-column) {
+	.glide :global(.glide-column) {
 		gap: var(--palta-space-3);
 		block-size: calc(var(--palta-space-12) * 3.5);
 	}
