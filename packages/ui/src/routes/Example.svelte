@@ -24,6 +24,7 @@ A titled preview stage on a gallery page. Children are laid out in a wrapping ro
 <style>
 	section {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--palta-space-3);
 	}
 
@@ -45,5 +46,11 @@ A titled preview stage on a gallery page. Children are laid out in a wrapping ro
 		border-radius: var(--palta-radius-lg);
 		background-color: var(--palta-color-surface-card);
 		box-shadow: var(--palta-shadow-card);
+	}
+
+	@media (width < 48rem) {
+		.stage {
+			padding: var(--palta-space-4);
+		}
 	}
 </style>

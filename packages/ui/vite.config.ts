@@ -95,7 +95,8 @@ export default defineConfig({
 					'src/lib/components/sidebar/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/tabs/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/textarea/*.svelte.{test,spec}.{js,ts}',
-					'src/lib/components/tooltip/*.svelte.{test,spec}.{js,ts}'
+					'src/lib/components/tooltip/*.svelte.{test,spec}.{js,ts}',
+					'src/routes/*.svelte.{test,spec}.{js,ts}'
 				],
 				false
 			),

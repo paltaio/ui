@@ -47,6 +47,7 @@ defaults to `name`; `doc` names the file in `docs/` and defaults to `name` in lo
 <style>
 	article {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--palta-space-8);
 		max-inline-size: 52rem;
 		margin-inline: auto;

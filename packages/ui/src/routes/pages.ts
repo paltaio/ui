@@ -1,4 +1,26 @@
 import type { RouteId } from '$app/types';
+import {
+	iconAlert,
+	iconClick,
+	iconComment,
+	iconDock,
+	iconHome,
+	iconKeyboard,
+	iconList,
+	iconMinimize,
+	iconRename,
+	iconScroll,
+	iconShapes,
+	iconSpinner,
+	iconSwatches,
+	iconTabs,
+	iconTag,
+	iconText,
+	iconTextbox,
+	iconUpdown,
+	iconWindow,
+	type IconData
+} from '#lib/icons/index.js';
 
 /** Routes that serve markdown or text, not gallery pages. */
 type Endpoint = '/[doc].md' | '/llms.txt' | '/tokens.md';
@@ -8,33 +30,43 @@ type PageId = Exclude<RouteId, Endpoint>;
 export interface GalleryPage {
 	id: PageId;
 	label: string;
+	icon: IconData;
 }
 
+type Entry = Omit<GalleryPage, 'id'>;
+
 // Typed by route id, so adding or removing a page route without updating this list fails the check.
-const labels: Record<PageId, string> = {
-	'/': 'Index',
-	'/alert-dialog': 'AlertDialog',
-	'/badge': 'Badge',
-	'/button': 'Button',
-	'/collapsible': 'Collapsible',
-	'/dialog': 'Dialog',
-	'/dropdown-menu': 'DropdownMenu',
-	'/field': 'Field',
-	'/icons': 'Icons',
-	'/input': 'Input',
-	'/kbd': 'Kbd',
-	'/scroll-area': 'ScrollArea',
-	'/separator': 'Separator',
-	'/sidebar': 'Sidebar',
-	'/spinner': 'Spinner',
-	'/tabs': 'Tabs',
-	'/textarea': 'Textarea',
-	'/tokens': 'Tokens',
-	'/tooltip': 'Tooltip'
+const entries: Record<PageId, Entry> = {
+	'/': { label: 'Overview', icon: iconHome },
+	'/alert-dialog': { label: 'AlertDialog', icon: iconAlert },
+	'/badge': { label: 'Badge', icon: iconTag },
+	'/button': { label: 'Button', icon: iconClick },
+	'/collapsible': { label: 'Collapsible', icon: iconUpdown },
+	'/dialog': { label: 'Dialog', icon: iconWindow },
+	'/dropdown-menu': { label: 'DropdownMenu', icon: iconList },
+	'/field': { label: 'Field', icon: iconTextbox },
+	'/icons': { label: 'Icons', icon: iconShapes },
+	'/input': { label: 'Input', icon: iconRename },
+	'/kbd': { label: 'Kbd', icon: iconKeyboard },
+	'/scroll-area': { label: 'ScrollArea', icon: iconScroll },
+	'/separator': { label: 'Separator', icon: iconMinimize },
+	'/sidebar': { label: 'Sidebar', icon: iconDock },
+	'/spinner': { label: 'Spinner', icon: iconSpinner },
+	'/tabs': { label: 'Tabs', icon: iconTabs },
+	'/textarea': { label: 'Textarea', icon: iconText },
+	'/tokens': { label: 'Tokens', icon: iconSwatches },
+	'/tooltip': { label: 'Tooltip', icon: iconComment }
 };
 
-const isPageId = (id: string): id is PageId => Object.hasOwn(labels, id);
+const isPageId = (id: string): id is PageId => Object.hasOwn(entries, id);
 
-export const pages: GalleryPage[] = Object.keys(labels)
-	.filter(isPageId)
-	.map((id) => ({ id, label: labels[id] }));
+const page = (id: PageId): GalleryPage => ({ id, ...entries[id] });
+
+export const pages: GalleryPage[] = Object.keys(entries).filter(isPageId).map(page);
+
+/** The pages listed before the components. */
+export const guides: GalleryPage[] = (['/', '/tokens', '/icons'] as const).map(page);
+
+export const components: GalleryPage[] = pages.filter(
+	({ id }) => !guides.some((guide) => guide.id === id)
+);

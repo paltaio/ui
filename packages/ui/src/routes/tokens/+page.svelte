@@ -144,7 +144,9 @@
 		background-color: var(--palta-color-surface-card);
 	}
 
+	/* Measures wider than the column stop at its edge; the value column has the number. */
 	.bar {
+		max-inline-size: 100%;
 		block-size: var(--palta-space-2);
 		background-color: var(--palta-color-content-tertiary);
 	}
