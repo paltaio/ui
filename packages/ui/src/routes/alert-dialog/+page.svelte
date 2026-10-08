@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { AlertDialog, Button } from '#lib';
+	import { AlertDialog, Button, Field } from '#lib';
 	import { iconSnapshot } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
@@ -140,10 +140,11 @@
 				</div>
 			</AlertDialog.Content>
 		</AlertDialog.Root>
-		<label class="check">
-			<input type="checkbox" bind:checked={fail} />
-			Fail the request
-		</label>
+		<Field label="Fail the request">
+			{#snippet child({ props })}
+				<input {...props} type="checkbox" class="palta-checkbox" bind:checked={fail} />
+			{/snippet}
+		</Field>
 	</Example>
 </ComponentPage>
 
@@ -183,18 +184,5 @@
 
 	.error {
 		color: var(--palta-color-status-danger);
-	}
-
-	.check {
-		display: flex;
-		align-items: center;
-		gap: var(--palta-space-2);
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
-	}
-
-	.check input {
-		margin: 0;
-		accent-color: var(--palta-color-accent);
 	}
 </style>

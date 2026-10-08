@@ -1,0 +1,273 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * The box of an Input, a Textarea, which is its own box, a native select in a palta-select box,
+ * and a native checkbox with the palta-checkbox class.
+ */
+@layer palta.components {
+	.palta-input,
+	.palta-textarea,
+	.palta-select,
+	.palta-checkbox {
+		--palta-input-ring: transparent;
+
+		margin: 0;
+		border: 1px solid var(--palta-color-border-input);
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-input);
+		box-shadow:
+			var(--palta-shadow-input),
+			0 0 0 3px var(--palta-input-ring);
+		color: var(--palta-color-content-primary);
+		transition-property: color, box-shadow;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-input {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+		inline-size: 100%;
+		min-inline-size: 0;
+		cursor: text;
+	}
+
+	.palta-input[data-size='sm'] {
+		--palta-input-inset: 1px;
+
+		block-size: var(--palta-control-sm);
+		padding-inline: var(--palta-space-2);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-input[data-size='md'] {
+		--palta-input-inset: 2px;
+
+		block-size: var(--palta-control-md);
+		padding-inline: var(--palta-space-3);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	.palta-input > .palta-icon {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-input[data-size='sm'] > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-input[data-size='md'] > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+	}
+
+	/* A zero width keeps the browser's default input width out of the size of the box. */
+	.palta-input-control {
+		flex: 1 1 0;
+		inline-size: 0;
+		min-inline-size: 0;
+		block-size: 100%;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		outline: none;
+		background: none;
+		color: inherit;
+		appearance: none;
+	}
+
+	.palta-input-control[type='number'] {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.palta-input-control::-webkit-search-cancel-button,
+	.palta-input-control::-webkit-search-decoration {
+		appearance: none;
+	}
+
+	.palta-input-end {
+		display: flex;
+		flex: none;
+		align-items: center;
+		align-self: stretch;
+		gap: var(--palta-space-1);
+		padding-block: var(--palta-input-inset);
+	}
+
+	/*
+	 * An icon button at the end fills the height less the inset, 2px at md and 1px at sm, square,
+	 * with its corners concentric to the box: the radius less the edge and the inset.
+	 */
+	.palta-input:has(> .palta-input-end > .palta-button[data-icon-only]:last-child) {
+		padding-inline-end: var(--palta-input-inset);
+	}
+
+	.palta-input-end > .palta-button[data-slot][data-icon-only] {
+		block-size: 100%;
+		inline-size: auto;
+		min-inline-size: 0;
+		aspect-ratio: 1;
+		border-radius: calc(var(--palta-radius-md) - 1px - var(--palta-input-inset));
+	}
+
+	/* At rest a ghost button takes the color of the icon before the text. */
+	.palta-input-end > .palta-button[data-variant='ghost'] {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	/* A Kbd at the end sits as far from the end as from the top and bottom. */
+	.palta-input[data-size='sm']:has(> .palta-input-end > .palta-kbd:last-child) {
+		padding-inline-end: calc((var(--palta-control-sm) - 2px - var(--palta-leading-small)) / 2);
+	}
+
+	.palta-input[data-size='md']:has(> .palta-input-end > .palta-kbd:last-child) {
+		padding-inline-end: calc((var(--palta-control-md) - 2px - var(--palta-leading-small)) / 2);
+	}
+
+	.palta-input-control::placeholder,
+	.palta-textarea::placeholder {
+		color: var(--palta-color-content-tertiary);
+		opacity: 1;
+	}
+
+	/* A native select in a box with a chevron: the text of a medium Input. */
+	.palta-select {
+		position: relative;
+		display: flex;
+		inline-size: 100%;
+		block-size: var(--palta-control-md);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	.palta-select > select {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		margin: 0;
+		padding-block: 0;
+		padding-inline: var(--palta-space-3) calc(var(--palta-space-3) + var(--palta-icon-sm));
+		border: 0;
+		border-radius: inherit;
+		outline: none;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-overflow: ellipsis;
+		appearance: none;
+		cursor: pointer;
+	}
+
+	.palta-select::after {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: var(--palta-space-3);
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+		margin-block: auto;
+		background-color: var(--palta-color-content-tertiary);
+		content: '';
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 5.25 7 8.75l3.5-3.5' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+			center / contain no-repeat;
+		pointer-events: none;
+	}
+
+	/* A native checkbox, with a check mark drawn from two strokes. */
+	.palta-checkbox {
+		flex: none;
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+		border-radius: var(--palta-radius-sm);
+		appearance: none;
+		cursor: pointer;
+	}
+
+	.palta-checkbox:checked {
+		border-color: var(--palta-color-action);
+		background-color: var(--palta-color-action);
+		background-image:
+			linear-gradient(
+				to top right,
+				transparent calc(50% - 0.875px),
+				var(--palta-color-on-action) calc(50% - 0.875px) calc(50% + 0.875px),
+				transparent calc(50% + 0.875px)
+			),
+			linear-gradient(
+				to top left,
+				transparent calc(50% - 0.875px),
+				var(--palta-color-on-action) calc(50% - 0.875px) calc(50% + 0.875px),
+				transparent calc(50% + 0.875px)
+			);
+		background-position:
+			2px 6px,
+			6px 4px;
+		background-size:
+			4px 4px,
+			6px 6px;
+		background-repeat: no-repeat;
+	}
+
+	/*
+	 * The browser paints autofilled fields in its own colors. The long delay keeps its background
+	 * from showing.
+	 */
+	.palta-input-control:autofill,
+	.palta-textarea:autofill {
+		-webkit-text-fill-color: var(--palta-color-content-primary);
+		transition: background-color 0s 600000s;
+	}
+
+	.palta-input:has(> .palta-input-control:focus-visible),
+	.palta-textarea:focus-visible,
+	.palta-select:has(> select:focus-visible),
+	.palta-checkbox:focus-visible {
+		--palta-input-ring: color-mix(in oklab, var(--palta-color-ring) 50%, transparent);
+
+		border-color: var(--palta-color-ring);
+		outline: none;
+	}
+
+	/* An invalid field keeps its danger edge and ring, focused or not. */
+	.palta-input:has(> .palta-input-control[aria-invalid='true']),
+	.palta-textarea[aria-invalid='true'],
+	.palta-select:has(> select[aria-invalid='true']),
+	.palta-checkbox[aria-invalid='true'] {
+		--palta-input-ring: color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
+
+		border-color: color-mix(in oklab, var(--palta-color-status-danger) 50%, transparent);
+	}
+
+	.palta-checkbox[aria-invalid='true']:checked {
+		border-color: var(--palta-color-action);
+	}
+
+	.palta-input:has(> .palta-input-control[readonly]),
+	.palta-textarea[readonly] {
+		color: var(--palta-color-content-secondary);
+	}
+
+	.palta-input:has(> .palta-input-control:disabled),
+	.palta-textarea:disabled,
+	.palta-select:has(> select:disabled),
+	.palta-checkbox:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	.palta-input-control:disabled,
+	.palta-select > select:disabled {
+		cursor: not-allowed;
+	}
+
+	/* iOS zooms into a focused field whose text is smaller than 16px. */
+	@media (pointer: coarse) {
+		.palta-input[data-size],
+		.palta-select {
+			font-size: 16px;
+		}
+	}
+}

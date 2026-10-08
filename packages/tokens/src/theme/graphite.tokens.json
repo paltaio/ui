@@ -26,6 +26,10 @@
 			},
 			"strong": {
 				"$value": { "colorSpace": "oklch", "components": [0.95, 0.02, 80], "alpha": 0.18 }
+			},
+			"input": {
+				"$description": "Edge of text fields, selects and checkboxes.",
+				"$value": { "colorSpace": "oklch", "components": [0.95, 0.02, 80], "alpha": 0.15 }
 			}
 		},
 		"status": {
@@ -66,6 +70,14 @@
 			"solid": {
 				"$value": { "colorSpace": "oklch", "components": [0.95, 0.02, 80], "alpha": 0.16 }
 			}
+		},
+		"input": {
+			"$description": "Fill of text fields, selects and checkboxes.",
+			"$value": { "colorSpace": "oklch", "components": [0.95, 0.02, 80], "alpha": 0.045 }
+		},
+		"ring": {
+			"$description": "Edge of a focused field; at half strength, the ring around it.",
+			"$value": { "colorSpace": "oklch", "components": [0.556, 0.01, 70] }
 		},
 		"sheen": {
 			"$description": "Vertical gradient laid over the fill of solid controls, top to bottom.",
@@ -169,23 +181,15 @@
 				}
 			]
 		},
-		"well": {
-			"$description": "Recessed areas: inputs, tracks, segmented control backgrounds.",
+		"input": {
+			"$description": "Text fields, selects and checkboxes.",
 			"$value": [
 				{
-					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.2 },
+					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.05 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 2, "unit": "px" },
-					"spread": { "value": 0, "unit": "px" },
-					"inset": true
-				},
-				{
-					"color": "{color.border.default}",
-					"offsetX": { "value": 0, "unit": "px" },
-					"offsetY": { "value": 0, "unit": "px" },
-					"blur": { "value": 0, "unit": "px" },
-					"spread": { "value": 1, "unit": "px" }
+					"spread": { "value": 0, "unit": "px" }
 				}
 			]
 		},

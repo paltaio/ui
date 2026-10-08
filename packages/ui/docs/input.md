@@ -1,0 +1,100 @@
+# Input
+
+`Input` is a one-line text field: a native `<input>` in a box as tall as a `Button` of the same size, with an optional icon before the text and content after it, such as a clear button.
+
+```js
+import { Button, Input, Kbd } from '@palta/ui';
+import { iconClose, iconHide, iconSearch, iconShow } from '@palta/ui/icons';
+```
+
+## Examples
+
+Give every input a label. Inside a `Field` it gets one, with its id and description; on its own, set `aria-label`:
+
+```svelte
+<Input placeholder="Filter hosts" aria-label="Filter hosts" />
+<Input size="sm" type="number" min={1} value={7} aria-label="Days to keep" />
+```
+
+A search field with an icon and a button that clears it. A ghost icon `Button` in `end` fills the height of the box:
+
+```svelte
+<script>
+	let query = $state('');
+	let field = $state(null);
+</script>
+
+<Input
+	bind:value={query}
+	bind:ref={field}
+	type="search"
+	icon={iconSearch}
+	aria-label="Search snapshots"
+>
+	{#snippet end()}
+		{#if query}
+			<Button
+				variant="ghost"
+				icon={iconClose}
+				aria-label="Clear search"
+				onclick={() => {
+					query = '';
+					field?.focus();
+				}}
+			/>
+		{:else}
+			<Kbd>/</Kbd>
+		{/if}
+	{/snippet}
+</Input>
+```
+
+A password field with a button that shows the password:
+
+```svelte
+<script>
+	let shown = $state(false);
+</script>
+
+<Input type={shown ? 'text' : 'password'} autocomplete="current-password" aria-label="Password">
+	{#snippet end()}
+		<Button
+			variant="ghost"
+			icon={shown ? iconHide : iconShow}
+			aria-label="Show password"
+			aria-pressed={shown}
+			onclick={() => (shown = !shown)}
+		/>
+	{/snippet}
+</Input>
+```
+
+| Prop    | Type                                                      | Default  | Notes                                                   |
+| ------- | --------------------------------------------------------- | -------- | ------------------------------------------------------- |
+| `type`  | `'text' \| 'email' \| 'password' \| 'search' \| 'number'` | `'text'` |                                                         |
+| `size`  | `'sm' \| 'md'`                                            | `'md'`   | 28px and 32px tall, as `Button`                         |
+| `value` | `string \| number \| null`                                |          | Bindable. A number, or `null` when empty, for `number`  |
+| `icon`  | icon data                                                 |          | Shown before the text, hidden from assistive technology |
+| `end`   | `Snippet`                                                 |          | Shown after the text                                    |
+| `class` | `ClassValue`                                              |          | Goes to the box                                         |
+| `ref`   | `HTMLInputElement`                                        |          | Bindable. The `<input>`                                 |
+
+Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `required`, `aria-invalid`, and event handlers, go to the `<input>`.
+
+## Behavior
+
+- The text never runs under the icon or the `end` content: they sit beside the `<input>` in the box, on the matching sides in a right-to-left page.
+- A press on the box or the icon puts the caret in the field. A press on a button or link in `end` does not.
+- Focus, from the keyboard or a click, turns the edge to `--palta-color-ring` and adds a 3px ring of it at half strength. Focus changes no size or position.
+- `aria-invalid="true"` gives the field a danger edge and a danger ring, focused or not. Pair it with a message, such as the `error` of a `Field`.
+- `disabled` draws the field at half opacity. `readonly` shows the value in the secondary color.
+- `number` fields use tabular digits. The browser's own clear button in `search` fields is hidden; put a clear button in `end`.
+- On a coarse pointer the text is 16px. On a fine pointer it follows the type scale: `--palta-text-small` at `sm` and `--palta-text-body` at `md`.
+- An autofilled field keeps the theme colors.
+
+## Styling hooks
+
+- `data-slot="input"` and `data-size` on the box, `data-slot="input-control"` on the `<input>`, and `data-slot="input-end"` around the `end` content.
+- The box has a 1px `--palta-color-border-input` edge, a `--palta-color-input` fill, the `--palta-shadow-input` shadow, and `--palta-radius-md`. It fills the width of its container.
+- An icon `Button` in `end` sits 2px inside the edge at `md` and 1px at `sm`, square, with its corners concentric to the box: 26px and 24px. A `Kbd` at the end sits as far from the end as from the top and bottom.
+- The placeholder and the icon are `--palta-color-content-tertiary`.

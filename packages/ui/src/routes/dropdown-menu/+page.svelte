@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { AlertDialog, Badge, Button, Dialog, DropdownMenu, Sidebar } from '#lib';
+	import { AlertDialog, Badge, Button, Dialog, DropdownMenu, Field, Input, Sidebar } from '#lib';
 	import {
 		iconArchive,
 		iconDelete,
@@ -183,10 +183,11 @@
 			<Dialog.Content>
 				<Dialog.Title>Rename {renaming?.name}</Dialog.Title>
 				<form class="form" onsubmit={save}>
-					<label>
-						Name
-						<input name="name" bind:value={draft} autocomplete="off" />
-					</label>
+					<Field label="Name">
+						{#snippet child({ props })}
+							<Input {...props} name="name" bind:value={draft} autocomplete="off" />
+						{/snippet}
+					</Field>
 					<div class="actions">
 						<Dialog.Close>
 							{#snippet child({ props })}
@@ -418,24 +419,6 @@
 	.form {
 		display: grid;
 		gap: var(--palta-space-4);
-	}
-
-	.form label {
-		display: grid;
-		gap: var(--palta-space-1);
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
-	}
-
-	.form input {
-		min-block-size: var(--palta-control-md);
-		padding-inline: var(--palta-space-3);
-		border: 0;
-		border-radius: var(--palta-radius-md);
-		background-color: var(--palta-color-control-fill);
-		box-shadow: var(--palta-shadow-raised);
-		color: inherit;
-		font: inherit;
 	}
 
 	.table-tools {

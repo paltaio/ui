@@ -19,12 +19,15 @@ const labels: Record<PageId, string> = {
 	'/collapsible': 'Collapsible',
 	'/dialog': 'Dialog',
 	'/dropdown-menu': 'DropdownMenu',
+	'/field': 'Field',
 	'/icons': 'Icons',
+	'/input': 'Input',
 	'/kbd': 'Kbd',
 	'/scroll-area': 'ScrollArea',
 	'/separator': 'Separator',
 	'/sidebar': 'Sidebar',
 	'/spinner': 'Spinner',
+	'/textarea': 'Textarea',
 	'/tokens': 'Tokens',
 	'/tooltip': 'Tooltip'
 };

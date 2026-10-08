@@ -1,0 +1,46 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/* The padding makes one row as tall as a medium Input, at the line height in use. */
+	.palta-textarea {
+		--palta-textarea-padding: calc((var(--palta-control-md) - 1lh) / 2 - 1px);
+
+		display: block;
+		inline-size: 100%;
+		min-block-size: calc(
+			var(--palta-textarea-rows) * 1lh + 2 * var(--palta-textarea-padding) + 2px
+		);
+		max-block-size: calc(
+			var(--palta-textarea-max-rows) * 1lh + 2 * var(--palta-textarea-padding) + 2px
+		);
+		padding: var(--palta-textarea-padding) var(--palta-space-3);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		field-sizing: content;
+		resize: vertical;
+		scrollbar-width: thin;
+		scrollbar-color: var(--palta-color-border-strong) transparent;
+	}
+
+	/*
+	 * Where the browser sizes the field to its text, a drag on a resize handle would fix the
+	 * height and stop that, so there is none. Without field-sizing it resizes vertically.
+	 */
+	@supports (field-sizing: content) {
+		.palta-textarea {
+			resize: none;
+		}
+	}
+
+	.palta-textarea:is(:disabled, [readonly]) {
+		resize: none;
+	}
+
+	/* iOS zooms into a focused field whose text is smaller than 16px. */
+	@media (pointer: coarse) {
+		.palta-textarea {
+			font-size: 16px;
+			line-height: var(--palta-leading-heading);
+		}
+	}
+}

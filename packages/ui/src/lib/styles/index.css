@@ -7,10 +7,13 @@
 @import '../components/collapsible/collapsible.css';
 @import '../components/dialog/dialog.css';
 @import '../components/dropdown-menu/dropdown-menu.css';
+@import '../components/field/field.css';
 @import '../components/icon/icon.css';
+@import '../components/input/input.css';
 @import '../components/kbd/kbd.css';
 @import '../components/scroll-area/scroll-area.css';
 @import '../components/separator/separator.css';
 @import '../components/sidebar/sidebar.css';
 @import '../components/spinner/spinner.css';
+@import '../components/textarea/textarea.css';
 @import '../components/tooltip/tooltip.css';

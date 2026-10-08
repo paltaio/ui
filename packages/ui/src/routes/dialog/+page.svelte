@@ -1,5 +1,15 @@
 <script lang="ts">
-	import { Button, Dialog, Icon, Kbd, ScrollArea, Tooltip, type DialogSide } from '#lib';
+	import {
+		Button,
+		Dialog,
+		Field,
+		Icon,
+		Input,
+		Kbd,
+		ScrollArea,
+		Tooltip,
+		type DialogSide
+	} from '#lib';
 	import {
 		iconActivity,
 		iconBackup,
@@ -121,22 +131,27 @@
 						settingsOpen = false;
 					}}
 				>
-					<label class="field">
-						Name
-						<input name="name" value="web" required />
-					</label>
-					<label class="field">
-						Update window
-						<select name="window">
-							<option>Sunday 02:00 to 04:00</option>
-							<option>Saturday 22:00 to 24:00</option>
-							<option>Any night</option>
-						</select>
-					</label>
-					<label class="check">
-						<input type="checkbox" name="rollback" checked />
-						Roll back a host that fails its health checks
-					</label>
+					<Field label="Name" required>
+						{#snippet child({ props })}
+							<Input {...props} name="name" value="web" />
+						{/snippet}
+					</Field>
+					<Field label="Update window">
+						{#snippet child({ props })}
+							<span class="palta-select">
+								<select {...props} name="window">
+									<option>Sunday 02:00 to 04:00</option>
+									<option>Saturday 22:00 to 24:00</option>
+									<option>Any night</option>
+								</select>
+							</span>
+						{/snippet}
+					</Field>
+					<Field label="Roll back a host that fails its health checks">
+						{#snippet child({ props })}
+							<input {...props} type="checkbox" class="palta-checkbox" name="rollback" checked />
+						{/snippet}
+					</Field>
 					<div class="actions">
 						{@render cancel('Cancel')}
 						<Button type="submit" variant="primary">Save</Button>
@@ -236,14 +251,16 @@
 									addOpen = false;
 								}}
 							>
-								<label class="field">
-									Name
-									<input name="name" required />
-								</label>
-								<label class="field">
-									Days to keep
-									<input name="days" type="number" min="1" value="7" />
-								</label>
+								<Field label="Name" required>
+									{#snippet child({ props })}
+										<Input {...props} name="name" />
+									{/snippet}
+								</Field>
+								<Field label="Days to keep">
+									{#snippet child({ props })}
+										<Input {...props} name="days" type="number" min="1" value={7} />
+									{/snippet}
+								</Field>
 								<div class="actions">
 									{@render cancel('Cancel')}
 									<Button type="submit" variant="primary">Add</Button>
@@ -293,37 +310,6 @@
 	.form {
 		display: grid;
 		gap: var(--palta-space-4);
-	}
-
-	.field {
-		display: grid;
-		gap: var(--palta-space-2);
-		color: var(--palta-color-content-secondary);
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
-	}
-
-	.field :is(input, select) {
-		min-block-size: var(--palta-control-md);
-		padding-inline: var(--palta-space-3);
-		border: 0;
-		border-radius: var(--palta-radius-md);
-		background-color: var(--palta-color-control-fill);
-		box-shadow: var(--palta-shadow-raised);
-		color: var(--palta-color-content-primary);
-	}
-
-	.check {
-		display: flex;
-		align-items: center;
-		gap: var(--palta-space-2);
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
-	}
-
-	.check input {
-		margin: 0;
-		accent-color: var(--palta-color-accent);
 	}
 
 	.actions {
