@@ -179,7 +179,7 @@
 		<Example title="A list in a fixed height">
 			<ScrollArea class="frame list" label="Recent events">
 				<ol class="events">
-					{#each events as { time, action, host }, index (index)}
+					{#each events as { time, action, host } (time)}
 						<li>
 							<time>{time}</time>
 							<span>{action}</span>
@@ -203,8 +203,8 @@
 					<tbody>
 						{#each servers as row (row[0])}
 							<tr>
-								{#each row as cell, index (index)}
-									<td>{cell}</td>
+								{#each columns as column, index (column)}
+									<td>{row[index]}</td>
 								{/each}
 							</tr>
 						{/each}
@@ -250,7 +250,7 @@
 				<figure>
 					<ScrollArea {type} class="frame small" label={`Events, ${type}`}>
 						<ol class="events">
-							{#each events.slice(0, 20) as { time, action }, index (index)}
+							{#each events.slice(0, 20) as { time, action } (time)}
 								<li><time>{time}</time><span>{action}</span></li>
 							{/each}
 						</ol>
@@ -282,7 +282,7 @@
 			<figure>
 				<ScrollArea fade class="frame small" label="Events, fading">
 					<ol class="events">
-						{#each events.slice(0, 20) as { time, action }, index (index)}
+						{#each events.slice(0, 20) as { time, action } (time)}
 							<li><time>{time}</time><span>{action}</span></li>
 						{/each}
 					</ol>
