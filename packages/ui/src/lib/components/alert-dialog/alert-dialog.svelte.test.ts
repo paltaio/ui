@@ -163,7 +163,7 @@ test('warns in development without a title or a description', async () => {
 	const { unmount } = await render(AlertDialogHarness, { open: true });
 	await expect.element(content()).toBeVisible();
 	await expect.element(page.getByRole('alertdialog')).toHaveAccessibleName('Delete the snapshot?');
-	unmount();
+	await unmount();
 	expect(warn).not.toHaveBeenCalled();
 
 	await render(AlertDialogHarness, { open: true, title: false, description: false });
@@ -188,6 +188,6 @@ test('an open alert dialog has no axe violations, contrast included', async () =
 		const contrast = await axe.run({ include: [...text] }, { runOnly: ['color-contrast'] });
 		expect(contrast.violations).toEqual([]);
 		expect(contrast.incomplete).toEqual([]);
-		unmount();
+		await unmount();
 	}
 });

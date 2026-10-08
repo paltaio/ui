@@ -36,9 +36,8 @@ test('shows 3 lines by default, or rows lines', async () => {
 
 test('one row is as tall as a medium Button, on a fine and a coarse pointer', async (context) => {
 	await render(Textarea, { 'aria-label': 'Notes', rows: 1 });
-	const { container } = await render(Button, {});
-	const button = container.querySelector('button');
-	if (!button) throw new Error('no button');
+	const screen = await render(Button, {});
+	const button = screen.getByRole('button').element();
 
 	expect(height(notes().element())).toBe(height(button));
 
@@ -182,6 +181,6 @@ test('the rows and states cases have no axe violations, contrast included, in bo
 
 		expect(results.violations).toEqual([]);
 		expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
-		unmount();
+		await unmount();
 	}
 });

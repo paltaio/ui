@@ -9,12 +9,12 @@ import KbdHarness from './KbdHarness.test.svelte';
 const text = (value: string) => createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 
 test('renders a kbd element around its children', async () => {
-	const { container } = await render(Kbd, { children: text('Esc'), title: 'Escape' });
-	const kbd = container.querySelector('kbd');
+	const screen = await render(Kbd, { children: text('Esc'), title: 'Escape' });
+	const kbd = screen.getByTitle('Escape');
 
-	expect(kbd?.dataset.slot).toBe('kbd');
-	expect(kbd?.textContent).toBe('Esc');
-	expect(kbd?.title).toBe('Escape');
+	expect(kbd.element().tagName).toBe('KBD');
+	await expect.element(kbd).toHaveAttribute('data-slot', 'kbd');
+	await expect.element(kbd).toHaveTextContent('Esc');
 });
 
 test('merges class values after its own class', async () => {

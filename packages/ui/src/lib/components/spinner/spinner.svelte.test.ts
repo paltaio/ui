@@ -56,9 +56,9 @@ test('stops rotating when the user prefers reduced motion', async () => {
 });
 
 test('merges class values after its own class', async () => {
-	const { container } = await render(Spinner, { class: ['extra', { active: true }] });
+	await render(Spinner, { class: ['extra', { active: true }] });
 
-	expect([...(container.querySelector('[data-slot="spinner"]')?.classList ?? [])]).toEqual([
+	expect([...page.getByRole('status').element().classList]).toEqual([
 		'palta-spinner',
 		'extra',
 		'active'

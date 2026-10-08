@@ -337,6 +337,6 @@ test('closed and open, with the default trigger and a Button, have no axe violat
 		const contrast = await axe.run(trigger().element(), { runOnly: ['color-contrast'] });
 		expect(contrast.violations).toEqual([]);
 		expect(contrast.incomplete).toEqual([]);
-		unmount();
+		await unmount();
 	}
 });

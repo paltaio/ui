@@ -790,7 +790,7 @@ test('through the entrance the aligned edge and the trigger-side edge hold still
 			expect(opacity(node)).toBe(0);
 			expect(scale(node)).toBeCloseTo(0.96, 3);
 			finish(list);
-			unmount();
+			await unmount();
 		}
 	}
 });
@@ -824,7 +824,7 @@ test('through its entrance a submenu holds still its edge toward the trigger and
 			expect(Math.abs(now.top - rest.top), at).toBeLessThanOrEqual(0.1);
 		}
 		finish(list);
-		unmount();
+		await unmount();
 	}
 });
 
@@ -849,7 +849,7 @@ test('an open trigger takes the fill of its pressed button, without the scale', 
 	expect(expanded).not.toBe(closed);
 	expect(expanded).toBe(getComputedStyle(probe).backgroundColor);
 	expect(scale(more.element())).toBe(1);
-	sidebar.unmount();
+	await sidebar.unmount();
 
 	// A soft button: the hover fill, with the pressed shadow and no sheen.
 	await render(DropdownMenuHarness);
@@ -1033,7 +1033,7 @@ test('unmounting an open menu removes its content and every listener it added', 
 	expect(added.length).toBeGreaterThan(0);
 	expect(observe).toHaveBeenCalled();
 
-	unmount();
+	await unmount();
 	expect(document.querySelector('[role="menu"]')).toBeNull();
 	const removed = remove.mock.calls.map(([type, listener], index) => ({
 		target: remove.mock.contexts[index],
@@ -1067,6 +1067,6 @@ test('an open menu and submenu have no axe violations, contrast included, in bot
 			expect(contrast.violations).toEqual([]);
 			expect(contrast.incomplete).toEqual([]);
 		}
-		unmount();
+		await unmount();
 	}
 });

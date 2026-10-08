@@ -194,7 +194,7 @@ test('a focused edge reaches 3:1 against the base, canvas, card and dialog surfa
 				expect(edge).toBe(resolve('var(--palta-color-ring)', node));
 				expect(contrast(paint(backdrop), paint(backdrop, edge))).toBeGreaterThanOrEqual(3);
 			}
-			unmount();
+			await unmount();
 		}
 	}
 });
@@ -240,7 +240,7 @@ test('the text never runs under the icon or the end content, left to right and r
 			expect(part.left).toBeGreaterThanOrEqual(outer.left);
 			expect(part.right).toBeLessThanOrEqual(outer.right);
 		}
-		unmount();
+		await unmount();
 	}
 });
 
@@ -329,6 +329,6 @@ test('the sizes, states, adornments and number field have no axe violations, con
 
 		expect(results.violations).toEqual([]);
 		expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
-		unmount();
+		await unmount();
 	}
 });

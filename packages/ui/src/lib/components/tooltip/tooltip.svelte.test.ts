@@ -376,7 +376,7 @@ test('unmounting removes the content and every listener it added', async () => {
 	expect(added.length).toBeGreaterThan(0);
 	expect(observe).toHaveBeenCalled();
 
-	unmount();
+	await unmount();
 	expect(document.querySelector('[role="tooltip"]')).toBeNull();
 	const removed = remove.mock.calls.map(([type, listener], index) => ({
 		target: remove.mock.contexts[index],

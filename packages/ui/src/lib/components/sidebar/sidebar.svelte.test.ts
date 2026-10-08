@@ -305,7 +305,7 @@ test('the breakpoint defaults to the --palta-breakpoint-sidebar token', async ()
 	const narrow = await render(SidebarHarness, { breakpoint: null, token: `${innerWidth + 1}px` });
 	await expect.element(root()).toHaveAttribute('data-sheet', '');
 	expect(panel().query()).toBeNull();
-	narrow.unmount();
+	await narrow.unmount();
 
 	await render(SidebarHarness, { breakpoint: null, token: `${innerWidth}px` });
 	await expect.element(nav()).toBeVisible();
@@ -653,7 +653,7 @@ test('warns in development about a shortcut it cannot read', async () => {
 	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 	const valid = await render(SidebarHarness);
 	await expect.element(nav()).toBeVisible();
-	valid.unmount();
+	await valid.unmount();
 	expect(warn).not.toHaveBeenCalled();
 
 	await render(SidebarHarness, { shortcut: 'mod+hyper+b' });
@@ -683,7 +683,7 @@ test('expanded, collapsed, and as a sheet, in both themes, there are no axe viol
 		await trigger().click();
 		await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
 		expect((await axe.run(wide.container)).violations).toEqual([]);
-		wide.unmount();
+		await wide.unmount();
 
 		const narrow = await render(SidebarHarness, { theme, breakpoint: '100000px' });
 		await trigger().click();
@@ -691,6 +691,6 @@ test('expanded, collapsed, and as a sheet, in both themes, there are no axe viol
 		expect((await axe.run(narrow.container)).violations).toEqual([]);
 		const inSheet = await axe.run(sheet().element(), { runOnly: ['color-contrast'] });
 		expect(inSheet.violations).toEqual([]);
-		narrow.unmount();
+		await narrow.unmount();
 	}
 });

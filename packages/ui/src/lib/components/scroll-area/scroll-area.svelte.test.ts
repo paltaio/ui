@@ -534,7 +534,7 @@ test('unmounting removes every listener and observer it added', async () => {
 	expect(added.length).toBeGreaterThan(0);
 	expect(observe).toHaveBeenCalledTimes(4);
 
-	unmount();
+	await unmount();
 	const removed = remove.mock.calls.map(([type, listener], index) => ({
 		target: remove.mock.contexts[index],
 		type,
@@ -563,6 +563,6 @@ test('has no axe violations, and the viewport passes scrollable-region-focusable
 		expect(
 			focusable?.nodes.some((node) => node.html.includes('data-slot="scroll-area-viewport"'))
 		).toBe(true);
-		unmount();
+		await unmount();
 	}
 });

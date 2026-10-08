@@ -73,8 +73,12 @@ test('the trigger opens a modal dialog named by its title and described by its d
 	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
 	await expect.element(trigger()).toHaveAttribute('aria-controls', dialog().id);
 	await expect.element(trigger()).toHaveAttribute('data-state', 'open');
-	expect(dialog().querySelector('[data-slot="dialog-title"]')?.tagName).toBe('H2');
-	expect(dialog().querySelector('[data-slot="dialog-description"]')?.tagName).toBe('P');
+	await expect
+		.element(modal.getByRole('heading', { level: 2 }))
+		.toHaveAttribute('data-slot', 'dialog-title');
+	await expect
+		.element(modal.getByRole('paragraph'))
+		.toHaveAttribute('data-slot', 'dialog-description');
 	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
 });
 
@@ -353,7 +357,7 @@ test('on a page with a scrollbar, a sheet and the backdrop reach the viewport ed
 		expect(document.elementFromPoint(1, 1)).toBe(dialog());
 		expect(document.elementFromPoint(innerWidth - 1, 1)).toBe(dialog());
 		expect(box()).toEqual(before);
-		unmount();
+		await unmount();
 	}
 });
 
@@ -381,7 +385,7 @@ test('unmounting an open dialog unlocks the page', async () => {
 	await expect.element(content()).toBeVisible();
 	expect(getComputedStyle(html).overflow).toBe('hidden');
 
-	unmount();
+	await unmount();
 	expect(getComputedStyle(html).overflow).toBe(overflow);
 });
 
@@ -393,7 +397,7 @@ test('warns in development when the dialog has no title', async () => {
 	const { unmount } = await render(DialogHarness, { open: true });
 	await expect.element(content()).toBeVisible();
 	await expect.element(page.getByRole('dialog')).toHaveAccessibleName('Rename the snapshot');
-	unmount();
+	await unmount();
 
 	await render(DialogHarness, { open: true, title: false });
 	await expect.poll(() => warn.mock.calls.length).toBe(1);
@@ -501,7 +505,7 @@ test('closing while opening, and opening while closing, go on from where the ani
 		await rerender({ open: false });
 		finish(await animations(node()));
 		await expect.element(content()).not.toBeInTheDocument();
-		unmount();
+		await unmount();
 	}
 });
 
@@ -673,7 +677,7 @@ test('a sheet spans its edge and slides in from outside the viewport', async () 
 			expect(box.width).toBe(innerWidth);
 			expect(side === 'top' ? box.top : box.bottom).toBe(side === 'top' ? 0 : innerHeight);
 		}
-		unmount();
+		await unmount();
 	}
 });
 
@@ -685,7 +689,7 @@ test('start and end sheets follow the text direction', async () => {
 			const box = dialog().getBoundingClientRect();
 			const left = (side === 'start') === (dir === 'ltr');
 			expect(left ? box.left : box.right).toBe(left ? 0 : innerWidth);
-			unmount();
+			await unmount();
 		}
 	}
 });
@@ -711,6 +715,6 @@ test('an open dialog and an open sheet have no axe violations, contrast included
 		const contrast = await axe.run(dialog(), { runOnly: ['color-contrast'] });
 		expect(contrast.violations).toEqual([]);
 		expect(contrast.incomplete).toEqual([]);
-		unmount();
+		await unmount();
 	}
 });

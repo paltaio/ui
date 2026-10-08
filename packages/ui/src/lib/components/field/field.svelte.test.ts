@@ -74,7 +74,7 @@ test('a textarea, a select and a checkbox take the same wiring', async () => {
 			.toHaveAccessibleDescription('Hosts restart once. Pick a window.');
 		await expect.element(control()).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(control()).toBeRequired();
-		unmount();
+		await unmount();
 	}
 });
 
@@ -113,7 +113,7 @@ test('a checkbox sits before its label, lined up with its first line, and a clic
 
 			await userEvent.click(label());
 			await expect.element(control()).toBeChecked();
-			unmount();
+			await unmount();
 		}
 	}
 });
@@ -182,7 +182,7 @@ test('every kind of control in a Field has no axe violations in both themes', as
 				required: true
 			});
 			expect((await axe.run(container)).violations).toEqual([]);
-			unmount();
+			await unmount();
 		}
 	}
 });
