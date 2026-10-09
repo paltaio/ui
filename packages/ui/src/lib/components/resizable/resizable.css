@@ -1,0 +1,466 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/* Registered so the script reads the duration as a resolved time. */
+	@property --palta-resizable-time {
+		syntax: '<time>';
+		inherits: false;
+		initial-value: 0s;
+	}
+
+	/*
+	 * Each panel sets these for itself. They do not inherit, so a panel in a group nested in another
+	 * panel never takes that panel's minimum or duration while its own is unset.
+	 */
+	@property --palta-resizable-min {
+		syntax: '*';
+		inherits: false;
+	}
+
+	@property --palta-resizable-duration {
+		syntax: '*';
+		inherits: false;
+	}
+
+	/*
+	 * A group keeps its handles above its panels and out of the page around it. A group nested in a
+	 * panel joins the group around it instead, so its handles rise above the outer ones where their
+	 * hit areas meet.
+	 */
+	.palta-resizable-group {
+		display: flex;
+		inline-size: 100%;
+		block-size: 100%;
+		min-inline-size: 0;
+		min-block-size: 0;
+		overflow: hidden;
+		isolation: isolate;
+	}
+
+	.palta-resizable-content > .palta-resizable-group {
+		isolation: auto;
+	}
+
+	.palta-resizable-group[data-direction='vertical'] {
+		flex-direction: column;
+	}
+
+	/*
+	 * A panel without a size fills the space left. A panel with one keeps it, set inline as its
+	 * flex basis, and gives way only once the panels that fill are at their minimum. It clips its
+	 * content without scrolling it, so focus in the clipped part never moves what shows.
+	 */
+	.palta-resizable-panel {
+		--palta-resizable-time: var(--palta-resizable-duration, var(--palta-duration-panel));
+
+		display: flex;
+		flex: 1 1 0;
+		min-inline-size: 0;
+		min-block-size: 0;
+		overflow: clip;
+	}
+
+	.palta-resizable-group[data-direction='horizontal'] > .palta-resizable-panel {
+		min-inline-size: var(--palta-resizable-min, 0px);
+	}
+
+	.palta-resizable-group[data-direction='vertical'] > .palta-resizable-panel {
+		flex-direction: column;
+		min-block-size: var(--palta-resizable-min, 0px);
+	}
+
+	/* A group where every panel has a size: the last one takes what is left, so nothing gaps. */
+	.palta-resizable-group:not(:has(> .palta-resizable-panel:not([data-sized])))
+		> .palta-resizable-panel:not(:has(~ .palta-resizable-panel)) {
+		flex-grow: 1 !important;
+	}
+
+	/*
+	 * The duration prop sets the duration inline, which only an important declaration overrides.
+	 * Reduced motion makes it 0, as it does the duration tokens.
+	 */
+	@media (prefers-reduced-motion: reduce) {
+		.palta-resizable-panel,
+		.palta-resizable-handle {
+			--palta-resizable-duration: 0ms !important;
+		}
+	}
+
+	[data-rm] :is(.palta-resizable-panel, .palta-resizable-handle) {
+		--palta-resizable-duration: 0ms !important;
+	}
+
+	/* Its own stacking context, so nothing in it rises above a handle, unless it holds a group. */
+	.palta-resizable-content {
+		display: flex;
+		flex: 1 1 0;
+		flex-direction: column;
+		min-inline-size: 0;
+		min-block-size: 0;
+		isolation: isolate;
+	}
+
+	.palta-resizable-content:has(> .palta-resizable-group) {
+		isolation: auto;
+	}
+
+	/* In the sheet the content fills the dialog, which slides in on its own. */
+	.palta-dialog-content.palta-resizable-sheet {
+		gap: 0;
+		padding: 0;
+	}
+
+	.palta-resizable-sheet > .palta-resizable-content {
+		flex: 1 1 auto;
+	}
+
+	/*
+	 * The line takes one pixel; the hit area, `::before`, reaches past it on both sides and takes no
+	 * room. `::after` is the bar that shows over the line on hover, during a drag, and with keyboard
+	 * focus.
+	 */
+	.palta-resizable-handle {
+		--palta-resizable-time: var(--palta-resizable-duration, var(--palta-duration-panel));
+
+		position: relative;
+		z-index: 1;
+		flex: none;
+		background-color: var(--palta-color-border-default);
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	.palta-resizable-content > .palta-resizable-group > .palta-resizable-handle {
+		z-index: 2;
+	}
+
+	.palta-resizable-handle[aria-orientation='vertical'] {
+		inline-size: 1px;
+		cursor: col-resize;
+	}
+
+	.palta-resizable-handle[aria-orientation='horizontal'] {
+		block-size: 1px;
+		cursor: row-resize;
+	}
+
+	.palta-resizable-handle:focus-visible {
+		outline: none;
+	}
+
+	.palta-resizable-handle::before,
+	.palta-resizable-handle::after {
+		content: '';
+		position: absolute;
+	}
+
+	.palta-resizable-handle::before {
+		inset: 0;
+	}
+
+	.palta-resizable-handle[aria-orientation='vertical']::before {
+		inset-inline: -5px;
+	}
+
+	.palta-resizable-handle[aria-orientation='horizontal']::before {
+		inset-block: -5px;
+	}
+
+	/* The time does not inherit, so the pill and the grip take it from the handle. */
+	.palta-resizable-handle::after,
+	.palta-resizable-grip {
+		--palta-resizable-time: inherit;
+	}
+
+	.palta-resizable-handle::after {
+		border-radius: 1px;
+		background-color: var(--palta-color-border-strong);
+		opacity: 0;
+		pointer-events: none;
+		transition:
+			opacity var(--palta-duration-hover) var(--palta-ease-standard),
+			background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	.palta-resizable-handle[aria-orientation='vertical']::after {
+		inset-block: 4px;
+		inset-inline: -1px;
+	}
+
+	.palta-resizable-handle[aria-orientation='horizontal']::after {
+		inset-inline: 4px;
+		inset-block: -1px;
+	}
+
+	/* A finger needs a wider target. */
+	@media (pointer: coarse) {
+		.palta-resizable-handle[aria-orientation='vertical']::before {
+			inset-inline: -12px;
+		}
+
+		.palta-resizable-handle[aria-orientation='horizontal']::before {
+			inset-block: -12px;
+		}
+	}
+
+	/* Without a panel to resize the handle is a plain line. */
+	.palta-resizable-handle:not([tabindex]) {
+		cursor: auto;
+	}
+
+	/*
+	 * Collapsed, the bar becomes a pill centered on the line, so the panel can be found and opened.
+	 * It shows over the last part of the collapse and goes at once when the panel opens.
+	 */
+	.palta-resizable-handle[data-collapsed]::after {
+		border-radius: var(--palta-radius-full);
+		background-color: var(--palta-color-border-strong);
+		opacity: 1;
+		transition:
+			opacity calc(var(--palta-resizable-time) * var(--palta-resizable-fade-length)) linear
+				calc(var(--palta-resizable-time) * var(--palta-resizable-fade-delay)),
+			background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	/* A drag out of the panel lengthens the pill by up to 12px as it nears the point that opens it. */
+	.palta-resizable-handle[aria-orientation='vertical'][data-collapsed]::after {
+		inset-block: calc(50% - 14px - 6px * var(--palta-resizable-progress, 0));
+		inset-inline: -2px -1px;
+	}
+
+	.palta-resizable-handle[aria-orientation='horizontal'][data-collapsed]::after {
+		inset-inline: calc(50% - 14px - 6px * var(--palta-resizable-progress, 0));
+		inset-block: -2px -1px;
+	}
+
+	/* The bar shows once the pointer rests on the handle, so passing over it shows nothing. */
+	@media (hover: hover) {
+		.palta-resizable-handle[tabindex]:hover::after {
+			opacity: 1;
+			transition-delay: 120ms;
+		}
+
+		.palta-resizable-handle[tabindex][data-collapsed]:hover::after {
+			background-color: color-mix(in oklab, var(--palta-color-content-tertiary) 60%, transparent);
+		}
+	}
+
+	.palta-resizable-handle[data-dragging]::after {
+		background-color: color-mix(in oklab, var(--palta-color-content-tertiary) 50%, transparent);
+		opacity: 1;
+		transition-delay: 0s;
+	}
+
+	/* Keyboard focus. A press also focuses the handle, for the keys, and shows no ring. */
+	.palta-resizable-handle:focus-visible:not([data-pointer])::after {
+		background-color: var(--palta-color-accent);
+		opacity: 1;
+		transition-delay: 0s;
+	}
+
+	/*
+	 * The grip: two lines of three dots on a small solid plate, across the line and above the bar. It
+	 * gives way to the pill as the panel collapses, and comes back as it opens. The plate is an odd
+	 * number of pixels across, so it sits on the same pixel grid as the 1px line and both lines of dots
+	 * lie the same distance from it. Each dot is 2px, centered on a pixel corner, so it fills whole
+	 * pixels.
+	 */
+	.palta-resizable-grip {
+		--palta-resizable-dots: var(--palta-color-border-strong);
+
+		position: absolute;
+		z-index: 1;
+		box-sizing: border-box;
+		inline-size: 11px;
+		block-size: var(--palta-icon-md);
+		inset-inline-start: calc(50% - 5.5px);
+		inset-block-start: calc(50% - var(--palta-icon-md) / 2);
+		padding: 2px 1px;
+		border-radius: var(--palta-radius-sm);
+		background:
+			radial-gradient(circle at 2px 2px, var(--palta-resizable-dots) 0.9px, transparent 1.3px) 0 0 /
+				5px 4px content-box,
+			linear-gradient(var(--palta-color-surface-card), var(--palta-color-surface-card));
+		box-shadow: 0 0 0 1px var(--palta-color-border-default);
+		pointer-events: none;
+		transition: opacity var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	.palta-resizable-handle[aria-orientation='horizontal'] > .palta-resizable-grip {
+		inline-size: var(--palta-icon-md);
+		block-size: 11px;
+		inset-inline-start: calc(50% - var(--palta-icon-md) / 2);
+		inset-block-start: calc(50% - 5.5px);
+		padding: 1px 2px;
+		background-size:
+			4px 5px,
+			auto;
+	}
+
+	/*
+	 * With `near` the grip shows while the mouse is within 24px of the line, with keyboard focus, and
+	 * during a drag. A finger cannot point near the line, so on a coarse pointer it always shows.
+	 */
+	@media not all and (pointer: coarse) {
+		.palta-resizable-handle[data-grip='near']:not(
+				[data-near],
+				[data-dragging],
+				:focus-visible:not([data-pointer])
+			)
+			> .palta-resizable-grip {
+			opacity: 0;
+		}
+	}
+
+	.palta-resizable-handle[data-collapsed] > .palta-resizable-grip {
+		opacity: 0;
+		transition: opacity calc(var(--palta-resizable-time) * var(--palta-resizable-fade-length))
+			linear;
+	}
+
+	/* A bar that already shows turns into the pill at once, so the grip goes at once too. */
+	.palta-resizable-handle[data-collapsed]:is([data-dragging], :focus-visible:not([data-pointer]))
+		> .palta-resizable-grip {
+		transition: none;
+	}
+
+	@media (hover: hover) {
+		.palta-resizable-handle[tabindex][data-collapsed]:hover > .palta-resizable-grip {
+			transition: none;
+		}
+	}
+
+	.palta-resizable-handle:is([data-dragging], :focus-visible:not([data-pointer]))
+		> .palta-resizable-grip {
+		--palta-resizable-dots: var(--palta-color-content-tertiary);
+	}
+
+	@media (hover: hover) {
+		.palta-resizable-handle[tabindex]:hover > .palta-resizable-grip {
+			--palta-resizable-dots: var(--palta-color-content-tertiary);
+		}
+	}
+
+	/*
+	 * While a handle drags, this layer covers the viewport, above the page and its frames, so the
+	 * resize cursor shows wherever the pointer goes and no text gets selected.
+	 */
+	.palta-resizable-overlay {
+		position: fixed;
+		inset: 0;
+		z-index: 2147483647;
+		cursor: col-resize;
+		user-select: none;
+		-webkit-user-select: none;
+	}
+
+	.palta-resizable-overlay[data-direction='vertical'] {
+		cursor: row-resize;
+	}
+
+	/* At a limit the cursor points the one way the handle can still move. */
+	.palta-resizable-overlay[data-limit='n'] {
+		cursor: n-resize;
+	}
+
+	.palta-resizable-overlay[data-limit='e'] {
+		cursor: e-resize;
+	}
+
+	.palta-resizable-overlay[data-limit='s'] {
+		cursor: s-resize;
+	}
+
+	.palta-resizable-overlay[data-limit='w'] {
+		cursor: w-resize;
+	}
+
+	/*
+	 * Collapsed at the outer edge of the group, the line fades out over the last part of the
+	 * collapse and leaves the container's own edge. The hit area and the bar lie inside the group.
+	 */
+	.palta-resizable-handle[data-edge] {
+		background-color: transparent;
+		transition: background-color
+			calc(var(--palta-resizable-time) * var(--palta-resizable-fade-length)) linear
+			calc(var(--palta-resizable-time) * var(--palta-resizable-fade-delay));
+	}
+
+	/* A drag that collapses the panel at the outer edge fades the line as the edge nears it. */
+	.palta-resizable-handle[data-fading] {
+		background-color: color-mix(
+			in oklab,
+			var(--palta-color-border-default) calc(var(--palta-resizable-line) * 100%),
+			transparent
+		);
+		transition: none;
+	}
+
+	.palta-resizable-handle[aria-orientation='vertical'][data-edge='end']::before {
+		inset-inline: -10px 0;
+	}
+
+	.palta-resizable-handle[aria-orientation='vertical'][data-edge='start']::before {
+		inset-inline: 0 -10px;
+	}
+
+	.palta-resizable-handle[aria-orientation='horizontal'][data-edge='end']::before {
+		inset-block: -10px 0;
+	}
+
+	.palta-resizable-handle[aria-orientation='horizontal'][data-edge='start']::before {
+		inset-block: 0 -10px;
+	}
+
+	/* At the outer edge the pill sits 2px inside it, clear of the container's edge and corners. */
+	.palta-resizable-handle[aria-orientation='vertical'][data-edge='end']::after {
+		inset-inline: -5px 2px;
+	}
+
+	.palta-resizable-handle[aria-orientation='vertical'][data-edge='start']::after {
+		inset-inline: 2px -5px;
+	}
+
+	.palta-resizable-handle[aria-orientation='horizontal'][data-edge='end']::after {
+		inset-block: -5px 2px;
+	}
+
+	.palta-resizable-handle[aria-orientation='horizontal'][data-edge='start']::after {
+		inset-block: 2px -5px;
+	}
+
+	@media (pointer: coarse) {
+		.palta-resizable-handle[aria-orientation='vertical'][data-edge='end']::before {
+			inset-inline: -24px 0;
+		}
+
+		.palta-resizable-handle[aria-orientation='vertical'][data-edge='start']::before {
+			inset-inline: 0 -24px;
+		}
+
+		.palta-resizable-handle[aria-orientation='horizontal'][data-edge='end']::before {
+			inset-block: -24px 0;
+		}
+
+		.palta-resizable-handle[aria-orientation='horizontal'][data-edge='start']::before {
+			inset-block: 0 -24px;
+		}
+	}
+
+	/* In forced colors the line and the bar take the text color, and an edge keeps no line. */
+	@media (forced-colors: active) {
+		.palta-resizable-handle {
+			forced-color-adjust: none;
+		}
+
+		.palta-resizable-handle:not([data-edge]) {
+			background-color: CanvasText;
+		}
+
+		.palta-resizable-handle::after {
+			background-color: CanvasText;
+		}
+	}
+}

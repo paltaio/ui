@@ -45,6 +45,13 @@ export type {
 	DropdownMenuSide,
 	DropdownMenuTriggerChildProps
 } from './components/dropdown-menu/types.js';
+export * as Resizable from './components/resizable/index.js';
+export type {
+	ResizableDirection,
+	ResizableGrip,
+	ResizableState,
+	ResizableUnit
+} from './components/resizable/types.js';
 export * as Tabs from './components/tabs/index.js';
 export type {
 	TabsActivation,

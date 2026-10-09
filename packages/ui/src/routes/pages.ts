@@ -17,6 +17,7 @@ import {
 	iconTag,
 	iconText,
 	iconTextbox,
+	iconTile,
 	iconUpdown,
 	iconWindow,
 	type IconData
@@ -48,6 +49,7 @@ const entries: Record<PageId, Entry> = {
 	'/icons': { label: 'Icons', icon: iconShapes },
 	'/input': { label: 'Input', icon: iconRename },
 	'/kbd': { label: 'Kbd', icon: iconKeyboard },
+	'/resizable': { label: 'Resizable', icon: iconTile },
 	'/scroll-area': { label: 'ScrollArea', icon: iconScroll },
 	'/separator': { label: 'Separator', icon: iconMinimize },
 	'/sidebar': { label: 'Sidebar', icon: iconDock },

@@ -91,12 +91,14 @@ export default defineConfig({
 					'src/lib/components/dropdown-menu/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/field/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/input/*.svelte.{test,spec}.{js,ts}',
+					'src/lib/components/resizable/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/scroll-area/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/sidebar/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/tabs/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/textarea/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/tooltip/*.svelte.{test,spec}.{js,ts}',
-					'src/routes/*.svelte.{test,spec}.{js,ts}'
+					'src/routes/*.svelte.{test,spec}.{js,ts}',
+					'src/routes/resizable/*.svelte.{test,spec}.{js,ts}'
 				],
 				false
 			),

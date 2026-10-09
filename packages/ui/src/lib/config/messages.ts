@@ -1,6 +1,13 @@
 /** English text for every built-in string palta components render. */
 export const defaultMessages = {
+	collapsed: 'Collapsed',
 	loading: 'Loading',
+	panel: 'Panel',
+	/** `{size}` is the number. */
+	percent: '{size} percent',
+	/** `{size}` is the number. */
+	pixels: '{size} pixels',
+	resizePanel: 'Resize panel',
 	sidebar: 'Sidebar',
 	toggleSidebar: 'Toggle sidebar'
 } as const satisfies Record<string, string>;
