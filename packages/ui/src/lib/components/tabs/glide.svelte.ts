@@ -1,4 +1,6 @@
 import { on } from 'svelte/events';
+import { spring, springEasing, type SpringShape } from '../../motion/spring.js';
+import { milliseconds } from '../../motion/time.js';
 import type { TabsState } from './tabs.svelte.js';
 
 /** The layout box of a trigger in its list. */
@@ -15,12 +17,6 @@ function span(box: Box, vertical: boolean) {
 }
 
 type Edge = 'start' | 'end';
-
-/** A damped spring in time scaled to its duration: the damping ratio, and radians per duration. */
-interface SpringShape {
-	damping: number;
-	frequency: number;
-}
 
 /** One edge's transition: where it started and goes, its duration, spring, and start velocity. */
 interface Motion {
@@ -51,43 +47,12 @@ const pressShare = 0.05;
 const pressReach = 6;
 
 /**
- * Progress from 0 toward 1, and its rate, at time `t` of an underdamped spring that starts at 0
- * moving at `velocity`. Time and velocity are per duration.
- */
-function spring({ damping: z, frequency: w }: SpringShape, velocity: number, t: number) {
-	const wd = w * Math.sqrt(1 - z * z);
-	const b = (z * w - velocity) / wd;
-	const decay = Math.exp(-z * w * t);
-	const cos = Math.cos(wd * t);
-	const sin = Math.sin(wd * t);
-	return {
-		progress: 1 - decay * (cos + b * sin),
-		rate: -decay * ((b * wd - z * w) * cos - (wd + z * w * b) * sin)
-	};
-}
-
-/** A `linear()` easing that follows the spring, and ends exactly on 1. */
-function springEasing(shape: SpringShape, velocity: number) {
-	const steps = 48;
-	const points = Array.from({ length: steps + 1 }, (_, step) =>
-		step === steps ? 1 : Math.round(spring(shape, velocity, step / steps).progress * 1e4) / 1e4
-	);
-	return `linear(${points.join(', ')})`;
-}
-
-/**
  * The damping ratio at which a move of `distance` pixels passes its target by about `overshoot`
  * pixels, so a long jump overshoots no more than a short one. Never below `floor`.
  */
 function dampingFor(distance: number, overshoot: number, floor: number) {
 	const share = Math.log(Math.min(overshoot / Math.max(distance, 1), 0.5));
 	return Math.min(Math.max(-share / Math.sqrt(Math.PI ** 2 + share ** 2), floor), 0.95);
-}
-
-/** A registered time property of the indicator, in milliseconds. */
-function milliseconds(style: CSSStyleDeclaration, name: string) {
-	const value = style.getPropertyValue(name);
-	return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
 }
 
 /**
@@ -143,8 +108,8 @@ export class Glide {
 		};
 		const offset = (target.start + target.end - now.start - now.end) / 2;
 		if (Math.abs(offset) > 0.5) this.moving = offset > 0 ? 'forward' : 'back';
-		const lead = milliseconds(style, '--palta-tabs-lead');
-		const trail = milliseconds(style, '--palta-tabs-trail');
+		const lead = milliseconds(style.getPropertyValue('--palta-tabs-lead'));
+		const trail = milliseconds(style.getPropertyValue('--palta-tabs-trail'));
 		const springs = CSS.supports('transition-timing-function', 'linear(0, 1)');
 		const easing = { ...this.easing };
 		for (const edge of edges) {
@@ -229,7 +194,9 @@ export class Glide {
 			? rect.top + rect.height / 2 - (track.top + track.height / 2)
 			: rect.left + rect.width / 2 - (track.left + track.width / 2);
 		const to = Math.min(Math.max(from + offset, reversed ? -max : 0), reversed ? 0 : max);
-		const duration = slide ? milliseconds(getComputedStyle(indicator), '--palta-tabs-lead') : 0;
+		const duration = slide
+			? milliseconds(getComputedStyle(indicator).getPropertyValue('--palta-tabs-lead'))
+			: 0;
 		if (duration === 0 || Math.abs(to - from) < 0.5) {
 			scroll(to);
 			return;
@@ -263,7 +230,8 @@ export class Glide {
 		if (event.button !== 0 || !box || !indicator || !(tab instanceof HTMLElement)) return;
 		if (tab.getAttribute('aria-selected') === 'true' || tab.matches(':disabled')) return;
 		// Under reduced motion the durations are 0, and the pill does not reach.
-		if (milliseconds(getComputedStyle(indicator), '--palta-tabs-lead') === 0) return;
+		if (milliseconds(getComputedStyle(indicator).getPropertyValue('--palta-tabs-lead')) === 0)
+			return;
 		const pressed = span(
 			{ x: tab.offsetLeft, y: tab.offsetTop, width: tab.offsetWidth, height: tab.offsetHeight },
 			this.#vertical
