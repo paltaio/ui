@@ -152,6 +152,7 @@ in, or `document.body`, placed next to the trigger and kept in view.
 		{@attach position}
 		{@attach describe}
 		{@attach root.attachContent}
+		{@attach root.layer.attach}
 		id={root.contentId}
 		role="tooltip"
 		class={['palta-tooltip-content', className]}

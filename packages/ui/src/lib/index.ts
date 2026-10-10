@@ -59,6 +59,13 @@ export type {
 	TabsTriggerChildProps,
 	TabsVariant
 } from './components/tabs/types.js';
+export * as Popover from './components/popover/index.js';
+export type {
+	PopoverAlign,
+	PopoverCloseChildProps,
+	PopoverSide,
+	PopoverTriggerChildProps
+} from './components/popover/types.js';
 export * as Select from './components/select/index.js';
 export type {
 	SelectAlign,

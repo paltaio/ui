@@ -1,0 +1,136 @@
+<script lang="ts">
+	import Button from '../button/Button.svelte';
+	import * as Dialog from '../dialog/index.js';
+	import * as DropdownMenu from '../dropdown-menu/index.js';
+	import Input from '../input/Input.svelte';
+	import * as Select from '../select/index.js';
+	import * as Tooltip from '../tooltip/index.js';
+	import * as Popover from './index.js';
+
+	let {
+		open = $bindable(false),
+		onOpenChange,
+		scene = 'filters',
+		into = 'stage',
+		autofocus = false,
+		duration,
+		reducedMotion = false,
+		text = '12 runs this week.',
+		contentStyle
+	}: {
+		open?: boolean;
+		onOpenChange?: (open: boolean) => void;
+		/**
+		 * `text` holds only text, named by an aria-label; `dialog` puts the filters in a dialog;
+		 * `radios` ends on a radio group; `nested` opens a second popover from the content.
+		 */
+		scene?: 'filters' | 'text' | 'dialog' | 'radios' | 'nested';
+		/** `default` leaves `to` unset, so the content renders into document.body or the dialog. */
+		into?: 'stage' | 'default';
+		/** Sets autofocus on the Name field. */
+		autofocus?: boolean;
+		/** Without it motion is reduced. */
+		duration?: number;
+		/** Reduces motion even when a duration is set. */
+		reducedMotion?: boolean;
+		/** The text of the `text` scene. */
+		text?: string;
+		/** The style attribute of the content in the `text` scene. */
+		contentStyle?: string;
+	} = $props();
+
+	let status: string | undefined = $state();
+	let sort = $state('');
+
+	const to = $derived(into === 'stage' ? '[data-testid="stage"]' : undefined);
+</script>
+
+{#snippet popover()}
+	<Popover.Root bind:open {onOpenChange}>
+		<Popover.Trigger data-testid="trigger">Filters</Popover.Trigger>
+		{#if scene === 'text'}
+			<Popover.Content
+				{duration}
+				{to}
+				style={contentStyle}
+				aria-label="Usage"
+				data-testid="content"
+			>
+				<p>{text}</p>
+			</Popover.Content>
+		{:else if scene === 'radios'}
+			<Popover.Content {duration} {to} aria-label="Speed" data-testid="content">
+				<Button>Clear</Button>
+				{#each ['Slow', 'Normal', 'Fast'] as speed (speed)}
+					<label>
+						<input type="radio" name="speed" value={speed} checked={speed === 'Normal'} />
+						{speed}
+					</label>
+				{/each}
+			</Popover.Content>
+		{:else if scene === 'nested'}
+			<Popover.Content {duration} {to} aria-label="Hosts" data-testid="content">
+				<Popover.Root>
+					<Popover.Trigger>More</Popover.Trigger>
+					<Popover.Content {duration} {to} aria-label="More filters" data-testid="inner">
+						<p>Only hosts with alerts.</p>
+						<Button>Inner</Button>
+					</Popover.Content>
+				</Popover.Root>
+			</Popover.Content>
+		{:else}
+			<Popover.Content {duration} {to} data-testid="content">
+				<Popover.Title>Host filters</Popover.Title>
+				<Popover.Description>Narrow the hosts in the list.</Popover.Description>
+				<Button>Clear</Button>
+				<Input aria-label="Name" autofocus={autofocus || undefined} />
+				<Select.Root bind:value={status}>
+					<Select.Trigger aria-label="Status" placeholder="Any status" />
+					<Select.Content data-testid="select-content">
+						<Select.Item value="running">Running</Select.Item>
+						<Select.Item value="stopped">Stopped</Select.Item>
+					</Select.Content>
+				</Select.Root>
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button {...props}>Sort</Button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content data-testid="menu-content">
+						<DropdownMenu.Item onSelect={() => (sort = 'name')}>By name</DropdownMenu.Item>
+						<DropdownMenu.Item onSelect={() => (sort = 'created')}>By date</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+				<Tooltip.Root>
+					<Tooltip.Trigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="ghost">About</Button>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content data-testid="tooltip">Filters apply to this list only.</Tooltip.Content>
+				</Tooltip.Root>
+				<Popover.Close>Done</Popover.Close>
+			</Popover.Content>
+		{/if}
+	</Popover.Root>
+{/snippet}
+
+<input aria-label="Start" />
+
+<div data-testid="stage" data-rm={duration === undefined || reducedMotion ? '' : undefined}>
+	{#if scene === 'dialog'}
+		<Dialog.Root open>
+			<Dialog.Content data-testid="dialog">
+				<Dialog.Title>Hosts</Dialog.Title>
+				<div>{@render popover()}</div>
+			</Dialog.Content>
+		</Dialog.Root>
+	{:else}
+		{@render popover()}
+	{/if}
+	<button type="button" style="color: inherit; background: none">After</button>
+</div>
+
+<p data-testid="status">{status ?? ''}</p>
+<p data-testid="sort">{sort}</p>

@@ -12,6 +12,7 @@
 @import '../components/icon/icon.css';
 @import '../components/input/input.css';
 @import '../components/kbd/kbd.css';
+@import '../components/popover/popover.css';
 @import '../components/resizable/resizable.css';
 @import '../components/scroll-area/scroll-area.css';
 @import '../components/select/select.css';

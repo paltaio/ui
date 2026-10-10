@@ -13,6 +13,7 @@ import { createContext } from 'svelte';
 import { on } from 'svelte/events';
 import type { Direction } from '../../config/context.js';
 import { swallowClick } from '../../overlay/floating.svelte.js';
+import { getLayer, Layer } from '../../overlay/layer.js';
 import { isTouch, reveal, Typeahead } from '../../overlay/list.js';
 
 /**
@@ -82,6 +83,8 @@ export class MenuState {
 	readonly contentId: string;
 	readonly triggerId: string;
 	readonly #options: MenuOptions | null;
+	/** The content of this menu and of every layer open from inside it, submenus included. */
+	readonly layer: Layer;
 
 	triggerNode: HTMLElement | null = $state(null);
 	contentNode: HTMLElement | null = $state(null);
@@ -99,12 +102,16 @@ export class MenuState {
 	/** Of the top-level menu: the element the current press started on, while the menu is open. */
 	pressStart: Element | null = null;
 
-	/** Pass `options` for a top-level menu, and leave it out for a submenu. */
+	/**
+	 * Pass `options` for a top-level menu, and leave it out for a submenu. Call it during component
+	 * init.
+	 */
 	constructor(id: string, parent: MenuState | null, options: MenuOptions | null) {
 		this.parent = parent;
 		this.contentId = `${id}-content`;
 		this.triggerId = `${id}-trigger`;
 		this.#options = options;
+		this.layer = new Layer(getLayer(), () => this.open);
 	}
 
 	get top(): MenuState {
@@ -141,7 +148,7 @@ export class MenuState {
 	hide(reason: CloseReason = 'other') {
 		if (!this.open) return;
 		const active = document.activeElement;
-		const hadFocus = active === null || active === document.body || this.owns(active);
+		const hadFocus = active === null || active === document.body || this.layer.contains(active);
 		this.#close();
 		if (!hadFocus) return;
 		if (reason === 'outside') {
@@ -163,11 +170,6 @@ export class MenuState {
 		} else {
 			this.#options?.setOpen(false);
 		}
-	}
-
-	/** Whether the node is in the content of this menu or of one of its open submenus. */
-	owns(node: Node): boolean {
-		return !!this.contentNode?.contains(node) || !!this.child?.owns(node);
 	}
 
 	/** The items that take focus, in order. */
@@ -271,6 +273,7 @@ export class MenuState {
 	attachContent = (node: HTMLElement) => {
 		this.contentNode = node;
 		const off = [
+			this.layer.attach(node),
 			on(node, 'keydown', (event) => this.#keydown(event)),
 			// Focus on another item of this menu closes the submenu open from it.
 			on(node, 'focusin', (event) => {
@@ -460,8 +463,8 @@ export class MenuState {
 	}
 
 	/**
-	 * Document listeners of an open top-level menu: a press outside the trigger and the menus closes
-	 * them, and a press inside is remembered until it ends.
+	 * Document listeners of an open top-level menu: a press outside the trigger and the layer closes
+	 * the menus, and a press inside is remembered until it ends.
 	 */
 	listen() {
 		const off = [
@@ -471,7 +474,7 @@ export class MenuState {
 				(event) => {
 					const target = event.target;
 					if (!(target instanceof Node) || this.triggerNode?.contains(target)) return;
-					if (this.owns(target)) {
+					if (this.layer.contains(target)) {
 						this.pressStart = target instanceof Element ? target : null;
 						return;
 					}

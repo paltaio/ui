@@ -8,6 +8,7 @@ is in, or `document.body`, placed next to the trigger, at least as wide as it, a
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { place, portal, presence } from '../../overlay/floating.svelte.js';
 	import { getOverlayHost } from '../../overlay/host.js';
+	import { setLayer } from '../../overlay/layer.js';
 	import { getSelect } from './select.svelte.js';
 	import type { SelectAlign, SelectSide } from './types.js';
 	import '../../overlay/list.css';
@@ -54,6 +55,7 @@ is in, or `document.body`, placed next to the trigger, at least as wide as it, a
 	}: Props = $props();
 
 	const select = getSelect('Select.Content');
+	setLayer(select.layer);
 	const host = getOverlayHost();
 
 	let placed: { side: SelectSide; align: SelectAlign } | null = $state(null);

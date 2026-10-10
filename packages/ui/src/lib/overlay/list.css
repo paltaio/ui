@@ -1,6 +1,6 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
-/* The floating panel of items behind DropdownMenu and Select. */
+/* The floating panel behind DropdownMenu, Select, and Popover, and the items of the first two. */
 @layer palta.components {
 	.palta-list {
 		/* The placement writes viewport coordinates into left and top. */

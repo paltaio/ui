@@ -11,6 +11,7 @@
  */
 import { createContext } from 'svelte';
 import { on } from 'svelte/events';
+import { getLayer, Layer } from '../../overlay/layer.js';
 
 export interface TooltipDelays {
 	/** Milliseconds from the pointer entering a trigger to the tooltip opening. */
@@ -91,6 +92,11 @@ export class TooltipRootState {
 	readonly provider: TooltipProviderState;
 	readonly contentId: string;
 	readonly #options: TooltipRootOptions;
+	/**
+	 * The content, its own layer nested in the layer the trigger is in, if any. While the tooltip is
+	 * open it is the innermost layer, so Escape closes it before the popover or menu around it.
+	 */
+	readonly layer: Layer;
 
 	triggerNode: HTMLElement | null = $state(null);
 	/** False when the content text repeats the trigger's accessible name. */
@@ -101,10 +107,12 @@ export class TooltipRootState {
 	#pointerDown = false;
 	#pointerOpened = false;
 
+	/** Call it during component init. */
 	constructor(options: TooltipRootOptions, provider: TooltipProviderState, contentId: string) {
 		this.#options = options;
 		this.provider = provider;
 		this.contentId = contentId;
+		this.layer = new Layer(getLayer(), () => this.open);
 	}
 
 	get open() {

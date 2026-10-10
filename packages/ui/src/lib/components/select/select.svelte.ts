@@ -3,6 +3,7 @@ import { on } from 'svelte/events';
 import { SvelteMap } from 'svelte/reactivity';
 import type { Direction } from '../../config/context.js';
 import { swallowClick } from '../../overlay/floating.svelte.js';
+import { getLayer, Layer } from '../../overlay/layer.js';
 import { isTouch, reveal, Typeahead } from '../../overlay/list.js';
 
 export interface SelectOptions {
@@ -41,6 +42,8 @@ export class SelectState {
 	readonly triggerId: string;
 	readonly contentId: string;
 	readonly #options: SelectOptions;
+	/** The open list and every layer open from inside it. */
+	readonly layer: Layer;
 
 	triggerNode: HTMLElement | null = $state(null);
 	contentNode: HTMLElement | null = $state(null);
@@ -61,10 +64,12 @@ export class SelectState {
 	/** The element the current press started on, while the list is open. */
 	#pressStart: Element | null = null;
 
+	/** Call it during component init. */
 	constructor(id: string, options: SelectOptions) {
 		this.triggerId = `${id}-trigger`;
 		this.contentId = `${id}-content`;
 		this.#options = options;
+		this.layer = new Layer(getLayer(), () => this.open);
 	}
 
 	get value() {
@@ -304,6 +309,7 @@ export class SelectState {
 			return target instanceof HTMLElement && node.contains(target) ? target : null;
 		};
 		const off = [
+			this.layer.attach(node),
 			on(node, 'mousedown', (event) => event.preventDefault()),
 			// The pointer over an option highlights it. Over a disabled one nothing is highlighted, and
 			// the arrow keys go on from there.
@@ -349,7 +355,7 @@ export class SelectState {
 	};
 
 	/**
-	 * Document listeners of an open list: a press outside the trigger and the list closes it, and a
+	 * Document listeners of an open list: a press outside the trigger and the layer closes it, and a
 	 * press inside is remembered until it ends. Its cleanup, run whatever closes the list, resets
 	 * what the list kept while open.
 	 */
@@ -361,7 +367,7 @@ export class SelectState {
 				(event) => {
 					const target = event.target;
 					if (!(target instanceof Node) || this.triggerNode?.contains(target)) return;
-					if (this.contentNode?.contains(target)) {
+					if (this.layer.contains(target)) {
 						this.#pressStart = target instanceof Element ? target : null;
 						return;
 					}

@@ -5,6 +5,7 @@ The menu, with `role="menu"`. While open it renders at the end of `to`, the dial
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
+	import { setLayer } from '../../overlay/layer.js';
 	import { getMenu } from './dropdown-menu.svelte.js';
 	import MenuPanel from './MenuPanel.svelte';
 	import type { DropdownMenuAlign, DropdownMenuSide } from './types.js';
@@ -50,6 +51,7 @@ The menu, with `role="menu"`. While open it renders at the end of `to`, the dial
 	}: Props = $props();
 
 	const menu = getMenu('DropdownMenu.Content');
+	setLayer(menu.layer);
 </script>
 
 <MenuPanel

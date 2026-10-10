@@ -66,7 +66,10 @@ Renders no element.
 		if (!open) return;
 		const off = [
 			on(document, 'keydown', (event) => {
-				if (event.key === 'Escape') root.close();
+				if (event.key !== 'Escape' || event.defaultPrevented) return;
+				// Prevented, so a popover or dialog around the tooltip stays open.
+				event.preventDefault();
+				root.close();
 			}),
 			// Scrolling a container of the trigger moves it away from the content.
 			on(

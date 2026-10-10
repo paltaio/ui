@@ -5,6 +5,7 @@ no room. It renders where the menu around it renders.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
+	import { setLayer } from '../../overlay/layer.js';
 	import { getMenu } from './dropdown-menu.svelte.js';
 	import MenuPanel from './MenuPanel.svelte';
 
@@ -28,6 +29,7 @@ no room. It renders where the menu around it renders.
 	let { sideOffset = 6, duration, easing, ref = $bindable(null), ...rest }: Props = $props();
 
 	const menu = getMenu('DropdownMenu.SubContent');
+	setLayer(menu.layer);
 	if (!menu.parent) throw new Error('DropdownMenu.SubContent must be inside DropdownMenu.Sub');
 </script>
 
