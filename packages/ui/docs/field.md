@@ -124,4 +124,4 @@ The label sits above the control, with the description and the error under it. A
 
 `data-slot="field"`, with `data-invalid` while there is an error, and `data-slot="field-label"`, `"field-description"`, and `"field-error"` on the parts.
 
-A `palta-select` box draws the native `<select>` in it as a medium `Input`, with a chevron, at 16px text on a coarse pointer. `palta-checkbox` draws a checkbox as a 16px box with a 4px radius, filled with the accent and a check mark when checked. Both have the edge, fill, focus ring, and `aria-invalid` and `disabled` looks of `Input`.
+A `palta-select` box draws the native `<select>` in it as a medium `Input`, with a chevron, at 16px text on a coarse pointer. `palta-checkbox` draws a checkbox as a 16px box with a 4px radius; when checked, the fill and the edge take `--palta-color-action`, with a check mark in `--palta-color-on-action`. Both have the fill, edge, hover, focus ring, and `aria-invalid` and `disabled` looks of `Input`. A disabled checked checkbox has a `--palta-color-state-selected` fill and a check mark in the disabled text color.

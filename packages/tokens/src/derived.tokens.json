@@ -18,7 +18,7 @@
 			}
 		},
 		"control-fill": {
-			"$description": "Fill of soft buttons and select triggers, translucent over any surface.",
+			"$description": "Fill of soft buttons, select triggers, text fields and checkboxes, translucent over any surface.",
 			"$value": "{color.content.primary}",
 			"$extensions": {
 				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.03 }

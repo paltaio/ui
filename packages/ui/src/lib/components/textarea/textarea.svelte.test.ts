@@ -57,9 +57,7 @@ test('focus moves nothing: the field and its text keep their size and place', as
 
 	await notes().click();
 	await expect.element(notes()).toHaveFocus();
-	expect(getComputedStyle(node).getPropertyValue('--palta-input-ring').trim()).not.toBe(
-		'transparent'
-	);
+	expect(getComputedStyle(node).outlineStyle).toBe('solid');
 	expect([node.getBoundingClientRect().toJSON(), node.clientWidth, node.clientHeight]).toEqual(
 		before
 	);
@@ -118,28 +116,50 @@ test('binds its value both ways', async () => {
 	await expect.element(notes()).toHaveValue('db-01');
 });
 
-test('disabled, read-only and invalid look as they do on Input', async () => {
+test('rest, focus, disabled, read-only and invalid look as they do on Input', async () => {
 	await render(TextareaCases);
 	const field = (name: string) => page.getByRole('textbox', { name, exact: true }).element();
-	const resolve = (color: string) => {
+	/** A style of the given property, as an element next to the fields computes it. */
+	const computed = (property: 'color' | 'backgroundColor' | 'boxShadow', value: string) => {
 		const probe = document.createElement('span');
-		probe.style.color = color;
+		probe.style[property] = value;
 		field('Summary').after(probe);
-		const value = getComputedStyle(probe).color;
+		const result = getComputedStyle(probe)[property];
 		probe.remove();
-		return value;
+		return result;
 	};
-	const edge = (name: string) => getComputedStyle(field(name)).borderTopColor;
-	const rest = getComputedStyle(field('Release notes'));
+	const raised = (edge: string) =>
+		computed('boxShadow', `0 0 0 1px ${edge}, var(--palta-shadow-raised)`);
+	const mix = (color: string, amount: number) =>
+		computed('color', `color-mix(in oklab, var(${color}) ${amount}%, transparent)`);
+	const outline = (name: string) => {
+		const style = getComputedStyle(field(name));
+		return [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor];
+	};
+	/** The 2px focus ring of a Button, 1px out, in the given color. */
+	const ring = (color: string) => ['solid', '2px', '1px', color];
+	const release = field('Release notes');
+
+	await userEvent.unhover(release);
+	await Promise.all(release.getAnimations().map((animation) => animation.finished));
+	const rest = getComputedStyle(release);
+	expect(rest.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+	expect(rest.backgroundColor).toBe(computed('backgroundColor', 'var(--palta-color-control-fill)'));
+	expect(rest.boxShadow).toBe(raised('transparent'));
 
 	const disabled = getComputedStyle(field('Reason'));
-	expect(disabled.opacity).toBe('0.5');
+	expect(disabled.boxShadow).toBe(
+		computed('boxShadow', '0 0 0 1px var(--palta-color-border-subtle)')
+	);
+	expect(disabled.color).toBe(computed('color', 'var(--palta-color-content-disabled)'));
 	expect(disabled.resize).toBe('none');
 
 	const readonly = getComputedStyle(field('Rollback plan'));
-	expect(readonly.backgroundColor).toBe(rest.backgroundColor);
-	expect(edge('Rollback plan')).toBe(rest.borderTopColor);
-	expect(readonly.color).toBe(resolve('var(--palta-color-content-secondary)'));
+	expect(readonly.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+	expect(readonly.boxShadow).toBe(
+		computed('boxShadow', '0 0 0 1px transparent, 0 0 0 1px var(--palta-color-border-default)')
+	);
+	expect(readonly.color).toBe(computed('color', 'var(--palta-color-content-secondary)'));
 	expect(readonly.resize).toBe('none');
 	await userEvent.click(field('Rollback plan'));
 	await userEvent.keyboard('x');
@@ -147,13 +167,13 @@ test('disabled, read-only and invalid look as they do on Input', async () => {
 		.element(field('Rollback plan'))
 		.toHaveValue('Restore the snapshot taken before the update.');
 
-	const danger = resolve('color-mix(in oklab, var(--palta-color-status-danger) 50%, transparent)');
-	expect(edge('Summary')).toBe(danger);
+	const danger = raised('color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)');
+	expect(getComputedStyle(field('Summary')).boxShadow).toBe(danger);
 	await userEvent.click(field('Summary'));
-	expect(edge('Summary')).toBe(danger);
-	await userEvent.click(field('Release notes'));
-	expect(getComputedStyle(field('Release notes')).outlineStyle).toBe('none');
-	expect(edge('Release notes')).toBe(resolve('var(--palta-color-ring)'));
+	expect(getComputedStyle(field('Summary')).boxShadow).toBe(danger);
+	expect(outline('Summary')).toEqual(ring(mix('--palta-color-status-danger', 60)));
+	await userEvent.click(release);
+	expect(outline('Release notes')).toEqual(ring(mix('--palta-color-accent', 45)));
 });
 
 test('on a coarse pointer the text is 16px, on a fine pointer it follows the type scale', async (context) => {

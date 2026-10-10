@@ -2,24 +2,26 @@
 
 /*
  * The box of an Input, a Textarea, which is its own box, a native select in a palta-select box,
- * and a native checkbox with the palta-checkbox class.
+ * and a native checkbox with the palta-checkbox class: the fill and raised edge of a soft Button.
+ * The 1px border is transparent and the edge is a shadow outside the border box.
+ * --palta-input-edge colors a 1px ring over that edge for hover, invalid, and checked.
  */
 @layer palta.components {
 	.palta-input,
 	.palta-textarea,
 	.palta-select,
 	.palta-checkbox {
-		--palta-input-ring: transparent;
+		--palta-input-edge: transparent;
 
 		margin: 0;
-		border: 1px solid var(--palta-color-border-input);
+		border: 1px solid transparent;
 		border-radius: var(--palta-radius-md);
-		background-color: var(--palta-color-input);
+		background-color: var(--palta-color-control-fill);
 		box-shadow:
-			var(--palta-shadow-input),
-			0 0 0 3px var(--palta-input-ring);
+			0 0 0 1px var(--palta-input-edge),
+			var(--palta-shadow-raised);
 		color: var(--palta-color-content-primary);
-		transition-property: color, box-shadow;
+		transition-property: color, background-color, box-shadow;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-standard);
 	}
@@ -176,7 +178,7 @@
 		pointer-events: none;
 	}
 
-	/* A native checkbox, with a check mark drawn from two strokes. */
+	/* A native checkbox, with a check mark drawn from two strokes in the text color. */
 	.palta-checkbox {
 		flex: none;
 		inline-size: var(--palta-icon-md);
@@ -184,31 +186,6 @@
 		border-radius: var(--palta-radius-sm);
 		appearance: none;
 		cursor: pointer;
-	}
-
-	.palta-checkbox:checked {
-		border-color: var(--palta-color-action);
-		background-color: var(--palta-color-action);
-		background-image:
-			linear-gradient(
-				to top right,
-				transparent calc(50% - 0.875px),
-				var(--palta-color-on-action) calc(50% - 0.875px) calc(50% + 0.875px),
-				transparent calc(50% + 0.875px)
-			),
-			linear-gradient(
-				to top left,
-				transparent calc(50% - 0.875px),
-				var(--palta-color-on-action) calc(50% - 0.875px) calc(50% + 0.875px),
-				transparent calc(50% + 0.875px)
-			);
-		background-position:
-			2px 6px,
-			6px 4px;
-		background-size:
-			4px 4px,
-			6px 6px;
-		background-repeat: no-repeat;
 	}
 
 	/*
@@ -221,37 +198,69 @@
 		transition: background-color 0s 600000s;
 	}
 
+	/* Touch screens keep :hover after a tap, so hover needs a hovering pointer. */
+	@media (hover: hover) {
+		:is(.palta-input, .palta-textarea, .palta-select, .palta-checkbox):hover {
+			--palta-input-edge: var(--palta-color-state-hover);
+		}
+	}
+
 	.palta-input:has(> .palta-input-control:focus-visible),
 	.palta-textarea:focus-visible,
 	.palta-select:has(> select:focus-visible),
 	.palta-checkbox:focus-visible {
-		--palta-input-ring: color-mix(in oklab, var(--palta-color-ring) 50%, transparent);
-
-		border-color: var(--palta-color-ring);
-		outline: none;
+		outline: 2px solid color-mix(in oklab, var(--palta-color-accent) 45%, transparent);
+		outline-offset: 1px;
 	}
 
-	/* An invalid field has a danger edge, and a danger ring in place of the focus ring. */
+	/* An invalid field has a danger edge, and a danger focus ring. */
 	.palta-input:has(> .palta-input-control[aria-invalid='true']),
 	.palta-textarea[aria-invalid='true'],
 	.palta-select:has(> select[aria-invalid='true']),
 	.palta-checkbox[aria-invalid='true'] {
-		border-color: color-mix(in oklab, var(--palta-color-status-danger) 50%, transparent);
+		--palta-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
 	}
 
 	.palta-input:has(> .palta-input-control[aria-invalid='true']:focus-visible),
 	.palta-textarea[aria-invalid='true']:focus-visible,
 	.palta-select:has(> select[aria-invalid='true']:focus-visible),
 	.palta-checkbox[aria-invalid='true']:focus-visible {
-		--palta-input-ring: color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
+		outline-color: color-mix(in oklab, var(--palta-color-status-danger) 60%, transparent);
 	}
 
-	.palta-checkbox[aria-invalid='true']:checked {
-		border-color: var(--palta-color-action);
+	.palta-checkbox:checked {
+		--palta-input-edge: var(--palta-color-action);
+
+		background-color: var(--palta-color-action);
+		background-image:
+			linear-gradient(
+				to top right,
+				transparent calc(50% - 0.875px),
+				currentColor calc(50% - 0.875px) calc(50% + 0.875px),
+				transparent calc(50% + 0.875px)
+			),
+			linear-gradient(
+				to top left,
+				transparent calc(50% - 0.875px),
+				currentColor calc(50% - 0.875px) calc(50% + 0.875px),
+				transparent calc(50% + 0.875px)
+			);
+		background-position:
+			2px 6px,
+			6px 4px;
+		background-size:
+			4px 4px,
+			6px 6px;
+		background-repeat: no-repeat;
+		color: var(--palta-color-on-action);
 	}
 
 	.palta-input:has(> .palta-input-control[readonly]),
 	.palta-textarea[readonly] {
+		background: none;
+		box-shadow:
+			0 0 0 1px var(--palta-input-edge),
+			0 0 0 1px var(--palta-color-border-default);
 		color: var(--palta-color-content-secondary);
 	}
 
@@ -259,8 +268,27 @@
 	.palta-textarea:disabled,
 	.palta-select:has(> select:disabled),
 	.palta-checkbox:disabled {
-		opacity: 0.5;
+		background-color: var(--palta-color-control-fill);
+		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+		color: var(--palta-color-content-disabled);
 		cursor: not-allowed;
+	}
+
+	.palta-checkbox:disabled:checked {
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-input:has(> .palta-input-control:disabled) .palta-input-control::placeholder,
+	.palta-textarea:disabled::placeholder,
+	.palta-input:has(> .palta-input-control:disabled) > .palta-icon,
+	.palta-input:has(> .palta-input-control:disabled)
+		> .palta-input-end
+		> :is(.palta-button[data-variant='ghost'], .palta-kbd) {
+		color: var(--palta-color-content-disabled);
+	}
+
+	.palta-select:has(> select:disabled)::after {
+		background-color: var(--palta-color-content-disabled);
 	}
 
 	.palta-input-control:disabled,

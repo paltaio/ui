@@ -171,6 +171,39 @@ test('a palta-select is as tall as a medium Input, and its text is 16px on a coa
 	expect(rect(select).height).toBe(rect(input).height);
 });
 
+test('a palta-checkbox has the fill and raised edge of an Input, and the action color for both when checked', async () => {
+	await render(FieldHarness, { control: 'checkbox' });
+	const node = control().element() as HTMLInputElement;
+	const settle = () => Promise.all(node.getAnimations().map((animation) => animation.finished));
+	const computed = (property: 'backgroundColor' | 'boxShadow', value: string) => {
+		const probe = document.createElement('span');
+		probe.style[property] = value;
+		node.after(probe);
+		const result = getComputedStyle(probe)[property];
+		probe.remove();
+		return result;
+	};
+
+	await userEvent.unhover(node);
+	await settle();
+	expect(getComputedStyle(node).backgroundColor).toBe(
+		computed('backgroundColor', 'var(--palta-color-control-fill)')
+	);
+	expect(getComputedStyle(node).boxShadow).toBe(
+		computed('boxShadow', '0 0 0 1px transparent, var(--palta-shadow-raised)')
+	);
+
+	await userEvent.click(node);
+	expect(node.checked).toBe(true);
+	await settle();
+	expect(getComputedStyle(node).backgroundColor).toBe(
+		computed('backgroundColor', 'var(--palta-color-action)')
+	);
+	expect(getComputedStyle(node).boxShadow).toBe(
+		computed('boxShadow', '0 0 0 1px var(--palta-color-action), var(--palta-shadow-raised)')
+	);
+});
+
 test('every kind of control in a Field has no axe violations in both themes', async () => {
 	for (const theme of ['carbon', 'graphite']) {
 		for (const kind of ['input', 'textarea', 'select', 'checkbox'] as const) {

@@ -9,8 +9,15 @@
 		value = $bindable(''),
 		search = $bindable(''),
 		theme,
-		dir = 'ltr'
-	}: { value?: string; search?: string; theme?: string; dir?: 'ltr' | 'rtl' } = $props();
+		dir = 'ltr',
+		disabled = false
+	}: {
+		value?: string;
+		search?: string;
+		theme?: string;
+		dir?: 'ltr' | 'rtl';
+		disabled?: boolean;
+	} = $props();
 
 	let searchField: HTMLInputElement | null = $state(null);
 	let shown = $state(false);
@@ -51,6 +58,7 @@
 		icon={iconSearch}
 		placeholder="Search snapshots"
 		aria-label="Search snapshots"
+		{disabled}
 	>
 		{#snippet end()}
 			{#if search}

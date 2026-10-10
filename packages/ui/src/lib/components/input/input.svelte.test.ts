@@ -25,16 +25,31 @@ function resolve(color: string, within: Element) {
 	return value;
 }
 
-/** The edge of a field box and the color of the ring around it, as computed colors. */
-const ring = (node: Element) => {
-	const style = getComputedStyle(node);
-	return {
-		edge: style.borderTopColor,
-		ring: resolve(style.getPropertyValue('--palta-input-ring'), node)
-	};
-};
+/** A box shadow as the element computes it, so it compares equal to computed shadows. */
+function shadow(value: string, within: Element) {
+	const probe = document.createElement('span');
+	probe.style.boxShadow = value;
+	within.after(probe);
+	const computed = getComputedStyle(probe).boxShadow;
+	probe.remove();
+	return computed;
+}
+
 const mix = (color: string, amount: number, node: Element) =>
 	resolve(`color-mix(in oklab, var(${color}) ${amount}%, transparent)`, node);
+
+/** The raised edge of a soft Button, with the edge of a state laid over it. */
+const raised = (edge: string, node: Element) =>
+	shadow(`0 0 0 1px ${edge}, var(--palta-shadow-raised)`, node);
+
+const settle = (node: Element) =>
+	Promise.all(node.getAnimations().map((animation) => animation.finished));
+
+/** The focus ring: its style, width, offset, and color. */
+const outline = (node: Element) => {
+	const style = getComputedStyle(node);
+	return [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor];
+};
 
 /** Paints the colors over each other, as the browser composites them, and reads back the pixel. */
 function paint(...colors: string[]) {
@@ -71,24 +86,19 @@ test('each size is as tall as the Button of that size', async () => {
 	expect(box(field('Medium field').element()).dataset.size).toBe('md');
 });
 
-test('focus turns the edge to the ring color and adds a 3px ring at half strength, with no outline', async () => {
+test('focus draws the 2px ring of a Button, 1px out, in the accent at 45%, and keeps the edge', async () => {
 	await render(InputHarness);
 	const control = field('Small field');
 	const node = box(control.element());
+	const edge = getComputedStyle(node).boxShadow;
 
-	const halo = `${mix('--palta-color-ring', 50, node)} 0px 0px 0px 3px`;
-
-	expect(ring(node).ring).toBe('rgba(0, 0, 0, 0)');
-	expect(getComputedStyle(node).boxShadow).not.toContain(halo);
-	await control.click();
-	await expect.element(control).toHaveFocus();
-	await Promise.all(node.getAnimations().map((animation) => animation.finished));
 	expect(getComputedStyle(node).outlineStyle).toBe('none');
-	expect(ring(node)).toEqual({
-		edge: resolve('var(--palta-color-ring)', node),
-		ring: mix('--palta-color-ring', 50, node)
-	});
-	expect(getComputedStyle(node).boxShadow).toContain(halo);
+	(control.element() as HTMLElement).focus();
+	await expect.element(control).toHaveFocus();
+	await settle(node);
+	expect(outline(node)).toEqual(['solid', '2px', '1px', mix('--palta-color-accent', 45, node)]);
+	expect(getComputedStyle(node).boxShadow).toBe(edge);
+	expect(getComputedStyle(control.element()).outlineStyle).toBe('none');
 });
 
 test('focus moves nothing: the box and the text keep their size and place', async () => {
@@ -102,68 +112,97 @@ test('focus moves nothing: the box and the text keep their size and place', asyn
 
 	await control.click();
 	await expect.element(control).toHaveFocus();
-	expect(ring(box(control.element())).ring).not.toBe('rgba(0, 0, 0, 0)');
+	expect(getComputedStyle(box(control.element())).outlineStyle).toBe('solid');
 	expect(parts()).toEqual(before);
 });
 
-test('a disabled field takes no focus or text, and is drawn at half opacity', async () => {
+test('a disabled field takes no focus or text, and has a flat subtle edge, the fill, and disabled text', async () => {
 	await render(InputHarness);
 	const control = field('Group');
 	const node = box(control.element());
+	const style = getComputedStyle(node);
 
 	await expect.element(control).toBeDisabled();
-	expect(getComputedStyle(node).opacity).toBe('0.5');
-	expect(getComputedStyle(node).cursor).toBe('not-allowed');
+	expect(style.backgroundColor).toBe(resolve('var(--palta-color-control-fill)', node));
+	expect(style.boxShadow).toBe(shadow('0 0 0 1px var(--palta-color-border-subtle)', node));
+	expect(style.color).toBe(resolve('var(--palta-color-content-disabled)', node));
+	expect(style.cursor).toBe('not-allowed');
 	await userEvent.tab();
 	await expect.element(field('Small field')).toHaveFocus();
 });
 
-test('a read-only field takes focus but no text, and has the rest look with secondary text', async () => {
+test('a disabled field dims a Kbd or a ghost Button in end to disabled text', async () => {
+	const { rerender } = await render(InputHarness, { disabled: true });
+	const node = box(page.getByRole('searchbox', { name: 'Search snapshots' }).element());
+	const disabled = resolve('var(--palta-color-content-disabled)', node);
+
+	expect(getComputedStyle(node.querySelector('[data-slot="kbd"]')!).color).toBe(disabled);
+	await rerender({ search: 'nightly' });
+	const clear = page.getByRole('button', { name: 'Clear search' }).element();
+	await settle(clear);
+	expect(getComputedStyle(clear).color).toBe(disabled);
+});
+
+test('a read-only field takes focus but no text, and has a flat edge, no fill, and secondary text', async () => {
 	await render(InputHarness);
 	const control = field('Host ID');
 	const node = box(control.element());
-	const rest = getComputedStyle(box(field('Medium field').element()));
+	const style = getComputedStyle(node);
 
-	expect(ring(node).edge).toBe(rest.borderTopColor);
-	expect(getComputedStyle(node).backgroundColor).toBe(rest.backgroundColor);
-	expect(getComputedStyle(node).color).toBe(resolve('var(--palta-color-content-secondary)', node));
+	expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+	expect(style.boxShadow).toBe(
+		shadow('0 0 0 1px transparent, 0 0 0 1px var(--palta-color-border-default)', node)
+	);
+	expect(style.color).toBe(resolve('var(--palta-color-content-secondary)', node));
 	await control.click();
 	await expect.element(control).toHaveFocus();
 	await userEvent.keyboard('x');
 	await expect.element(control).toHaveValue('h-7f3a91c2');
-	expect(ring(node).edge).toBe(resolve('var(--palta-color-ring)', node));
+	expect(outline(node)).toEqual(['solid', '2px', '1px', mix('--palta-color-accent', 45, node)]);
 });
 
-test('aria-invalid gives the field a danger edge, and a danger ring while focused', async () => {
+test('aria-invalid lays a danger edge over the raised edge, and turns the focus ring to danger', async () => {
 	await render(InputHarness);
 	const invalid = field('Hostname');
 	const valid = field('Medium field');
 	const node = box(invalid.element());
-	const edge = mix('--palta-color-status-danger', 50, node);
+	const danger = 'color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)';
 
 	await expect.element(invalid).toHaveAttribute('aria-invalid', 'true');
-	expect(ring(node)).toEqual({ edge, ring: 'rgba(0, 0, 0, 0)' });
-	expect(ring(box(valid.element())).edge).not.toBe(edge);
+	expect(getComputedStyle(node).boxShadow).toBe(raised(danger, node));
+	expect(getComputedStyle(box(valid.element())).boxShadow).toBe(raised('transparent', node));
 
 	await invalid.click();
 	await expect.element(invalid).toHaveFocus();
-	await Promise.all(node.getAnimations().map((animation) => animation.finished));
-	expect(ring(node)).toEqual({ edge, ring: mix('--palta-color-status-danger', 40, node) });
+	await settle(node);
+	expect(outline(node)).toEqual([
+		'solid',
+		'2px',
+		'1px',
+		mix('--palta-color-status-danger', 60, node)
+	]);
 });
 
-test('hover leaves the field as it is', async (context) => {
+test('hover lays the hover overlay over the edge and keeps the fill; an invalid field keeps its danger edge', async (context) => {
 	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
 	await render(InputHarness);
 	const valid = box(field('Medium field').element());
-	const look = () => [getComputedStyle(valid).backgroundColor, ring(valid).edge];
-	const rest = look();
+	const invalid = box(field('Hostname').element());
+	const fill = getComputedStyle(valid).backgroundColor;
+	const danger = getComputedStyle(invalid).boxShadow;
 
 	await userEvent.hover(valid);
 	expect(valid.matches(':hover')).toBe(true);
-	expect(look()).toEqual(rest);
+	await settle(valid);
+	expect(getComputedStyle(valid).boxShadow).toBe(raised('var(--palta-color-state-hover)', valid));
+	expect(getComputedStyle(valid).backgroundColor).toBe(fill);
+
+	await userEvent.hover(invalid);
+	await settle(invalid);
+	expect(getComputedStyle(invalid).boxShadow).toBe(danger);
 });
 
-test('fields take the input edge and fill', async () => {
+test('fields have the fill and raised edge of a soft Button, outside a transparent 1px border', async () => {
 	await render(SurfacesHarness, { theme: 'carbon', surface: 'card' });
 	const nodes = [
 		box(field('Name').element()),
@@ -172,14 +211,17 @@ test('fields take the input edge and fill', async () => {
 	];
 
 	for (const node of nodes) {
+		await userEvent.unhover(node);
+		await settle(node);
 		const style = getComputedStyle(node);
 		expect(style.borderTopWidth).toBe('1px');
-		expect(style.borderTopColor).toBe(resolve('var(--palta-color-border-input)', node));
-		expect(style.backgroundColor).toBe(resolve('var(--palta-color-input)', node));
+		expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+		expect(style.backgroundColor).toBe(resolve('var(--palta-color-control-fill)', node));
+		expect(style.boxShadow).toBe(raised('transparent', node));
 	}
 });
 
-test('a focused edge reaches 3:1 against the base, canvas, card and dialog surfaces in both themes', async () => {
+test('the focus ring reaches 3:1 against the base, canvas, card and dialog surfaces in both themes', async () => {
 	for (const theme of ['carbon', 'graphite']) {
 		for (const surface of ['base', 'canvas', 'card', 'dialog'] as const) {
 			const { unmount } = await render(SurfacesHarness, { theme, surface });
@@ -188,9 +230,9 @@ test('a focused edge reaches 3:1 against the base, canvas, card and dialog surfa
 			for (const control of [field('Name').element(), field('Notes').element()]) {
 				(control as HTMLElement).focus();
 				const node = control.closest('[data-slot="input"]') ?? control;
-				const edge = getComputedStyle(node).borderTopColor;
-				expect(edge).toBe(resolve('var(--palta-color-ring)', node));
-				expect(contrast(paint(backdrop), paint(backdrop, edge))).toBeGreaterThanOrEqual(3);
+				const ring = getComputedStyle(node).outlineColor;
+				expect(ring).toBe(mix('--palta-color-accent', 45, node));
+				expect(contrast(paint(backdrop), paint(backdrop, ring))).toBeGreaterThanOrEqual(3);
 			}
 			await unmount();
 		}
