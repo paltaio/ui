@@ -506,7 +506,6 @@ test('an aria-describedby on a row stays, and joins the tooltip while collapsed'
 	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
 	await tabFromStart();
 	await userEvent.tab();
-	await userEvent.tab();
 	await expect.element(link(web)).toHaveFocus();
 	const tip = page.getByRole('tooltip');
 	await expect.element(tip).toHaveTextContent('Deploy web-01');

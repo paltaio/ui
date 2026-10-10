@@ -22,8 +22,8 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 		/** Fades the content at each edge that has more content beyond it. */
 		fade?: boolean;
 		/**
-		 * Puts the viewport in the tab order. Set `false` when the controls inside scroll it to
-		 * themselves as they take focus.
+		 * Puts the viewport in the tab order while its content overflows. Set `false` when the
+		 * controls inside scroll it to themselves as they take focus.
 		 */
 		focusable?: boolean;
 		class?: ClassValue;
@@ -67,6 +67,8 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 				: (['y'] as const)
 	);
 
+	const tabbable = $derived(focusable && axes.some((axis) => area.scrollbars[axis].overflows));
+
 	const flag = (on: boolean) => (on ? '' : undefined);
 </script>
 
@@ -83,7 +85,8 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 	data-overflow-y-start={flag(area.scrollbars.y.before)}
 	data-overflow-y-end={flag(area.scrollbars.y.after)}
 >
-	<!-- Focusable so the keyboard can scroll it, whatever the content. -->
+	<!-- A tab stop while it overflows, so the keyboard can scroll it whatever the content holds.
+	     Otherwise -1, which also stops browsers from making an overflowing scroller a tab stop. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		bind:this={viewportRef}
@@ -92,7 +95,7 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 		data-slot="scroll-area-viewport"
 		role={label === undefined ? undefined : 'region'}
 		aria-label={label}
-		tabindex={focusable ? 0 : -1}
+		tabindex={tabbable ? 0 : -1}
 	>
 		<div
 			{@attach area.attachContent}

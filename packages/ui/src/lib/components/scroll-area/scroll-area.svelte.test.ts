@@ -60,11 +60,11 @@ afterEach(async () => {
 	if (start.query()) await start.hover({ force: true });
 });
 
-test('the viewport is focusable, and a named region when labelled', async () => {
+test('an overflowing viewport is focusable, and a named region when labelled', async () => {
 	const { rerender } = await render(ScrollAreaHarness);
 	const { viewport } = parts();
 
-	expect(viewport.tabIndex).toBe(0);
+	await expect.poll(() => viewport.tabIndex).toBe(0);
 	expect(viewport.hasAttribute('role')).toBe(false);
 
 	await rerender({ label: 'Snapshots' });
@@ -73,11 +73,29 @@ test('the viewport is focusable, and a named region when labelled', async () => 
 		.toHaveAttribute('data-slot', 'scroll-area-viewport');
 });
 
-test('focusable={false} keeps the viewport out of the tab order', async () => {
+test('focusable={false} keeps an overflowing viewport out of the tab order', async () => {
 	await render(ScrollAreaHarness, { focusable: false });
-	const { viewport } = parts();
+	const { area, viewport } = parts();
 
+	await expect.poll(() => edges(area)).toEqual(['y-end']);
 	expect(viewport.tabIndex).toBe(-1);
+});
+
+test('a viewport joins the tab order only once its content overflows', async () => {
+	const { rerender } = await render(ScrollAreaHarness, { rows: 2 });
+	const { viewport } = parts();
+	const start = page.getByRole('textbox', { name: 'Start' });
+
+	await start.click();
+	await userEvent.tab();
+	await expect.element(page.getByRole('textbox', { name: 'End' })).toHaveFocus();
+	expect(viewport.tabIndex).toBe(-1);
+
+	await rerender({ rows: 40 });
+	await expect.poll(() => viewport.tabIndex).toBe(0);
+	await start.click();
+	await userEvent.tab();
+	await expect.element(viewport).toHaveFocus();
 });
 
 test('native scrollbars are hidden and take no space', async () => {
@@ -563,6 +581,8 @@ test('unmounting removes every listener and observer it added', async () => {
 test('has no axe violations, and the viewport passes scrollable-region-focusable', async () => {
 	for (const label of [undefined, 'Snapshots']) {
 		const { container, unmount } = await render(ScrollAreaHarness, { label });
+		const { viewport } = parts();
+		await expect.poll(() => viewport.tabIndex).toBe(0);
 		const results = await axe.run(container);
 
 		expect(results.violations).toEqual([]);

@@ -77,6 +77,8 @@
 
 <p>Outside</p>
 
+<input aria-label="End" />
+
 <style>
 	:global(.snap) {
 		scroll-snap-type: x mandatory;
