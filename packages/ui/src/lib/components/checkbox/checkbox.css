@@ -1,0 +1,126 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/* How much of each mark is drawn, from 0 to 1. Registered so that they transition. */
+@property --palta-checkbox-tick {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 0;
+}
+
+@property --palta-checkbox-stem {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 0;
+}
+
+@property --palta-checkbox-dash {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 0;
+}
+
+/*
+ * A native checkbox with the palta-checkbox class. Its box, hover, focus ring, and invalid and
+ * disabled looks are the field rules of input.css; the selectors here start with `input` so they
+ * win over those whichever sheet loads first.
+ *
+ * The marks are background layers in the text color. The check mark is a short stroke down to a
+ * corner, the tick, then a long stroke up, the stem; each is the diagonal of its own square layer,
+ * so growing the layer from its start draws the stroke. The tick is drawn first and erased last.
+ * The square layers cut the strokes flat where they meet, so a wedge under the corner, shown as
+ * the tick finishes, fills in the point.
+ */
+@layer palta.components {
+	input.palta-checkbox {
+		--palta-checkbox-draw: var(--palta-duration-quick);
+		--palta-checkbox-tick-length: 4px;
+		--palta-checkbox-stem-length: 6px;
+		--palta-checkbox-dash-length: 8px;
+		/* The width of the wedge: the stroke width over the sine of 45 degrees. */
+		--palta-checkbox-joint: 2.475px;
+
+		flex: none;
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+		border-radius: var(--palta-radius-sm);
+		background-image:
+			linear-gradient(
+				to top right,
+				transparent calc(50% - 0.875px),
+				currentColor calc(50% - 0.875px) calc(50% + 0.875px),
+				transparent calc(50% + 0.875px)
+			),
+			linear-gradient(
+				to top left,
+				transparent calc(50% - 0.875px),
+				currentColor calc(50% - 0.875px) calc(50% + 0.875px),
+				transparent calc(50% + 0.875px)
+			),
+			linear-gradient(currentColor, currentColor),
+			conic-gradient(from 315deg at 50% 100%, currentColor 90deg, transparent 0);
+		background-position:
+			left 2px top 6px,
+			left 6px bottom 4px,
+			left 3px center,
+			left calc(6px - var(--palta-checkbox-joint) / 2) top 10px;
+		background-size:
+			calc(var(--palta-checkbox-tick) * var(--palta-checkbox-tick-length))
+				calc(var(--palta-checkbox-tick) * var(--palta-checkbox-tick-length)),
+			calc(var(--palta-checkbox-stem) * var(--palta-checkbox-stem-length))
+				calc(var(--palta-checkbox-stem) * var(--palta-checkbox-stem-length)),
+			calc(var(--palta-checkbox-dash) * var(--palta-checkbox-dash-length)) 1.75px,
+			calc(clamp(0, (var(--palta-checkbox-tick) - 0.75) * 4, 1) * var(--palta-checkbox-joint))
+				calc(clamp(0, (var(--palta-checkbox-tick) - 0.75) * 4, 1) * var(--palta-checkbox-joint) / 2);
+		background-repeat: no-repeat;
+		appearance: none;
+		cursor: pointer;
+		transition-property:
+			color, background-color, box-shadow, --palta-checkbox-tick, --palta-checkbox-stem,
+			--palta-checkbox-dash;
+		transition-duration:
+			var(--palta-duration-hover), var(--palta-duration-hover), var(--palta-duration-hover),
+			calc(var(--palta-checkbox-draw) * 0.4), calc(var(--palta-checkbox-draw) * 0.6),
+			calc(var(--palta-checkbox-draw) * 0.5);
+		transition-delay: 0s, 0s, 0s, calc(var(--palta-checkbox-draw) * 0.6), 0s, 0s;
+		transition-timing-function:
+			var(--palta-ease-standard), var(--palta-ease-standard), var(--palta-ease-standard), linear,
+			linear, var(--palta-ease-standard);
+	}
+
+	input.palta-checkbox[data-size='sm'] {
+		--palta-checkbox-tick-length: 3px;
+		--palta-checkbox-stem-length: 5px;
+		--palta-checkbox-dash-length: 6px;
+
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+		background-position:
+			left 2px top 5px,
+			left 5px bottom 4px,
+			left 3px center,
+			left calc(5px - var(--palta-checkbox-joint) / 2) top 8px;
+	}
+
+	input.palta-checkbox:is(:checked, :indeterminate) {
+		--palta-input-edge: var(--palta-color-action);
+
+		background-color: var(--palta-color-action);
+		color: var(--palta-color-on-action);
+	}
+
+	input.palta-checkbox:checked:not(:indeterminate) {
+		--palta-checkbox-tick: 1;
+		--palta-checkbox-stem: 1;
+
+		transition-delay: 0s, 0s, 0s, 0s, calc(var(--palta-checkbox-draw) * 0.4), 0s;
+	}
+
+	input.palta-checkbox:indeterminate {
+		--palta-checkbox-dash: 1;
+	}
+
+	input.palta-checkbox:disabled:is(:checked, :indeterminate) {
+		background-color: var(--palta-color-state-selected);
+		color: var(--palta-color-content-disabled);
+	}
+}

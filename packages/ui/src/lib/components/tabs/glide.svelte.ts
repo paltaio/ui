@@ -1,5 +1,5 @@
 import { on } from 'svelte/events';
-import { spring, springEasing, type SpringShape } from '../../motion/spring.js';
+import { runningRate, seedVelocity, springEasing, type SpringMotion } from '../../motion/spring.js';
 import { milliseconds } from '../../motion/time.js';
 import type { TabsState } from './tabs.svelte.js';
 
@@ -18,15 +18,6 @@ function span(box: Box, vertical: boolean) {
 
 const edges = ['start', 'end'] as const;
 type Edge = (typeof edges)[number];
-
-/** One edge's transition: where it started and goes, its duration, spring, and start velocity. */
-interface Motion {
-	from: number;
-	to: number;
-	duration: number;
-	shape: SpringShape;
-	velocity: number;
-}
 
 /** Radians per duration of each edge's spring. The trailing edge's is lower, so it lags. */
 const leadFrequency = 11;
@@ -76,7 +67,7 @@ export class Glide {
 	/** How far the pill reaches toward a pressed tab at each edge. */
 	#press: Record<Edge, number> | null = null;
 	#release: (() => void) | null = null;
-	#motion: Record<Edge, Motion | null> = { start: null, end: null };
+	#motion: Record<Edge, SpringMotion | null> = { start: null, end: null };
 	#row: Animation | null = null;
 
 	constructor(root: TabsState) {
@@ -117,10 +108,7 @@ export class Glide {
 			const leads = (edge === 'end') === (this.moving === 'forward');
 			const duration = leads ? lead : trail;
 			const distance = target[edge] - now[edge];
-			const velocity =
-				springs && duration > 0 && Math.abs(distance) >= 0.5
-					? Math.min(Math.max((this.#velocity(edge) * duration) / distance, -8), 16)
-					: 0;
+			const velocity = springs ? seedVelocity(this.#velocity(edge), duration, distance) : 0;
 			const shape = leads
 				? { damping: dampingFor(Math.abs(distance), leadOvershoot, 0.62), frequency: leadFrequency }
 				: {
@@ -144,13 +132,8 @@ export class Glide {
 					animation instanceof CSSTransition &&
 					animation.transitionProperty === `--palta-tabs-pill-${edge}`
 			);
-		if (!motion || !running || running.playState === 'finished' || motion.duration === 0) return 0;
-		const { rate } = spring(
-			motion.shape,
-			motion.velocity,
-			Number(running.currentTime) / motion.duration
-		);
-		return ((motion.to - motion.from) * rate) / motion.duration;
+		if (!motion || !running || running.playState === 'finished') return 0;
+		return runningRate(motion, Number(running.currentTime));
 	}
 
 	/** Whether the row or column is sliding to a tab. */

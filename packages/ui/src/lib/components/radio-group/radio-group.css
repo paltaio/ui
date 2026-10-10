@@ -1,0 +1,64 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-radio-group {
+		display: flex;
+		flex-direction: column;
+		gap: var(--palta-space-2);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-radio-group[data-orientation='horizontal'] {
+		flex-direction: row;
+		flex-wrap: wrap;
+		column-gap: var(--palta-space-4);
+	}
+
+	.palta-radio-group-item {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--palta-space-2);
+		cursor: pointer;
+	}
+
+	/* The radio lines up with the first line of its label. */
+	.palta-radio-group-item > .palta-radio {
+		margin-block-start: calc((var(--palta-leading-small) - var(--palta-icon-md)) / 2);
+	}
+
+	.palta-radio-group-item:has(> .palta-radio:disabled) {
+		color: var(--palta-color-content-disabled);
+		cursor: not-allowed;
+	}
+
+	/*
+	 * A native radio with the palta-radio class. Its box, hover, focus ring, and invalid and
+	 * disabled looks are the field rules of input.css; the selectors here start with `input` so
+	 * they win over those whichever sheet loads first. The dot is a background layer in the text
+	 * color that grows from the center. A checked radio has a soft action edge.
+	 */
+	input.palta-radio {
+		flex: none;
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+		border-radius: 50%;
+		background-image: radial-gradient(closest-side, currentColor calc(100% - 0.5px), transparent);
+		background-position: center;
+		background-size: 0 0;
+		background-repeat: no-repeat;
+		color: var(--palta-color-action);
+		appearance: none;
+		cursor: pointer;
+		transition-property: color, background-color, box-shadow, background-size;
+		transition-duration:
+			var(--palta-duration-hover), var(--palta-duration-hover), var(--palta-duration-hover),
+			var(--palta-duration-quick);
+	}
+
+	input.palta-radio:checked {
+		--palta-input-edge: color-mix(in oklab, var(--palta-color-action) 25%, transparent);
+
+		background-size: 6px 6px;
+	}
+}

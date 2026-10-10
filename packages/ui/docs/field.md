@@ -1,9 +1,9 @@
 # Field
 
-`Field` gives one form control a label, an optional description, and an optional error message, and wires them to it. The control is yours: render it from the `child` snippet and spread `props` onto it, whether it is an `Input`, a `Textarea`, a `Select.Trigger`, a `Combobox.Input`, a native `<select>`, or an `<input type="checkbox">`. Put a native select in a `<span class="palta-select">` and give a checkbox the `palta-checkbox` class, and they take the edge, fill, and states of `Input`.
+`Field` gives one form control a label, an optional description, and an optional error message, and wires them to it. The control is yours: render it from the `child` snippet and spread `props` onto it, whether it is an `Input`, a `Textarea`, a `Select.Trigger`, a `Combobox.Input`, a `Checkbox`, a `Switch`, a `RadioGroup.Root`, or a native `<select>` or `<input type="checkbox">`. Put a native select in a `<span class="palta-select">` and give a native checkbox the `palta-checkbox` class, and they take the edge, fill, and states of `Input`.
 
 ```js
-import { Field, Input } from '@palta/ui';
+import { Checkbox, Field, Input, RadioGroup, Switch } from '@palta/ui';
 ```
 
 ## Examples
@@ -28,6 +28,34 @@ import { Field, Input } from '@palta/ui';
 
 <Field label="Roll back on failure">
 	{#snippet child({ props })}
+		<Checkbox {...props} name="rollback" />
+	{/snippet}
+</Field>
+
+<Field
+	label="Automatic updates"
+	description="Hosts install security updates inside the update window."
+>
+	{#snippet child({ props })}
+		<Switch {...props} name="updates" checked />
+	{/snippet}
+</Field>
+
+<Field label="Backups" required>
+	{#snippet child({ props })}
+		<RadioGroup.Root {...props} name="backups">
+			<RadioGroup.Item value="daily">Daily</RadioGroup.Item>
+			<RadioGroup.Item value="weekly">Weekly</RadioGroup.Item>
+		</RadioGroup.Root>
+	{/snippet}
+</Field>
+```
+
+A native checkbox with the `palta-checkbox` class has the look of `Checkbox`, without its props:
+
+```svelte
+<Field label="Roll back on failure">
+	{#snippet child({ props })}
 		<input {...props} type="checkbox" name="rollback" class="palta-checkbox" />
 	{/snippet}
 </Field>
@@ -42,7 +70,7 @@ import { Field, Input } from '@palta/ui';
 | `child`       | `Snippet<[{ props }]>` |         | Renders the control; spread `props` onto it               |
 | `ref`         | `HTMLDivElement`       |         | Bindable                                                  |
 
-`props` holds `id`, `aria-describedby`, `aria-invalid`, and `required`. Other attributes go to the root `<div>`.
+`props` holds `id`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, and `required`. Other attributes go to the root `<div>`.
 
 ## Validation
 
@@ -110,7 +138,7 @@ Field shows the error you pass; when to check is up to the form. One pattern:
 
 ## Accessibility
 
-- The `<label>` points at the control with `for`, so the label names the control and a click on it focuses or toggles it.
+- The control takes its name from the `<label>` through `aria-labelledby`, which also names a `RadioGroup.Root`. The label points at the control with `for`, so a click on it focuses or toggles a form control; on a `RadioGroup.Root`, which is not one, it does nothing.
 - `aria-describedby` lists the description and, while it is set, the error, so both are read when the control takes focus.
 - While `error` is set the control has `aria-invalid="true"`, and the error shows as text with an icon, in the danger color.
 - The error sits in an `aria-live="polite"` region that is always in the page. A screen reader announces an error when it appears, after what it is reading, such as the next field that took focus on blur, and focus stays where it is.
@@ -118,10 +146,10 @@ Field shows the error you pass; when to check is up to the form. One pattern:
 
 ## Layout
 
-The label sits above the control, with the description and the error under it. A checkbox sits before its label, with the description and the error under the label.
+The label sits above the control, with the description and the error under it. A checkbox or a switch sits before its label, lined up with its first line, with the description and the error under the label. A radio group sits under its label, like an `Input`.
 
 ## Styling hooks
 
 `data-slot="field"`, with `data-invalid` while there is an error, and `data-slot="field-label"`, `"field-description"`, and `"field-error"` on the parts.
 
-A `palta-select` box draws the native `<select>` in it as a medium `Input`, with a chevron, at 16px text on a coarse pointer. `palta-checkbox` draws a checkbox as a 16px box with a 4px radius; when checked, the fill and the edge take `--palta-color-action`, with a check mark in `--palta-color-on-action`. Both have the fill, edge, hover, focus ring, and `aria-invalid` and `disabled` looks of `Input`. A disabled checked checkbox has a `--palta-color-state-selected` fill and a check mark in the disabled text color.
+A `palta-select` box draws the native `<select>` in it as a medium `Input`, with a chevron, at 16px text on a coarse pointer, with the fill, edge, hover, focus ring, and `aria-invalid` and `disabled` looks of `Input`. `palta-checkbox` draws a native checkbox as a `Checkbox` draws it, with the same marks; `data-size="sm"` makes it the small one.

@@ -7,7 +7,7 @@
 	import tokensSheet from '@palta/tokens/css/tokens.css?url';
 	import { Field, Sidebar } from '#lib';
 	import { setAppearance } from './appearance.js';
-	import { components, guides, type GalleryPage } from './pages.js';
+	import { components, guides, href, type GalleryPage } from './pages.js';
 	import type { LayoutProps } from './$types.js';
 
 	let { children }: LayoutProps = $props();
@@ -67,7 +67,7 @@
 	<Sidebar.Menu>
 		{#each list as { id, label, icon } (id)}
 			<Sidebar.Item>
-				<Sidebar.Button href={resolve(id)} {icon} active={page.url.pathname === resolve(id)}>
+				<Sidebar.Button href={href(id)} {icon} active={page.url.pathname === href(id)}>
 					{label}
 				</Sidebar.Button>
 			</Sidebar.Item>

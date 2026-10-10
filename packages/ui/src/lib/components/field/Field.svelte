@@ -2,7 +2,7 @@
 @component
 A label, an optional description and an optional error for one control, which the `child` snippet
 renders: spread its `props` onto an `Input`, a `Textarea`, a `Select.Trigger`, a `Combobox.Input`,
-a `<select>`, or an `<input type="checkbox">`.
+a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type="checkbox">`.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -11,6 +11,7 @@ a `<select>`, or an `<input type="checkbox">`.
 	import Icon from '../icon/Icon.svelte';
 	import type { FieldChildProps } from './types.js';
 	import '../input/input.css';
+	import '../checkbox/checkbox.css';
 	import './field.css';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> {
@@ -39,11 +40,13 @@ a `<select>`, or an `<input type="checkbox">`.
 
 	const id = $props.id();
 	const controlId = `${id}-control`;
+	const labelId = `${id}-label`;
 	const descriptionId = `${id}-description`;
 	const errorId = `${id}-error`;
 
 	const controlProps: FieldChildProps = $derived({
 		id: controlId,
+		'aria-labelledby': labelId,
 		'aria-describedby':
 			[description && descriptionId, error && errorId].filter(Boolean).join(' ') || undefined,
 		'aria-invalid': error ? 'true' : undefined,
@@ -58,7 +61,7 @@ a `<select>`, or an `<input type="checkbox">`.
 	data-slot="field"
 	data-invalid={error ? '' : undefined}
 >
-	<label id={`${id}-label`} class="palta-field-label" data-slot="field-label" for={controlId}>
+	<label id={labelId} class="palta-field-label" data-slot="field-label" for={controlId}>
 		{label}{#if required}<span class="palta-field-required" aria-hidden="true">*</span>{/if}
 	</label>
 	{@render child({ props: controlProps })}

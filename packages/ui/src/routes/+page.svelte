@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { pages } from './pages.js';
+	import { href, pages } from './pages.js';
 </script>
 
 <svelte:head>
@@ -14,7 +13,7 @@
 </p>
 <ul>
 	{#each pages.filter(({ id }) => id !== '/') as { id, label } (id)}
-		<li><a href={resolve(id)}>{label}</a></li>
+		<li><a href={href(id)}>{label}</a></li>
 	{/each}
 </ul>
 

@@ -46,22 +46,33 @@
 		block-size: 1lh;
 	}
 
-	/* A checkbox sits before its label, with the description and error under the label. */
-	.palta-field:has(> input[type='checkbox']) {
+	/* A checkbox or a switch sits before its label, with the description and error under the label. */
+	.palta-field:has(> input[type='checkbox'], > .palta-switch) {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		align-items: start;
 		column-gap: var(--palta-space-2);
 	}
 
-	/* The checkbox lines up with the first line of its label. */
-	.palta-field > input[type='checkbox'] {
+	.palta-field > :is(input[type='checkbox'], .palta-switch) {
 		grid-row: 1;
 		grid-column: 1;
+	}
+
+	/* The control lines up with the first line of its label. */
+	.palta-field > input[type='checkbox'] {
 		margin-block-start: calc((var(--palta-leading-small) - var(--palta-icon-md)) / 2);
 	}
 
-	.palta-field:has(> input[type='checkbox']) > :not(input) {
+	.palta-field > input[type='checkbox'][data-size='sm'] {
+		margin-block-start: calc((var(--palta-leading-small) - var(--palta-icon-sm)) / 2);
+	}
+
+	.palta-field > .palta-switch {
+		margin-block-start: calc((var(--palta-leading-small) - var(--palta-switch-height)) / 2);
+	}
+
+	.palta-field:has(> input[type='checkbox'], > .palta-switch) > :not(input, .palta-switch) {
 		grid-column: 2;
 		align-self: auto;
 		margin-block-end: 0;

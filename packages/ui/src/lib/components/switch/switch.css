@@ -1,0 +1,200 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/* The thumb's edges from the start of the track. Registered so that they transition. */
+@property --palta-switch-start {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
+@property --palta-switch-end {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
+/* Registered so the script reads them in pixels: where the edges go, and the drag's span. */
+@property --palta-switch-start-goal {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --palta-switch-end-goal {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --palta-switch-travel {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --palta-switch-stretch {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+/*
+ * The track is the input, with the box, hover, focus ring, and invalid and disabled looks of the
+ * field rules in input.css. The thumb is the span's ::after, laid over it; the clicks go through
+ * it to the input.
+ *
+ * The thumb's place is --palta-switch-at, 0 off and 1 on, which a drag sets between. A press adds
+ * --palta-switch-stretch to its length on the side it would travel to. The two edges transition;
+ * the script gives each new transition a spring easing.
+ */
+@layer palta.components {
+	.palta-switch {
+		--palta-switch-width: 32px;
+		--palta-switch-height: 18px;
+		--palta-switch-inset: 2px;
+		--palta-switch-reach: 3px;
+		--palta-switch-thumb: calc(var(--palta-switch-height) - 2 * var(--palta-switch-inset));
+		--palta-switch-thumb-fill: color-mix(
+			in oklab,
+			var(--palta-color-content-primary) 38%,
+			var(--palta-color-surface-overlay)
+		);
+		--palta-switch-thumb-shadow: var(--palta-shadow-raised);
+		--palta-switch-travel: calc(var(--palta-switch-width) - var(--palta-switch-height));
+		--palta-switch-stretch: var(--palta-switch-reach);
+		--palta-switch-at: 0;
+		--palta-switch-press: 0;
+		--palta-switch-start-goal: calc(
+			var(--palta-switch-at) *
+				(var(--palta-switch-travel) - var(--palta-switch-press) * var(--palta-switch-stretch))
+		);
+		--palta-switch-end-goal: calc(
+			var(--palta-switch-start-goal) + var(--palta-switch-thumb) + var(--palta-switch-press) *
+				var(--palta-switch-stretch)
+		);
+		--palta-switch-start: var(--palta-switch-start-goal);
+		--palta-switch-end: var(--palta-switch-end-goal);
+
+		position: relative;
+		display: inline-flex;
+		flex: none;
+		vertical-align: middle;
+		user-select: none;
+		-webkit-user-select: none;
+		transition-property: --palta-switch-start, --palta-switch-end;
+		transition-duration: var(--palta-duration-moderate);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-switch[data-size='sm'] {
+		--palta-switch-width: 26px;
+		--palta-switch-height: 14px;
+		--palta-switch-reach: 2px;
+	}
+
+	.palta-switch[data-state='checked'] {
+		--palta-switch-at: 1;
+		--palta-switch-thumb-fill: color-mix(
+			in oklab,
+			var(--palta-color-on-action) 80%,
+			var(--palta-color-action)
+		);
+		--palta-switch-thumb-shadow: var(--palta-shadow-switch-thumb);
+	}
+
+	.palta-switch[data-pressed] {
+		--palta-switch-press: 1;
+	}
+
+	.palta-switch[data-dragging] {
+		transition-duration: 0s;
+	}
+
+	/* A horizontal drag moves the thumb; a vertical one still scrolls the page. */
+	input.palta-switch-input {
+		flex: none;
+		inline-size: var(--palta-switch-width);
+		block-size: var(--palta-switch-height);
+		appearance: none;
+		cursor: pointer;
+		touch-action: pan-y;
+		transition-duration: var(--palta-duration-quick);
+	}
+
+	.palta-switch[data-state='checked'] > input.palta-switch-input {
+		--palta-input-edge: var(--palta-color-action);
+
+		background-color: var(--palta-color-action);
+	}
+
+	.palta-switch[data-state='checked'] > input.palta-switch-input:disabled {
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-switch::after {
+		position: absolute;
+		inset-block-start: var(--palta-switch-inset);
+		inset-inline-start: calc(var(--palta-switch-inset) + var(--palta-switch-start));
+		inline-size: calc(var(--palta-switch-end) - var(--palta-switch-start));
+		block-size: var(--palta-switch-thumb);
+		border-radius: calc(var(--palta-radius-md) - var(--palta-switch-inset));
+		background-color: var(--palta-switch-thumb-fill);
+		background-image: linear-gradient(
+			var(--palta-color-sheen-top),
+			var(--palta-color-sheen-bottom)
+		);
+		box-shadow: var(--palta-switch-thumb-shadow);
+		content: '';
+		pointer-events: none;
+		transition-property: background-color, box-shadow;
+		transition-duration: var(--palta-duration-quick);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	@media (hover: hover) {
+		.palta-switch:hover:not(:has(> :disabled)) {
+			--palta-switch-thumb-fill: color-mix(
+				in oklab,
+				var(--palta-color-content-primary) 44%,
+				var(--palta-color-surface-overlay)
+			);
+		}
+
+		.palta-switch[data-state='checked']:hover:not(:has(> :disabled)) {
+			--palta-switch-thumb-fill: color-mix(
+				in oklab,
+				var(--palta-color-on-action) 74%,
+				var(--palta-color-action)
+			);
+		}
+	}
+
+	.palta-switch:has(> :disabled)::after {
+		background-color: color-mix(
+			in oklab,
+			var(--palta-color-content-primary) 8%,
+			var(--palta-color-surface-card)
+		);
+		background-image: none;
+		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+	}
+
+	.palta-switch[data-state='checked']:has(> :disabled)::after {
+		background-color: color-mix(
+			in oklab,
+			var(--palta-color-on-action) 25%,
+			var(--palta-color-surface-card)
+		);
+		box-shadow: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-switch {
+			--palta-switch-stretch: 0px;
+		}
+	}
+
+	[data-rm] .palta-switch {
+		--palta-switch-stretch: 0px;
+	}
+}

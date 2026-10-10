@@ -98,6 +98,6 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 
 - `data-slot="input"` and `data-size` on the box, `data-slot="input-control"` on the `<input>`, and `data-slot="input-end"` around the `end` content.
 - The box is the box of a soft `Button`: a `--palta-color-control-fill` fill, the `--palta-shadow-raised` edge outside a transparent 1px border, and `--palta-radius-md`. An `Input` and a `Button` of one size line up edge to edge. The box fills the width of its container.
-- `--palta-input-edge` on the box is the color laid over the edge: transparent at rest, and set by hover, `aria-invalid`, and a checked `palta-checkbox`.
+- `--palta-input-edge` on the box is the color laid over the edge: transparent at rest, and set by hover, `aria-invalid`, and a checked `Checkbox`, radio, or `Switch`.
 - An icon `Button` in `end` sits 2px inside the edge at `md` and 1px at `sm`, square, with its corners concentric to the box: 26px and 24px. A `Kbd` at the end sits as far from the end as from the top and bottom.
 - The placeholder and the icon are `--palta-color-content-tertiary`.

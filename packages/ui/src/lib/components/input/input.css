@@ -2,15 +2,19 @@
 
 /*
  * The box of an Input, a Textarea, which is its own box, a native select in a palta-select box,
- * and a native checkbox with the palta-checkbox class: the fill and raised edge of a soft Button.
- * The 1px border is transparent and the edge is a shadow outside the border box.
- * --palta-input-edge colors a 1px ring over that edge for hover, invalid, and checked.
+ * a native checkbox or radio with the palta-checkbox or palta-radio class, and the track of a
+ * Switch: the fill and raised edge of a soft Button. The 1px border is transparent and the edge is
+ * a shadow outside the border box. --palta-input-edge colors a 1px ring over that edge for hover,
+ * invalid, and checked. The checkbox and radio marks and the switch thumb are in checkbox.css,
+ * radio-group.css, and switch.css.
  */
 @layer palta.components {
 	.palta-input,
 	.palta-textarea,
 	.palta-select,
-	.palta-checkbox {
+	.palta-checkbox,
+	.palta-radio,
+	.palta-switch-input {
 		--palta-input-edge: transparent;
 
 		margin: 0;
@@ -178,16 +182,6 @@
 		pointer-events: none;
 	}
 
-	/* A native checkbox, with a check mark drawn from two strokes in the text color. */
-	.palta-checkbox {
-		flex: none;
-		inline-size: var(--palta-icon-md);
-		block-size: var(--palta-icon-md);
-		border-radius: var(--palta-radius-sm);
-		appearance: none;
-		cursor: pointer;
-	}
-
 	/*
 	 * The browser paints autofilled fields in its own colors. The long delay keeps its background
 	 * from showing.
@@ -200,7 +194,14 @@
 
 	/* Touch screens keep :hover after a tap, so hover needs a hovering pointer. */
 	@media (hover: hover) {
-		:is(.palta-input, .palta-textarea, .palta-select, .palta-checkbox):hover {
+		:is(
+			.palta-input,
+			.palta-textarea,
+			.palta-select,
+			.palta-checkbox,
+			.palta-radio,
+			.palta-switch-input
+		):hover {
 			--palta-input-edge: var(--palta-color-state-hover);
 		}
 	}
@@ -210,16 +211,20 @@
 	.palta-textarea:focus-visible,
 	.palta-select:has(> select:focus-visible),
 	.palta-checkbox:focus-visible,
+	.palta-radio:focus-visible,
+	.palta-switch-input:focus-visible,
 	.palta-select-trigger[data-variant='soft']:focus-visible {
 		outline: 2px solid color-mix(in oklab, var(--palta-color-accent) 45%, transparent);
 		outline-offset: 1px;
 	}
 
-	/* An invalid field has a danger edge, and a danger focus ring. */
+	/* An invalid field, or each radio of an invalid group, has a danger edge and focus ring. */
 	.palta-input:has(> .palta-input-control[aria-invalid='true']),
 	.palta-textarea[aria-invalid='true'],
 	.palta-select:has(> select[aria-invalid='true']),
-	.palta-checkbox[aria-invalid='true'] {
+	.palta-checkbox[aria-invalid='true'],
+	.palta-switch-input[aria-invalid='true'],
+	.palta-radio-group[aria-invalid='true'] .palta-radio {
 		--palta-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
 	}
 
@@ -227,35 +232,10 @@
 	.palta-textarea[aria-invalid='true']:focus-visible,
 	.palta-select:has(> select[aria-invalid='true']:focus-visible),
 	.palta-checkbox[aria-invalid='true']:focus-visible,
+	.palta-switch-input[aria-invalid='true']:focus-visible,
+	.palta-radio-group[aria-invalid='true'] .palta-radio:focus-visible,
 	.palta-select-trigger[data-variant='soft'][aria-invalid='true']:focus-visible {
 		outline-color: color-mix(in oklab, var(--palta-color-status-danger) 60%, transparent);
-	}
-
-	.palta-checkbox:checked {
-		--palta-input-edge: var(--palta-color-action);
-
-		background-color: var(--palta-color-action);
-		background-image:
-			linear-gradient(
-				to top right,
-				transparent calc(50% - 0.875px),
-				currentColor calc(50% - 0.875px) calc(50% + 0.875px),
-				transparent calc(50% + 0.875px)
-			),
-			linear-gradient(
-				to top left,
-				transparent calc(50% - 0.875px),
-				currentColor calc(50% - 0.875px) calc(50% + 0.875px),
-				transparent calc(50% + 0.875px)
-			);
-		background-position:
-			2px 6px,
-			6px 4px;
-		background-size:
-			4px 4px,
-			6px 6px;
-		background-repeat: no-repeat;
-		color: var(--palta-color-on-action);
 	}
 
 	.palta-input:has(> .palta-input-control[readonly]),
@@ -270,15 +250,13 @@
 	.palta-input:has(> .palta-input-control:disabled),
 	.palta-textarea:disabled,
 	.palta-select:has(> select:disabled),
-	.palta-checkbox:disabled {
+	.palta-checkbox:disabled,
+	.palta-radio:disabled,
+	.palta-switch-input:disabled {
 		background-color: var(--palta-color-control-fill);
 		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 		color: var(--palta-color-content-disabled);
 		cursor: not-allowed;
-	}
-
-	.palta-checkbox:disabled:checked {
-		background-color: var(--palta-color-state-selected);
 	}
 
 	.palta-input:has(> .palta-input-control:disabled) .palta-input-control::placeholder,

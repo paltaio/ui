@@ -38,6 +38,34 @@ export function springOffset(shape: SpringShape, offset: number, velocity: numbe
 	};
 }
 
+/** A transition along a spring from `from` to `to`, `duration` milliseconds long. */
+export interface SpringMotion {
+	from: number;
+	to: number;
+	duration: number;
+	shape: SpringShape;
+	/** The start velocity, per duration. */
+	velocity: number;
+}
+
+/** The units per millisecond a spring motion moves at `elapsed` milliseconds after it started. */
+export function runningRate(motion: SpringMotion, elapsed: number) {
+	if (motion.duration === 0) return 0;
+	const { rate } = spring(motion.shape, motion.velocity, elapsed / motion.duration);
+	return ((motion.to - motion.from) * rate) / motion.duration;
+}
+
+/**
+ * The start velocity, per duration, of a spring `duration` milliseconds long that covers
+ * `distance` units, for something already moving at `speed` units per millisecond. It stays
+ * between -8 and 16, so a short move from a fast start does not fly far past its goal, and is 0
+ * for a move of under half a unit.
+ */
+export function seedVelocity(speed: number, duration: number, distance: number) {
+	if (duration <= 0 || Math.abs(distance) < 0.5) return 0;
+	return Math.min(Math.max((speed * duration) / distance, -8), 16);
+}
+
 /** A `linear()` easing that follows the spring, and ends exactly on 1. */
 export function springEasing(shape: SpringShape, velocity: number) {
 	const steps = 48;

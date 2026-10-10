@@ -3,6 +3,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconSearch } from '../../icons/index.js';
+import { resolve, settle } from '../style.test.utils.js';
 import Input from './Input.svelte';
 import InputHarness from './InputHarness.test.svelte';
 import SurfacesHarness from './SurfacesHarness.test.svelte';
@@ -14,16 +15,6 @@ const box = (control: Element) => {
 	return node;
 };
 const rect = (element: Element) => element.getBoundingClientRect();
-
-/** A color as the element computes it, so it compares equal to colors read from computed styles. */
-function resolve(color: string, within: Element) {
-	const probe = document.createElement('span');
-	probe.style.color = color;
-	within.after(probe);
-	const value = getComputedStyle(probe).color;
-	probe.remove();
-	return value;
-}
 
 /** A box shadow as the element computes it, so it compares equal to computed shadows. */
 function shadow(value: string, within: Element) {
@@ -41,9 +32,6 @@ const mix = (color: string, amount: number, node: Element) =>
 /** The raised edge of a soft Button, with the edge of a state laid over it. */
 const raised = (edge: string, node: Element) =>
 	shadow(`0 0 0 1px ${edge}, var(--palta-shadow-raised)`, node);
-
-const settle = (node: Element) =>
-	Promise.all(node.getAnimations().map((animation) => animation.finished));
 
 /** The focus ring: its style, width, offset, and color. */
 const outline = (node: Element) => {

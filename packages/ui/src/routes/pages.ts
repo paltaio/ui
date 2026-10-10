@@ -1,6 +1,8 @@
+import { resolve } from '$app/paths';
 import type { RouteId } from '$app/types';
 import {
 	iconAlert,
+	iconCheck,
 	iconClick,
 	iconComment,
 	iconDown,
@@ -13,8 +15,10 @@ import {
 	iconRename,
 	iconScroll,
 	iconSearch,
+	iconSettings,
 	iconShapes,
 	iconSpinner,
+	iconStatusSuccess,
 	iconSwatches,
 	iconTabs,
 	iconTag,
@@ -27,9 +31,10 @@ import {
 } from '#lib/icons/index.js';
 
 /** Routes that serve markdown or text, not gallery pages. */
-type Endpoint = '/[doc].md' | '/llms.txt' | '/tokens.md';
+type Endpoint = '/llms.txt' | '/tokens.md';
 
-type PageId = Exclude<RouteId, Endpoint>;
+/** Static routes only: `href` cannot fill in a `[param]`. */
+type PageId = Exclude<RouteId, Endpoint | `${string}[${string}`>;
 
 export interface GalleryPage {
 	id: PageId;
@@ -45,6 +50,7 @@ const entries: Record<PageId, Entry> = {
 	'/alert-dialog': { label: 'AlertDialog', icon: iconAlert },
 	'/badge': { label: 'Badge', icon: iconTag },
 	'/button': { label: 'Button', icon: iconClick },
+	'/checkbox': { label: 'Checkbox', icon: iconCheck },
 	'/collapsible': { label: 'Collapsible', icon: iconUpdown },
 	'/combobox': { label: 'Combobox', icon: iconSearch },
 	'/dialog': { label: 'Dialog', icon: iconWindow },
@@ -54,12 +60,14 @@ const entries: Record<PageId, Entry> = {
 	'/input': { label: 'Input', icon: iconRename },
 	'/kbd': { label: 'Kbd', icon: iconKeyboard },
 	'/popover': { label: 'Popover', icon: iconPip },
+	'/radio-group': { label: 'RadioGroup', icon: iconStatusSuccess },
 	'/resizable': { label: 'Resizable', icon: iconTile },
 	'/scroll-area': { label: 'ScrollArea', icon: iconScroll },
 	'/select': { label: 'Select', icon: iconDown },
 	'/separator': { label: 'Separator', icon: iconMinimize },
 	'/sidebar': { label: 'Sidebar', icon: iconDock },
 	'/spinner': { label: 'Spinner', icon: iconSpinner },
+	'/switch': { label: 'Switch', icon: iconSettings },
 	'/tabs': { label: 'Tabs', icon: iconTabs },
 	'/textarea': { label: 'Textarea', icon: iconText },
 	'/tokens': { label: 'Tokens', icon: iconSwatches },
@@ -67,6 +75,12 @@ const entries: Record<PageId, Entry> = {
 };
 
 const isPageId = (id: string): id is PageId => Object.hasOwn(entries, id);
+
+/**
+ * The path of a gallery page. TypeScript gives up relating a union of more than 25 routes to the
+ * per-route arguments of `resolve`, so the id goes in as those arguments.
+ */
+export const href = (id: PageId) => resolve(...([id] as Parameters<typeof resolve<PageId>>));
 
 const page = (id: PageId): GalleryPage => ({ id, ...entries[id] });
 

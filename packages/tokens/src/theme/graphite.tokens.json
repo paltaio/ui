@@ -43,21 +43,6 @@
 		"terminal-error": { "$value": { "colorSpace": "oklch", "components": [0.74, 0.15, 30] } },
 		"find-current": { "$value": "{color.status.warning}" },
 		"on-find-current": { "$value": { "colorSpace": "oklch", "components": [0.22, 0.03, 85] } },
-		"switch": {
-			"off": {
-				"$value": "{color.content.primary}",
-				"$extensions": {
-					"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.24 }
-				}
-			},
-			"off-hover": {
-				"$value": "{color.content.primary}",
-				"$extensions": {
-					"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.32 }
-				}
-			},
-			"thumb": { "$value": { "colorSpace": "oklch", "components": [0.985, 0.002, 80] } }
-		},
 		"edge": {
 			"$description": "Light from above: added to the top edge of raised surfaces, and the inner top line of solid controls.",
 			"light": {
@@ -86,20 +71,36 @@
 	"shadow": {
 		"$type": "shadow",
 		"switch-thumb": {
+			"$description": "The thumb of a switch that is on, over the action fill.",
 			"$value": [
-				{
-					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.35 },
-					"offsetX": { "value": 0, "unit": "px" },
-					"offsetY": { "value": 1, "unit": "px" },
-					"blur": { "value": 2, "unit": "px" },
-					"spread": { "value": 0, "unit": "px" }
-				},
 				{
 					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.25 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 0, "unit": "px" },
 					"blur": { "value": 0, "unit": "px" },
 					"spread": { "value": 0.5, "unit": "px" }
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.25 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 1, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.15 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 3, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
+				},
+				{
+					"color": "{color.edge.solid}",
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" },
+					"inset": true
 				}
 			]
 		},

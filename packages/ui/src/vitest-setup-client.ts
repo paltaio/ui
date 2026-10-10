@@ -5,10 +5,15 @@ export interface MouseOptions {
 	button?: 'down' | 'up';
 }
 
+export type TouchOptions =
+	| { type: 'start' | 'move'; to: { selector: string; x: number; y: number } }
+	| { type: 'end' };
+
 declare module 'vitest/browser' {
 	interface BrowserCommands {
 		emulateReducedMotion: (reduce: boolean) => Promise<void>;
 		emulateTouch: (touch: boolean) => Promise<boolean>;
 		mouse: (options: MouseOptions) => Promise<void>;
+		touch: (options: TouchOptions) => Promise<boolean>;
 	}
 }

@@ -3,7 +3,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
 import type { CDPSession, Page } from 'playwright';
 import type { BrowserCommand } from 'vitest/node';
-import type { MouseOptions } from './src/vitest-setup-client.js';
+import type { MouseOptions, TouchOptions } from './src/vitest-setup-client.js';
 
 const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async ({ page }, reduce) => {
 	await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
@@ -11,17 +11,24 @@ const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async ({ page },
 
 const sessions = new WeakMap<Page, CDPSession>();
 
-/**
- * Emulates a touch screen, whose pointer is coarse and cannot hover, or puts back the real
- * pointer with `false`. Only Chromium can; elsewhere this returns false and changes nothing.
- */
-const emulateTouch: BrowserCommand<[touch: boolean]> = async ({ page }, touch) => {
-	if (page.context().browser()?.browserType().name() !== 'chromium') return false;
+const isChromium = (page: Page) => page.context().browser()?.browserType().name() === 'chromium';
+
+async function cdp(page: Page) {
 	let session = sessions.get(page);
 	if (!session) {
 		session = await page.context().newCDPSession(page);
 		sessions.set(page, session);
 	}
+	return session;
+}
+
+/**
+ * Emulates a touch screen, whose pointer is coarse and cannot hover, or puts back the real
+ * pointer with `false`. Only Chromium can; elsewhere this returns false and changes nothing.
+ */
+const emulateTouch: BrowserCommand<[touch: boolean]> = async ({ page }, touch) => {
+	if (!isChromium(page)) return false;
+	const session = await cdp(page);
 	await session.send('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 1 });
 	// Turning touch off puts back the pointer and hover of the devices Chromium detects, and
 	// headless it detects none, so hover: none would last for the rest of the page.
@@ -33,6 +40,27 @@ const emulateTouch: BrowserCommand<[touch: boolean]> = async ({ page }, touch) =
 			clip: { x: 0, y: 0, width: 1, height: 1, scale: 1 }
 		});
 	}
+	return true;
+};
+
+/**
+ * Puts one finger down on a point of an element, given as fractions of its box, moves it to
+ * another, or lifts it. Only Chromium can; elsewhere this returns false and does nothing.
+ */
+const touch: BrowserCommand<[options: TouchOptions]> = async ({ page, iframe }, options) => {
+	if (!isChromium(page)) return false;
+	const session = await cdp(page);
+	if (options.type === 'end') {
+		await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		return true;
+	}
+	const { selector, x, y } = options.to;
+	const box = await iframe.locator(selector).boundingBox();
+	if (!box) throw new Error(`${selector} is not visible`);
+	await session.send('Input.dispatchTouchEvent', {
+		type: options.type === 'start' ? 'touchStart' : 'touchMove',
+		touchPoints: [{ x: box.x + box.width * x, y: box.y + box.height * y }]
+	});
 	return true;
 };
 
@@ -66,7 +94,7 @@ const browserProject = (
 			// Linux and Windows.
 			provider: playwright({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } }),
 			instances: browsers.map((browser) => ({ browser, headless: true })),
-			commands: { emulateReducedMotion, emulateTouch, mouse }
+			commands: { emulateReducedMotion, emulateTouch, mouse, touch }
 		},
 		include,
 		setupFiles: ['src/vitest-setup-client.ts']

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
 	import { on } from 'svelte/events';
-	import { Button, Field, Input } from '#lib';
+	import { Button, Checkbox, Field, Input } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 
@@ -70,7 +70,7 @@
 	onpointercancel={() => (pressing = false)}
 />
 
-<ComponentPage name="Field" imports={['Field', 'Input']}>
+<ComponentPage name="Field" imports={['Checkbox', 'Field', 'Input']}>
 	<Example title="Validation on blur and submit">
 		<form class="column" novalidate bind:this={form} {onsubmit}>
 			<Field label="Email" error={errors.email} required>
@@ -104,7 +104,7 @@
 			</Field>
 			<Field label="Stay signed in on this device">
 				{#snippet child({ props })}
-					<input {...props} type="checkbox" class="palta-checkbox" name="remember" />
+					<Checkbox {...props} name="remember" />
 				{/snippet}
 			</Field>
 			<div class="actions">
@@ -132,7 +132,7 @@
 				description="A host that fails its health checks returns to its last snapshot."
 			>
 				{#snippet child({ props })}
-					<input {...props} type="checkbox" class="palta-checkbox" name="rollback" checked />
+					<Checkbox {...props} name="rollback" checked />
 				{/snippet}
 			</Field>
 		</div>

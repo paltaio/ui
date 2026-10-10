@@ -47,9 +47,6 @@
 			"$value": "{color.accent}",
 			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
 		},
-		"switch": {
-			"on": { "$value": "{color.accent}" }
-		},
 		"progress": { "$value": "{color.accent}" }
 	},
 	"focus-line": {

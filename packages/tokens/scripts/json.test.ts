@@ -36,7 +36,7 @@ describe('tokens.json', () => {
 		expect(value('color.surface.base')).toBe('oklch(0.145 0 0)');
 		expect(value('color.border.default')).toBe('oklch(1 0 0 / 0.1)');
 		expect(value('shadow.switch-thumb')).toBe(
-			'0 1px 2px 0 oklch(0 0 0 / 0.35), 0 0 0 0.5px oklch(0 0 0 / 0.25)'
+			'0 0 0 0.5px oklch(0 0 0 / 0.25), 0 1px 1px 0 oklch(0 0 0 / 0.25), 0 1px 3px 0 oklch(0 0 0 / 0.15), inset 0 1px 0 0 oklch(1 0 0 / 0.16)'
 		);
 		expect(value('font.sans')).toBe("'Instrument Sans', sans-serif");
 		expect(value('tracking.display')).toBe('-0.025em');
