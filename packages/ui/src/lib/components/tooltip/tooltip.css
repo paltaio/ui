@@ -4,15 +4,15 @@
 	.palta-tooltip-content {
 		--palta-tooltip-from: 0 0;
 
-		/* The placement writes physical coordinates into left and top. */
-		position: absolute;
+		/* The placement writes viewport coordinates into left and top. */
+		position: fixed;
 		top: 0;
 		left: 0;
 		z-index: var(--palta-layer-tooltip);
 		inline-size: max-content;
 		max-inline-size: min(
 			var(--palta-measure-tooltip),
-			var(--palta-tooltip-available-width, var(--palta-measure-tooltip))
+			var(--palta-floating-available-width, var(--palta-measure-tooltip))
 		);
 		padding-block: calc(var(--palta-space-1) * 1.5);
 		padding-inline: var(--palta-space-2);
@@ -40,25 +40,24 @@
 		}
 	}
 
-	/* It enters from the trigger: a few pixels of travel and a slight scale toward its side. */
+	/*
+	 * It enters from the trigger: a few pixels of travel and a slight scale toward its side. The
+	 * placement sets the transform origin on that side, at the edge the content is aligned by.
+	 */
 	.palta-tooltip-content[data-side='top'] {
 		--palta-tooltip-from: 0 var(--palta-space-1);
-		transform-origin: 50% 100%;
 	}
 
 	.palta-tooltip-content[data-side='bottom'] {
 		--palta-tooltip-from: 0 calc(var(--palta-space-1) * -1);
-		transform-origin: 50% 0;
 	}
 
 	.palta-tooltip-content[data-side='left'] {
 		--palta-tooltip-from: var(--palta-space-1) 0;
-		transform-origin: 100% 50%;
 	}
 
 	.palta-tooltip-content[data-side='right'] {
 		--palta-tooltip-from: calc(var(--palta-space-1) * -1) 0;
-		transform-origin: 0 50%;
 	}
 
 	/* A closing tooltip takes no presses. */
