@@ -9,6 +9,7 @@ is in, or `document.body`, placed next to the trigger, at least as wide as it, a
 	import { place, portal, presence } from '../../overlay/floating.svelte.js';
 	import { getOverlayHost } from '../../overlay/host.js';
 	import { setLayer } from '../../overlay/layer.js';
+	import { listName } from '../../overlay/list.js';
 	import { getSelect } from './select.svelte.js';
 	import type { SelectAlign, SelectSide } from './types.js';
 	import '../../overlay/list.css';
@@ -79,17 +80,8 @@ is in, or `document.body`, placed next to the trigger, at least as wide as it, a
 
 	// The list takes its name from what names the trigger, read each time the list mounts.
 	const naming = $derived(
-		content.present && select.triggerNode ? nameOf(select.triggerNode) : null
+		content.present && select.triggerNode ? listName(select.triggerNode) : null
 	);
-
-	function nameOf(trigger: HTMLElement) {
-		const labelledBy = trigger.getAttribute('aria-labelledby');
-		if (labelledBy) return { labelledBy };
-		const labels = trigger instanceof HTMLButtonElement ? [...trigger.labels] : [];
-		const ids = labels.map((label) => label.id).filter(Boolean);
-		if (ids.length > 0) return { labelledBy: ids.join(' ') };
-		return { label: trigger.getAttribute('aria-label') ?? undefined };
-	}
 
 	function position(node: HTMLElement) {
 		const trigger = select.triggerNode;
@@ -125,7 +117,7 @@ is in, or `document.body`, placed next to the trigger, at least as wide as it, a
 		aria-label={naming?.label}
 		dir={select.rootDir}
 		inert={!select.open}
-		class={['palta-list', 'palta-select-content', className]}
+		class={['palta-list', 'palta-listbox', 'palta-select-content', className]}
 		data-slot="select-content"
 		data-size={select.triggerSize()}
 		data-state={select.open ? 'open' : 'closed'}

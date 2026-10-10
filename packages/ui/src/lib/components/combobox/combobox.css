@@ -1,0 +1,51 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * The box, sizes, and hover, focus, invalid, and disabled looks of the field come from
+	 * input.css, and the chevron is a ghost icon Button at its end. The panel and row looks come
+	 * from overlay/list.css.
+	 */
+	.palta-combobox {
+		position: relative;
+	}
+
+	/* Holds the input of a `child` snippet and the input the form reads. */
+	.palta-combobox-control {
+		position: relative;
+		display: flex;
+		inline-size: 100%;
+		min-inline-size: 0;
+	}
+
+	/*
+	 * The input the form reads: focusable for the browser's required check, never seen. It spans the
+	 * bottom edge of the field, where the browser points its message.
+	 */
+	.palta-combobox-form-input {
+		position: absolute;
+		inset-inline: 0;
+		inset-block-end: 0;
+		inline-size: 100%;
+		block-size: 1px;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	/* A row of the size of an item, with its text where the labels of the items start. */
+	.palta-combobox-empty {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+		min-block-size: var(--palta-control-sm);
+		padding-inline: var(--palta-space-2);
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-listbox[data-size='md'] > .palta-combobox-empty {
+		padding-inline-start: var(--palta-space-3);
+	}
+}

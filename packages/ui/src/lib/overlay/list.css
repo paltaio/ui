@@ -1,6 +1,9 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
-/* The floating panel behind DropdownMenu, Select, and Popover, and the items of the first two. */
+/*
+ * The floating panel behind DropdownMenu, Select, Combobox, and Popover, and the items of all but
+ * Popover.
+ */
 @layer palta.components {
 	.palta-list {
 		/* The placement writes viewport coordinates into left and top. */
@@ -140,6 +143,67 @@
 	@media (pointer: coarse) {
 		.palta-list-item {
 			min-block-size: var(--palta-row-h);
+		}
+	}
+
+	/* Any hidden element in a list, such as an item the filter leaves out. */
+	.palta-list [hidden] {
+		display: none;
+	}
+
+	/*
+	 * The listbox of Select and Combobox and its options: at least as wide as the control it opens
+	 * from, with the text of the control's size.
+	 */
+	.palta-listbox {
+		min-inline-size: var(--palta-floating-trigger-width, 0px);
+		max-inline-size: var(--palta-floating-available-width, 100vw);
+		max-block-size: min(var(--palta-floating-available-height, 100vh), 20rem);
+	}
+
+	.palta-listbox[data-size='md'] {
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	.palta-list-option {
+		padding-inline: var(--palta-space-2) var(--palta-space-1);
+	}
+
+	/* The labels in the list start where the text of a medium control does. */
+	.palta-listbox[data-size='md'] :is(.palta-list-item, .palta-list-label) {
+		padding-inline-start: var(--palta-space-3);
+	}
+
+	.palta-list-option-detail {
+		flex: none;
+		margin-inline-start: var(--palta-space-2);
+		color: var(--palta-color-content-tertiary);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	/* An icon at the start of a row. */
+	.palta-list-option-text > .palta-icon:where(:first-child) {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+		margin-inline-end: var(--palta-space-2);
+		color: var(--palta-color-content-secondary);
+		vertical-align: middle;
+	}
+
+	.palta-list-option[data-highlighted] > .palta-list-option-detail {
+		color: var(--palta-color-content-secondary);
+	}
+
+	.palta-list-option[data-disabled] > .palta-list-option-detail {
+		color: var(--palta-color-content-disabled);
+	}
+
+	/* A touch gives no hover, so a pressed row shows the highlight. */
+	@media (pointer: coarse) {
+		.palta-list-option:active:not([data-disabled]) {
+			background-color: var(--palta-color-state-selected);
 		}
 	}
 }

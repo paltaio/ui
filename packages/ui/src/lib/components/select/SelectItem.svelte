@@ -53,7 +53,7 @@ One choice of the select, with `role="option"` and a check at the end while sele
 	role="option"
 	aria-selected={selected ? 'true' : 'false'}
 	aria-disabled={disabled ? 'true' : undefined}
-	class={['palta-list-item', 'palta-select-item', className]}
+	class={['palta-list-item', 'palta-list-option', className]}
 	data-slot="select-item"
 	data-value={value}
 	data-state={selected ? 'checked' : 'unchecked'}
@@ -62,13 +62,13 @@ One choice of the select, with `role="option"` and a check at the end while sele
 >
 	<span
 		{@attach register}
-		class="palta-list-item-label palta-select-item-text"
+		class="palta-list-item-label palta-list-option-text"
 		data-slot="select-item-text"
 	>
 		{#if children}{@render children()}{:else}{label}{/if}
 	</span>
 	{#if detail}
-		<span class="palta-select-item-detail" data-slot="select-item-detail">{detail}</span>
+		<span class="palta-list-option-detail" data-slot="select-item-detail">{detail}</span>
 	{/if}
 	<span class="palta-list-indicator" data-slot="select-item-indicator">
 		{#if selected}

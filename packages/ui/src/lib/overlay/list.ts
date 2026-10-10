@@ -38,9 +38,25 @@ export function reveal(list: HTMLElement, option: HTMLElement, center = false) {
 	}
 }
 
-/** Lowercase and without diacritics, so typeahead finds "São Paulo" from "sao". */
-function fold(text: string) {
+/** Lowercase and without diacritics, so a search finds "São Paulo" from "sao". */
+export function fold(text: string) {
 	return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/**
+ * The name of a list, taken from what names the control it opens from: its `aria-labelledby`,
+ * else its labels, else its `aria-label`.
+ */
+export function listName(control: HTMLElement): { labelledBy?: string; label?: string } {
+	const labelledBy = control.getAttribute('aria-labelledby');
+	if (labelledBy) return { labelledBy };
+	const labels =
+		control instanceof HTMLButtonElement || control instanceof HTMLInputElement
+			? [...(control.labels ?? [])]
+			: [];
+	const ids = labels.map((label) => label.id).filter(Boolean);
+	if (ids.length > 0) return { labelledBy: ids.join(' ') };
+	return { label: control.getAttribute('aria-label') ?? undefined };
 }
 
 /** The letters typed into a list, which start over after a pause. */

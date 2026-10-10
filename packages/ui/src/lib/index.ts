@@ -72,3 +72,10 @@ export type {
 	SelectSide,
 	SelectTriggerChildProps
 } from './components/select/types.js';
+export * as Combobox from './components/combobox/index.js';
+export type {
+	ComboboxAlign,
+	ComboboxFilter,
+	ComboboxInputChildProps,
+	ComboboxSide
+} from './components/combobox/types.js';
