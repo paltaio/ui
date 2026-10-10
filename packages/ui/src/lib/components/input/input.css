@@ -231,14 +231,19 @@
 		outline: none;
 	}
 
-	/* An invalid field keeps its danger edge and ring, focused or not. */
+	/* An invalid field has a danger edge, and a danger ring in place of the focus ring. */
 	.palta-input:has(> .palta-input-control[aria-invalid='true']),
 	.palta-textarea[aria-invalid='true'],
 	.palta-select:has(> select[aria-invalid='true']),
 	.palta-checkbox[aria-invalid='true'] {
-		--palta-input-ring: color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
-
 		border-color: color-mix(in oklab, var(--palta-color-status-danger) 50%, transparent);
+	}
+
+	.palta-input:has(> .palta-input-control[aria-invalid='true']:focus-visible),
+	.palta-textarea[aria-invalid='true']:focus-visible,
+	.palta-select:has(> select[aria-invalid='true']:focus-visible),
+	.palta-checkbox[aria-invalid='true']:focus-visible {
+		--palta-input-ring: color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
 	}
 
 	.palta-checkbox[aria-invalid='true']:checked {

@@ -134,23 +134,21 @@ test('a read-only field takes focus but no text, and has the rest look with seco
 	expect(ring(node).edge).toBe(resolve('var(--palta-color-ring)', node));
 });
 
-test('aria-invalid gives the field a danger edge and ring, which focus leaves as they are', async () => {
+test('aria-invalid gives the field a danger edge, and a danger ring while focused', async () => {
 	await render(InputHarness);
 	const invalid = field('Hostname');
 	const valid = field('Medium field');
 	const node = box(invalid.element());
-	const danger = {
-		edge: mix('--palta-color-status-danger', 50, node),
-		ring: mix('--palta-color-status-danger', 40, node)
-	};
+	const edge = mix('--palta-color-status-danger', 50, node);
 
 	await expect.element(invalid).toHaveAttribute('aria-invalid', 'true');
-	expect(ring(node)).toEqual(danger);
-	expect(ring(box(valid.element())).edge).not.toBe(danger.edge);
+	expect(ring(node)).toEqual({ edge, ring: 'rgba(0, 0, 0, 0)' });
+	expect(ring(box(valid.element())).edge).not.toBe(edge);
 
 	await invalid.click();
 	await expect.element(invalid).toHaveFocus();
-	expect(ring(node)).toEqual(danger);
+	await Promise.all(node.getAnimations().map((animation) => animation.finished));
+	expect(ring(node)).toEqual({ edge, ring: mix('--palta-color-status-danger', 40, node) });
 });
 
 test('hover leaves the field as it is', async (context) => {

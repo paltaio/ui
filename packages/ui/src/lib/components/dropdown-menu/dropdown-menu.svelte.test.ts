@@ -274,6 +274,15 @@ test('typing moves focus to the next item that starts with the letters typed, wh
 	await expect.element(radio('Name')).toHaveFocus();
 });
 
+test('typing matches ignoring case and diacritics', async () => {
+	await render(DropdownMenuHarness);
+	await open();
+
+	const key = new KeyboardEvent('keydown', { key: 'Á', bubbles: true, cancelable: true });
+	document.activeElement?.dispatchEvent(key);
+	await expect.element(item('Archive')).toHaveFocus();
+});
+
 test('the pointer moves focus to the item under it, and over a disabled item the menu keeps focus', async () => {
 	await render(DropdownMenuHarness);
 	await open();

@@ -1,0 +1,195 @@
+import {
+	autoUpdate,
+	computePosition,
+	flip,
+	limitShift,
+	offset,
+	platform,
+	shift,
+	size,
+	type Placement
+} from '@floating-ui/dom';
+import { onMount, untrack } from 'svelte';
+import type { Attachment } from 'svelte/attachments';
+import { on } from 'svelte/events';
+import type { Direction } from '../config/context.js';
+import { layoutReference } from './layout-reference.js';
+
+export type Side = 'top' | 'right' | 'bottom' | 'left';
+export type Align = 'start' | 'center' | 'end';
+
+/** Space kept between the content and the edges of the viewport, in pixels. */
+const collisionPadding = 8;
+
+const sides: readonly Side[] = ['top', 'right', 'bottom', 'left'];
+
+/** The side and the alignment of a floating-ui placement. */
+function split(placement: Placement): [Side, Align] {
+	const side = sides.find((entry) => placement.startsWith(entry)) ?? 'bottom';
+	const align = placement.endsWith('-start')
+		? 'start'
+		: placement.endsWith('-end')
+			? 'end'
+			: 'center';
+	return [side, align];
+}
+
+/**
+ * Moves the node to the end of `to`, an element or a selector for one. Without `to` it goes to
+ * the element `fallback` returns, or `document.body` when that is `null` too.
+ */
+export function portal(
+	to: HTMLElement | string | undefined,
+	fallback: () => Element | null | undefined
+): Attachment<HTMLElement> {
+	return (node) => {
+		const target =
+			to === undefined ? fallback() : typeof to === 'string' ? document.querySelector(to) : to;
+		(target ?? document.body).append(node);
+		// An unmounting ancestor removes only the nodes still inside its own range.
+		return () => node.remove();
+	};
+}
+
+/**
+ * The transform origin: on the side toward the trigger, and along it at the edge the content is
+ * aligned by, so that edge holds still while the content scales. It is an edge of the content
+ * itself, so it also holds still after `shift` has moved the content off the trigger's edge.
+ */
+function origin(side: Side, align: Align, rtl: boolean) {
+	const along = align === 'center' ? '50%' : align === 'start' ? '0' : '100%';
+	if (side === 'top' || side === 'bottom') {
+		const x = align === 'center' || !rtl ? along : along === '0' ? '100%' : '0';
+		return `${x} ${side === 'bottom' ? '0' : '100%'}`;
+	}
+	return `${side === 'right' ? '0' : '100%'} ${along}`;
+}
+
+export interface PlaceOptions {
+	/** Preferred side of the trigger. Flips to the opposite side when there is no room. */
+	side: Side;
+	/** Alignment along the side. `start` and `end` follow `dir`. */
+	align: Align;
+	/** Distance from the trigger in pixels. */
+	sideOffset: number;
+	/** Offset along the side in pixels, applied as floating-ui's `alignmentAxis`. */
+	alignOffset?: number;
+	dir: Direction;
+	/** Called with the side and alignment the content ends up at after each update. */
+	onplace(side: Side, align: Align): void;
+}
+
+/**
+ * Keeps a `position: fixed` node next to its trigger and inside the viewport until the returned
+ * function is called. Each update sets the node's transform origin and the
+ * `--palta-floating-available-width`, `--palta-floating-available-height`, and
+ * `--palta-floating-trigger-width` variables on it, in pixels.
+ */
+export function place(node: HTMLElement, trigger: HTMLElement, options: PlaceOptions): () => void {
+	const { side, align, sideOffset, alignOffset = 0, dir, onplace } = options;
+	// The trigger's box before transforms, so a pressed trigger's scale does not move the content.
+	const reference = layoutReference(trigger);
+	const placement: Placement = align === 'center' ? side : `${side}-${align}`;
+	const rtl = dir === 'rtl';
+	const middleware = [
+		offset({ mainAxis: sideOffset, alignmentAxis: alignOffset }),
+		flip({ padding: collisionPadding }),
+		shift({ padding: collisionPadding, limiter: limitShift() }),
+		size({
+			padding: collisionPadding,
+			apply({ availableWidth, availableHeight, rects }) {
+				node.style.setProperty('--palta-floating-available-width', `${availableWidth}px`);
+				node.style.setProperty('--palta-floating-available-height', `${availableHeight}px`);
+				node.style.setProperty('--palta-floating-trigger-width', `${rects.reference.width}px`);
+			}
+		})
+	];
+	let active = true;
+	const stop = autoUpdate(reference, node, () => {
+		computePosition(reference, node, {
+			placement,
+			strategy: 'fixed',
+			middleware,
+			platform: { ...platform, isRTL: () => rtl }
+		}).then((result) => {
+			if (!active) return;
+			node.style.left = `${result.x}px`;
+			node.style.top = `${result.y}px`;
+			const [placedSide, placedAlign] = split(result.placement);
+			node.style.transformOrigin = origin(placedSide, placedAlign, rtl);
+			onplace(placedSide, placedAlign);
+		});
+	});
+	return () => {
+		active = false;
+		stop();
+	};
+}
+
+/**
+ * Whether content that animates out should be in the DOM: from the first open after mount, and
+ * after closing until its exit animations end. The phase is still `open` when `open` turns false,
+ * so the content is in the DOM when its closed state starts the exit. Call during component
+ * initialisation. `onexit` runs with the content when the exit starts.
+ */
+export function presence(
+	open: () => boolean,
+	node: () => HTMLElement | null,
+	onexit?: (node: HTMLElement) => void
+): { readonly present: boolean } {
+	let mounted = $state(false);
+	let phase: 'open' | 'closing' | 'closed' = $state('closed');
+
+	onMount(() => {
+		mounted = true;
+	});
+
+	let exit = 0;
+	$effect(() => {
+		const isOpen = open();
+		untrack(() => {
+			exit++;
+			const current = node();
+			if (isOpen || phase !== 'open' || !current) {
+				phase = isOpen ? 'open' : 'closed';
+				return;
+			}
+			onexit?.(current);
+			phase = 'closing';
+			const id = exit;
+			Promise.allSettled(current.getAnimations().map((animation) => animation.finished)).then(
+				() => {
+					if (id === exit) phase = 'closed';
+				}
+			);
+		});
+	});
+
+	return {
+		get present() {
+			return mounted && (open() || phase !== 'closed');
+		}
+	};
+}
+
+/**
+ * Stops the click that ends the current press, so a press on the backdrop of a dialog closes the
+ * floating content but not the dialog. The next press ends the wait for it.
+ */
+export function swallowClick() {
+	const stop = () => {
+		offClick();
+		offPress();
+	};
+	const offClick = on(
+		window,
+		'click',
+		(event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			stop();
+		},
+		{ capture: true }
+	);
+	const offPress = on(window, 'pointerdown', stop, { capture: true });
+}

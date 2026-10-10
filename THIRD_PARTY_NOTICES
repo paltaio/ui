@@ -50,7 +50,7 @@ SOFTWARE.
 
 ---
 
-bits-ui (https://github.com/huntabyte/bits-ui): tooltip pointer, focus, and delay behavior in @palta/ui, src/lib/components/tooltip/tooltip.svelte.ts; scroll area thumb sizing, placement, dragging, and wheel scrolling in @palta/ui, src/lib/components/scroll-area/scroll-area.svelte.ts; menu typeahead and submenu grace area in @palta/ui, src/lib/components/dropdown-menu/dropdown-menu.svelte.ts
+bits-ui (https://github.com/huntabyte/bits-ui): tooltip pointer, focus, and delay behavior in @palta/ui, src/lib/components/tooltip/tooltip.svelte.ts; scroll area thumb sizing, placement, dragging, and wheel scrolling in @palta/ui, src/lib/components/scroll-area/scroll-area.svelte.ts; submenu grace area in @palta/ui, src/lib/components/dropdown-menu/dropdown-menu.svelte.ts; menu and select typeahead in @palta/ui, src/lib/overlay/list.ts
 
 MIT License
 

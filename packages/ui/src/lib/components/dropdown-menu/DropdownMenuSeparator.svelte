@@ -17,6 +17,6 @@ A line between groups of items, with `role="separator"`. Focus skips it.
 	bind:this={ref}
 	{...rest}
 	role="separator"
-	class={['palta-dropdown-menu-separator', className]}
+	class={['palta-list-separator', className]}
 	data-slot="dropdown-menu-separator"
 ></div>

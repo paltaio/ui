@@ -1,7 +1,8 @@
 import type { Attachment } from 'svelte/attachments';
+import type { Align, Side } from '../../overlay/floating.svelte.js';
 
-export type DropdownMenuSide = 'top' | 'right' | 'bottom' | 'left';
-export type DropdownMenuAlign = 'start' | 'center' | 'end';
+export type DropdownMenuSide = Side;
+export type DropdownMenuAlign = Align;
 
 /** What the `child` snippet of `DropdownMenu.Trigger` spreads onto its element. */
 export interface DropdownMenuTriggerChildProps {

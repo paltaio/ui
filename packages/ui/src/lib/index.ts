@@ -59,3 +59,9 @@ export type {
 	TabsTriggerChildProps,
 	TabsVariant
 } from './components/tabs/types.js';
+export * as Select from './components/select/index.js';
+export type {
+	SelectAlign,
+	SelectSide,
+	SelectTriggerChildProps
+} from './components/select/types.js';

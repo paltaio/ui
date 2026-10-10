@@ -1,89 +1,18 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
+/* The panel, rows, labels, and separators come from overlay/list.css. */
 @layer palta.components {
 	.palta-dropdown-menu-content {
-		/* The placement writes viewport coordinates into left and top. */
-		position: fixed;
-		top: 0;
-		left: 0;
-		z-index: var(--palta-layer-popover);
-		box-sizing: border-box;
-		min-inline-size: max(
-			calc(var(--palta-space-8) * 5),
-			var(--palta-dropdown-menu-trigger-width, 0px)
-		);
+		min-inline-size: max(calc(var(--palta-space-8) * 5), var(--palta-floating-trigger-width, 0px));
 		max-inline-size: min(
 			calc(var(--palta-space-12) * 7),
-			var(--palta-dropdown-menu-available-width, 100vw)
+			var(--palta-floating-available-width, 100vw)
 		);
-		max-block-size: var(--palta-dropdown-menu-available-height, 100vh);
-		padding: var(--palta-space-1);
-		overflow-x: hidden;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scrollbar-width: thin;
-		scrollbar-color: var(--palta-color-border-strong) transparent;
-		border-radius: var(--palta-radius-lg);
-		background-color: var(--palta-color-surface-overlay);
-		box-shadow: var(--palta-shadow-popover);
-		color: var(--palta-color-content-primary);
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
-		text-align: start;
-		outline: none;
-		opacity: 1;
-		scale: 1;
-		transition-property: opacity, scale;
-		transition-duration: var(--palta-dropdown-menu-duration, var(--palta-duration-menu));
-		transition-timing-function: var(--palta-dropdown-menu-easing, var(--palta-ease-enter));
-	}
-
-	/*
-	 * It grows out of the trigger: the placement puts the transform origin on the trigger's side, at
-	 * the edge the content is aligned by.
-	 */
-	@starting-style {
-		.palta-dropdown-menu-content {
-			opacity: 0;
-			scale: 0.96;
-		}
-	}
-
-	/* A closing menu shrinks back faster than it opened, and takes no presses. */
-	.palta-dropdown-menu-content[data-state='closed'] {
-		opacity: 0;
-		scale: 0.96;
-		pointer-events: none;
-		transition-duration: var(--palta-dropdown-menu-duration, var(--palta-duration-fast));
-		transition-timing-function: var(--palta-dropdown-menu-easing, var(--palta-ease-standard));
-	}
-
-	/*
-	 * A set duration drops to 0 under reduced motion, as the duration tokens do. The prop sets the
-	 * duration inline, which only an important declaration overrides.
-	 */
-	@media (prefers-reduced-motion: reduce) {
-		.palta-dropdown-menu-content {
-			--palta-dropdown-menu-duration: 0ms !important;
-		}
-	}
-
-	[data-rm] .palta-dropdown-menu-content {
-		--palta-dropdown-menu-duration: 0ms !important;
+		max-block-size: var(--palta-floating-available-height, 100vh);
 	}
 
 	.palta-dropdown-menu-item {
-		display: flex;
-		align-items: center;
-		gap: var(--palta-space-2);
-		min-block-size: var(--palta-control-sm);
 		padding-inline: var(--palta-space-2);
-		border-radius: var(--palta-radius-md);
-		color: var(--palta-color-content-primary);
-		text-decoration: none;
-		cursor: default;
-		user-select: none;
-		outline: none;
 	}
 
 	.palta-dropdown-menu-item > .palta-icon {
@@ -91,14 +20,6 @@
 		inline-size: var(--palta-icon-md);
 		block-size: var(--palta-icon-md);
 		color: var(--palta-color-content-secondary);
-	}
-
-	.palta-dropdown-menu-item-label {
-		flex: 1 1 auto;
-		min-inline-size: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.palta-dropdown-menu-shortcut {
@@ -124,18 +45,8 @@
 		scale: -1 1;
 	}
 
-	/* Highlighted: focused from the keyboard or by the pointer, or with its submenu open. */
-	.palta-dropdown-menu-item:is(:focus, [data-state='open']) {
-		background-color: var(--palta-color-state-selected);
-		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
-	}
-
-	.palta-dropdown-menu-item:is(:focus, [data-state='open']) > .palta-icon {
-		color: var(--palta-color-content-primary);
-	}
-
-	.palta-dropdown-menu-item[data-variant='danger'],
-	.palta-dropdown-menu-item[data-variant='danger'] > .palta-icon {
+	.palta-dropdown-menu-item[data-variant='danger']:not([data-disabled]),
+	.palta-dropdown-menu-item[data-variant='danger']:not([data-disabled]) > .palta-icon {
 		color: var(--palta-color-status-danger);
 	}
 
@@ -143,59 +54,15 @@
 		background-color: color-mix(in oklab, var(--palta-color-status-danger) 14%, transparent);
 	}
 
-	.palta-dropdown-menu-item[data-disabled],
-	.palta-dropdown-menu-item[data-disabled] > :is(.palta-icon, .palta-dropdown-menu-chevron),
 	.palta-dropdown-menu-item[data-disabled] .palta-kbd {
 		color: var(--palta-color-content-disabled);
 	}
 
-	.palta-dropdown-menu-indicator {
-		display: grid;
-		flex: none;
-		place-items: center;
-		inline-size: var(--palta-icon-md);
-		block-size: var(--palta-icon-md);
-	}
-
-	.palta-dropdown-menu-indicator > .palta-icon {
-		inline-size: var(--palta-icon-sm);
-		block-size: var(--palta-icon-sm);
-	}
-
-	[data-state='checked'] > .palta-dropdown-menu-indicator[data-indicator='radio']::after {
+	[data-state='checked'] > .palta-list-indicator[data-indicator='radio']::after {
 		content: '';
 		inline-size: 6px;
 		block-size: 6px;
 		border-radius: var(--palta-radius-full);
 		background-color: currentColor;
-	}
-
-	.palta-dropdown-menu-label {
-		padding-block: calc(var(--palta-space-1) * 1.5) var(--palta-space-1);
-		padding-inline: var(--palta-space-2);
-		color: var(--palta-color-content-tertiary);
-		font-size: var(--palta-text-caption);
-		line-height: var(--palta-leading-caption);
-		font-weight: var(--palta-weight-medium);
-	}
-
-	/* A hairline that fades out toward both ends. */
-	.palta-dropdown-menu-separator {
-		block-size: 1px;
-		margin-block: var(--palta-space-1);
-		background-image: linear-gradient(
-			to right,
-			transparent,
-			var(--palta-color-border-default) var(--palta-space-4),
-			var(--palta-color-border-default) calc(100% - var(--palta-space-4)),
-			transparent
-		);
-	}
-
-	/* Items are touch targets on a coarse pointer, as tall as the density's rows. */
-	@media (pointer: coarse) {
-		.palta-dropdown-menu-item {
-			min-block-size: var(--palta-row-h);
-		}
 	}
 }

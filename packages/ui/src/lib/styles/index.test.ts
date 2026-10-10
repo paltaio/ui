@@ -10,11 +10,10 @@ test('imports base first', () => {
 	expect(imports[0]).toBe('./base.css');
 });
 
-test('imports exactly the component stylesheets', () => {
-	const components = join(import.meta.dirname, '../components');
-	const styles = readdirSync(components, { recursive: true, encoding: 'utf8' })
-		.filter((path) => path.endsWith('.css'))
-		.map((path) => `../components/${path}`)
-		.sort();
-	expect(imports.slice(1).sort()).toEqual(styles);
+test('imports exactly the overlay and component stylesheets', () => {
+	const sheets = (dir: string) =>
+		readdirSync(join(import.meta.dirname, '..', dir), { recursive: true, encoding: 'utf8' })
+			.filter((path) => path.endsWith('.css'))
+			.map((path) => `../${dir}/${path}`);
+	expect(imports.slice(1).sort()).toEqual([...sheets('overlay'), ...sheets('components')].sort());
 });

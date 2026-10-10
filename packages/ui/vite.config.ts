@@ -23,6 +23,16 @@ const emulateTouch: BrowserCommand<[touch: boolean]> = async ({ page }, touch) =
 		sessions.set(page, session);
 	}
 	await session.send('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 1 });
+	// Turning touch off puts back the pointer and hover of the devices Chromium detects, and
+	// headless it detects none, so hover: none would last for the rest of the page.
+	// The mouse Playwright sets with --blink-settings comes back whenever Chromium resends the
+	// page preferences, which a screenshot beyond the viewport does.
+	if (!touch) {
+		await session.send('Page.captureScreenshot', {
+			captureBeyondViewport: true,
+			clip: { x: 0, y: 0, width: 1, height: 1, scale: 1 }
+		});
+	}
 	return true;
 };
 
@@ -93,6 +103,7 @@ export default defineConfig({
 					'src/lib/components/input/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/resizable/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/scroll-area/*.svelte.{test,spec}.{js,ts}',
+					'src/lib/components/select/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/sidebar/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/tabs/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/components/textarea/*.svelte.{test,spec}.{js,ts}',

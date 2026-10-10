@@ -1,7 +1,6 @@
 /*
- * Typeahead matching and the pointer grace area toward an open submenu adapted from bits-ui
- * 2.19.5, packages/bits-ui/src/lib/bits/menu/menu.svelte.ts and
- * packages/bits-ui/src/lib/internal/arrays.ts (https://github.com/huntabyte/bits-ui).
+ * The pointer grace area toward an open submenu adapted from bits-ui 2.19.5,
+ * packages/bits-ui/src/lib/bits/menu/menu.svelte.ts (https://github.com/huntabyte/bits-ui).
  *
  * Copyright (c) 2024 Hunter Johnston <https://github.com/huntabyte>
  * Copyright (c) 2024 Pavel Stianko <https://github.com/pavelstianko>
@@ -13,6 +12,8 @@
 import { createContext } from 'svelte';
 import { on } from 'svelte/events';
 import type { Direction } from '../../config/context.js';
+import { swallowClick } from '../../overlay/floating.svelte.js';
+import { isTouch, reveal, Typeahead } from '../../overlay/list.js';
 
 /**
  * Where focus goes once a menu opens: its first or last item, the menu itself, or nowhere, which
@@ -50,33 +51,10 @@ export interface MenuOptions {
 
 const itemSelector = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
 
-/** Milliseconds the typed letters add up before the next one starts a new search. */
-const typeaheadReset = 500;
 /** Milliseconds the pointer rests on a submenu trigger before its submenu opens. */
 const subOpenDelay = 100;
 /** Milliseconds the pointer can rest on its way to a submenu before the item under it takes over. */
 const graceTimeout = 300;
-
-const isTouch = (event: PointerEvent) => event.pointerType === 'touch';
-
-/** Stops the click that ends the current press. The next press ends the wait for it. */
-function swallowClick() {
-	const stop = () => {
-		offClick();
-		offPress();
-	};
-	const offClick = on(
-		window,
-		'click',
-		(event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			stop();
-		},
-		{ capture: true }
-	);
-	const offPress = on(window, 'pointerdown', stop, { capture: true });
-}
 
 function inRect({ x, y }: Point, rect: DOMRect) {
 	return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
@@ -95,17 +73,7 @@ function inPolygon({ x, y }: Point, polygon: Point[]) {
 
 function labelOf(item: Element) {
 	const label = item.querySelector('[data-slot="dropdown-menu-item-label"]') ?? item;
-	return (label.textContent ?? '').trim().toLowerCase();
-}
-
-/** Scrolls the menu, and only the menu, so the item is in view. */
-function reveal(content: HTMLElement, item: HTMLElement) {
-	const box = content.getBoundingClientRect();
-	const rect = item.getBoundingClientRect();
-	const padding = parseFloat(getComputedStyle(content).paddingBlockStart) || 0;
-	if (rect.top < box.top + padding) content.scrollTop -= box.top + padding - rect.top;
-	else if (rect.bottom > box.bottom - padding)
-		content.scrollTop += rect.bottom - box.bottom + padding;
+	return (label.textContent ?? '').trim();
 }
 
 /** One menu: the top-level menu of a `DropdownMenu.Root`, or a submenu. */
@@ -124,8 +92,7 @@ export class MenuState {
 	#focus: OpenFocus = 'content';
 
 	readonly #items = new WeakMap<HTMLElement, ItemHandle>();
-	#search = '';
-	#searchTimer: ReturnType<typeof setTimeout> | undefined;
+	readonly #typeahead = new Typeahead();
 	#transit: { polygon: Point[]; target: HTMLElement; last: Point; stop: () => void } | null = null;
 	#transitTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -188,7 +155,7 @@ export class MenuState {
 		if (this.child) this.child.#close();
 		this.child = null;
 		this.#stopTransit();
-		this.#clearSearch();
+		this.#typeahead.clear();
 		const parent = this.parent;
 		if (parent) {
 			if (parent.child === this) parent.child = null;
@@ -228,32 +195,6 @@ export class MenuState {
 		const item = focus === 'first' ? items[0] : focus === 'last' ? items.at(-1) : undefined;
 		if (item) this.focusItem(item);
 		else node.focus({ preventScroll: true });
-	}
-
-	#clearSearch() {
-		clearTimeout(this.#searchTimer);
-		this.#search = '';
-	}
-
-	/**
-	 * Moves focus to the next item whose label starts with the letters typed so far. The same
-	 * letter typed again goes on to the next item that starts with it.
-	 */
-	#typeahead(key: string, items: HTMLElement[], current: HTMLElement | null) {
-		clearTimeout(this.#searchTimer);
-		this.#search += key.toLowerCase();
-		this.#searchTimer = setTimeout(() => (this.#search = ''), typeaheadReset);
-		const search = this.#search;
-		const term = [...search].every((char) => char === search[0]) ? search[0] : search;
-		const index = current ? items.indexOf(current) : -1;
-		const start = index === -1 ? 0 : index + (term.length === 1 ? 1 : 0);
-		for (let step = 0; step < items.length; step++) {
-			const item = items[(start + step) % items.length];
-			if (labelOf(item).startsWith(term)) {
-				this.focusItem(item);
-				return;
-			}
-		}
 	}
 
 	#keydown(event: KeyboardEvent) {
@@ -309,7 +250,7 @@ export class MenuState {
 				return;
 		}
 
-		if (event.key === 'Enter' || (event.key === ' ' && this.#search === '')) {
+		if (event.key === 'Enter' || (event.key === ' ' && !this.#typeahead.typing)) {
 			event.preventDefault();
 			if (!item || !handle || handle.disabled) return;
 			// A link follows its href.
@@ -320,7 +261,9 @@ export class MenuState {
 
 		if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
 			event.preventDefault();
-			this.#typeahead(event.key, items, item);
+			this.#typeahead.type(event.key);
+			const match = this.#typeahead.match(items, index, labelOf);
+			if (match) this.focusItem(match);
 		}
 	}
 
@@ -340,7 +283,7 @@ export class MenuState {
 		return () => {
 			for (const stop of off) stop();
 			this.#stopTransit();
-			this.#clearSearch();
+			this.#typeahead.clear();
 			if (this.contentNode === node) this.contentNode = null;
 		};
 	};

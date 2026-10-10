@@ -86,7 +86,7 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 - The text never runs under the icon or the `end` content: they sit beside the `<input>` in the box, on the matching sides in a right-to-left page.
 - A press on the box or the icon puts the caret in the field. A press on a button or link in `end` does not.
 - Focus, from the keyboard or a click, turns the edge to `--palta-color-ring` and adds a 3px ring of it at half strength. Focus changes no size or position.
-- `aria-invalid="true"` gives the field a danger edge and a danger ring, focused or not. Pair it with a message, such as the `error` of a `Field`.
+- `aria-invalid="true"` gives the field a danger edge, and focus a danger ring in place of the focus ring. Pair it with a message, such as the `error` of a `Field`.
 - `disabled` draws the field at half opacity. `readonly` shows the value in the secondary color.
 - `number` fields use tabular digits. The browser's own clear button in `search` fields is hidden; put a clear button in `end`.
 - On a coarse pointer the text is 16px. On a fine pointer it follows the type scale: `--palta-text-small` at `sm` and `--palta-text-body` at `md`.

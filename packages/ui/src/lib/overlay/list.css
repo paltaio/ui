@@ -1,0 +1,145 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/* The floating panel of items behind DropdownMenu and Select. */
+@layer palta.components {
+	.palta-list {
+		/* The placement writes viewport coordinates into left and top. */
+		position: fixed;
+		top: 0;
+		left: 0;
+		z-index: var(--palta-layer-popover);
+		box-sizing: border-box;
+		padding: var(--palta-space-1);
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		/* The track takes the panel color: Chromium shows the page through a transparent one. */
+		scrollbar-color: var(--palta-color-border-strong) var(--palta-color-surface-overlay);
+		border-radius: var(--palta-radius-lg);
+		background-color: var(--palta-color-surface-overlay);
+		box-shadow: var(--palta-shadow-popover);
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		text-align: start;
+		outline: none;
+		opacity: 1;
+		scale: 1;
+		transition-property: opacity, scale;
+		transition-duration: var(--palta-floating-duration, var(--palta-duration-menu));
+		transition-timing-function: var(--palta-floating-easing, var(--palta-ease-enter));
+	}
+
+	/*
+	 * It grows out of the trigger: the placement puts the transform origin on the trigger's side, at
+	 * the edge the panel is aligned by.
+	 */
+	@starting-style {
+		.palta-list {
+			opacity: 0;
+			scale: 0.96;
+		}
+	}
+
+	/* A closing panel shrinks back faster than it opened, and takes no presses. */
+	.palta-list[data-state='closed'] {
+		opacity: 0;
+		scale: 0.96;
+		pointer-events: none;
+		transition-duration: var(--palta-floating-duration, var(--palta-duration-fast));
+		transition-timing-function: var(--palta-floating-easing, var(--palta-ease-standard));
+	}
+
+	/*
+	 * A set duration drops to 0 under reduced motion, as the duration tokens do. The prop sets the
+	 * duration inline, which only an important declaration overrides.
+	 */
+	@media (prefers-reduced-motion: reduce) {
+		.palta-list {
+			--palta-floating-duration: 0ms !important;
+		}
+	}
+
+	[data-rm] .palta-list {
+		--palta-floating-duration: 0ms !important;
+	}
+
+	.palta-list-item {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+		min-block-size: var(--palta-control-sm);
+		border-radius: var(--palta-radius-md);
+		color: var(--palta-color-content-primary);
+		text-decoration: none;
+		cursor: default;
+		user-select: none;
+		outline: none;
+	}
+
+	.palta-list-item-label {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* Highlighted: focused, marked as the active option, or with its submenu open. */
+	.palta-list-item:is(:focus, [data-highlighted], [data-state='open']) {
+		background-color: var(--palta-color-state-selected);
+		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
+	}
+
+	.palta-list-item:is(:focus, [data-highlighted], [data-state='open']) .palta-icon {
+		color: inherit;
+	}
+
+	.palta-list-item[data-disabled],
+	.palta-list-item[data-disabled] .palta-icon {
+		color: var(--palta-color-content-disabled);
+	}
+
+	.palta-list-indicator {
+		display: grid;
+		flex: none;
+		place-items: center;
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+	}
+
+	.palta-list-indicator > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-list-label {
+		padding-block: calc(var(--palta-space-1) * 1.5) var(--palta-space-1);
+		padding-inline: var(--palta-space-2);
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+		font-weight: var(--palta-weight-medium);
+	}
+
+	/* A hairline that fades out toward both ends. */
+	.palta-list-separator {
+		block-size: 1px;
+		margin-block: var(--palta-space-1);
+		background-image: linear-gradient(
+			to right,
+			transparent,
+			var(--palta-color-border-default) var(--palta-space-4),
+			var(--palta-color-border-default) calc(100% - var(--palta-space-4)),
+			transparent
+		);
+	}
+
+	/* Items are touch targets on a coarse pointer, as tall as the density's rows. */
+	@media (pointer: coarse) {
+		.palta-list-item {
+			min-block-size: var(--palta-row-h);
+		}
+	}
+}

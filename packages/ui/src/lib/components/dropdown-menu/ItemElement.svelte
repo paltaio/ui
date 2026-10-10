@@ -53,7 +53,7 @@ indicator, the label, a shortcut, and a chevron for a submenu trigger.
 	const own = $derived({
 		role,
 		tabindex: -1,
-		class: ['palta-dropdown-menu-item', className],
+		class: ['palta-list-item', 'palta-dropdown-menu-item', className],
 		'data-slot': part,
 		'data-variant': variant,
 		'data-disabled': disabled ? '' : undefined,
@@ -64,7 +64,7 @@ indicator, the label, a shortcut, and a chevron for a submenu trigger.
 {#snippet content()}
 	{#if indicator}
 		<span
-			class="palta-dropdown-menu-indicator"
+			class="palta-list-indicator"
 			data-slot="dropdown-menu-indicator"
 			data-indicator={indicator}
 		>
@@ -75,7 +75,7 @@ indicator, the label, a shortcut, and a chevron for a submenu trigger.
 	{:else if icon}
 		<Icon {icon} />
 	{/if}
-	<span class="palta-dropdown-menu-item-label" data-slot="dropdown-menu-item-label">
+	<span class="palta-list-item-label" data-slot="dropdown-menu-item-label">
 		{@render children?.()}
 	</span>
 	{#if keys.length > 0}

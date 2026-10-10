@@ -1,8 +1,8 @@
 <!--
 @component
 A label, an optional description and an optional error for one control, which the `child` snippet
-renders: spread its `props` onto an `Input`, a `Textarea`, a `<select>`, or an
-`<input type="checkbox">`.
+renders: spread its `props` onto an `Input`, a `Textarea`, a `Select.Trigger`, a `<select>`, or
+an `<input type="checkbox">`.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -58,7 +58,7 @@ renders: spread its `props` onto an `Input`, a `Textarea`, a `<select>`, or an
 	data-slot="field"
 	data-invalid={error ? '' : undefined}
 >
-	<label class="palta-field-label" data-slot="field-label" for={controlId}>
+	<label id={`${id}-label`} class="palta-field-label" data-slot="field-label" for={controlId}>
 		{label}{#if required}<span class="palta-field-required" aria-hidden="true">*</span>{/if}
 	</label>
 	{@render child({ props: controlProps })}

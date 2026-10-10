@@ -34,7 +34,7 @@ names the group. Focus skips it.
 	{...rest}
 	{@attach label}
 	{id}
-	class={['palta-dropdown-menu-label', className]}
+	class={['palta-list-label', className]}
 	data-slot="dropdown-menu-label"
 >
 	{@render children?.()}
