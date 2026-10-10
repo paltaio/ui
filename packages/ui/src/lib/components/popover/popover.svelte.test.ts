@@ -36,12 +36,11 @@ afterEach(async () => {
 const transitions = (node: Element) =>
 	node.getAnimations().filter((animation) => animation instanceof CSSTransition);
 
-test('the trigger is a Button that says it opens a dialog, and controls the content once open', async () => {
+test('the trigger is a button that says it opens a dialog, and controls the content once open', async () => {
 	await render(PopoverHarness);
 	const node = trigger().element();
 	expect(node.tagName).toBe('BUTTON');
 	expect(node.getAttribute('type')).toBe('button');
-	expect(node.classList.contains('palta-button')).toBe(true);
 	await expect.element(trigger()).toHaveAttribute('data-slot', 'popover-trigger');
 	await expect.element(trigger()).toHaveAttribute('aria-haspopup', 'dialog');
 	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
@@ -152,9 +151,44 @@ test('Popover.Close closes the popover and returns focus to the trigger', async 
 	await render(PopoverHarness);
 	await open();
 
+	await expect.element(button('Done')).toHaveAttribute('type', 'button');
 	await button('Done').click();
 	await expect.element(content()).not.toBeInTheDocument();
 	await expect.element(trigger()).toHaveFocus();
+});
+
+test('Buttons from the child snippets are the trigger and the close button', async () => {
+	await render(PopoverHarness, { button: true });
+
+	await expect.element(trigger()).toHaveAttribute('data-slot', 'button');
+	await expect.element(trigger()).toHaveAttribute('aria-haspopup', 'dialog');
+	await trigger().click();
+	await expect.element(dialog()).toBeVisible();
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
+
+	await expect.element(button('Done')).toHaveAttribute('data-slot', 'button');
+	await button('Done').click();
+	await expect.element(content()).not.toBeInTheDocument();
+	await expect.element(trigger()).toHaveFocus();
+	await userEvent.keyboard('{Enter}');
+	await expect.element(dialog()).toBeVisible();
+});
+
+test('a loading or disabled Button as the trigger does not open the popover', async () => {
+	const onOpenChange = vi.fn();
+	const { rerender } = await render(PopoverHarness, { button: true, onOpenChange });
+
+	for (const inactive of ['loading', 'disabled'] as const) {
+		await rerender({ inactive });
+		(trigger().element() as HTMLElement).click();
+		expect(onOpenChange).not.toHaveBeenCalled();
+		expect(content().query()).toBeNull();
+	}
+
+	await rerender({ inactive: undefined });
+	await trigger().click();
+	await expect.element(dialog()).toBeVisible();
+	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
 });
 
 test('a press outside closes the popover and focus goes where it lands; a press inside keeps it open', async () => {

@@ -1,22 +1,33 @@
 <!--
 @component
-Renders a `Button` that opens and closes the popover, unless a click handler on it calls
-`event.preventDefault()`. With a `child` snippet it renders nothing itself: spread the snippet's
-`props` onto a button of your own.
+Renders a `<button type="button">` that opens and closes the popover, unless a click handler on it
+calls `event.preventDefault()`. With a `child` snippet it renders nothing itself: spread the
+snippet's `props` onto a button of your own, such as a `Button`, and put that element's attributes
+on it directly.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
-	import Button from '../button/Button.svelte';
+	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
 	import { getPopover } from './popover.svelte.js';
-	import type { PopoverButtonProps, PopoverTriggerChildProps } from './types.js';
+	import type { PopoverTriggerChildProps } from './types.js';
 
-	interface Props extends PopoverButtonProps {
+	interface Props extends Omit<HTMLButtonAttributes, 'class' | 'children'> {
 		/** Renders the trigger onto an element of your own. Other attributes then go unused. */
 		child?: Snippet<[{ props: PopoverTriggerChildProps }]>;
+		children?: Snippet;
+		class?: ClassValue;
+		ref?: HTMLElement | null;
 	}
 
-	let { child, children, ref = $bindable(null), ...rest }: Props = $props();
+	let {
+		child,
+		children,
+		class: className,
+		ref = $bindable(null),
+		type = 'button',
+		...rest
+	}: Props = $props();
 
 	const popover = getPopover('Popover.Trigger');
 	const attachmentKey = createAttachmentKey();
@@ -42,5 +53,7 @@ Renders a `Button` that opens and closes the popover, unless a click handler on 
 {#if child}
 	{@render child({ props: triggerProps })}
 {:else}
-	<Button {...rest} {...triggerProps} {children} data-slot="popover-trigger" />
+	<button {...rest} {...triggerProps} {type} class={className} data-slot="popover-trigger">
+		{@render children?.()}
+	</button>
 {/if}

@@ -129,7 +129,11 @@
 						if (open) Object.assign(draft, { ...applied, statuses: [...applied.statuses] });
 					}}
 				>
-					<Popover.Trigger size="sm" icon={iconFilter}>Filters</Popover.Trigger>
+					<Popover.Trigger>
+						{#snippet child({ props })}
+							<Button {...props} size="sm" icon={iconFilter}>Filters</Button>
+						{/snippet}
+					</Popover.Trigger>
 					<Popover.Content style="inline-size: 18rem">
 						<Popover.Title>Filter hosts</Popover.Title>
 						<form class="form" onsubmit={apply}>
@@ -199,12 +203,17 @@
 					<span>{run.job}</span>
 					<span class="meta">{run.status}</span>
 					<Popover.Root>
-						<Popover.Trigger
-							size="sm"
-							variant="ghost"
-							icon={iconStatusInfo}
-							aria-label={`Details of run ${run.id}`}
-						/>
+						<Popover.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									size="sm"
+									variant="ghost"
+									icon={iconStatusInfo}
+									aria-label={`Details of run ${run.id}`}
+								/>
+							{/snippet}
+						</Popover.Trigger>
 						<Popover.Content align="end">
 							<Popover.Title>Run {run.id}</Popover.Title>
 							<Popover.Description>{run.job}, started today at {run.started}.</Popover.Description>
@@ -238,12 +247,17 @@
 					rename.error = undefined;
 				}}
 			>
-				<Popover.Trigger
-					size="sm"
-					variant="ghost"
-					icon={iconEdit}
-					aria-label={`Rename ${hostName}`}
-				/>
+				<Popover.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							size="sm"
+							variant="ghost"
+							icon={iconEdit}
+							aria-label={`Rename ${hostName}`}
+						/>
+					{/snippet}
+				</Popover.Trigger>
 				<Popover.Content aria-label={`Rename ${hostName}`} style="inline-size: 16rem">
 					<form class="form" onsubmit={saveName}>
 						<Field label="Name" error={rename.error}>
@@ -259,7 +273,11 @@
 							{/snippet}
 						</Field>
 						<div class="actions">
-							<Popover.Close>Cancel</Popover.Close>
+							<Popover.Close>
+								{#snippet child({ props })}
+									<Button {...props}>Cancel</Button>
+								{/snippet}
+							</Popover.Close>
 							<Button type="submit" variant="primary">Save</Button>
 						</div>
 					</form>
@@ -271,7 +289,11 @@
 	<Example title="Sides">
 		{#each sides as { side, text } (side)}
 			<Popover.Root>
-				<Popover.Trigger>{side[0].toUpperCase() + side.slice(1)}</Popover.Trigger>
+				<Popover.Trigger>
+					{#snippet child({ props })}
+						<Button {...props}>{side[0].toUpperCase() + side.slice(1)}</Button>
+					{/snippet}
+				</Popover.Trigger>
 				<Popover.Content {side} aria-label="Placement">
 					<p>{text} It flips to the other side when this one has no room.</p>
 				</Popover.Content>
@@ -300,7 +322,11 @@
 							if (open) Object.assign(scheduleDraft, schedule);
 						}}
 					>
-						<Popover.Trigger size="sm">Change</Popover.Trigger>
+						<Popover.Trigger>
+							{#snippet child({ props })}
+								<Button {...props} size="sm">Change</Button>
+							{/snippet}
+						</Popover.Trigger>
 						<Popover.Content align="end" style="inline-size: 18rem">
 							<Popover.Title>Schedule</Popover.Title>
 							<form
@@ -336,7 +362,11 @@
 									{/snippet}
 								</Field>
 								<div class="actions">
-									<Popover.Close>Cancel</Popover.Close>
+									<Popover.Close>
+										{#snippet child({ props })}
+											<Button {...props}>Cancel</Button>
+										{/snippet}
+									</Popover.Close>
 									<Button type="submit" variant="primary">Apply</Button>
 								</div>
 							</form>

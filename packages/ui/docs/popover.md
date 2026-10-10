@@ -9,7 +9,7 @@ import { iconFilter, iconRename, iconStatusInfo } from '@palta/ui/icons';
 
 ## Examples
 
-A filter panel. `Popover.Trigger` is a `Button` and takes its props. The panel is as wide as its content, so a form inside it gets a width:
+A filter panel. `Popover.Trigger` renders a `<button>`. To open the popover from a `Button`, render it from the `child` snippet and spread `props` onto it. The panel is as wide as its content, so a form inside it gets a width:
 
 ```svelte
 <script>
@@ -24,7 +24,11 @@ A filter panel. `Popover.Trigger` is a `Button` and takes its props. The panel i
 </script>
 
 <Popover.Root bind:open>
-	<Popover.Trigger size="sm" icon={iconFilter}>Filters</Popover.Trigger>
+	<Popover.Trigger>
+		{#snippet child({ props })}
+			<Button {...props} size="sm" icon={iconFilter}>Filters</Button>
+		{/snippet}
+	</Popover.Trigger>
 	<Popover.Content style="inline-size: 18rem">
 		<Popover.Title>Filter hosts</Popover.Title>
 		<form onsubmit={apply}>
@@ -57,12 +61,17 @@ A detail card from an icon button in a row. With nothing focusable inside, the p
 
 ```svelte
 <Popover.Root>
-	<Popover.Trigger
-		size="sm"
-		variant="ghost"
-		icon={iconStatusInfo}
-		aria-label="Details of run 4812"
-	/>
+	<Popover.Trigger>
+		{#snippet child({ props })}
+			<Button
+				{...props}
+				size="sm"
+				variant="ghost"
+				icon={iconStatusInfo}
+				aria-label="Details of run 4812"
+			/>
+		{/snippet}
+	</Popover.Trigger>
 	<Popover.Content align="end">
 		<Popover.Title>Run 4812</Popover.Title>
 		<Popover.Description>Nightly backup, started today at 02:00:14.</Popover.Description>
@@ -76,11 +85,15 @@ A detail card from an icon button in a row. With nothing focusable inside, the p
 </Popover.Root>
 ```
 
-An inline rename form. Without a `Popover.Title`, name the panel with `aria-label`. `autofocus` puts focus on the field when the panel opens:
+An inline rename form. Without a `Popover.Title`, name the panel with `aria-label`. `autofocus` puts focus on the field when the panel opens. `Popover.Close` takes a `child` snippet the same way as the trigger:
 
 ```svelte
 <Popover.Root bind:open>
-	<Popover.Trigger size="sm" variant="ghost" icon={iconRename} aria-label="Rename web-01" />
+	<Popover.Trigger>
+		{#snippet child({ props })}
+			<Button {...props} size="sm" variant="ghost" icon={iconRename} aria-label="Rename web-01" />
+		{/snippet}
+	</Popover.Trigger>
 	<Popover.Content aria-label="Rename web-01" style="inline-size: 16rem">
 		<form onsubmit={save}>
 			<Field label="Name">
@@ -89,22 +102,16 @@ An inline rename form. Without a `Popover.Title`, name the panel with `aria-labe
 				{/snippet}
 			</Field>
 			<div class="actions">
-				<Popover.Close>Cancel</Popover.Close>
+				<Popover.Close>
+					{#snippet child({ props })}
+						<Button {...props}>Cancel</Button>
+					{/snippet}
+				</Popover.Close>
 				<Button type="submit" variant="primary">Save</Button>
 			</div>
 		</form>
 	</Popover.Content>
 </Popover.Root>
-```
-
-Your own trigger element, from the `child` snippet:
-
-```svelte
-<Popover.Trigger>
-	{#snippet child({ props })}
-		<button {...props} class="chip">2 filters</button>
-	{/snippet}
-</Popover.Trigger>
 ```
 
 ## Popover.Root
@@ -120,19 +127,14 @@ Renders no element.
 
 ## Popover.Trigger
 
-| Prop       | Type                                         | Default  | Notes                                                                                   |
-| ---------- | -------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
-| `variant`  | `'primary' \| 'soft' \| 'ghost' \| 'danger'` | `'soft'` | As on `Button`                                                                          |
-| `size`     | `'sm' \| 'md'`                               | `'md'`   | As on `Button`                                                                          |
-| `icon`     | `IconData`                                   |          | Shown before the label. Without children the button is square and needs an `aria-label` |
-| `disabled` | `boolean`                                    | `false`  | A disabled trigger opens nothing                                                        |
-| `loading`  | `boolean`                                    | `false`  | Shows a spinner; a loading trigger opens nothing                                        |
-| `child`    | `Snippet<[{ props }]>`                       |          | Renders your own element; spread `props` onto it. Other attributes go unused            |
-| `ref`      | `HTMLElement`                                |          | Bindable. The trigger element, with or without `child`                                  |
+| Prop    | Type                   | Default | Notes                                                                        |
+| ------- | ---------------------- | ------- | ---------------------------------------------------------------------------- |
+| `child` | `Snippet<[{ props }]>` |         | Renders your own element; spread `props` onto it. Other attributes go unused |
+| `ref`   | `HTMLElement`          |         | Bindable. The trigger element, with or without `child`                       |
 
-Renders a `Button` that opens and closes the popover. Other attributes go to the button. A click handler on it that calls `event.preventDefault()` keeps the popover as it is.
+Renders a `<button type="button">` that opens and closes the popover. Other attributes go to the button.
 
-`props` holds `aria-haspopup`, `aria-expanded`, `aria-controls`, `data-state`, and an attachment that adds the click listener. Spread it onto a `<button>`, or a component that renders one, so Enter and Space work.
+`props` holds `aria-haspopup`, `aria-expanded`, `aria-controls`, `data-state`, and an attachment that adds the click listener. Spread it onto a `<button>`, or a component that renders one, so Enter and Space work. A click handler on it that calls `event.preventDefault()` keeps the popover as it is, so a loading or disabled `Button` does not open it.
 
 ## Popover.Content
 
@@ -165,7 +167,7 @@ The content is a flex column with `--palta-space-3` between its children. Fields
 | `child` | `Snippet<[{ props }]>` |         | Renders your own element; spread `props` onto it. Other attributes go unused |
 | `ref`   | `HTMLElement`          |         | Bindable. The button element, with or without `child`                        |
 
-Renders a `Button` that closes the popover and returns focus to the trigger. It takes the same `Button` props as `Popover.Trigger`. A click handler on it that calls `event.preventDefault()` keeps the popover open.
+Renders a `<button type="button">` that closes the popover and returns focus to the trigger. Other attributes go to the button. A click handler on it that calls `event.preventDefault()` keeps the popover open.
 
 ## Keyboard and focus
 
@@ -194,3 +196,4 @@ The content has `role="dialog"`, with `aria-labelledby` pointing at `Popover.Tit
 
 - Content: `data-slot="popover-content"`, `data-state` (`open` or `closed`), and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, has `--palta-space-4` of padding, and stacks at `--palta-layer-popover`.
 - Title, description, close button, and the default trigger: `data-slot="popover-title"`, `"popover-description"`, `"popover-close"`, and `"popover-trigger"`. The trigger also has `data-state`. A description right after the title sits closer to it.
+- The default trigger and close button have no styles of their own.

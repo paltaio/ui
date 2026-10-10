@@ -16,7 +16,9 @@
 		duration,
 		reducedMotion = false,
 		text = '12 runs this week.',
-		contentStyle
+		contentStyle,
+		button = false,
+		inactive
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
@@ -37,6 +39,10 @@
 		text?: string;
 		/** The style attribute of the content in the `text` scene. */
 		contentStyle?: string;
+		/** Renders the trigger and the close button as `Button`s through `child`. */
+		button?: boolean;
+		/** Makes the `Button` trigger loading or disabled. */
+		inactive?: 'loading' | 'disabled';
 	} = $props();
 
 	let status: string | undefined = $state();
@@ -47,7 +53,17 @@
 
 {#snippet popover()}
 	<Popover.Root bind:open {onOpenChange}>
-		<Popover.Trigger data-testid="trigger">Filters</Popover.Trigger>
+		{#if button}
+			<Popover.Trigger>
+				{#snippet child({ props })}
+					<Button {...props} loading={inactive === 'loading'} disabled={inactive === 'disabled'}
+						>Filters</Button
+					>
+				{/snippet}
+			</Popover.Trigger>
+		{:else}
+			<Popover.Trigger style="color: inherit; background: none">Filters</Popover.Trigger>
+		{/if}
 		{#if scene === 'text'}
 			<Popover.Content
 				{duration}
@@ -71,7 +87,7 @@
 		{:else if scene === 'nested'}
 			<Popover.Content {duration} {to} aria-label="Hosts" data-testid="content">
 				<Popover.Root>
-					<Popover.Trigger>More</Popover.Trigger>
+					<Popover.Trigger style="color: inherit; background: none">More</Popover.Trigger>
 					<Popover.Content {duration} {to} aria-label="More filters" data-testid="inner">
 						<p>Only hosts with alerts.</p>
 						<Button>Inner</Button>
@@ -110,7 +126,15 @@
 					</Tooltip.Trigger>
 					<Tooltip.Content data-testid="tooltip">Filters apply to this list only.</Tooltip.Content>
 				</Tooltip.Root>
-				<Popover.Close>Done</Popover.Close>
+				{#if button}
+					<Popover.Close>
+						{#snippet child({ props })}
+							<Button {...props}>Done</Button>
+						{/snippet}
+					</Popover.Close>
+				{:else}
+					<Popover.Close style="color: inherit; background: none">Done</Popover.Close>
+				{/if}
 			</Popover.Content>
 		{/if}
 	</Popover.Root>

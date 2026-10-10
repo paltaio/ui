@@ -145,7 +145,7 @@
 	>
 		{#if inPopover}
 			<Popover.Root open>
-				<Popover.Trigger>Filters</Popover.Trigger>
+				<Popover.Trigger style="color: inherit; background: none">Filters</Popover.Trigger>
 				<Popover.Content {duration} aria-label="Filters" data-testid="popover">
 					{@render field()}
 				</Popover.Content>
