@@ -13,9 +13,10 @@ function layoutSize(element: HTMLElement, rect: DOMRect) {
 }
 
 /**
- * A floating-ui reference for the box an element lays out in: its size before transforms, centred
- * where it renders. Content placed against it holds still while the element is transformed, such as
- * a button that scales down while pressed. Position updates still follow the element itself.
+ * A floating-ui reference for the box an element lays out in: its size before transforms,
+ * centered where it renders. Content placed against it holds still while the element is
+ * transformed, such as a button that scales down while pressed. Position updates still follow the
+ * element itself.
  */
 export function layoutReference(element: HTMLElement): VirtualElement {
 	return {

@@ -23,6 +23,6 @@ The icon is `1em` square and fills with `currentColor`, so it follows the surrou
 
 `@palta/ui/icons` exports one `icon<Name>` per icon, such as `iconDownload` and `iconStatusDanger`, and `icons`, an object keyed by semantic name. Import single icons by name so a bundler keeps only those.
 
-`@palta/ui/icons/manifest.json` lists the name, source id, viewBox, and file of every icon, and `@palta/ui/icons/svg/<name>.svg` holds each icon as a standalone SVG.
+`@palta/ui/icons/manifest.json` lists the name, iconify id, viewBox, and file of every icon, and `@palta/ui/icons/svg/<name>.svg` holds each icon as a standalone SVG.
 
 Status icons: `iconStatusSuccess`, `iconStatusInfo`, `iconStatusWarning`, `iconStatusDanger`, `iconStatusNeutral`, `iconStatusDisabled`.

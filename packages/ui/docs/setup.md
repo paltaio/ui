@@ -16,6 +16,8 @@ Import `base.css` once, at the root of the app. It holds the tokens, the default
 import '@palta/ui/base.css';
 ```
 
+`styles.css` loads `base.css` and the stylesheet of every component at once, for builds that do not process the CSS imports of the component modules. Its `@import` rules name package exports, and the font files are referenced with relative `url()`, so the bundler must resolve package exports in CSS `@import` and rebase `url()` to the imported file.
+
 All palta styles sit in the cascade layers `palta.reset`, `palta.tokens`, `palta.base`, and `palta.components`, so any unlayered app CSS overrides them.
 
 ## Appearance
@@ -30,11 +32,13 @@ applyAppearance(document.documentElement, readAppearance('myapp.appearance'), {
 });
 ```
 
+On a theme change `applyAppearance` adds the `palta-theme-swap` class to the root element for two frames, and `base.css` turns off transitions while it is there, so colors change at once.
+
 `@palta/tokens/tokens.json` holds every resolved token value for every combination of contexts.
 
 ## Config
 
-`Config` sets the locale, direction, and built-in strings for the components inside it. It renders nothing, so set `dir` and `lang` on the DOM as well.
+`Config` sets the locale, direction, and built-in strings (`messages`) for the components inside it. It renders nothing and writes nothing to the DOM, so the app sets `dir` and `lang` on the DOM itself, and CSS logical properties follow them. Components read `dir` and `locale` from `Config` only for behavior computed in JavaScript, such as arrow keys, placement, and `Intl` formatting.
 
 ```svelte
 <script>

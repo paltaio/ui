@@ -67,11 +67,14 @@
 	let list: HTMLUListElement;
 	/** Each row's menu button in the list. */
 	const menuButtons = new SvelteMap<Host, HTMLElement>();
-	let renaming: Host | null = $state(null);
-	let renameOpen = $state(false);
-	let draft = $state('');
-	let deleting: Host | null = $state(null);
-	let deleteOpen = $state(false);
+	/** The rename dialog, the host it renames, and the name typed so far. */
+	const renaming: { open: boolean; host: Host | null; draft: string } = $state({
+		open: false,
+		host: null,
+		draft: ''
+	});
+	/** The delete confirmation and the host it asks about. */
+	const deleting: { open: boolean; host: Host | null } = $state({ open: false, host: null });
 	let confirmed = false;
 
 	function menuButton(host: Host): Attachment<HTMLElement> {
@@ -82,21 +85,22 @@
 	}
 
 	function rename(host: Host) {
-		renaming = host;
-		draft = host.name;
-		renameOpen = true;
+		renaming.host = host;
+		renaming.draft = host.name;
+		renaming.open = true;
 	}
 
 	function save(event: SubmitEvent) {
 		event.preventDefault();
-		if (renaming && draft.trim()) renaming.name = draft.trim();
-		renameOpen = false;
+		const name = renaming.draft.trim();
+		if (renaming.host && name) renaming.host.name = name;
+		renaming.open = false;
 	}
 
 	function ask(host: Host) {
-		deleting = host;
+		deleting.host = host;
 		confirmed = false;
-		deleteOpen = true;
+		deleting.open = true;
 	}
 
 	/**
@@ -106,9 +110,10 @@
 	 */
 	function removeOnClose() {
 		return async () => {
-			if (!confirmed || !deleting) return;
-			const index = hosts.indexOf(deleting);
-			hosts = hosts.filter((host) => host !== deleting);
+			const target = deleting.host;
+			if (!confirmed || !target) return;
+			const index = hosts.indexOf(target);
+			hosts = hosts.filter((host) => host !== target);
 			await tick();
 			const next = hosts[index] ?? hosts[index - 1];
 			(next ? menuButtons.get(next) : list)?.focus();
@@ -151,9 +156,9 @@
 			>
 				{host.pinned ? 'Unpin' : 'Pin'}
 			</DropdownMenu.Item>
-			<DropdownMenu.Item icon={iconRename} onSelect={() => rename(host)}
-				>Rename...</DropdownMenu.Item
-			>
+			<DropdownMenu.Item icon={iconRename} onSelect={() => rename(host)}>
+				Rename...
+			</DropdownMenu.Item>
 			<DropdownMenu.Item icon={iconArchive} onSelect={() => (host.archived = !host.archived)}>
 				{host.archived ? 'Unarchive' : 'Archive'}
 			</DropdownMenu.Item>
@@ -197,13 +202,13 @@
 				<li class="meta">No hosts left. Reload the page to get them back.</li>
 			{/each}
 		</ul>
-		<Dialog.Root bind:open={renameOpen}>
+		<Dialog.Root bind:open={renaming.open}>
 			<Dialog.Content>
-				<Dialog.Title>Rename {renaming?.name}</Dialog.Title>
+				<Dialog.Title>Rename {renaming.host?.name}</Dialog.Title>
 				<form class="form" onsubmit={save}>
 					<Field label="Name">
 						{#snippet child({ props })}
-							<Input {...props} name="name" bind:value={draft} autocomplete="off" />
+							<Input {...props} name="name" bind:value={renaming.draft} autocomplete="off" />
 						{/snippet}
 					</Field>
 					<div class="actions">
@@ -217,9 +222,9 @@
 				</form>
 			</Dialog.Content>
 		</Dialog.Root>
-		<AlertDialog.Root bind:open={deleteOpen}>
+		<AlertDialog.Root bind:open={deleting.open}>
 			<AlertDialog.Content {@attach removeOnClose}>
-				<AlertDialog.Title>Delete {deleting?.name}?</AlertDialog.Title>
+				<AlertDialog.Title>Delete {deleting.host?.name}?</AlertDialog.Title>
 				<AlertDialog.Description>
 					The host and its snapshots are removed. Its group keeps running.
 				</AlertDialog.Description>
@@ -264,8 +269,9 @@
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
-						<Button {...props} size="sm" icon={iconDown}>Sort by {sorts[sort].toLowerCase()}</Button
-						>
+						<Button {...props} size="sm" icon={iconDown}>
+							Sort by {sorts[sort].toLowerCase()}
+						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content>

@@ -154,7 +154,7 @@ The content stays 8px inside the viewport: it flips to the opposite side when it
 
 The content is a flex column with `--palta-space-3` between its children. Fields, forms, and other blocks fill its width; a `Button` placed straight in it keeps the width of its label.
 
-`duration` and `easing` are the only per-popover timing settings. Without them the popover opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing. Opening fades the content in and grows it a little out of the trigger's side; closing reverses it, faster, and the closing content takes no presses. Under reduced motion both are instant, also with `duration` set.
+Without `duration` and `easing` the popover opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing. Opening fades the content in and grows it a little out of the trigger's side; closing reverses it, faster, and the closing content takes no presses. Under reduced motion both are instant, also with `duration` set.
 
 ## Popover.Title and Popover.Description
 

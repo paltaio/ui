@@ -1,6 +1,6 @@
 # Field
 
-`Field` gives one form control a label, an optional description, and an optional error message, and wires them to it. The control is yours: render it from the `child` snippet and spread `props` onto it, whether it is an `Input`, a `Textarea`, a `Select.Trigger`, a native `<select>`, or an `<input type="checkbox">`. Put a native select in a `<span class="palta-select">` and give a checkbox the `palta-checkbox` class, and they take the edge, fill, and states of `Input`.
+`Field` gives one form control a label, an optional description, and an optional error message, and wires them to it. The control is yours: render it from the `child` snippet and spread `props` onto it, whether it is an `Input`, a `Textarea`, a `Select.Trigger`, a `Combobox.Input`, a native `<select>`, or an `<input type="checkbox">`. Put a native select in a `<span class="palta-select">` and give a checkbox the `palta-checkbox` class, and they take the edge, fill, and states of `Input`.
 
 ```js
 import { Field, Input } from '@palta/ui';

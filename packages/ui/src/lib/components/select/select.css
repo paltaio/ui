@@ -57,7 +57,7 @@
 	 * The input the form reads: focusable for the browser's required check, never seen. It spans the
 	 * bottom edge of the trigger, where the browser points its message.
 	 */
-	.palta-select-input {
+	.palta-select-form-input {
 		position: absolute;
 		inset-inline: 0;
 		inset-block-end: 0;

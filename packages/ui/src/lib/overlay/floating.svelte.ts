@@ -130,7 +130,7 @@ export function place(node: HTMLElement, trigger: HTMLElement, options: PlaceOpt
  * Whether content that animates out should be in the DOM: from the first open after mount, and
  * after closing until its exit animations end. The phase is still `open` when `open` turns false,
  * so the content is in the DOM when its closed state starts the exit. Call during component
- * initialisation. `onexit` runs with the content when the exit starts.
+ * initialization. `onexit` runs with the content when the exit starts.
  */
 export function presence(
 	open: () => boolean,

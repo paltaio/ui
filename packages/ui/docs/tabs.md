@@ -99,8 +99,9 @@ To use a `Button`, or another button of your own, render it from the `child` sni
 A different timing for the indicator:
 
 ```svelte
-<Tabs.List duration={300} easing="cubic-bezier(0.05, 0.7, 0.1, 1)" aria-label="Panel">...</Tabs.List
->
+<Tabs.List duration={300} easing="cubic-bezier(0.05, 0.7, 0.1, 1)" aria-label="Panel">
+	...
+</Tabs.List>
 ```
 
 The list draws no rule beside the tabs. Draw one on the element around it, such as a panel header:
@@ -117,7 +118,7 @@ Renders a `<div>`, which gets the attributes it does not name.
 
 | Prop            | Type                         | Default        | Notes                                                              |
 | --------------- | ---------------------------- | -------------- | ------------------------------------------------------------------ |
-| `value`         | `string`                     |                | Bindable. The `value` of the selected tab                          |
+| `value`         | `string`                     |                | Required. Bindable. The `value` of the selected tab                |
 | `onValueChange` | `(value: string) => void`    |                | Called when a click or a key selects another tab                   |
 | `orientation`   | `'horizontal' \| 'vertical'` | `'horizontal'` | A vertical list moves with Up and Down and sits beside the panels  |
 | `activation`    | `'automatic' \| 'manual'`    | `'automatic'`  | Whether the arrow keys select the tab they reach, or only focus it |

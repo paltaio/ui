@@ -3,7 +3,7 @@
 `Combobox` picks one value from a list that the user narrows by typing into a text field. Its parts are `Combobox.Root`, `Combobox.Input`, `Combobox.Content`, `Combobox.Item`, `Combobox.Group`, `Combobox.Label`, `Combobox.Separator`, and `Combobox.Empty`.
 
 ```js
-import { Combobox, Field, Icon } from '@palta/ui';
+import { Button, Combobox, Field, Icon, Select, Spinner } from '@palta/ui';
 import { iconChip, iconGpu } from '@palta/ui/icons';
 ```
 
@@ -186,15 +186,15 @@ Without `items`, a value set from the start shows as the value itself until its 
 
 ## Combobox.Input
 
-| Prop          | Type                   | Default | Notes                                                                     |
-| ------------- | ---------------------- | ------- | ------------------------------------------------------------------------- |
-| `size`        | `'sm' \| 'md'`         | `'md'`  | The heights of the `Input` and `Button` sizes                             |
-| `placeholder` | `string`               |         | Shown while the field is empty                                            |
-| `id`          | `string`               |         | Defaults to an id of its own. A `Field` sets it                           |
-| `required`    | `boolean`              | `false` | Same as `required` on the root. A `Field` with `required` sets it         |
-| `child`       | `Snippet<[{ props }]>` |         | Renders your own `<input>`; spread `props` onto it. Other props go unused |
-| `class`       | `ClassValue`           |         | Goes to the box                                                           |
-| `ref`         | `HTMLInputElement`     |         | Bindable. The text field, with or without `child`                         |
+| Prop          | Type                   | Default | Notes                                                                          |
+| ------------- | ---------------------- | ------- | ------------------------------------------------------------------------------ |
+| `size`        | `'sm' \| 'md'`         | `'md'`  | The heights of the `Input` and `Button` sizes                                  |
+| `placeholder` | `string`               |         | Shown while the field is empty                                                 |
+| `id`          | `string`               |         | Defaults to an id of its own. A `Field` sets it                                |
+| `required`    | `boolean`              | `false` | Same as `required` on the root. A `Field` with `required` sets it              |
+| `child`       | `Snippet<[{ props }]>` |         | Renders your own `<input>`; spread `props` onto it. Other attributes go unused |
+| `class`       | `ClassValue`           |         | Goes to the box                                                                |
+| `ref`         | `HTMLInputElement`     |         | Bindable. The text field, with or without `child`                              |
 
 Renders an `<input type="text" role="combobox">` in a box with the look of an `Input` of the same size: fill, edge, hover, focus ring, and disabled. A ghost icon `Button` with a chevron sits at the end of the box; it is out of the tab order and hidden from assistive technology, and a press on it, or on the box, opens and closes the list while focus stays in the field. `aria-invalid="true"` adds a danger edge. The field fills the width of its container. Other attributes, such as `aria-describedby` and `aria-invalid` from a `Field`, or `aria-label` without one, go to the `<input>`.
 

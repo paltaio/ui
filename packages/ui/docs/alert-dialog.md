@@ -154,9 +154,9 @@ To keep the dialog open while the action runs, call `event.preventDefault()` in 
 			</AlertDialog.Cancel>
 			<AlertDialog.Action>
 				{#snippet child({ props })}
-					<Button {...props} variant="danger" loading={removing} onclick={removeAll}
-						>Delete all</Button
-					>
+					<Button {...props} variant="danger" loading={removing} onclick={removeAll}>
+						Delete all
+					</Button>
 				{/snippet}
 			</AlertDialog.Action>
 		</div>

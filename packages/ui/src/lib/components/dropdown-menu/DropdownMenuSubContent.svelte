@@ -22,7 +22,10 @@ no room. It renders where the menu around it renders.
 		 * open and the fast duration to close. Reduced motion still makes it 0.
 		 */
 		duration?: number;
-		/** CSS easing function of the animations, opening and closing. */
+		/**
+		 * CSS easing function of the animations, opening and closing. Defaults to the enter easing to
+		 * open and the standard easing to close.
+		 */
 		easing?: string;
 	}
 

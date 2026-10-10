@@ -11,7 +11,7 @@ export interface ButtonDefaults {
 
 const [getContext, setContext, hasContext] = createContext<ButtonDefaults>();
 
-/** The defaults of the nearest `ButtonGroup`, if any. Call it during component initialisation. */
+/** The defaults of the nearest `ButtonGroup`, if any. Call it during component initialization. */
 export function getButtonDefaults(): ButtonDefaults | undefined {
 	return hasContext() ? getContext() : undefined;
 }

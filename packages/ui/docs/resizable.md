@@ -190,7 +190,7 @@ Leave one panel without a `defaultSize` to take the space the others leave. When
 
 Renders a `<div>` with the panel's `id`, which gets the attributes it does not name, and inside it a `<div>` that holds the children in a flex column. Give a panel with a size one `defaultSize`; `size` and `collapsed` are for binding and storing them. A panel with no `defaultSize` takes the space left, and with `minSize` keeps at least that much. The sizes are all in `unit`.
 
-`duration` times the panel's motion. Without it the springs follow `--palta-duration-panel`: an expand takes the whole of it; a collapse, or the edge springing back to a limit, 180/220 of it; and the edge of a panel a drag opens catches up with the pointer in 120/220 of it. A long travel takes longer, at least 1.6ms per pixel.
+`duration` times the panel's motion. Without it the springs follow `--palta-duration-panel`: an expand takes the whole of it, and a collapse, the edge springing back to a limit, or the edge of a panel a drag opens catching up with the pointer takes less. A long travel takes longer.
 
 `easing` replaces the springs when the panel collapses or expands from a key, a click, a double-click, or a change to `collapsed`, and keeps their durations. A drag always moves on the springs. Without `easing` the sheet slides as a `Dialog` sheet does, and with it on that curve.
 

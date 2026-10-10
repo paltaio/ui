@@ -26,7 +26,7 @@ const [getContext, setContext, hasContext] = createContext<ResolvedConfig>();
 
 /**
  * Returns the config of the nearest `Config`, or the defaults when none is mounted.
- * Call it during component initialisation and read properties where they are used:
+ * Call it during component initialization and read properties where they are used:
  * they update when `Config` props change.
  */
 export function getConfig(): ResolvedConfig {

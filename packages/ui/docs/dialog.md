@@ -3,7 +3,7 @@
 `Dialog` opens a window over the page for a task that needs the user's attention before they go back to the page, such as a settings form; with `side` it is a sheet that slides in from an edge of the viewport, such as navigation on a phone. Its parts are `Dialog.Root`, `Dialog.Trigger`, `Dialog.Content`, `Dialog.Title`, `Dialog.Description`, and `Dialog.Close`.
 
 ```js
-import { Button, Dialog } from '@palta/ui';
+import { Button, Dialog, Textarea } from '@palta/ui';
 import { iconClose } from '@palta/ui/icons';
 ```
 
@@ -85,10 +85,18 @@ Open state you control, and a dialog that a press on the backdrop leaves open:
 ```svelte
 <script>
 	let open = $state(false);
+	let draft = $state('');
+
+	function clearOnClose(value) {
+		if (!value) draft = '';
+	}
 </script>
 
-<Dialog.Root bind:open onOpenChange={(value) => console.log(value)}>
-	<Dialog.Content interactOutsideBehavior="ignore">...</Dialog.Content>
+<Dialog.Root bind:open onOpenChange={clearOnClose}>
+	<Dialog.Content interactOutsideBehavior="ignore">
+		<Textarea bind:value={draft} aria-label="Message" />
+		...
+	</Dialog.Content>
 </Dialog.Root>
 ```
 
@@ -129,7 +137,7 @@ Renders no element.
 
 Renders a `<dialog>` while the dialog is open or closing, and nothing while it is closed, so state inside it, such as a typed value, resets on each open. Attributes it does not name go to the `<dialog>`, except `id`, `open`, `role`, `aria-labelledby`, and `aria-describedby`, which it sets.
 
-`duration` and `easing` are the only per-dialog timing settings. Without them a dialog opens over `--palta-duration-dialog` with `--palta-ease-enter`, a sheet over `--palta-duration-panel`, and both close over `--palta-duration-quick` with `--palta-ease-standard`. Set, each applies to opening and closing, and to the backdrop.
+Without `duration` and `easing` a dialog opens over `--palta-duration-dialog` with `--palta-ease-enter`, a sheet over `--palta-duration-panel`, and both close over `--palta-duration-quick` with `--palta-ease-standard`. Set, each applies to opening and closing, and to the backdrop.
 
 ## Dialog.Title
 

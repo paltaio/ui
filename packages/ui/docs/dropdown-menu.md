@@ -26,9 +26,9 @@ import { iconDelete, iconMore, iconMove, iconPin, iconRename, iconServer } from 
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end">
 		<DropdownMenu.Item icon={iconPin} onSelect={pin}>Pin</DropdownMenu.Item>
-		<DropdownMenu.Item icon={iconRename} shortcut="F2" onSelect={rename}
-			>Rename...</DropdownMenu.Item
-		>
+		<DropdownMenu.Item icon={iconRename} shortcut="F2" onSelect={rename}>
+			Rename...
+		</DropdownMenu.Item>
 		<DropdownMenu.Separator />
 		<DropdownMenu.Item icon={iconDelete} variant="danger" onSelect={() => (deleteOpen = true)}>
 			Delete...
@@ -116,7 +116,16 @@ The action of a sidebar row, which stays shown while its menu is open:
 Open state you control, and a different timing for one menu:
 
 ```svelte
-<DropdownMenu.Root bind:open onOpenChange={(value) => console.log(value)}>
+<script>
+	let open = $state(false);
+	let opened = $state(0);
+
+	function count(value) {
+		if (value) opened += 1;
+	}
+</script>
+
+<DropdownMenu.Root bind:open onOpenChange={count}>
 	<DropdownMenu.Trigger>...</DropdownMenu.Trigger>
 	<DropdownMenu.Content duration={240} easing="linear">...</DropdownMenu.Content>
 </DropdownMenu.Root>
@@ -156,7 +165,7 @@ Renders a `<div role="menu">` while the menu is open or closing, and nothing whi
 
 The content stays 8px inside the viewport and never covers its trigger: it flips to the opposite side when its own side has no room, shifts along its side, and scrolls inside when it is taller than the room it has. It is at least 160px wide, or as wide as the trigger, and at most 336px.
 
-`duration` and `easing` are the only per-menu timing settings. Without them the menu opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing.
+Without `duration` and `easing` the menu opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing.
 
 ## DropdownMenu.Item
 

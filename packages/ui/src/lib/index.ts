@@ -5,6 +5,7 @@ export type { Messages } from './config/messages.js';
 export { default as Icon } from './components/icon/Icon.svelte';
 export { default as Spinner } from './components/spinner/Spinner.svelte';
 export { default as Button } from './components/button/Button.svelte';
+export type { ButtonSize, ButtonVariant } from './components/button/context.js';
 export { default as ButtonGroup } from './components/button-group/ButtonGroup.svelte';
 export { default as Badge } from './components/badge/Badge.svelte';
 export { default as StatusBadge } from './components/status-badge/StatusBadge.svelte';

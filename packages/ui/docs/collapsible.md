@@ -56,9 +56,9 @@ To use a `Button`, or another button of your own, render it from the `child` sni
 A different timing for one collapsible:
 
 ```svelte
-<Collapsible.Content duration={400} easing="cubic-bezier(0.05, 0.7, 0.1, 1)"
-	>...</Collapsible.Content
->
+<Collapsible.Content duration={400} easing="cubic-bezier(0.05, 0.7, 0.1, 1)">
+	...
+</Collapsible.Content>
 ```
 
 Open state you control:
@@ -66,9 +66,13 @@ Open state you control:
 ```svelte
 <script>
 	let open = $state(true);
+
+	function remember(value) {
+		localStorage.setItem('details-open', String(value));
+	}
 </script>
 
-<Collapsible.Root bind:open onOpenChange={(value) => console.log(value)}>...</Collapsible.Root>
+<Collapsible.Root bind:open onOpenChange={remember}>...</Collapsible.Root>
 ```
 
 ## Collapsible.Root

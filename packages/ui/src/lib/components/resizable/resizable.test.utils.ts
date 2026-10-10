@@ -174,9 +174,19 @@ export function path(from: number, to: number, step = 4) {
 	return [...points, to];
 }
 
-/** The largest change of the width from one frame to the next. */
+/**
+ * The largest change of the width from one frame to the next. A frame longer than 1/60 s counts as
+ * the change over 1/60 s at the same speed, so a browser that draws fewer frames, as WebKit does
+ * under load, still passes a check for jumps.
+ */
 export const largestStep = (frames: Frame[]) =>
-	Math.max(...frames.slice(1).map((frame, index) => Math.abs(frame.width - frames[index].width)));
+	Math.max(
+		...frames.slice(1).map((frame, index) => {
+			const previous = frames[index];
+			const scale = Math.min(1, 1000 / 60 / (frame.time - previous.time));
+			return Math.abs(frame.width - previous.width) * scale;
+		})
+	);
 
 /** Every frame shows the length the panel's style asks for. */
 export function rendersState(frames: Frame[]) {

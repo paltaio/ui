@@ -1,8 +1,8 @@
 <!--
 @component
 A label, an optional description and an optional error for one control, which the `child` snippet
-renders: spread its `props` onto an `Input`, a `Textarea`, a `Select.Trigger`, a `<select>`, or
-an `<input type="checkbox">`.
+renders: spread its `props` onto an `Input`, a `Textarea`, a `Select.Trigger`, a `Combobox.Input`,
+a `<select>`, or an `<input type="checkbox">`.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

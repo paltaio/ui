@@ -10,7 +10,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<ComponentPage name="Resizable" imports={['Resizable']}>
+<ComponentPage name="Resizable">
 	<Example title="App shell">
 		<ShellExample />
 	</Example>

@@ -151,7 +151,7 @@ Renders a `<div>` that lays out the panel and the page in a row, as tall as the 
 
 Renders a `<nav>`, which gets the attributes it does not name. Beside the page it is `--palta-measure-sidebar` (256px) wide, and `--palta-measure-sidebar-collapsed` (48px) collapsed. Below the breakpoint it renders inside a `Dialog.Content` with `side="start"` while the sheet is open, and nothing while it is closed. `label` defaults to the `sidebar` message of `Config`.
 
-`duration` and `easing` are the only per-sidebar timing settings. Without them the width animates over `--palta-duration-panel` with `--palta-ease-standard`, and the sheet slides as a `Dialog` sheet does.
+Without `duration` and `easing` the width animates over `--palta-duration-panel` with `--palta-ease-standard`, and the sheet slides as a `Dialog` sheet does.
 
 ## Sidebar.Header, Sidebar.Content, Sidebar.Footer
 

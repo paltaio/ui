@@ -299,7 +299,7 @@
 	</Sidebar.Root>
 {/snippet}
 
-<ComponentPage name="Sidebar" imports={['Sidebar']}>
+<ComponentPage name="Sidebar">
 	<Example title="App shell">
 		<div class="frame">
 			{@render shell(views[0], { hint: true })}

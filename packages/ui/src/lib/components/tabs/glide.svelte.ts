@@ -16,7 +16,8 @@ function span(box: Box, vertical: boolean) {
 	return vertical ? { at: box.y, size: box.height } : { at: box.x, size: box.width };
 }
 
-type Edge = 'start' | 'end';
+const edges = ['start', 'end'] as const;
+type Edge = (typeof edges)[number];
 
 /** One edge's transition: where it started and goes, its duration, spring, and start velocity. */
 interface Motion {
@@ -26,8 +27,6 @@ interface Motion {
 	shape: SpringShape;
 	velocity: number;
 }
-
-const edges: Edge[] = ['start', 'end'];
 
 /** Radians per duration of each edge's spring. The trailing edge's is lower, so it lags. */
 const leadFrequency = 11;

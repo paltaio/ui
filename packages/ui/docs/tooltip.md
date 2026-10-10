@@ -40,9 +40,14 @@ Open state you control:
 ```svelte
 <script>
 	let open = $state(false);
+	let seen = $state(false);
+
+	function markSeen(value) {
+		if (value) seen = true;
+	}
 </script>
 
-<Tooltip.Root bind:open onOpenChange={(value) => console.log(value)}>...</Tooltip.Root>
+<Tooltip.Root bind:open onOpenChange={markSeen}>...</Tooltip.Root>
 ```
 
 ## Tooltip.Provider

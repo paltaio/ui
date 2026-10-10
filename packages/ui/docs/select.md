@@ -3,7 +3,7 @@
 `Select` picks one value from a list that opens from a button with the look of a `Button`. Its parts are `Select.Root`, `Select.Trigger`, `Select.Content`, `Select.Item`, `Select.Group`, `Select.Label`, and `Select.Separator`.
 
 ```js
-import { Field, Icon, Select } from '@palta/ui';
+import { Button, Field, Icon, Input, Select } from '@palta/ui';
 import { iconChip, iconGpu } from '@palta/ui/icons';
 ```
 
@@ -237,7 +237,7 @@ The trigger has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded`, a
 
 ## Styling hooks
 
-- Trigger: `data-slot="select-trigger"`, `data-variant`, `data-size`, `data-state="open"` or `"closed"`, `data-disabled` while the root is disabled, and `data-placeholder` while no item is selected. The text inside has `data-slot="select-value"`, and the form input `data-slot="select-input"`, which renders with the trigger in a `data-slot="select-control"` wrapper.
+- Trigger: `data-slot="select-trigger"`, `data-variant`, `data-size`, `data-state="open"` or `"closed"`, `data-disabled` while the root is disabled, and `data-placeholder` while no item is selected. The text inside has `data-slot="select-value"`, and the form input `data-slot="select-form-input"`, which renders with the trigger in a `data-slot="select-control"` wrapper.
 - Content: `data-slot="select-content"`, `data-state`, `data-size` with the size of the trigger, and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, and stacks at `--palta-layer-popover`.
 - Items: `data-slot="select-item"`, `data-value`, `data-state="checked"` or `"unchecked"`, `data-highlighted`, and `data-disabled`. The highlighted item is on `--palta-color-state-selected`. The text, detail, and check inside have `data-slot="select-item-text"`, `"select-item-detail"`, and `"select-item-indicator"`.
 - Group, label, and separator: `data-slot="select-group"`, `"select-label"`, and `"select-separator"`.

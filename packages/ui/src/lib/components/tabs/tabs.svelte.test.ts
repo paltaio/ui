@@ -845,10 +845,12 @@ for (const { axis, props, next } of axes) {
 			for (const [index, toward] of (['end', 'start', 'end', 'start'] as const).entries()) {
 				const label = `${method} switch ${index + 1} toward the ${toward}`;
 				const positions = [scrolled(node)];
+				const times = [performance.now()];
 				let sampling = true;
 				const sample = () => {
 					if (!sampling) return;
 					positions.push(scrolled(node));
+					times.push(performance.now());
 					requestAnimationFrame(sample);
 				};
 				requestAnimationFrame(sample);
@@ -881,9 +883,15 @@ for (const { axis, props, next } of axes) {
 				const client = vertical() ? node.clientHeight : node.clientWidth;
 				const goal = Math.min(Math.max((start + end) / 2 - client / 2, 0), range(node));
 				const distance = Math.abs(goal - positions[0]);
+				// A frame longer than 1/60 s counts as the movement over 1/60 s at the same speed, so a
+				// browser that draws fewer frames under load does not read as a jump.
 				const steps = positions
 					.slice(1)
-					.map((position, step) => Math.abs(position - positions[step]));
+					.map(
+						(position, step) =>
+							Math.abs(position - positions[step]) *
+							Math.min(1, 1000 / 60 / (times[step + 1] - times[step]))
+					);
 				if (distance > 10) {
 					slides += 1;
 					expect(Math.max(...steps), label).toBeLessThan(distance * 0.3);

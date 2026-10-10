@@ -109,9 +109,9 @@ also renders the hidden input the form reads.
 	<span class="palta-select-control" data-slot="select-control">
 		{@render trigger()}
 		<input
-			{@attach select.attachInput}
-			class="palta-select-input"
-			data-slot="select-input"
+			{@attach select.attachFormInput}
+			class="palta-select-form-input"
+			data-slot="select-form-input"
 			type="text"
 			tabindex="-1"
 			aria-hidden="true"

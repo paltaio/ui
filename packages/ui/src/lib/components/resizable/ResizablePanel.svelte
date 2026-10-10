@@ -202,7 +202,7 @@ One panel of a `Resizable.Group`. With `defaultSize` it keeps a size of its own,
 
 	if (DEV) {
 		$effect(() => {
-			const max = maxSize ?? (unit === '%' ? 100 : Infinity);
+			const max = panel.maxSize;
 			if (minSize > max) {
 				console.warn(
 					`Resizable.Panel: minSize ${minSize} is above maxSize ${max}; the panel keeps minSize`

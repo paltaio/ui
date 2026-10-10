@@ -346,7 +346,7 @@ export class SelectState {
 	 * Listeners for the form input: focus on it, as when the browser reports a missing value, goes to
 	 * the trigger, and a reset of its form puts back the starting value.
 	 */
-	attachInput = (node: HTMLInputElement) => {
+	attachFormInput = (node: HTMLInputElement) => {
 		const off = [on(node, 'focus', () => this.triggerNode?.focus())];
 		if (node.form) off.push(on(node.form, 'reset', () => this.#options.reset()));
 		return () => {

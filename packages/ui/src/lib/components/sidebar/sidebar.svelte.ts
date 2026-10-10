@@ -83,8 +83,8 @@ export interface Shortcut {
 	shift: boolean;
 }
 
-type Modifier = 'mod' | 'ctrl' | 'meta' | 'alt' | 'shift';
-const modifiers: Modifier[] = ['mod', 'ctrl', 'meta', 'alt', 'shift'];
+const modifiers = ['mod', 'ctrl', 'meta', 'alt', 'shift'] as const;
+type Modifier = (typeof modifiers)[number];
 const isModifier = (part: string): part is Modifier =>
 	modifiers.some((modifier) => modifier === part);
 
