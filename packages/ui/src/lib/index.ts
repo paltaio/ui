@@ -84,3 +84,5 @@ export type {
 	ComboboxInputChildProps,
 	ComboboxSide
 } from './components/combobox/types.js';
+export * as Table from './components/table/index.js';
+export type { TableAlign, TableDensity, TableSort } from './components/table/types.js';

@@ -1,0 +1,237 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * Borders sit on the cells, in the separated border model, so a sticky header cell carries its
+	 * hairline with it.
+	 */
+	.palta-table {
+		--palta-table-row-h: var(--palta-row-h);
+
+		inline-size: 100%;
+		border-collapse: separate;
+		border-spacing: 0;
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	.palta-table[data-compact] {
+		--palta-table-row-h: var(--palta-control-md);
+	}
+
+	@media (pointer: coarse) {
+		.palta-table[data-compact] {
+			--palta-table-row-h: var(--palta-row-h);
+		}
+	}
+
+	.palta-table-caption {
+		padding-block-end: var(--palta-space-2);
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		text-align: start;
+	}
+
+	.palta-table-row {
+		block-size: var(--palta-table-row-h);
+	}
+
+	.palta-table-head,
+	.palta-table-cell {
+		padding-block: 0;
+		padding-inline: var(--palta-space-3);
+		overflow: hidden;
+		text-align: start;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		vertical-align: middle;
+	}
+
+	/* The clip would cut the focus ring of a control that fills the row. */
+	:is(.palta-table-head, .palta-table-cell):has(:focus-visible) {
+		overflow: visible;
+	}
+
+	/* On its own in a cell, a checkbox is a block, so the cell centers it in the row. */
+	:is(.palta-table-head, .palta-table-cell) > input.palta-checkbox:only-child {
+		display: block;
+	}
+
+	/* In the auto table layout a 1px width shrinks the column to its widest content. */
+	:is(.palta-table-head, .palta-table-cell):has(> input.palta-checkbox:only-child) {
+		inline-size: 1px;
+	}
+
+	:is(.palta-table-head, .palta-table-cell)[data-align='center'] > input.palta-checkbox:only-child {
+		margin-inline: auto;
+	}
+
+	:is(.palta-table-head, .palta-table-cell)[data-align='end'] > input.palta-checkbox:only-child {
+		margin-inline-start: auto;
+	}
+
+	.palta-table-head {
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-small);
+		font-weight: var(--palta-weight-medium);
+		line-height: var(--palta-leading-small);
+	}
+
+	:is(.palta-table-head, .palta-table-cell)[data-align='center'] {
+		text-align: center;
+	}
+
+	:is(.palta-table-head, .palta-table-cell)[data-align='end'] {
+		text-align: end;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:is(.palta-table-head, .palta-table-cell)[data-actions] {
+		inline-size: 1px;
+		text-align: end;
+	}
+
+	/* The head holds the hidden label inside the scroll container, so it never widens the page. */
+	.palta-table-head[data-actions] {
+		position: relative;
+	}
+
+	/* The label names the column for screen readers. */
+	.palta-table-actions-label {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.palta-table-header > .palta-table-row > * {
+		border-block-end: 1px solid var(--palta-color-border-default);
+	}
+
+	.palta-table-body > .palta-table-row:not(:last-child) > * {
+		border-block-end: 1px solid var(--palta-color-border-subtle);
+	}
+
+	.palta-table-footer > .palta-table-row:first-child > * {
+		border-block-start: 1px solid var(--palta-color-border-subtle);
+	}
+
+	/*
+	 * The header cells take the fill of the surface under the table, so rows scrolling under them
+	 * stay hidden. Set `--palta-table-surface` where the table sits on another surface.
+	 */
+	.palta-table[data-sticky-header] > .palta-table-header > .palta-table-row > * {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 1;
+		background-color: var(--palta-table-surface, var(--palta-color-surface-canvas));
+	}
+
+	/* The fade at the top edge would cover the sticky header. */
+	.palta-table-container.palta-scroll-area[data-sticky-header][data-fade]
+		> .palta-scroll-area-viewport {
+		--palta-scroll-area-fade-y-start: 0px;
+	}
+
+	@media (hover: hover) {
+		.palta-table-body > .palta-table-row:hover:where(:not(.palta-table-empty)) {
+			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	/* The row a menu was opened from keeps the hover fill while the menu covers the rows below. */
+	.palta-table-body > .palta-table-row:where(:has([aria-haspopup='menu'][aria-expanded='true'])) {
+		background-color: var(--palta-color-state-hover);
+	}
+
+	.palta-table-body > .palta-table-row[aria-selected='true'] {
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-table-sort {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--palta-space-1);
+		max-inline-size: calc(100% + 2 * var(--palta-space-1));
+		min-block-size: var(--palta-space-6);
+		/* The padding gives the focus ring room; the margin keeps the label in line with the cells. */
+		margin: 0 calc(-1 * var(--palta-space-1));
+		padding: 0 var(--palta-space-1);
+		border: 0;
+		border-radius: var(--palta-radius-sm);
+		background: none;
+		color: inherit;
+		font-weight: inherit;
+		text-align: inherit;
+		vertical-align: middle;
+		cursor: pointer;
+		transition: color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	/* At the end edge the indicator goes first, so the label lines up with the numbers below. */
+	.palta-table-head[data-align='end'] > .palta-table-sort {
+		flex-direction: row-reverse;
+	}
+
+	.palta-table-sort-label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.palta-table-sort > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+		transition: opacity var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	.palta-table-head:is([aria-sort='ascending'], [aria-sort='descending']) {
+		color: var(--palta-color-content-primary);
+	}
+
+	/* An unsorted column shows its indicator on hover and focus, and always without hover. */
+	@media (hover: hover) {
+		.palta-table-head:not([aria-sort='ascending'], [aria-sort='descending'])
+			> .palta-table-sort:not(:hover, :focus-visible)
+			> .palta-icon {
+			opacity: 0;
+		}
+
+		.palta-table-sort:hover {
+			color: var(--palta-color-content-primary);
+		}
+	}
+
+	/*
+	 * The content of an actions cell shows while the pointer is over the row, while a control in
+	 * the row has keyboard focus, while a control in the cell has focus, and while a menu opened
+	 * from the cell is open. A checkbox clicked with the pointer keeps focus, so focus anywhere in
+	 * the row would leave the actions showing after the pointer leaves. Without a fine pointer
+	 * they always show.
+	 */
+	@media (hover: hover) and (pointer: fine) {
+		.palta-table-body
+			> .palta-table-row:not(:hover, :has(:focus-visible))
+			> .palta-table-cell[data-actions]:not(:has(:focus, [aria-expanded='true']))
+			> * {
+			opacity: 0;
+		}
+	}
+
+	.palta-table-empty-cell {
+		padding-block: var(--palta-space-8);
+		padding-inline: var(--palta-space-3);
+		color: var(--palta-color-content-secondary);
+		white-space: normal;
+	}
+
+	.palta-table-empty-content {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--palta-space-3);
+		text-align: center;
+	}
+}

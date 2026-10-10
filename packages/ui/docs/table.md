@@ -1,0 +1,301 @@
+# Table
+
+`Table` is a styled HTML table for lists of records: hairline rows, sortable column headers, selected rows, and a row for no results. The app keeps the rows, their order, the selection, and paging; the table renders what it is given. Its parts are `Table.Root`, `Table.Caption`, `Table.Header`, `Table.Body`, `Table.Footer`, `Table.Row`, `Table.Head`, `Table.Cell`, and `Table.Empty`.
+
+```js
+import { Button, Checkbox, DropdownMenu, StatusBadge, Table } from '@palta/ui';
+import { iconDelete, iconMore, iconRefresh } from '@palta/ui/icons';
+```
+
+## Examples
+
+Name the table with `Table.Caption` or `aria-label`. Numbers go in `align="end"` cells, in tabular digits:
+
+```svelte
+<Table.Root aria-label="Hosts">
+	<Table.Header>
+		<Table.Row>
+			<Table.Head>Name</Table.Head>
+			<Table.Head>Region</Table.Head>
+			<Table.Head>Status</Table.Head>
+			<Table.Head align="end">Size</Table.Head>
+		</Table.Row>
+	</Table.Header>
+	<Table.Body>
+		{#each hosts as host (host.name)}
+			<Table.Row>
+				<Table.Cell>{host.name}</Table.Cell>
+				<Table.Cell>{host.region}</Table.Cell>
+				<Table.Cell><StatusBadge status="success">Running</StatusBadge></Table.Cell>
+				<Table.Cell align="end">{host.size} GB</Table.Cell>
+			</Table.Row>
+		{/each}
+	</Table.Body>
+</Table.Root>
+```
+
+A cell's text stays on one line. Set a `max-inline-size` on a cell to cut long text with an ellipsis there; `title` shows the full text on hover:
+
+```svelte
+<Table.Cell style="max-inline-size: 12rem" title={host.name}>{host.name}</Table.Cell>
+```
+
+Totals in a footer:
+
+```svelte
+<Table.Footer>
+	<Table.Row>
+		<Table.Cell colspan={3}>{hosts.length} hosts</Table.Cell>
+		<Table.Cell align="end">{total} GB</Table.Cell>
+	</Table.Row>
+</Table.Footer>
+```
+
+`density="compact"` for a denser list, such as a log of runs:
+
+```svelte
+<Table.Root density="compact" aria-label="Backups">...</Table.Root>
+```
+
+### Sorting
+
+Pass `sort` and `onSort` to each column that sorts. `onSort` gets no arguments; set the next order in it and sort the rows to match:
+
+```svelte
+<script>
+	let column = $state('name');
+	let direction = $state('ascending');
+
+	const sortOf = (key) => (key === column ? direction : 'none');
+
+	function sortBy(key) {
+		if (key === column) {
+			direction = direction === 'ascending' ? 'descending' : 'ascending';
+		} else {
+			column = key;
+			direction = 'ascending';
+		}
+	}
+
+	const sorted = $derived(
+		hosts.toSorted((a, b) => {
+			const order =
+				typeof a[column] === 'number' ? a[column] - b[column] : a[column].localeCompare(b[column]);
+			return direction === 'ascending' ? order : -order;
+		})
+	);
+</script>
+
+<Table.Header>
+	<Table.Row>
+		<Table.Head sort={sortOf('name')} onSort={() => sortBy('name')}>Name</Table.Head>
+		<Table.Head>Status</Table.Head>
+		<Table.Head align="end" sort={sortOf('size')} onSort={() => sortBy('size')}>Size</Table.Head>
+	</Table.Row>
+</Table.Header>
+```
+
+Set `sort="none"` on each column that can sort but does not sort the rows right now. Only the column that sorts them takes `'ascending'` or `'descending'`.
+
+### Selection
+
+A `Checkbox` in the first cell of each row, `selected` on the row, and a select-all `Checkbox` in the header that is `indeterminate` while some rows are selected. Keep the selection in a `SvelteSet`, by a key that stays the same when the rows reorder:
+
+```svelte
+<script>
+	import { SvelteSet } from 'svelte/reactivity';
+
+	const selected = new SvelteSet();
+	const all = $derived(hosts.length > 0 && hosts.every((host) => selected.has(host.name)));
+	const some = $derived(!all && hosts.some((host) => selected.has(host.name)));
+</script>
+
+<Table.Header>
+	<Table.Row>
+		<Table.Head>
+			<Checkbox
+				aria-label="Select all hosts"
+				checked={all}
+				indeterminate={some}
+				onCheckedChange={(on) => {
+					if (on) for (const host of hosts) selected.add(host.name);
+					else selected.clear();
+				}}
+			/>
+		</Table.Head>
+		<Table.Head>Name</Table.Head>
+	</Table.Row>
+</Table.Header>
+<Table.Body>
+	{#each hosts as host (host.name)}
+		<Table.Row selected={selected.has(host.name)}>
+			<Table.Cell>
+				<Checkbox
+					aria-label={`Select ${host.name}`}
+					checked={selected.has(host.name)}
+					onCheckedChange={(on) => (on ? selected.add(host.name) : selected.delete(host.name))}
+				/>
+			</Table.Cell>
+			<Table.Cell>{host.name}</Table.Cell>
+		</Table.Row>
+	{/each}
+</Table.Body>
+```
+
+Bulk actions go in a bar above the table that shows while rows are selected:
+
+```svelte
+<div class="bar">
+	{#if selected.size > 0}
+		<span>{selected.size} selected</span>
+		<Button size="sm" icon={iconRefresh} onclick={() => restart([...selected])}>Restart</Button>
+		<Button size="sm" variant="danger" icon={iconDelete} onclick={() => remove([...selected])}>
+			Delete
+		</Button>
+		<Button size="sm" variant="ghost" onclick={() => selected.clear()}>Clear selection</Button>
+	{:else}
+		<span>{hosts.length} hosts</span>
+	{/if}
+</div>
+```
+
+Give the bar a `min-block-size` of `--palta-control-sm`, so the table does not move when the buttons appear.
+
+### Row menu
+
+A `DropdownMenu` in a `Table.Cell` with `actions`, opened from a small ghost icon `Button` named after the row. Give the column a `Table.Head` with `actions`; its label names the column for screen readers and stays hidden from view:
+
+```svelte
+<Table.Head actions>Actions</Table.Head>
+...
+<Table.Cell actions>
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					size="sm"
+					variant="ghost"
+					icon={iconMore}
+					aria-label={`Actions for ${host.name}`}
+				/>
+			{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="end">
+			<DropdownMenu.Item icon={iconRefresh} onSelect={() => restart([host.name])}>
+				Restart
+			</DropdownMenu.Item>
+			<DropdownMenu.Separator />
+			<DropdownMenu.Item icon={iconDelete} variant="danger" onSelect={() => remove([host.name])}>
+				Delete
+			</DropdownMenu.Item>
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+</Table.Cell>
+```
+
+The actions column is as wide as its content, which sits at the end edge. With a mouse or trackpad, the content of an actions cell shows while the pointer is over the row, while a control in the row has keyboard focus, while a control in the cell has focus, and while a menu opened from the cell is open. On touch screens it always shows. While a menu opened from a row is open, the row keeps the hover fill.
+
+### No results
+
+`Table.Empty` in place of the rows, with a message and an action. It spans every column of the header:
+
+```svelte
+<Table.Body>
+	{#each found as host (host.name)}
+		<Table.Row>...</Table.Row>
+	{:else}
+		<Table.Empty>
+			<p>No hosts match "{query}".</p>
+			<Button size="sm" onclick={() => (query = '')}>Clear filter</Button>
+		</Table.Empty>
+	{/each}
+</Table.Body>
+```
+
+### Sticky header
+
+`stickyHeader` keeps the header at the top while the rows scroll under it. Give the scroll container a height through `containerClass`:
+
+```svelte
+<Table.Root stickyHeader containerClass="hosts" aria-label="Hosts">...</Table.Root>
+
+<style>
+	:global(.hosts) {
+		block-size: 20rem;
+	}
+</style>
+```
+
+The header fills with `--palta-color-surface-canvas`; on another surface, set `--palta-table-surface` to that surface's color on the table or an ancestor, such as `--palta-table-surface: var(--palta-color-surface-card)` in a card.
+
+## Table.Root
+
+| Prop             | Type                         | Default         | Notes                                                              |
+| ---------------- | ---------------------------- | --------------- | ------------------------------------------------------------------ |
+| `density`        | `'comfortable' \| 'compact'` | `'comfortable'` | Row height, see below                                              |
+| `stickyHeader`   | `boolean`                    | `false`         | Keeps the header at the top of the container while the rows scroll |
+| `class`          | `ClassValue`                 |                 | Goes to the `<table>`, after `palta-table`                         |
+| `containerClass` | `ClassValue`                 |                 | Goes to the scroll container, for a height or a `max-block-size`   |
+| `ref`            | `HTMLTableElement`           |                 | Bindable                                                           |
+
+Renders a `<table>` inside a `ScrollArea` that scrolls both ways and fades the edges with more content beyond them. Other attributes, such as `aria-label` and `id`, go to the `<table>`. The table fills the width of its container; a table wider than its container scrolls sideways inside it and never widens the page.
+
+Comfortable rows are as tall as `--palta-row-h`, and compact rows as tall as `--palta-control-md`. On a coarse pointer, compact rows are as tall as comfortable ones.
+
+## Table.Head
+
+| Prop      | Type                                    | Default   | Notes                                                        |
+| --------- | --------------------------------------- | --------- | ------------------------------------------------------------ |
+| `align`   | `'start' \| 'center' \| 'end'`          | `'start'` | `end` also sets tabular digits                               |
+| `sort`    | `'ascending' \| 'descending' \| 'none'` |           | Sets `aria-sort`. Leave it unset on columns that do not sort |
+| `onSort`  | `() => void`                            |           | Renders the label as a button that calls it                  |
+| `actions` | `boolean`                               | `false`   | Heads a column of row actions, see Row menu                  |
+| `colspan` | `number`                                | `1`       | Counts as that many columns for `Table.Empty`                |
+| `ref`     | `HTMLTableCellElement`                  |           | Bindable                                                     |
+
+Renders a `<th scope="col">` with the label in the small size and the secondary color. With `onSort`, the label is a `<button type="button">` with an indicator after it: a caret up while `ascending`, a caret down while `descending`, and up and down carets otherwise. At `align="end"` the indicator goes before the label. The header of the sorted column is in the primary color. On a device that hovers, the indicator of a column that is not sorted shows only while the pointer is over the button or it has keyboard focus.
+
+## Table.Row
+
+| Prop       | Type                  | Default | Notes                                                                |
+| ---------- | --------------------- | ------- | -------------------------------------------------------------------- |
+| `selected` | `boolean`             |         | Sets `aria-selected`. Leave it unset on rows that cannot be selected |
+| `ref`      | `HTMLTableRowElement` |         | Bindable                                                             |
+
+Renders a `<tr>`. In `Table.Body`, a row fills with `--palta-color-state-hover` under a hovering pointer, and with `--palta-color-state-selected` while selected, hovered or not.
+
+## Table.Cell
+
+| Prop      | Type                           | Default   | Notes                                 |
+| --------- | ------------------------------ | --------- | ------------------------------------- |
+| `align`   | `'start' \| 'center' \| 'end'` | `'start'` | `end` also sets tabular digits        |
+| `actions` | `boolean`                      | `false`   | Holds the row's actions, see Row menu |
+| `ref`     | `HTMLTableCellElement`         |           | Bindable                              |
+
+Renders a `<td>`. Its text stays on one line and ends in an ellipsis past the cell's `max-inline-size`. A `Checkbox` alone in a cell, or in a `Table.Head`, sits in the middle of the row, and its column is as wide as the checkbox.
+
+## Table.Empty
+
+| Prop  | Type                  | Default | Notes    |
+| ----- | --------------------- | ------- | -------- |
+| `ref` | `HTMLTableRowElement` |         | Bindable |
+
+Renders a `<tr>` with one `<td>` across every column of `Table.Header`, counting each `Table.Head` by its `colspan`, and follows the header when columns come and go. The children are centered in a column in the secondary color, and their text wraps. The row takes no hover fill.
+
+## Table.Caption, Table.Header, Table.Body, and Table.Footer
+
+`Table.Caption` renders a `<caption>`, the first child of `Table.Root`, start-aligned above the table in the small size and the secondary color. `Table.Header` renders a `<thead>` with a hairline in `--palta-color-border-default` under it, `Table.Body` a `<tbody>` with a hairline in `--palta-color-border-subtle` between rows, and `Table.Footer` a `<tfoot>` with a subtle hairline above it. Each takes `class` and a bindable `ref`, and passes other attributes to its element. A table has one header row.
+
+## Accessibility
+
+The parts are native table elements, so screen readers announce the table, its column headers, and the row and column of each cell. Name the table with `Table.Caption` or `aria-label`. A sort button is named by its column label, and the column header announces its `aria-sort`. A checkbox in a row needs an `aria-label` that names the row, as does a row menu button.
+
+Tab moves through the sort buttons, the checkboxes, and the menu buttons; Enter and Space press a sort button. The scroll container is in the tab order while the table overflows it, so the keyboard can scroll the table.
+
+## Styling hooks
+
+- `data-slot` on each part: `table`, `table-caption`, `table-header`, `table-body`, `table-footer`, `table-row`, `table-head`, `table-cell`, `table-empty`, and `table-sort` on a sort button.
+- Table: `data-compact` while `density="compact"`, and `data-sticky-header` while `stickyHeader` is set. The scroll container is a `ScrollArea` with the `palta-table-container` class and the same `data-sticky-header`.
+- Heads and cells: `data-align`, and `data-actions` while `actions` is set. Heads: `aria-sort`. Rows: `aria-selected`.
+- `--palta-table-surface` sets the fill of a sticky header, `--palta-color-surface-canvas` by default.
