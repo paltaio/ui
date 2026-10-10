@@ -1,6 +1,7 @@
-<!-- An Input, a Textarea and a palta-select on one surface, or in an open Dialog. -->
+<!-- An Input, a Textarea, a palta-select and a soft Select trigger on one surface, or in an open Dialog. -->
 <script lang="ts">
 	import * as Dialog from '../dialog/index.js';
+	import * as Select from '../select/index.js';
 	import Textarea from '../textarea/Textarea.svelte';
 	import Input from './Input.svelte';
 
@@ -16,6 +17,9 @@
 			<option>Sunday 02:00 to 04:00</option>
 		</select>
 	</span>
+	<Select.Root>
+		<Select.Trigger aria-label="Region" placeholder="Pick a region" />
+	</Select.Root>
 {/snippet}
 
 <div data-theme={theme} data-rm="">

@@ -221,14 +221,19 @@ test('fields have the fill and raised edge of a soft Button, outside a transpare
 	}
 });
 
-test('the focus ring reaches 3:1 against the base, canvas, card and dialog surfaces in both themes', async () => {
+test('the focus ring of a field and of a soft Select trigger reaches 3:1 against the base, canvas, card and dialog surfaces in both themes', async () => {
 	for (const theme of ['carbon', 'graphite']) {
 		for (const surface of ['base', 'canvas', 'card', 'dialog'] as const) {
 			const { unmount } = await render(SurfacesHarness, { theme, surface });
 			const backdrop = getComputedStyle(page.getByTestId('surface').element()).backgroundColor;
 
-			for (const control of [field('Name').element(), field('Notes').element()]) {
-				(control as HTMLElement).focus();
+			const controls = [
+				field('Name').element(),
+				field('Notes').element(),
+				page.getByRole('combobox', { name: 'Region' }).element()
+			];
+			for (const control of controls) {
+				(control as HTMLElement).focus({ focusVisible: true });
 				const node = control.closest('[data-slot="input"]') ?? control;
 				const ring = getComputedStyle(node).outlineColor;
 				expect(ring).toBe(mix('--palta-color-accent', 45, node));

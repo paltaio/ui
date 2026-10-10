@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconEdit } from '../../icons/index.js';
+import Input from '../input/Input.svelte';
 import Button from './Button.svelte';
 import ButtonForm from './ButtonForm.test.svelte';
 import ButtonVariants from './ButtonVariants.test.svelte';
@@ -64,6 +65,16 @@ test('a disabled button ignores clicks', async () => {
 	await expect.element(button).toHaveAttribute('data-disabled');
 	button.element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
 	expect(onclick).not.toHaveBeenCalled();
+});
+
+test('a disabled soft button has the edge of a disabled field, so their edges line up', async () => {
+	await render(Button, { disabled: true, children: text('Save') });
+	await render(Input, { disabled: true, 'aria-label': 'Name' });
+	const button = page.getByRole('button', { name: 'Save' }).element();
+	const field = page.getByRole('textbox', { name: 'Name' }).element().parentElement!;
+
+	expect(getComputedStyle(button).boxShadow).toBe(getComputedStyle(field).boxShadow);
+	expect(button.getBoundingClientRect().height).toBe(field.getBoundingClientRect().height);
 });
 
 test('activates from the keyboard', async () => {

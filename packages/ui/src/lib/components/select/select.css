@@ -1,7 +1,10 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 @layer palta.components {
-	/* The fill, edge, sizes, and hover, press, open, focus, and disabled looks come from button.css. */
+	/*
+	 * The fill, edge, sizes, and hover, press, open, focus, and disabled looks come from button.css.
+	 * A soft trigger takes the focus ring of a field from input.css.
+	 */
 	.palta-select-trigger {
 		text-align: start;
 		user-select: none;
@@ -33,7 +36,7 @@
 		pointer-events: none;
 	}
 
-	.palta-select-trigger[aria-invalid='true']:focus-visible {
+	.palta-select-trigger[data-variant='ghost'][aria-invalid='true']:focus-visible {
 		outline-color: var(--palta-color-status-danger);
 	}
 

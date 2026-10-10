@@ -130,8 +130,36 @@ test('the trigger has aria-haspopup="listbox", and while open takes the look of 
 	expect(await look(node)).toEqual(closed);
 });
 
+/** The focus ring: its style, width, offset, and color. */
+const ring = (node: Element) => {
+	const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(node);
+	return [outlineStyle, outlineWidth, outlineOffset, outlineColor];
+};
+
+test('a soft trigger has the focus ring of the Input next to it, and a ghost one that of the Button', async () => {
+	const { rerender } = await render(SelectHarness);
+	const node = trigger().element();
+	const input = page.getByRole('textbox', { name: 'Host' });
+
+	await tab();
+	const soft = ring(node);
+	await userEvent.tab();
+	await expect.element(input).toHaveFocus();
+	expect(soft).toEqual(ring(input.element().parentElement!));
+
+	await rerender({ variant: 'ghost' });
+	await tab();
+	const ghost = ring(node);
+	await userEvent.tab();
+	await userEvent.tab();
+	const button = page.getByRole('button', { name: 'Add' });
+	await expect.element(button).toHaveFocus();
+	expect(ghost).toEqual(ring(button.element()));
+	expect(ghost).not.toEqual(soft);
+});
+
 test('an invalid trigger has a danger edge, and a danger focus ring', async () => {
-	await render(SelectHarness, { error: 'Pick where the hosts run.' });
+	const { rerender } = await render(SelectHarness, { error: 'Pick where the hosts run.' });
 	const node = trigger().element();
 	const edge = getComputedStyle(node, '::before');
 	expect(edge.content).toBe('""');
@@ -142,6 +170,10 @@ test('an invalid trigger has a danger edge, and a danger focus ring', async () =
 	expect(edge.boxShadow).toBe(getComputedStyle(danger).boxShadow);
 
 	await tab();
+	danger.style.color = 'color-mix(in oklab, var(--palta-color-status-danger) 60%, transparent)';
+	expect(ring(node)).toEqual(['solid', '2px', '1px', getComputedStyle(danger).color]);
+
+	await rerender({ variant: 'ghost' });
 	danger.style.color = 'var(--palta-color-status-danger)';
 	expect(getComputedStyle(node).outlineColor).toBe(getComputedStyle(danger).color);
 });

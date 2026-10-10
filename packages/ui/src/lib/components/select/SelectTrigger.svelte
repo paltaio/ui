@@ -12,6 +12,7 @@ also renders the hidden input the form reads.
 	import { iconDown } from '../../icons/index.js';
 	import '../button/button.css';
 	import Icon from '../icon/Icon.svelte';
+	import '../input/input.css';
 	import { getSelect } from './select.svelte.js';
 	import type { SelectTriggerChildProps } from './types.js';
 	import './select.css';
