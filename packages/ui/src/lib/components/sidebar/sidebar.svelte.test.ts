@@ -114,6 +114,28 @@ test('the trigger collapses and expands the panel, open is bindable both ways, a
 	expect(onOpenChange).toHaveBeenCalledTimes(2);
 });
 
+test('a trigger click that its handler prevents, or on a loading Button, does not toggle', async () => {
+	const onOpenChange = vi.fn();
+	const { rerender } = await render(SidebarHarness, {
+		onOpenChange,
+		triggerClick: (event: MouseEvent) => event.preventDefault()
+	});
+
+	await trigger().click();
+	expect(onOpenChange).not.toHaveBeenCalled();
+	await expect.element(state()).toHaveTextContent('Open');
+
+	await rerender({ loading: true });
+	(trigger().element() as HTMLElement).click();
+	expect(onOpenChange).not.toHaveBeenCalled();
+	await expect.element(state()).toHaveTextContent('Open');
+
+	await rerender({ loading: false, triggerClick: undefined });
+	await trigger().click();
+	await expect.element(state()).toHaveTextContent('Closed');
+	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+});
+
 test('mod+B toggles the panel with Control or Meta, and keeps focus on the row it is on', async () => {
 	const onOpenChange = vi.fn();
 	await render(SidebarHarness, { onOpenChange });

@@ -7,7 +7,7 @@ the dialog unless a click handler on it calls `event.preventDefault()`.
 	import { untrack, type Snippet } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
-	import { on } from 'svelte/events';
+	import { onTriggerClick } from '../../overlay/trigger.js';
 	import { getDialogRoot } from './dialog.svelte.js';
 	import type { DialogCloseChildProps } from './types.js';
 
@@ -41,14 +41,7 @@ the dialog unless a click handler on it calls `event.preventDefault()`.
 
 	function attach(node: HTMLElement) {
 		ref = node;
-		// Svelte runs `onclick` attributes from a listener at the app root, after listeners on the
-		// element itself. A listener on the dialog runs the ones below it first, so they can prevent
-		// the close.
-		const stop = on(node.closest('dialog') ?? node, 'click', (event) => {
-			if (event.target instanceof Node && node.contains(event.target) && !event.defaultPrevented) {
-				root.setOpen(false);
-			}
-		});
+		const stop = onTriggerClick(node, () => root.setOpen(false));
 		return () => {
 			stop();
 			if (ref === node) ref = null;

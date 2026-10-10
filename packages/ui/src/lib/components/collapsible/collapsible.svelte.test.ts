@@ -323,6 +323,28 @@ test('a Button from the child snippet is the trigger', async () => {
 	await expect.element(content()).not.toBeVisible();
 });
 
+test('a click that its handler prevents, or on a loading Button, does not toggle', async () => {
+	const onOpenChange = vi.fn();
+	const { rerender } = await render(CollapsibleHarness, {
+		onOpenChange,
+		triggerClick: (event: MouseEvent) => event.preventDefault()
+	});
+
+	await trigger().click();
+	expect(onOpenChange).not.toHaveBeenCalled();
+	await expect.element(state()).toHaveTextContent('Closed');
+
+	await rerender({ button: true, loading: true });
+	(trigger().element() as HTMLElement).click();
+	expect(onOpenChange).not.toHaveBeenCalled();
+	await expect.element(state()).toHaveTextContent('Closed');
+
+	await rerender({ loading: false });
+	await trigger().click();
+	await expect.element(state()).toHaveTextContent('Open');
+	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+});
+
 test('closed and open, with the default trigger and a Button, have no axe violations', async () => {
 	for (const button of [false, true]) {
 		const { container, unmount } = await render(CollapsibleHarness, { button });

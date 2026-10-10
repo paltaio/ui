@@ -9,7 +9,7 @@ directly.
 	import type { Snippet } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
-	import { on } from 'svelte/events';
+	import { onTriggerClick } from '../../overlay/trigger.js';
 	import { getDialogRoot } from './dialog.svelte.js';
 	import type { DialogTriggerChildProps } from './types.js';
 
@@ -36,14 +36,7 @@ directly.
 	function attach(node: HTMLElement) {
 		ref = node;
 		root.triggerNode = node;
-		// Svelte runs `onclick` attributes from a listener at the app root, after listeners on the
-		// element itself. A listener on the parent runs the ones below it first, so they can prevent
-		// the open, as a loading or disabled `Button` does.
-		const stop = on(node.parentNode ?? node, 'click', (event) => {
-			if (event.target instanceof Node && node.contains(event.target) && !event.defaultPrevented) {
-				root.setOpen(true);
-			}
-		});
+		const stop = onTriggerClick(node, () => root.setOpen(true));
 		return () => {
 			stop();
 			if (ref === node) ref = null;

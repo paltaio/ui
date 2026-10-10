@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { MouseEventHandler } from 'svelte/elements';
 	import { iconDown } from '../../icons/index.js';
 	import Button from '../button/Button.svelte';
 	import * as Collapsible from './index.js';
@@ -13,7 +14,9 @@
 		panelDuration,
 		duration,
 		easing,
-		reducedMotion = false
+		reducedMotion = false,
+		triggerClick,
+		loading = false
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
@@ -28,6 +31,10 @@
 		easing?: string;
 		/** Reduces motion even when a duration is set. */
 		reducedMotion?: boolean;
+		/** The `onclick` of the default trigger. */
+		triggerClick?: MouseEventHandler<HTMLButtonElement>;
+		/** Makes the `Button` trigger loading. */
+		loading?: boolean;
 	} = $props();
 </script>
 
@@ -43,11 +50,11 @@
 		{#if button}
 			<Collapsible.Trigger>
 				{#snippet child({ props })}
-					<Button {...props} icon={iconDown}>Retention</Button>
+					<Button {...props} icon={iconDown} {loading}>Retention</Button>
 				{/snippet}
 			</Collapsible.Trigger>
 		{:else}
-			<Collapsible.Trigger>Retention</Collapsible.Trigger>
+			<Collapsible.Trigger onclick={triggerClick}>Retention</Collapsible.Trigger>
 		{/if}
 		<Collapsible.Content {hiddenUntilFound} {duration} {easing} data-testid="content">
 			<p>Daily snapshots are kept for 30 days.</p>

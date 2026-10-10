@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import type { MouseEventHandler } from 'svelte/elements';
 	import Config from '../../config/Config.svelte';
 	import type { Direction } from '../../config/context.js';
 	import {
@@ -33,7 +34,9 @@
 		reducedMotion = false,
 		theme,
 		density,
-		actionOpen = false
+		actionOpen = false,
+		triggerClick,
+		loading = false
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
@@ -55,6 +58,10 @@
 		density?: 'comfortable' | 'compact';
 		/** Marks the first row's action as an open menu trigger. */
 		actionOpen?: boolean;
+		/** The `onclick` of the default trigger. */
+		triggerClick?: MouseEventHandler<HTMLButtonElement>;
+		/** Renders the trigger as a loading `Button` through `child`. */
+		loading?: boolean;
 	} = $props();
 </script>
 
@@ -150,7 +157,22 @@
 				</Sidebar.Footer>
 			</Sidebar.Panel>
 			<Sidebar.Inset data-testid="inset">
-				<Sidebar.Trigger />
+				{#if loading}
+					<Sidebar.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								size="sm"
+								variant="ghost"
+								icon={iconMore}
+								aria-label="Toggle sidebar"
+								loading
+							/>
+						{/snippet}
+					</Sidebar.Trigger>
+				{:else}
+					<Sidebar.Trigger onclick={triggerClick} />
+				{/if}
 				<!-- Unstyled fields take the engine's system colors, which fail the contrast check in
 				WebKit's dark color scheme. -->
 				<textarea aria-label="Notes" style="color: inherit; background: none"></textarea>

@@ -3,6 +3,7 @@ import { on } from 'svelte/events';
 import type { Direction } from '../../config/context.js';
 import { swallowClick } from '../../overlay/floating.svelte.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
+import { onTriggerClick } from '../../overlay/trigger.js';
 
 export interface PopoverOptions {
 	readonly open: boolean;
@@ -102,16 +103,10 @@ export class PopoverState {
 		target.focus({ preventScroll: true });
 	}
 
-	/**
-	 * Listeners for the trigger. Svelte runs `onclick` attributes from a listener at the app root,
-	 * after listeners on the element itself. A listener on the parent runs the ones below it first,
-	 * so they can prevent the toggle, as a loading `Button` does.
-	 */
+	/** Listeners for the trigger. */
 	attachTrigger = (node: HTMLElement) => {
 		this.triggerNode = node;
-		const stop = on(node.parentNode ?? node, 'click', (event) => {
-			if (!(event.target instanceof Node) || !node.contains(event.target)) return;
-			if (event.defaultPrevented) return;
+		const stop = onTriggerClick(node, () => {
 			if (this.open) this.hide();
 			else this.show();
 		});
@@ -150,13 +145,8 @@ export class PopoverState {
 		};
 	};
 
-	/** Listeners for a close button. Its click handlers run first and can prevent the close. */
-	attachClose = (node: HTMLElement) =>
-		on(node.parentNode ?? node, 'click', (event) => {
-			if (event.target instanceof Node && node.contains(event.target) && !event.defaultPrevented) {
-				this.hide();
-			}
-		});
+	/** Listeners for a close button. */
+	attachClose = (node: HTMLElement) => onTriggerClick(node, () => this.hide());
 
 	/**
 	 * Document listeners of an open popover: a press or focus outside the trigger and the layer

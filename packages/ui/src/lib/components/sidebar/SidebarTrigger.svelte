@@ -8,9 +8,9 @@ itself: spread the snippet's `props` onto a button of your own.
 	import type { Snippet } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
-	import { on } from 'svelte/events';
 	import { getConfig } from '../../config/context.js';
 	import { iconDock } from '../../icons/index.js';
+	import { onTriggerClick } from '../../overlay/trigger.js';
 	import Icon from '../icon/Icon.svelte';
 	import '../button/button.css';
 	import { getSidebarRoot } from './sidebar.svelte.js';
@@ -38,8 +38,7 @@ itself: spread the snippet's `props` onto a button of your own.
 
 	function attach(node: HTMLElement) {
 		ref = node;
-		const stop = on(node, 'click', (event) => {
-			if (event.defaultPrevented) return;
+		const stop = onTriggerClick(node, () => {
 			// Safari does not focus a clicked button. The sheet gives focus back to the element that
 			// had it when it opened, so that has to be the trigger.
 			node.focus({ preventScroll: true });

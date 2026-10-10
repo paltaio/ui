@@ -8,7 +8,7 @@ and put that element's attributes on it directly.
 	import type { Snippet } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
-	import { on } from 'svelte/events';
+	import { onTriggerClick } from '../../overlay/trigger.js';
 	import { getCollapsibleRoot } from './collapsible.svelte.js';
 	import type { CollapsibleTriggerChildProps } from './types.js';
 	import './collapsible.css';
@@ -35,7 +35,7 @@ and put that element's attributes on it directly.
 
 	function attach(node: HTMLElement) {
 		ref = node;
-		const stop = on(node, 'click', () => root.toggle());
+		const stop = onTriggerClick(node, () => root.toggle());
 		return () => {
 			stop();
 			if (ref === node) ref = null;

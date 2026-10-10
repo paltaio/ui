@@ -15,6 +15,7 @@ import type { Direction } from '../../config/context.js';
 import { swallowClick } from '../../overlay/floating.svelte.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
 import { isTouch, reveal, Typeahead } from '../../overlay/list.js';
+import { onTriggerClick } from '../../overlay/trigger.js';
 
 /**
  * Where focus goes once a menu opens: its first or last item, the menu itself, or nowhere, which
@@ -444,12 +445,8 @@ export class MenuState {
 				event.preventDefault();
 				this.show(event.key === 'ArrowDown' ? 'first' : 'last');
 			}),
-			// Svelte runs `onclick` attributes from a listener at the app root, after listeners on the
-			// element itself. A listener on the parent runs the ones below it first, so they can prevent
-			// the open, as a loading `Button` does.
-			on(node.parentNode ?? node, 'click', (event) => {
-				if (!(event.target instanceof Node) || !node.contains(event.target)) return;
-				if (event.defaultPrevented || inactive()) return;
+			onTriggerClick(node, (event) => {
+				if (inactive()) return;
 				const fromKey = event instanceof MouseEvent && event.detail === 0;
 				if (!fromKey && !touched) return;
 				if (this.open) this.hide();
