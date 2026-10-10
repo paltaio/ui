@@ -8,6 +8,23 @@ Install `@palta/ui` with its peers, import the base stylesheet once, and use the
 bun add @palta/ui @palta/tokens svelte
 ```
 
+## Browser support
+
+| Browser               | Minimum version |
+| --------------------- | --------------- |
+| Chrome and Edge       | 120             |
+| Firefox               | 128             |
+| Safari and iOS Safari | 17.4            |
+
+Some details depend on newer versions:
+
+- Opening animations of DropdownMenu, Select, Combobox, Popover, and Tooltip need `@starting-style`: Firefox 129, Safari 17.5. Before that the panels appear without one.
+- Textarea grows with its content from Chrome 123, Firefox 152, and Safari 26.2. Before that it keeps its `rows` height and scrolls.
+- Thin scrollbars in the floating lists and in Textarea need Chrome 121 and Safari 18.2, and their colors Safari 26.2. Before that the browser's default scrollbars show.
+- Pressing a Select trigger or a Resizable handle focuses it without a focus ring from Chrome 145 and Safari 18.4. Before that the browser decides whether the ring shows.
+- Page search finds text in closed Collapsible content from Firefox 139 and Safari 26.2. Before that it skips it.
+- A floating list that does not overflow keeps a wheel or touch scroll from reaching the page from Chrome 144 and Firefox 150. Before that, and in Safari, the page scrolls.
+
 ## Styles
 
 Import `base.css` once, at the root of the app. It holds the tokens, the default fonts, a reset, and base element styles. Each component imports its own stylesheet.

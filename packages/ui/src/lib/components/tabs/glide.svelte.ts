@@ -25,11 +25,6 @@ const trailFrequency = 9.5;
 /** Pixels the leading edge may pass its target, and the trailing edge a little less. */
 const leadOvershoot = 4;
 const trailOvershoot = 1.5;
-/** Where `linear()` is missing: a slight overshoot for the leading edge, none for the other. */
-const fallback = {
-	lead: 'cubic-bezier(0.34, 1.25, 0.64, 1)',
-	trail: 'cubic-bezier(0.5, 0, 0.2, 1)'
-};
 /** The row glides with no overshoot while the pill springs, and keeps the leading edge in view. */
 const rowEasing = 'cubic-bezier(0.3, 0.5, 0.2, 1)';
 /** Share of the distance to a pressed tab that the pill reaches toward it, up to `pressReach`. */
@@ -100,7 +95,6 @@ export class Glide {
 		if (Math.abs(offset) > 0.5) this.moving = offset > 0 ? 'forward' : 'back';
 		const lead = milliseconds(style.getPropertyValue('--palta-tabs-lead'));
 		const trail = milliseconds(style.getPropertyValue('--palta-tabs-trail'));
-		const springs = CSS.supports('transition-timing-function', 'linear(0, 1)');
 		const easing = { ...this.easing };
 		for (const edge of edges) {
 			// An edge whose target holds keeps its running transition and its easing.
@@ -108,14 +102,14 @@ export class Glide {
 			const leads = (edge === 'end') === (this.moving === 'forward');
 			const duration = leads ? lead : trail;
 			const distance = target[edge] - now[edge];
-			const velocity = springs ? seedVelocity(this.#velocity(edge), duration, distance) : 0;
+			const velocity = seedVelocity(this.#velocity(edge), duration, distance);
 			const shape = leads
 				? { damping: dampingFor(Math.abs(distance), leadOvershoot, 0.62), frequency: leadFrequency }
 				: {
 						damping: dampingFor(Math.abs(distance), trailOvershoot, 0.8),
 						frequency: trailFrequency
 					};
-			easing[edge] = springs ? springEasing(shape, velocity) : fallback[leads ? 'lead' : 'trail'];
+			easing[edge] = springEasing(shape, velocity);
 			this.#motion[edge] = { from: now[edge], to: target[edge], duration, shape, velocity };
 		}
 		this.easing = easing;
