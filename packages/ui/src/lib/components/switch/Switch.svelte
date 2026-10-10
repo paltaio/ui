@@ -22,6 +22,8 @@ attributes to the `<input>`. A form reset puts back the first `checked`.
 		onCheckedChange?: (checked: boolean) => void;
 		/** Defaults to `md`, a 32 by 18px track; `sm` is 26 by 14px. */
 		size?: 'sm' | 'md';
+		/** Defaults to `rounded`, the corners of a Checkbox; `pill` is a round thumb in a pill track. */
+		shape?: 'rounded' | 'pill';
 		class?: ClassValue;
 		ref?: HTMLInputElement | null;
 	}
@@ -30,6 +32,7 @@ attributes to the `<input>`. A form reset puts back the first `checked`.
 		checked = $bindable(false),
 		onCheckedChange,
 		size = 'md',
+		shape = 'rounded',
 		class: className,
 		ref = $bindable(null),
 		onchange,
@@ -45,6 +48,7 @@ attributes to the `<input>`. A form reset puts back the first `checked`.
 	class={['palta-switch', className]}
 	data-slot="switch"
 	data-size={size}
+	data-shape={shape}
 	data-state={motion.shown ? 'checked' : 'unchecked'}
 	data-pressed={motion.pressed ? '' : undefined}
 	data-dragging={motion.drag === null ? undefined : ''}

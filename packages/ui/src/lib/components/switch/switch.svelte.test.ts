@@ -137,11 +137,11 @@ test('a disabled switch takes no click or focus, and has the disabled look on', 
 	expect(style.cursor).toBe('not-allowed');
 });
 
-test('md is a 32 by 18px track with a 14px thumb, and sm a 26 by 14px one with a 10px thumb', async () => {
+test('md is a 32 by 18px track with a 12px thumb, and sm a 26 by 14px one with a 10px thumb', async () => {
 	await render(SwitchHarness, { reducedMotion: true });
 
 	for (const [input, width, height, size] of [
-		[node(), 32, 18, 14],
+		[node(), 32, 18, 12],
 		[notify().element(), 26, 14, 10]
 	] as const) {
 		const box = input.getBoundingClientRect();
@@ -150,11 +150,25 @@ test('md is a 32 by 18px track with a 14px thumb, and sm a 26 by 14px one with a
 		expect([after.width, after.height]).toEqual([`${size}px`, `${size}px`]);
 	}
 	// Off sits at the start, on at the end.
-	expect(edges()).toEqual([0, 14]);
+	expect(edges()).toEqual([0, 12]);
 	expect(edges(notify().element().parentElement!)).toEqual([12, 22]);
 });
 
-test('the thumb springs across, the leading edge sooner than the other, and the track takes the action fill', async () => {
+test('the corners of the thumb are those of the track less the inset, rounded or pill', async () => {
+	const radii = (input: Element) => [
+		getComputedStyle(input).borderRadius,
+		getComputedStyle(input.parentElement!, '::after').borderRadius
+	];
+	const { rerender } = await render(SwitchHarness);
+
+	expect(radii(node())).toEqual(['4px', '1px']);
+	expect(radii(notify().element())).toEqual(['4px', '2px']);
+	await rerender({ shape: 'pill' });
+	await expect.element(root()).toHaveAttribute('data-shape', 'pill');
+	expect(radii(node())).toEqual(['999px', '996px']);
+});
+
+test('the thumb springs across, the leading edge sooner than the other, and the track fills', async () => {
 	await render(SwitchHarness);
 
 	node().click();
@@ -167,9 +181,9 @@ test('the thumb springs across, the leading edge sooner than the other, and the 
 		Number(on.start.effect!.getTiming().duration)
 	);
 	await settle(root());
-	expect(edges()).toEqual([14, 28]);
+	expect(edges()).toEqual([14, 26]);
 	expect(getComputedStyle(node()).backgroundColor).toBe(
-		resolve('var(--palta-color-action)', node())
+		resolve('color-mix(in oklab, var(--palta-color-action) 30%, transparent)', node())
 	);
 
 	node().click();
@@ -179,7 +193,7 @@ test('the thumb springs across, the leading edge sooner than the other, and the 
 		Number(off.end.effect!.getTiming().duration)
 	);
 	await settle(root());
-	expect(edges()).toEqual([0, 14]);
+	expect(edges()).toEqual([0, 12]);
 });
 
 test('a press stretches the thumb toward the other side, and a release with no drag toggles it', async () => {
@@ -188,15 +202,15 @@ test('a press stretches the thumb toward the other side, and a release with no d
 	await mouse(0.3, 'down');
 	await expect.element(root()).toHaveAttribute('data-pressed', '');
 	await settle(root());
-	expect(edges()).toEqual([0, 17]);
+	expect(edges()).toEqual([0, 15]);
 	await mouse(0.3, 'up');
 	await expect.element(egress()).toBeChecked();
 	await settle(root());
-	expect(edges()).toEqual([14, 28]);
+	expect(edges()).toEqual([14, 26]);
 
 	await mouse(0.7, 'down');
 	await settle(root());
-	expect(edges()).toEqual([11, 28]);
+	expect(edges()).toEqual([11, 26]);
 	await mouse(0.7, 'up');
 	await expect.element(egress()).not.toBeChecked();
 });
@@ -212,11 +226,11 @@ test('a drag across the middle toggles it once on release, following the pointer
 	const [start, end] = edges();
 	expect(start).toBeGreaterThan(2);
 	expect(start).toBeLessThan(5);
-	expect(end - start).toBeCloseTo(17);
+	expect(end - start).toBeCloseTo(15);
 	await expect.element(root()).toHaveAttribute('data-state', 'unchecked');
 	await mouse(0.95);
 	await expect.element(root()).toHaveAttribute('data-state', 'checked');
-	expect(edges()).toEqual([11, 28]);
+	expect(edges()).toEqual([11, 26]);
 	await expect.element(egress()).not.toBeChecked();
 	expect(onCheckedChange).not.toHaveBeenCalled();
 
@@ -228,7 +242,7 @@ test('a drag across the middle toggles it once on release, following the pointer
 	await frame();
 	await expect.element(egress()).toBeChecked();
 	expect(onCheckedChange.mock.calls).toEqual([[true]]);
-	expect(edges()).toEqual([14, 28]);
+	expect(edges()).toEqual([14, 26]);
 
 	await mouse(0.7, 'down');
 	await mouse(0.05);
@@ -269,7 +283,7 @@ test('a drag back, or one that stops short of the middle, leaves it as it was an
 	await frame();
 	await expect.element(egress()).not.toBeChecked();
 	await expect.element(root()).not.toHaveAttribute('data-pressed');
-	expect(edges()).toEqual([0, 14]);
+	expect(edges()).toEqual([0, 12]);
 
 	// 4px of the 11px the pressed thumb travels.
 	await mouse(0.3, 'down');
@@ -278,7 +292,7 @@ test('a drag back, or one that stops short of the middle, leaves it as it was an
 	await settle(root());
 	await frame();
 	await expect.element(egress()).not.toBeChecked();
-	expect(edges()).toEqual([0, 14]);
+	expect(edges()).toEqual([0, 12]);
 	expect(onCheckedChange).not.toHaveBeenCalled();
 });
 
@@ -303,7 +317,7 @@ test('a toggle mid-travel turns the thumb back from where it is, with no jump', 
 	await frame();
 	sampling = false;
 
-	expect(edges()).toEqual([0, 14]);
+	expect(edges()).toEqual([0, 12]);
 	const turned = samples.findIndex(
 		(entry, index) => index > 0 && entry.edges[1] < samples[index - 1].edges[1]
 	);
@@ -325,15 +339,15 @@ test('reduced motion moves the thumb at once, with no stretch on press', async (
 	await render(SwitchHarness, { reducedMotion: true });
 
 	node().click();
-	await expect.poll(() => edges()).toEqual([14, 28]);
+	await expect.poll(() => edges()).toEqual([14, 26]);
 	expect(root().getAnimations()).toEqual([]);
 	await mouse(0.7, 'down');
 	await expect.element(root()).toHaveAttribute('data-pressed', '');
 	expect(root().getAnimations()).toEqual([]);
-	expect(edges()).toEqual([14, 28]);
+	expect(edges()).toEqual([14, 26]);
 	await mouse(0.7, 'up');
 	await expect.element(egress()).not.toBeChecked();
-	expect(edges()).toEqual([0, 14]);
+	expect(edges()).toEqual([0, 12]);
 });
 
 test('prefers-reduced-motion moves the thumb at once, with no stretch on press', async () => {
@@ -342,11 +356,11 @@ test('prefers-reduced-motion moves the thumb at once, with no stretch on press',
 	await render(SwitchHarness);
 
 	node().click();
-	await expect.poll(() => edges()).toEqual([14, 28]);
+	await expect.poll(() => edges()).toEqual([14, 26]);
 	expect(root().getAnimations()).toEqual([]);
 	await mouse(0.7, 'down');
 	await expect.element(root()).toHaveAttribute('data-pressed', '');
-	expect(edges()).toEqual([14, 28]);
+	expect(edges()).toEqual([14, 26]);
 	await mouse(0.7, 'up');
 	await expect.element(egress()).not.toBeChecked();
 });
@@ -357,7 +371,8 @@ test('every state has no axe violations in both themes', async () => {
 			{},
 			{ checked: true },
 			{ error: 'Required for this kit.', required: true },
-			{ disabled: true, checked: true }
+			{ disabled: true, checked: true },
+			{ shape: 'pill' as const, checked: true }
 		]) {
 			const { container, unmount } = await render(SwitchHarness, { theme, ...props });
 			expect((await axe.run(container)).violations).toEqual([]);

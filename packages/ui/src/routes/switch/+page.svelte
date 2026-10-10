@@ -32,6 +32,11 @@
 	]);
 	const enabled = $derived(settings.filter(({ checked }) => checked).length);
 
+	const shapes = [
+		{ shape: 'rounded', label: 'Rounded' },
+		{ shape: 'pill', label: 'Pill' }
+	] as const;
+
 	let on = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -55,6 +60,35 @@
 				</Field>
 			{/each}
 			<p class="status" role="status">{enabled} of {settings.length} on</p>
+		</div>
+	</Example>
+
+	<Example title="Shapes">
+		<div class="shapes">
+			{#each shapes as { shape, label } (shape)}
+				<div class="column">
+					<Field {label}>
+						{#snippet child({ props })}
+							<Switch {...props} {shape} name="{shape}-on" checked />
+						{/snippet}
+					</Field>
+					<Field label="{label}, off">
+						{#snippet child({ props })}
+							<Switch {...props} {shape} name="{shape}-off" />
+						{/snippet}
+					</Field>
+					<Field label="{label}, small">
+						{#snippet child({ props })}
+							<Switch {...props} {shape} size="sm" name="{shape}-small" checked />
+						{/snippet}
+					</Field>
+					<Field label="{label}, disabled">
+						{#snippet child({ props })}
+							<Switch {...props} {shape} name="{shape}-disabled" checked disabled />
+						{/snippet}
+					</Field>
+				</div>
+			{/each}
 		</div>
 	</Example>
 
@@ -95,6 +129,11 @@
 					<Switch {...props} name="spring" bind:checked={on} />
 				{/snippet}
 			</Field>
+			<Field label="Spring, pill">
+				{#snippet child({ props })}
+					<Switch {...props} shape="pill" name="spring-pill" bind:checked={on} />
+				{/snippet}
+			</Field>
 			<div data-rm>
 				<Field label="Reduced motion">
 					{#snippet child({ props })}
@@ -115,6 +154,17 @@
 		display: grid;
 		gap: var(--palta-space-4);
 		inline-size: min(100%, 20rem);
+	}
+
+	.shapes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--palta-space-8);
+	}
+
+	.shapes > .column {
+		inline-size: auto;
+		min-inline-size: 10rem;
 	}
 
 	.wide {

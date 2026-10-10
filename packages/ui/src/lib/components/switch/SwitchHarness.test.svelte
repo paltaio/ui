@@ -10,6 +10,7 @@
 		required = false,
 		disabled = false,
 		reducedMotion = false,
+		shape,
 		theme
 	}: {
 		checked?: boolean;
@@ -19,6 +20,7 @@
 		required?: boolean;
 		disabled?: boolean;
 		reducedMotion?: boolean;
+		shape?: 'rounded' | 'pill';
 		theme?: string;
 	} = $props();
 
@@ -48,6 +50,7 @@
 					bind:checked
 					{onCheckedChange}
 					{disabled}
+					{shape}
 					name="egress"
 					value="yes"
 					data-testid="egress"

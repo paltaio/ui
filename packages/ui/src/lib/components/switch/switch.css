@@ -41,7 +41,9 @@
 /*
  * The track is the input, with the box, hover, focus ring, and invalid and disabled looks of the
  * field rules in input.css. The thumb is the span's ::after, laid over it; the clicks go through
- * it to the input.
+ * it to the input. The thumb sits the same inset from each side of the track, and its corners are
+ * the track's less the inset, so they nest: a rounded thumb in a rounded track, or a round one in a
+ * pill.
  *
  * The thumb's place is --palta-switch-at, 0 off and 1 on, which a drag sets between. A press adds
  * --palta-switch-stretch to its length on the side it would travel to. The two edges transition;
@@ -51,8 +53,9 @@
 	.palta-switch {
 		--palta-switch-width: 32px;
 		--palta-switch-height: 18px;
-		--palta-switch-inset: 2px;
+		--palta-switch-inset: 3px;
 		--palta-switch-reach: 3px;
+		--palta-switch-radius: var(--palta-radius-sm);
 		--palta-switch-thumb: calc(var(--palta-switch-height) - 2 * var(--palta-switch-inset));
 		--palta-switch-thumb-fill: color-mix(
 			in oklab,
@@ -89,15 +92,20 @@
 	.palta-switch[data-size='sm'] {
 		--palta-switch-width: 26px;
 		--palta-switch-height: 14px;
+		--palta-switch-inset: 2px;
 		--palta-switch-reach: 2px;
+	}
+
+	.palta-switch[data-shape='pill'] {
+		--palta-switch-radius: var(--palta-radius-full);
 	}
 
 	.palta-switch[data-state='checked'] {
 		--palta-switch-at: 1;
 		--palta-switch-thumb-fill: color-mix(
 			in oklab,
-			var(--palta-color-on-action) 80%,
-			var(--palta-color-action)
+			var(--palta-color-content-primary) 88%,
+			var(--palta-color-surface-overlay)
 		);
 		--palta-switch-thumb-shadow: var(--palta-shadow-switch-thumb);
 	}
@@ -115,6 +123,7 @@
 		flex: none;
 		inline-size: var(--palta-switch-width);
 		block-size: var(--palta-switch-height);
+		border-radius: var(--palta-switch-radius);
 		appearance: none;
 		cursor: pointer;
 		touch-action: pan-y;
@@ -122,9 +131,7 @@
 	}
 
 	.palta-switch[data-state='checked'] > input.palta-switch-input {
-		--palta-input-edge: var(--palta-color-action);
-
-		background-color: var(--palta-color-action);
+		background-color: color-mix(in oklab, var(--palta-color-action) 30%, transparent);
 	}
 
 	.palta-switch[data-state='checked'] > input.palta-switch-input:disabled {
@@ -137,7 +144,7 @@
 		inset-inline-start: calc(var(--palta-switch-inset) + var(--palta-switch-start));
 		inline-size: calc(var(--palta-switch-end) - var(--palta-switch-start));
 		block-size: var(--palta-switch-thumb);
-		border-radius: calc(var(--palta-radius-md) - var(--palta-switch-inset));
+		border-radius: calc(var(--palta-switch-radius) - var(--palta-switch-inset));
 		background-color: var(--palta-switch-thumb-fill);
 		background-image: linear-gradient(
 			var(--palta-color-sheen-top),
@@ -163,8 +170,8 @@
 		.palta-switch[data-state='checked']:hover:not(:has(> :disabled)) {
 			--palta-switch-thumb-fill: color-mix(
 				in oklab,
-				var(--palta-color-on-action) 74%,
-				var(--palta-color-action)
+				var(--palta-color-content-primary) 94%,
+				var(--palta-color-surface-overlay)
 			);
 		}
 	}
@@ -180,11 +187,7 @@
 	}
 
 	.palta-switch[data-state='checked']:has(> :disabled)::after {
-		background-color: color-mix(
-			in oklab,
-			var(--palta-color-on-action) 25%,
-			var(--palta-color-surface-card)
-		);
+		background-color: var(--palta-color-content-disabled);
 		box-shadow: none;
 	}
 

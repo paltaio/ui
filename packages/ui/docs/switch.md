@@ -44,6 +44,12 @@ Act on the user's change with `onCheckedChange`, and keep `checked` in step with
 </Field>
 ```
 
+`shape="pill"` draws a round thumb in a pill track:
+
+```svelte
+<Switch shape="pill" aria-label="Automatic updates" checked />
+```
+
 A small switch in a plain `<label>`:
 
 ```svelte
@@ -53,13 +59,14 @@ A small switch in a plain `<label>`:
 </label>
 ```
 
-| Prop              | Type                         | Default | Notes                                                               |
-| ----------------- | ---------------------------- | ------- | ------------------------------------------------------------------- |
-| `checked`         | `boolean`                    | `false` | Bindable                                                            |
-| `onCheckedChange` | `(checked: boolean) => void` |         | Called when the user turns the switch on or off                     |
-| `size`            | `'sm' \| 'md'`               | `'md'`  | A 32 by 18px track with a 14px thumb, or 26 by 14px with a 10px one |
-| `class`           | `ClassValue`                 |         | Goes to the `<span>` around the `<input>`                           |
-| `ref`             | `HTMLInputElement`           |         | Bindable. The `<input>`                                             |
+| Prop              | Type                         | Default     | Notes                                                               |
+| ----------------- | ---------------------------- | ----------- | ------------------------------------------------------------------- |
+| `checked`         | `boolean`                    | `false`     | Bindable                                                            |
+| `onCheckedChange` | `(checked: boolean) => void` |             | Called when the user turns the switch on or off                     |
+| `size`            | `'sm' \| 'md'`               | `'md'`      | A 32 by 18px track with a 12px thumb, or 26 by 14px with a 10px one |
+| `shape`           | `'rounded' \| 'pill'`        | `'rounded'` | The corners of a `Checkbox`, or a round thumb in a pill track       |
+| `class`           | `ClassValue`                 |             | Goes to the `<span>` around the `<input>`                           |
+| `ref`             | `HTMLInputElement`           |             | Bindable. The `<input>`                                             |
 
 Other attributes, such as `name`, `value`, `disabled`, `id`, `aria-describedby`, `aria-invalid`, and event handlers, go to the `<input>`.
 
@@ -73,8 +80,8 @@ Other attributes, such as `name`, `value`, `disabled`, `id`, `aria-describedby`,
 - The thumb springs across, its leading edge ahead of the other, so it stretches a little on the way and settles without a bounce. The timing follows `--palta-duration-moderate`. A toggle while the thumb is moving turns it back from where it is, at the speed it has. A drag released with speed carries that speed on.
 - The track fades to its new fill over `--palta-duration-quick`.
 - Under reduced motion the thumb moves at once and a press does not stretch it.
-- Hover, on a pointer that can hover, lightens the thumb and lays `--palta-color-state-hover` over the edge of an off track. Focus from the keyboard draws the focus ring of `Input` around the track.
-- `aria-invalid="true"` turns the edge of an off track and the focus ring to danger.
+- Hover, on a pointer that can hover, lightens the thumb and lays `--palta-color-state-hover` over the edge of the track. Focus from the keyboard draws the focus ring of `Input` around the track.
+- `aria-invalid="true"` turns the edge of the track and the focus ring to danger.
 
 ## Keyboard
 
@@ -93,5 +100,6 @@ The control is a native checkbox with `role="switch"` and `aria-checked`, so scr
 ## Styling hooks
 
 - `data-slot="switch"`, `data-size`, `data-state="checked"` or `"unchecked"`, `data-pressed` while pressed, and `data-dragging` during a drag, on the `<span>`. During a drag `data-state` follows the side of the middle the thumb is on. `data-slot="switch-input"` on the `<input>`.
-- The track is the `<input>`, with the fill, edge, hover, focus ring, and `aria-invalid` and `disabled` looks of `Input` and `--palta-radius-md`. On, the fill and the edge are `--palta-color-action`; on and disabled, the fill is `--palta-color-state-selected`.
-- The thumb is the `::after` of the `<span>`, 2px inside the track. Off, it is a raised mid-gray with `--palta-shadow-raised`; on, it is `--palta-color-on-action` with a little of the action color in it, and `--palta-shadow-switch-thumb`. Disabled, it is flat.
+- `data-shape="rounded"` or `"pill"` on the `<span>`.
+- The track is the `<input>`, with the fill, edge, hover, focus ring, and `aria-invalid` and `disabled` looks of `Input`. Rounded, its corners are `--palta-radius-sm`; pill, `--palta-radius-full`. On, the fill is `--palta-color-action` at 30%; on and disabled, it is `--palta-color-state-selected`.
+- The thumb is the `::after` of the `<span>`, 3px inside the track on every side, 2px at `sm`, with the corners of the track less that inset. Off, it is a raised mid-gray with `--palta-shadow-raised`; on, it is a light gray with `--palta-shadow-switch-thumb`. Disabled, it is flat, and on and disabled it is `--palta-color-content-disabled`.
