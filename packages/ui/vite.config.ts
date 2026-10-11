@@ -66,7 +66,8 @@ const touch: BrowserCommand<[options: TouchOptions]> = async ({ page, iframe }, 
 
 /**
  * Moves the mouse to a point of an element, given as fractions of its box, then presses or
- * releases the button. A drag made of these steps can be checked between moves.
+ * releases the left button, or the right one with `right`. A drag made of these steps can be
+ * checked between moves.
  */
 const mouse: BrowserCommand<[options: MouseOptions]> = async ({ page, iframe }, options) => {
 	if (options.to) {
@@ -75,8 +76,9 @@ const mouse: BrowserCommand<[options: MouseOptions]> = async ({ page, iframe }, 
 		if (!box) throw new Error(`${selector} is not visible`);
 		await page.mouse.move(box.x + box.width * x, box.y + box.height * y);
 	}
-	if (options.button === 'down') await page.mouse.down();
-	if (options.button === 'up') await page.mouse.up();
+	const button = options.right ? 'right' : 'left';
+	if (options.button === 'down') await page.mouse.down({ button });
+	if (options.button === 'up') await page.mouse.up({ button });
 };
 
 const browserProject = (

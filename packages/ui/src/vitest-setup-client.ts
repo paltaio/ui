@@ -3,6 +3,7 @@ import './lib/styles/base.css';
 export interface MouseOptions {
 	to?: { selector: string; x: number; y: number };
 	button?: 'down' | 'up';
+	right?: boolean;
 }
 
 export type TouchOptions =

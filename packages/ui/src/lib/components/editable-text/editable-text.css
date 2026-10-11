@@ -1,0 +1,115 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * The height and the field's look animate over this. Reduced motion makes it 0, also where the
+	 * panel duration is set on an element the zeroed tokens do not reach.
+	 */
+	.palta-editable-text {
+		--palta-editable-text-time: var(--palta-duration-panel);
+
+		position: relative;
+		min-inline-size: 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-editable-text {
+			--palta-editable-text-time: 0ms;
+		}
+	}
+
+	[data-rm] .palta-editable-text {
+		--palta-editable-text-time: 0ms;
+	}
+
+	/*
+	 * The text in view mode has the metrics of a medium Input, and of a Textarea when multiline,
+	 * with a transparent 1px border, so its text sits where the field's text will be.
+	 */
+	.palta-editable-text-view {
+		display: flex;
+		align-items: center;
+		block-size: var(--palta-control-md);
+		padding-inline: var(--palta-space-3);
+		border: 1px solid transparent;
+		border-radius: var(--palta-radius-md);
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	.palta-editable-text[data-multiline] > .palta-editable-text-view {
+		--palta-editable-text-padding: calc((var(--palta-control-md) - 1lh) / 2 - 1px);
+
+		display: block;
+		block-size: auto;
+		min-block-size: calc(1lh + 2 * var(--palta-editable-text-padding) + 2px);
+		padding-block: var(--palta-editable-text-padding);
+		white-space: pre-wrap;
+		overflow-wrap: break-word;
+	}
+
+	/* On touch screens the fields have 16px text, at the heading leading when multiline. */
+	@media (pointer: coarse) {
+		.palta-editable-text-view {
+			font-size: 16px;
+		}
+
+		.palta-editable-text[data-multiline] > .palta-editable-text-view {
+			line-height: var(--palta-leading-heading);
+		}
+	}
+
+	.palta-editable-text-view:focus-visible {
+		outline-offset: 1px;
+	}
+
+	.palta-editable-text[data-edit-on] > .palta-editable-text-view {
+		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	/* Touch screens keep :hover after a tap, so hover needs a hovering pointer. */
+	@media (hover: hover) {
+		.palta-editable-text[data-edit-on] > .palta-editable-text-view:hover {
+			background-color: var(--palta-color-state-hover);
+			cursor: text;
+		}
+	}
+
+	.palta-editable-text-value {
+		flex: 1 1 0;
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: pre;
+	}
+
+	.palta-editable-text-view[data-placeholder] {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-editable-text[data-disabled] > .palta-editable-text-view {
+		color: var(--palta-color-content-disabled);
+	}
+
+	/*
+	 * While the height animates, the field fills the container, whose height is animated, and the
+	 * text under it holds the height it ends at.
+	 */
+	.palta-editable-text[data-animating] > .palta-editable-text-view {
+		opacity: 0;
+	}
+
+	.palta-editable-text[data-animating] > .palta-editable-text-field {
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline: 0;
+		block-size: 100%;
+		min-block-size: 0;
+		max-block-size: none;
+	}
+
+	.palta-editable-text[data-animating] > .palta-textarea.palta-editable-text-field {
+		overflow: hidden;
+	}
+}
