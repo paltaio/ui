@@ -70,9 +70,12 @@
 		align-self: flex-start;
 	}
 
-	/* A list beside the panels keeps its width whatever the panel holds, so it never resizes. */
-	.palta-tabs-list[data-orientation='vertical'],
-	.palta-tabs-scroll[data-orientation='vertical'] {
+	/*
+	 * The list keeps its size whatever the panel holds: beside the panels it never resizes, and
+	 * above a panel in a box of fixed height it does not shrink.
+	 */
+	.palta-tabs-list,
+	.palta-tabs-scroll {
 		flex: none;
 	}
 

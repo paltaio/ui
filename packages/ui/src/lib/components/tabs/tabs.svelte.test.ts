@@ -283,6 +283,13 @@ test('keepMounted keeps an unselected panel in the DOM, hidden, with its state',
 	await expect.element(page.getByRole('textbox', { name: 'Command' })).toHaveValue('uptime');
 });
 
+test('a list above the panels keeps its height in a root too short for both', async () => {
+	await render(TabsHarness, { height: '1.5rem' });
+	const outer = list().element().closest('[data-slot="scroll-area"]') ?? list().element();
+	expect(rect(outer).height).toBeGreaterThanOrEqual(rect(tab('Files').element()).height);
+	expect(rect(page.getByTestId('files').element()).height).toBe(0);
+});
+
 test('the line sits under the selected tab from the first render, and follows a change', async () => {
 	await render(TabsHarness, { duration: 5000 });
 	await expectUnder('Files');

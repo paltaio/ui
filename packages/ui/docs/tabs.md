@@ -188,7 +188,7 @@ Tab text is the secondary text color, and the primary text color when selected; 
 
 ## Styling hooks
 
-- Root: `data-slot="tabs"`, `data-orientation`. It is a flex column, or a row when vertical, and each panel grows to fill the rest of it. A vertical list keeps its width whatever the panels hold.
+- Root: `data-slot="tabs"`, `data-orientation`. It is a flex column, or a row when vertical, and each panel grows to fill the rest of it. The list keeps its size whatever the panels hold.
 - List: `data-slot="tabs-list"`, `data-variant`, `data-size`, `data-orientation`.
 - Indicator: `data-slot="tabs-indicator"`, and `data-instant` while it moves without sliding.
 - Trigger: `data-state` (`active` or `inactive`), `data-disabled`; the default `<button>` has `data-slot="tabs-trigger"`.
