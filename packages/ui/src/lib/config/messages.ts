@@ -1,6 +1,13 @@
 /** English text for every built-in string palta components render. */
 export const defaultMessages = {
+	/** Name of a code block that has no language. */
+	code: 'Code',
+	/** Name of a code block. `{language}` is its language label. */
+	codeIn: '{language} code',
 	collapsed: 'Collapsed',
+	copied: 'Copied',
+	copy: 'Copy',
+	copyFailed: 'Copy failed',
 	dropFiles: 'Drop files to attach',
 	/** How to edit text that a double click turns into a field. */
 	editOnDoubleClick: 'Double-click, or press Enter or F2, to edit',

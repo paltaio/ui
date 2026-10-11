@@ -1,0 +1,21 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-copy-button[data-state='copied'] > .palta-icon {
+		color: var(--palta-color-status-success);
+	}
+
+	.palta-copy-button[data-state='failed'] > .palta-icon {
+		color: var(--palta-color-status-danger);
+	}
+
+	/* Read by screen readers only. Out of flow, so it takes no space or gap beside the button. */
+	.palta-copy-button-status {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}

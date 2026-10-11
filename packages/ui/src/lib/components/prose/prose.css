@@ -1,0 +1,231 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * Selectors sit in :where() and carry no specificity, apart from the ::marker pseudo-element
+ * outside it, so any consumer rule beats them. Elements with a data-slot belong to the components
+ * rendered inside the prose, which style themselves.
+ */
+@layer palta.components {
+	:where(.palta-prose) {
+		--palta-prose-gap: var(--palta-space-3);
+		--palta-prose-heading-gap: var(--palta-space-5);
+		--palta-prose-h1-size: var(--palta-text-title);
+		--palta-prose-h1-leading: var(--palta-leading-title);
+		--palta-prose-h2-size: var(--palta-text-heading);
+		--palta-prose-h2-leading: var(--palta-leading-heading);
+
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		overflow-wrap: anywhere;
+	}
+
+	:where(.palta-prose[data-size='small']) {
+		--palta-prose-gap: var(--palta-space-2);
+		--palta-prose-heading-gap: var(--palta-space-4);
+		--palta-prose-h1-size: var(--palta-text-heading);
+		--palta-prose-h1-leading: var(--palta-leading-heading);
+		--palta-prose-h2-size: var(--palta-text-body);
+		--palta-prose-h2-leading: var(--palta-leading-body);
+
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	/* Vertical rhythm: blocks start flush and take the gap from the block before them. */
+	:where(
+		.palta-prose
+			:is(p, h1, h2, h3, h4, h5, h6, ul, ol, dl, dd, blockquote, pre, table, figure, hr):not(
+				[data-slot]
+			)
+	) {
+		margin-block: 0;
+	}
+
+	:where(.palta-prose, .palta-prose :is(li, blockquote, dd, td, th):not([data-slot]))
+		> :where(* + *) {
+		margin-block-start: var(--palta-prose-gap);
+	}
+
+	:where(.palta-prose :is(h1, h2, h3, h4, h5, h6):not([data-slot])) {
+		color: var(--palta-color-content-primary);
+		font-size: inherit;
+		font-weight: var(--palta-weight-strong);
+		line-height: inherit;
+	}
+
+	:where(.palta-prose * + :is(h1, h2, h3, h4, h5, h6):not([data-slot])) {
+		margin-block-start: var(--palta-prose-heading-gap);
+	}
+
+	:where(.palta-prose :is(h1, h2, h3, h4, h5, h6):not([data-slot]) + *) {
+		margin-block-start: var(--palta-space-2);
+	}
+
+	:where(.palta-prose h1:not([data-slot])) {
+		font-size: var(--palta-prose-h1-size);
+		line-height: var(--palta-prose-h1-leading);
+		letter-spacing: var(--palta-tracking-title);
+	}
+
+	:where(.palta-prose h2:not([data-slot])) {
+		font-size: var(--palta-prose-h2-size);
+		line-height: var(--palta-prose-h2-leading);
+		letter-spacing: var(--palta-tracking-heading);
+	}
+
+	:where(.palta-prose :is(strong, b):not([data-slot])) {
+		font-weight: var(--palta-weight-strong);
+	}
+
+	:where(.palta-prose :is(ul, ol):not([data-slot])) {
+		padding-inline-start: var(--palta-space-5);
+	}
+
+	:where(.palta-prose li:not([data-slot]) + li) {
+		margin-block-start: var(--palta-space-1);
+	}
+
+	:where(.palta-prose li:not([data-slot]) > :is(ul, ol)) {
+		margin-block-start: var(--palta-space-1);
+	}
+
+	:where(.palta-prose li:not([data-slot]))::marker {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	:where(.palta-prose ol:not([data-slot]) > li)::marker {
+		font-variant-numeric: tabular-nums;
+	}
+
+	:where(.palta-prose a:not([data-slot])) {
+		border-radius: var(--palta-radius-sm);
+		color: var(--palta-color-link);
+		text-decoration-line: underline;
+		text-decoration-thickness: 1px;
+		text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+		text-underline-offset: 0.2em;
+		transition: text-decoration-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	/* Close to the text, clear of the letters beside the link. */
+	:where(.palta-prose a:not([data-slot]):focus-visible) {
+		outline-offset: 1px;
+		text-decoration-color: currentColor;
+	}
+
+	@media (hover: hover) {
+		:where(.palta-prose a:not([data-slot]):hover) {
+			text-decoration-color: currentColor;
+		}
+	}
+
+	:where(.palta-prose :not(pre) > code:not([data-slot])) {
+		padding: 0.1em 0.35em;
+		border-radius: var(--palta-radius-sm);
+		background-color: var(--palta-color-control-fill-hover);
+		box-shadow:
+			inset 0 1px 0 var(--palta-color-edge-light),
+			inset 0 0 0 1px var(--palta-color-border-subtle);
+		font-family: var(--palta-font-mono);
+		font-size: 0.9em;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+	}
+
+	/* The surface and type of a CodeBlock, for renderers that output a bare pre. */
+	:where(.palta-prose pre:not([data-slot])) {
+		overflow: auto;
+		padding: var(--palta-space-3) var(--palta-space-4);
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-surface-base);
+		box-shadow:
+			inset 0 0 0 1px var(--palta-color-border-subtle),
+			0 1px 0 var(--palta-color-edge-light);
+		color: var(--palta-color-content-terminal);
+		font-family: var(--palta-font-mono);
+		font-size: var(--palta-text-mono);
+		line-height: var(--palta-leading-mono);
+		overflow-wrap: normal;
+		tab-size: 4;
+	}
+
+	/* Inside the edge, where an ancestor's overflow cannot clip it. */
+	:where(.palta-prose pre:not([data-slot]):focus-visible) {
+		outline-offset: -2px;
+	}
+
+	:where(.palta-prose pre:not([data-slot]) > code) {
+		font: inherit;
+	}
+
+	:where(.palta-prose blockquote:not([data-slot])) {
+		padding-inline-start: var(--palta-space-3);
+		border-inline-start: 2px solid var(--palta-color-border-default);
+		color: var(--palta-color-content-secondary);
+	}
+
+	:where(.palta-prose hr:not([data-slot])) {
+		block-size: 1px;
+		border: 0;
+		background-image: linear-gradient(
+			to right,
+			transparent,
+			var(--palta-color-border-strong) 20%,
+			var(--palta-color-border-strong) 80%,
+			transparent
+		);
+	}
+
+	/*
+	 * A table is its own scroll container, so a wide one scrolls inside the column. The table box
+	 * the browser wraps around the rows inside it keeps its natural width.
+	 */
+	:where(.palta-prose table:not([data-slot])) {
+		display: block;
+		overflow-x: auto;
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+		overflow-wrap: normal;
+	}
+
+	/*
+	 * A table narrower than its content squeezes its columns before it scrolls. The smallest
+	 * width keeps short values such as dates and host names from breaking at a hyphen.
+	 */
+	:where(.palta-prose :is(th, td):not([data-slot])) {
+		box-sizing: content-box;
+		min-inline-size: 6em;
+		padding: var(--palta-space-2) var(--palta-space-3);
+		border-block-end: 1px solid var(--palta-color-border-subtle);
+		vertical-align: top;
+	}
+
+	:where(.palta-prose :is(th, td):not([data-slot]):first-child) {
+		padding-inline-start: 0;
+	}
+
+	:where(.palta-prose :is(th, td):not([data-slot]):last-child) {
+		padding-inline-end: 0;
+	}
+
+	:where(.palta-prose th:not([data-slot])) {
+		border-block-end-color: var(--palta-color-border-default);
+		color: var(--palta-color-content-secondary);
+		font-weight: var(--palta-weight-medium);
+		white-space: nowrap;
+	}
+
+	/* The align attribute of a markdown table still applies, as it ranks below any author rule. */
+	:where(.palta-prose th:not([data-slot], [align])) {
+		text-align: start;
+	}
+
+	:where(.palta-prose tbody:not([data-slot]) > tr:last-child > :is(th, td)) {
+		border-block-end: 0;
+	}
+
+	:where(.palta-prose :is(img, video):not([data-slot])) {
+		max-inline-size: 100%;
+		block-size: auto;
+	}
+}

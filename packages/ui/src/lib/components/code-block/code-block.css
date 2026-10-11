@@ -1,0 +1,104 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/* Sunk below the surface around it, with light catching the lower edge. */
+	.palta-code-block {
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-surface-base);
+		box-shadow:
+			inset 0 0 0 1px var(--palta-color-border-subtle),
+			0 1px 0 var(--palta-color-edge-light);
+	}
+
+	.palta-code-block-header {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+		min-block-size: var(--palta-control-md);
+		padding-inline: var(--palta-space-4) 2px;
+		border-block-end: 1px solid var(--palta-color-border-subtle);
+	}
+
+	.palta-code-block-language {
+		overflow: hidden;
+		color: var(--palta-color-content-tertiary);
+		font-family: var(--palta-font-sans);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* Its corners follow the block's corner, 2px away. */
+	.palta-code-block .palta-code-block-copy {
+		margin-inline-start: auto;
+		border-radius: var(--palta-radius-sm);
+	}
+
+	.palta-code-block-pre {
+		margin: 0;
+		padding: var(--palta-space-3) var(--palta-space-4);
+		overflow: auto;
+		border-radius: inherit;
+		color: var(--palta-color-content-terminal);
+		font-family: var(--palta-font-mono);
+		font-size: var(--palta-text-mono);
+		line-height: var(--palta-leading-mono);
+		white-space: pre;
+		overflow-wrap: normal;
+		tab-size: 4;
+		scrollbar-width: thin;
+		scrollbar-color: color-mix(in oklab, var(--palta-color-content-primary) 25%, transparent)
+			transparent;
+	}
+
+	/* Below the header, the top corners are square. */
+	.palta-code-block[data-language] > .palta-code-block-header + .palta-code-block-pre {
+		border-start-start-radius: 0;
+		border-start-end-radius: 0;
+	}
+
+	/* Without a language, the copy button sits beside the first line instead of above it. */
+	.palta-code-block:not([data-language]) {
+		flex-direction: row;
+	}
+
+	.palta-code-block:not([data-language]) > .palta-code-block-header {
+		order: 1;
+		align-items: flex-start;
+		min-block-size: 0;
+		padding: calc(var(--palta-space-3) + (var(--palta-leading-mono) - var(--palta-control-sm)) / 2)
+			2px 0 0;
+		border-block-end: 0;
+	}
+
+	.palta-code-block:not([data-language]) > .palta-code-block-pre {
+		flex: 1;
+		min-inline-size: 0;
+	}
+
+	/* Inside the edge, where an ancestor's overflow cannot clip it. */
+	.palta-code-block-pre:focus-visible {
+		outline-offset: -2px;
+	}
+
+	/* As wide as its longest line, so its size changes whenever the scroll width does. */
+	.palta-code-block-code {
+		display: block;
+		inline-size: max-content;
+		min-inline-size: 100%;
+		font: inherit;
+	}
+
+	.palta-code-block[data-wrap] .palta-code-block-pre {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	.palta-code-block[data-wrap] .palta-code-block-code {
+		inline-size: auto;
+	}
+}

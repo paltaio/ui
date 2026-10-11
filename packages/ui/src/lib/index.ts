@@ -100,3 +100,7 @@ export { default as FileTrigger } from './components/file-trigger/FileTrigger.sv
 export type { FileTriggerChildProps } from './components/file-trigger/types.js';
 export { default as Attachment } from './components/attachment/Attachment.svelte';
 export type { AttachmentStatus } from './components/attachment/types.js';
+export { default as Prose } from './components/prose/Prose.svelte';
+export type { ProseSize } from './components/prose/types.js';
+export { default as CodeBlock } from './components/code-block/CodeBlock.svelte';
+export { default as CopyButton } from './components/copy-button/CopyButton.svelte';
