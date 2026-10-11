@@ -1,0 +1,207 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * A chip of control height on the raised fill of a soft Button. The thumbnail, the icon tile and
+ * the buttons sit at an even inset and take the inner radius.
+ */
+@layer palta.components {
+	.palta-attachment {
+		--palta-attachment-inset: var(--palta-space-1);
+		--palta-attachment-inner: calc(var(--palta-control-md) - 2 * var(--palta-attachment-inset));
+		--palta-attachment-inner-radius: calc(var(--palta-radius-md) - var(--palta-attachment-inset));
+
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+		block-size: var(--palta-control-md);
+		max-inline-size: min(100%, 20rem);
+		padding: var(--palta-attachment-inset);
+		padding-inline-end: var(--palta-space-3);
+		overflow: hidden;
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-control-fill);
+		box-shadow: var(--palta-shadow-raised);
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		vertical-align: middle;
+	}
+
+	.palta-attachment:has(> .palta-attachment-action:last-child) {
+		padding-inline-end: var(--palta-attachment-inset);
+	}
+
+	.palta-attachment[data-status='error'] {
+		box-shadow:
+			0 0 0 1px color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent),
+			var(--palta-shadow-raised);
+	}
+
+	.palta-attachment-media {
+		display: grid;
+		flex: none;
+		place-items: center;
+		inline-size: var(--palta-attachment-inner);
+		block-size: var(--palta-attachment-inner);
+		overflow: hidden;
+		border-radius: var(--palta-attachment-inner-radius);
+		background-color: var(--palta-color-state-hover);
+		color: var(--palta-color-content-secondary);
+	}
+
+	.palta-attachment-media > img {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	.palta-attachment-media > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+	}
+
+	.palta-attachment-name {
+		min-inline-size: 0;
+		overflow: hidden;
+		color: inherit;
+		font-weight: var(--palta-weight-medium);
+		text-decoration: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	a.palta-attachment-name:focus-visible {
+		border-radius: var(--palta-radius-sm);
+		outline-offset: 1px;
+	}
+
+	@media (hover: hover) {
+		a.palta-attachment-name:hover {
+			text-decoration: underline;
+		}
+	}
+
+	.palta-attachment-size {
+		flex: none;
+		color: var(--palta-color-content-tertiary);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.palta-attachment-error {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-1);
+		min-inline-size: 0;
+		color: var(--palta-color-status-danger);
+	}
+
+	.palta-attachment-error > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-attachment-error-text {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.palta-attachment-action {
+		display: grid;
+		flex: none;
+		place-items: center;
+		inline-size: var(--palta-attachment-inner);
+		block-size: var(--palta-attachment-inner);
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: var(--palta-attachment-inner-radius);
+		background-color: transparent;
+		color: var(--palta-color-content-secondary);
+		font: inherit;
+		cursor: pointer;
+		transition-property: background-color, color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-attachment-action + .palta-attachment-action {
+		margin-inline-start: calc(-1 * var(--palta-space-1));
+	}
+
+	.palta-attachment-action > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	@media (hover: hover) {
+		.palta-attachment-action:hover {
+			background-color: var(--palta-color-state-hover);
+			color: var(--palta-color-content-primary);
+		}
+	}
+
+	.palta-attachment-action:active {
+		background-color: var(--palta-color-state-selected);
+		color: var(--palta-color-content-primary);
+	}
+
+	/*
+	 * A thin track on the straight part of the bottom edge; right-to-left flips it so the bar grows
+	 * from the start.
+	 */
+	.palta-attachment-progress {
+		position: absolute;
+		inset-inline: var(--palta-radius-md);
+		inset-block-end: 0;
+		block-size: 2px;
+		overflow: hidden;
+		border-radius: 1px;
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-attachment-progress:dir(rtl) {
+		scale: -1 1;
+	}
+
+	.palta-attachment-bar {
+		display: block;
+		block-size: 100%;
+		background-color: var(--palta-color-progress);
+		transform-origin: left;
+		scale: var(--palta-attachment-progress) 1;
+		transition: scale var(--palta-duration-moderate) var(--palta-ease-standard);
+	}
+
+	.palta-attachment-progress[data-indeterminate] > .palta-attachment-bar {
+		inline-size: 40%;
+		scale: 1;
+		animation: palta-attachment-sweep calc(var(--palta-duration-slow) * 4)
+			var(--palta-ease-standard) infinite;
+	}
+
+	/* Without motion, the indeterminate bar rests in the middle of the track. */
+	[data-rm] .palta-attachment-progress[data-indeterminate] > .palta-attachment-bar {
+		animation: none;
+		translate: 75%;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-attachment-progress[data-indeterminate] > .palta-attachment-bar {
+			animation: none;
+			translate: 75%;
+		}
+	}
+
+	@keyframes palta-attachment-sweep {
+		from {
+			translate: -100%;
+		}
+
+		to {
+			translate: 250%;
+		}
+	}
+}

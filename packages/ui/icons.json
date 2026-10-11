@@ -3,6 +3,7 @@
 	"agents": "ph:robot",
 	"alert": "ph:warning-diamond",
 	"archive": "ph:archive",
+	"attach": "ph:paperclip",
 	"automations": "ph:lightning",
 	"back": "ph:arrow-left",
 	"backup": "ph:archive",

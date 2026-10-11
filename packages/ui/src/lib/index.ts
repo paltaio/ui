@@ -95,3 +95,8 @@ export type {
 	SortableListItemContext,
 	SortableListMove
 } from './components/sortable-list/types.js';
+export { default as DropZone } from './components/drop-zone/DropZone.svelte';
+export { default as FileTrigger } from './components/file-trigger/FileTrigger.svelte';
+export type { FileTriggerChildProps } from './components/file-trigger/types.js';
+export { default as Attachment } from './components/attachment/Attachment.svelte';
+export type { AttachmentStatus } from './components/attachment/types.js';

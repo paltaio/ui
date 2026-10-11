@@ -1,0 +1,16 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-file-trigger {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		text-align: inherit;
+	}
+
+	.palta-file-trigger:disabled {
+		color: var(--palta-color-content-disabled);
+	}
+}

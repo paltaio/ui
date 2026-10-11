@@ -2,6 +2,7 @@ import { resolve } from '$app/paths';
 import type { RouteId } from '$app/types';
 import {
 	iconAlert,
+	iconAttach,
 	iconCheck,
 	iconClick,
 	iconComment,
@@ -52,6 +53,7 @@ type Entry = Omit<GalleryPage, 'id'>;
 const entries: Record<PageId, Entry> = {
 	'/': { label: 'Overview', icon: iconHome },
 	'/alert-dialog': { label: 'AlertDialog', icon: iconAlert },
+	'/attachments': { label: 'Attachments', icon: iconAttach },
 	'/badge': { label: 'Badge', icon: iconTag },
 	'/button': { label: 'Button', icon: iconClick },
 	'/checkbox': { label: 'Checkbox', icon: iconCheck },
