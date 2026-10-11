@@ -22,6 +22,7 @@
 	} from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import DetailsSheet from './DetailsSheet.svelte';
 
 	const sides: DialogSide[] = ['top', 'right', 'bottom', 'left'];
 	const navigation = [
@@ -195,7 +196,7 @@
 						<Button {...props}>{side[0].toUpperCase() + side.slice(1)}</Button>
 					{/snippet}
 				</Dialog.Trigger>
-				<Dialog.Content {side}>
+				<Dialog.Content {side} handle>
 					{@render header('Navigation')}
 					<nav aria-label="Sections" class={{ row: side === 'top' || side === 'bottom' }}>
 						<ul class="nav">
@@ -216,6 +217,10 @@
 				</Dialog.Content>
 			</Dialog.Root>
 		{/each}
+	</Example>
+
+	<Example title="Bottom sheet with tabs">
+		<DetailsSheet {header} {corner} />
 	</Example>
 
 	<Example title="Nested">

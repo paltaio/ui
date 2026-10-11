@@ -2,8 +2,8 @@
 @component
 The dialog: a native `<dialog>` shown with `showModal()`, above the page in the browser's top
 layer, with the rest of the page inert while it is open. With `side` it is a sheet along that edge
-of the viewport. It renders where it is placed, so it keeps the theme, font, and direction of its
-ancestors.
+of the viewport, which a swipe toward the edge closes. It renders where it is placed, so it keeps
+the theme, font, and direction of its ancestors.
 -->
 <script lang="ts">
 	import { DEV } from 'esm-env';
@@ -13,6 +13,7 @@ ancestors.
 	import { setOverlayHost } from '../../overlay/host.js';
 	import { lockScroll } from '../../overlay/scroll-lock.js';
 	import { getDialogRoot } from './dialog.svelte.js';
+	import { SheetSwipe } from './swipe.svelte.js';
 	import type {
 		DialogEscapeKeydownBehavior,
 		DialogInteractOutsideBehavior,
@@ -26,6 +27,10 @@ ancestors.
 	> {
 		/** Makes the dialog a sheet that slides in from this edge and spans it. */
 		side?: DialogSide;
+		/** Whether a sheet closes when it is swiped toward its edge. Without `side` it does nothing. */
+		swipe?: boolean;
+		/** Shows a grab bar on the inner edge of a `top` or `bottom` sheet. */
+		handle?: boolean;
 		/** What a press on the backdrop does. */
 		interactOutsideBehavior?: DialogInteractOutsideBehavior;
 		/** What Escape does. */
@@ -48,6 +53,8 @@ ancestors.
 
 	let {
 		side,
+		swipe = true,
+		handle = false,
 		interactOutsideBehavior = 'close',
 		escapeKeydownBehavior = 'close',
 		duration,
@@ -71,6 +78,17 @@ ancestors.
 	/** The element inside that had focus when the dialog started closing. */
 	let held: HTMLElement | null = null;
 	let generation = 0;
+
+	const sheet = new SheetSwipe({
+		get side() {
+			return swipe ? side : undefined;
+		},
+		ready: (node, event) => phase === 'open' && own(node).length === 0 && !onBackdrop(node, event),
+		close: () => {
+			root.setOpen(false);
+			return !root.open;
+		}
+	});
 
 	type OwnAnimation = Animation & { effect: KeyframeEffect };
 
@@ -149,6 +167,7 @@ ancestors.
 			if (open) {
 				generation++;
 				phase = 'open';
+				sheet.reset();
 				// Opened again while closing: it takes input again, with focus where it was.
 				node.inert = false;
 				if (held?.isConnected) held.focus();
@@ -172,6 +191,7 @@ ancestors.
 			node.inert = true;
 			const current = ++generation;
 			resume(node);
+			sheet.closing(own(node));
 			Promise.allSettled(own(node).map((animation) => animation.finished)).then(() => {
 				if (current !== generation) return;
 				node.close();
@@ -249,6 +269,7 @@ ancestors.
 		bind:this={ref}
 		{...rest}
 		{@attach attach}
+		{@attach sheet.attach}
 		id={root.contentId}
 		role={root.alert ? 'alertdialog' : undefined}
 		aria-labelledby={root.titleMounted ? root.titleId : undefined}
@@ -257,9 +278,15 @@ ancestors.
 		data-slot={`${root.slot}-content`}
 		data-state={root.open ? 'open' : 'closed'}
 		data-side={side}
+		data-swiped={sheet.released ? '' : undefined}
 		style:--palta-dialog-duration={duration === undefined ? undefined : `${duration}ms`}
 		style:--palta-dialog-easing={easing}
+		style:translate={sheet.translate}
+		style:--palta-dialog-fade={sheet.fade}
 	>
+		{#if handle && (side === 'top' || side === 'bottom')}
+			<div class="palta-dialog-handle" data-slot={`${root.slot}-handle`} aria-hidden="true"></div>
+		{/if}
 		{@render children?.()}
 	</dialog>
 {/if}

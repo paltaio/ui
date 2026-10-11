@@ -7,7 +7,10 @@ A press on the backdrop does not close it.
 	import type { ComponentProps } from 'svelte';
 	import DialogContent from '../dialog/DialogContent.svelte';
 
-	type Props = Omit<ComponentProps<typeof DialogContent>, 'side' | 'interactOutsideBehavior'>;
+	type Props = Omit<
+		ComponentProps<typeof DialogContent>,
+		'side' | 'swipe' | 'handle' | 'interactOutsideBehavior'
+	>;
 
 	let { ref = $bindable(null), ...rest }: Props = $props();
 </script>

@@ -87,8 +87,25 @@
 		--palta-dialog-from-scale: 1;
 		--palta-dialog-from-opacity: 1;
 
+		/* How long a sheet released short of closing takes to spring back. */
+		--palta-dialog-settle: var(--palta-dialog-duration, var(--palta-duration-panel));
+
 		margin: 0;
 		border-radius: 0;
+	}
+
+	/* A swipe toward the edge fades the backdrop as it goes. */
+	.palta-dialog-content[data-side]::backdrop {
+		opacity: var(--palta-dialog-fade, 1);
+	}
+
+	/*
+	 * The exit after a swipe follows the spring set as the animation's easing. A keyframe easing
+	 * would apply on top of it and throw the sheet far ahead of the pointer's speed.
+	 */
+	.palta-dialog-content[data-swiped][data-state='closed'],
+	.palta-dialog-content[data-swiped][data-state='closed']::backdrop {
+		animation-timing-function: linear;
 	}
 
 	.palta-dialog-content[data-side][data-state='open'],
@@ -116,12 +133,36 @@
 		--palta-dialog-from: 0 -100%;
 
 		inset-block-end: auto;
+		border-end-start-radius: var(--palta-radius-lg);
+		border-end-end-radius: var(--palta-radius-lg);
 	}
 
 	.palta-dialog-content[data-side='bottom'] {
 		--palta-dialog-from: 0 100%;
 
 		inset-block-start: auto;
+		border-start-start-radius: var(--palta-radius-lg);
+		border-start-end-radius: var(--palta-radius-lg);
+	}
+
+	/* The grab bar, centered on the inner edge of a top or bottom sheet, in its padding. */
+	.palta-dialog-handle {
+		position: absolute;
+		inset-inline: 0;
+		inline-size: var(--palta-space-8);
+		block-size: var(--palta-space-1);
+		margin-inline: auto;
+		border-radius: var(--palta-radius-full);
+		background-color: color-mix(in oklch, var(--palta-color-content-tertiary) 45%, transparent);
+		box-shadow: inset 0 1px 0 var(--palta-color-edge-solid);
+	}
+
+	.palta-dialog-content[data-side='top'] > .palta-dialog-handle {
+		inset-block-end: var(--palta-space-2);
+	}
+
+	.palta-dialog-content[data-side='bottom'] > .palta-dialog-handle {
+		inset-block-start: var(--palta-space-2);
 	}
 
 	.palta-dialog-content[data-side='left'] {

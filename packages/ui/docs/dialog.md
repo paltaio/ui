@@ -80,6 +80,15 @@ A sheet from the start edge, which is the left in a left-to-right page and the r
 </Dialog.Root>
 ```
 
+A bottom sheet with a grab bar, such as a panel of tabs on a phone. A swipe down closes it, as it closes a sheet on any edge:
+
+```svelte
+<Dialog.Content side="bottom" handle style="block-size: 36rem">
+	<Dialog.Title>Deploy 4.18.2</Dialog.Title>
+	<Tabs.Root value="files" style="flex: 1 1 auto; min-block-size: 0">...</Tabs.Root>
+</Dialog.Content>
+```
+
 Open state you control, and a dialog that a press on the backdrop leaves open:
 
 ```svelte
@@ -110,10 +119,10 @@ A different timing for one dialog:
 
 Renders no element.
 
-| Prop           | Type                      | Default | Notes                                                                                  |
-| -------------- | ------------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `open`         | `boolean`                 | `false` | Bindable                                                                               |
-| `onOpenChange` | `(open: boolean) => void` |         | Called when the trigger opens it, or a close button, Escape, or the backdrop closes it |
+| Prop           | Type                      | Default | Notes                                                                                           |
+| -------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `open`         | `boolean`                 | `false` | Bindable                                                                                        |
+| `onOpenChange` | `(open: boolean) => void` |         | Called when the trigger opens it, or a close button, Escape, the backdrop, or a swipe closes it |
 
 ## Dialog.Trigger
 
@@ -126,14 +135,16 @@ Renders no element.
 
 ## Dialog.Content
 
-| Prop                      | Type                                                         | Default   | Notes                                                |
-| ------------------------- | ------------------------------------------------------------ | --------- | ---------------------------------------------------- |
-| `side`                    | `'top' \| 'right' \| 'bottom' \| 'left' \| 'start' \| 'end'` |           | Makes the dialog a sheet along that edge             |
-| `interactOutsideBehavior` | `'close' \| 'ignore'`                                        | `'close'` | What a press on the backdrop does                    |
-| `escapeKeydownBehavior`   | `'close' \| 'ignore'`                                        | `'close'` | What Escape does                                     |
-| `duration`                | `number`                                                     |           | Milliseconds of the open and close animations        |
-| `easing`                  | `string`                                                     |           | CSS easing function of the open and close animations |
-| `ref`                     | `HTMLDialogElement`                                          |           | Bindable                                             |
+| Prop                      | Type                                                         | Default   | Notes                                                                    |
+| ------------------------- | ------------------------------------------------------------ | --------- | ------------------------------------------------------------------------ |
+| `side`                    | `'top' \| 'right' \| 'bottom' \| 'left' \| 'start' \| 'end'` |           | Makes the dialog a sheet along that edge                                 |
+| `swipe`                   | `boolean`                                                    | `true`    | Whether a swipe toward its edge closes a sheet. No effect without `side` |
+| `handle`                  | `boolean`                                                    | `false`   | Shows a grab bar on the inner edge of a `top` or `bottom` sheet          |
+| `interactOutsideBehavior` | `'close' \| 'ignore'`                                        | `'close'` | What a press on the backdrop does                                        |
+| `escapeKeydownBehavior`   | `'close' \| 'ignore'`                                        | `'close'` | What Escape does                                                         |
+| `duration`                | `number`                                                     |           | Milliseconds of the open and close animations                            |
+| `easing`                  | `string`                                                     |           | CSS easing function of the open and close animations                     |
+| `ref`                     | `HTMLDialogElement`                                          |           | Bindable                                                                 |
 
 Renders a `<dialog>` while the dialog is open or closing, and nothing while it is closed, so state inside it, such as a typed value, resets on each open. Attributes it does not name go to the `<dialog>`, except `id`, `open`, `role`, `aria-labelledby`, and `aria-describedby`, which it sets.
 
@@ -168,19 +179,23 @@ Renders a `<button type="button">` that closes the dialog. A click handler on it
 - A `<form method="dialog">` inside closes the dialog when submitted, without the closing animation.
 - The page does not scroll while a dialog is open. A page scrollbar that takes up space is hidden, and the root gets padding of the same width on that side, so the page content does not move and the backdrop and a sheet reach the edge of the viewport. Elements of the page with `position: fixed` are not padded: one that spans to that edge grows into the scrollbar's space until the dialog closes. A root with `scrollbar-gutter: stable` keeps its gutter and gets no padding.
 - Opening fades the dialog in with a small lift and scale, and a sheet slides in from its edge; the backdrop fades in. Closing plays the reverse, and the dialog stays modal until the animations end, taking no clicks or keys meanwhile. Closing while it opens, or opening while it closes, turns the animations around from where they are. Under reduced motion both are instant, also with `duration` set.
+- A sheet follows a drag toward its edge with a touch, pen, or mouse, and the backdrop fades as it goes. Dragged the other way, it gives a few pixels at most. Released past a quarter of its size, or flicked toward the edge, it closes; otherwise it springs back. Both continue from where the sheet is, at the pointer's speed. A close by swipe returns focus and calls `onOpenChange` like any other close. The click that follows the release of a drag does not reach the element under the pointer.
+- A drag starts anywhere on the sheet except on a control (a button, link, field, editable text, or element with a role such as `tab` or `option`), on text with a mouse, which selects it, and inside a list that can still scroll that way: there the pointer scrolls the list, and once the list is at its top, a drag down moves the sheet. A press that first moves across the axis does not drag. A second pointer or a cancelled pointer ends the drag, and the sheet goes back.
+- `start` and `end` sheets swipe toward their edge in the text direction. `interactOutsideBehavior` and `escapeKeydownBehavior` do not change swiping; `swipe={false}` turns it off. Under reduced motion the sheet still follows the pointer, and a release closes it or puts it back at once.
 - Tooltips inside the dialog render inside it, so they show above the backdrop.
 
 ## Accessibility
 
-The content has the `dialog` role from the `<dialog>` element, with `aria-labelledby` pointing at `Dialog.Title` and `aria-describedby` at `Dialog.Description` when they are present. The trigger has `aria-haspopup="dialog"` and `aria-expanded`, and `aria-controls` points at the content while it is in the DOM.
+The content has the `dialog` role from the `<dialog>` element, with `aria-labelledby` pointing at `Dialog.Title` and `aria-describedby` at `Dialog.Description` when they are present. The grab bar is `aria-hidden`: a swipe is a shortcut, and a sheet still needs a close button for keyboards and screen readers. The trigger has `aria-haspopup="dialog"` and `aria-expanded`, and `aria-controls` points at the content while it is in the DOM.
 
 Keep the title short and specific, such as "Rename snapshot". An icon-only close button needs an `aria-label`.
 
 ## Styling hooks
 
-- Content: `data-slot="dialog-content"`, `data-state` (`open` or `closed`), and `data-side` on a sheet. The backdrop is its `::backdrop`.
+- Content: `data-slot="dialog-content"`, `data-state` (`open` or `closed`), `data-side` on a sheet, and `data-swiped` while a sheet closes from a swipe. The backdrop is its `::backdrop`. While a swipe moves a sheet, its `translate` is set inline.
 - Title, description, close button, and the default trigger: `data-slot="dialog-title"`, `"dialog-description"`, `"dialog-close"`, and `"dialog-trigger"`. The trigger also has `data-state`.
 - The content is a flex column with `--palta-space-4` between its children and `--palta-space-5` of padding, on `--palta-color-surface-overlay` with `--palta-shadow-modal` and `--palta-radius-lg`. It is `--palta-measure-dialog` (540px) wide, narrower on small screens, and at most the viewport height less `--palta-space-8` on each side. A description right after the title sits closer to it.
-- A sheet spans the full height of the viewport on the left, right, start, and end edges, at `--palta-measure-sheet` (360px) wide, and the full width on the top and bottom edges. It has no corner radius.
+- A sheet spans the full height of the viewport on the left, right, start, and end edges, at `--palta-measure-sheet` (360px) wide, with square corners. On the top and bottom edges it spans the full width, with `--palta-radius-lg` on its two inner corners.
+- The grab bar, `data-slot="dialog-handle"`, is `--palta-space-8` wide and `--palta-space-1` tall, centered `--palta-space-2` from the inner edge, inside the content's padding. It is `--palta-color-content-tertiary` at 45%, with `--palta-color-edge-solid` along its top.
 - The backdrop is `--palta-color-backdrop`, and 40% of it on a nested dialog.
 - The default trigger and close button have no styles of their own.

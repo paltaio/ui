@@ -13,12 +13,16 @@
 	let {
 		open = $bindable(false),
 		onOpenChange,
+		hold = false,
 		title = true,
 		description = true,
 		controls = true,
 		button = false,
 		inactive,
 		side,
+		swipe,
+		handle,
+		list = false,
 		interactOutsideBehavior,
 		escapeKeydownBehavior,
 		duration,
@@ -32,6 +36,8 @@
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
+		/** Sets `open` back to true whenever the dialog closes, which keeps it open. */
+		hold?: boolean;
 		title?: boolean;
 		description?: boolean;
 		/** Renders the field and the close button. */
@@ -41,6 +47,10 @@
 		/** Makes the `Button` trigger loading or disabled. */
 		inactive?: 'loading' | 'disabled';
 		side?: DialogSide;
+		swipe?: boolean | undefined;
+		handle?: boolean | undefined;
+		/** Puts a list that scrolls inside the dialog. */
+		list?: boolean;
 		interactOutsideBehavior?: DialogInteractOutsideBehavior;
 		escapeKeydownBehavior?: DialogEscapeKeydownBehavior;
 		/** Without it motion is reduced. */
@@ -68,7 +78,13 @@
 	{dir}
 	style:block-size={tall ? '300vh' : undefined}
 >
-	<Dialog.Root bind:open {onOpenChange}>
+	<Dialog.Root
+		bind:open
+		onOpenChange={(value) => {
+			onOpenChange?.(value);
+			if (hold && !value) open = true;
+		}}
+	>
 		{#if button}
 			<Dialog.Trigger>
 				{#snippet child({ props })}
@@ -84,6 +100,8 @@
 		{/if}
 		<Dialog.Content
 			{side}
+			{swipe}
+			{handle}
 			{interactOutsideBehavior}
 			{escapeKeydownBehavior}
 			{duration}
@@ -117,6 +135,13 @@
 				{:else}
 					<Dialog.Close style="color: inherit; background: none">Close</Dialog.Close>
 				{/if}
+			{/if}
+			{#if list}
+				<ul data-testid="list" style="max-block-size: 6rem; margin: 0; overflow-y: auto">
+					{#each { length: 20 }, index (index)}
+						<li>Snapshot {index + 1}</li>
+					{/each}
+				</ul>
 			{/if}
 			{#if busy}
 				<Spinner />
