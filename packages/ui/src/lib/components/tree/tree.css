@@ -1,0 +1,234 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-tree {
+		--palta-tree-row-h: var(--palta-row-h);
+		/* One level of nesting: a child's chevron sits under the start of its parent's content. */
+		--palta-tree-indent: calc(var(--palta-icon-md) + var(--palta-space-1));
+
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-tree[data-compact] {
+		--palta-tree-row-h: var(--palta-control-md);
+	}
+
+	@media (pointer: coarse) {
+		.palta-tree[data-compact] {
+			--palta-tree-row-h: var(--palta-row-h);
+		}
+	}
+
+	/* The item holds its children too, so the focus ring is drawn inside its row. */
+	.palta-tree-item {
+		outline: none;
+	}
+
+	.palta-tree-item:focus-visible > .palta-tree-row {
+		outline: 2px solid var(--palta-color-accent);
+		outline-offset: -2px;
+	}
+
+	.palta-tree-row {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-1);
+		min-block-size: var(--palta-tree-row-h);
+		padding-inline: calc(var(--palta-space-1) + var(--palta-tree-depth) * var(--palta-tree-indent))
+			var(--palta-space-2);
+		border-radius: var(--palta-radius-md);
+		cursor: default;
+		user-select: none;
+		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	/* A row keeps the hover fill while a menu opened from it is open. */
+	.palta-tree-row:has([aria-expanded='true']) {
+		background-color: var(--palta-color-state-hover);
+	}
+
+	@media (hover: hover) {
+		.palta-tree-item:not([data-disabled], [aria-selected='true']) > .palta-tree-row:hover {
+			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	/* The selected row, hovered or not: the selected fill, lit along its top edge. */
+	.palta-tree-item[aria-selected='true'] > .palta-tree-row {
+		background-color: var(--palta-color-state-selected);
+		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
+	}
+
+	.palta-tree-item[data-disabled] > .palta-tree-row,
+	.palta-tree-item[data-disabled] > .palta-tree-row .palta-icon {
+		color: var(--palta-color-content-disabled);
+	}
+
+	/*
+	 * As tall as the row, and wider than the icon column it takes in the layout, so it is easy to
+	 * click.
+	 */
+	.palta-tree-chevron {
+		display: flex;
+		flex: none;
+		align-self: stretch;
+		align-items: center;
+		justify-content: center;
+		inline-size: calc(var(--palta-icon-md) + var(--palta-space-1));
+		margin-inline: calc(var(--palta-space-1) / -2);
+		color: var(--palta-color-content-tertiary);
+	}
+
+	/* A touch target as wide as the gaps on either side allow. */
+	@media (pointer: coarse) {
+		.palta-tree-chevron {
+			inline-size: calc(var(--palta-icon-md) + var(--palta-space-2));
+			margin-inline: calc(var(--palta-space-1) * -1);
+		}
+	}
+
+	.palta-tree-chevron .palta-spinner-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	/* Points to the inline end while closed and down while open. */
+	.palta-tree-chevron > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+		rotate: -90deg;
+		transition: rotate var(--palta-duration-panel) var(--palta-ease-standard);
+	}
+
+	.palta-tree-chevron > .palta-icon:dir(rtl) {
+		rotate: 90deg;
+	}
+
+	.palta-tree-item[aria-expanded='true'] > .palta-tree-row > .palta-tree-chevron > .palta-icon {
+		rotate: 0deg;
+	}
+
+	.palta-tree-content {
+		display: flex;
+		flex: 1 1 auto;
+		align-items: center;
+		gap: var(--palta-space-2);
+		min-inline-size: 0;
+		white-space: nowrap;
+	}
+
+	.palta-tree-content > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+		color: var(--palta-color-content-secondary);
+	}
+
+	.palta-tree-label {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	/*
+	 * Controls in a row, such as an actions menu button, show while the pointer is over the row,
+	 * while the row has keyboard focus, while a control in the row has focus, and while a menu
+	 * opened from the row is open. Without a fine pointer they always show.
+	 */
+	@media (hover: hover) and (pointer: fine) {
+		.palta-tree-item:not(:focus-visible)
+			> .palta-tree-row:not(:hover, :has(:focus, [aria-expanded='true']))
+			> .palta-tree-content
+			:is(a[href], button, input, select, textarea) {
+			opacity: 0;
+		}
+	}
+
+	/*
+	 * A 1px gap between every two rows that show. The gap above the first child is inside the
+	 * group, so it opens and closes with the children, and an empty group has no height.
+	 */
+	.palta-tree-group {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		padding-block-start: 1px;
+	}
+
+	.palta-tree-group:not(:has(> *)) {
+		padding-block-start: 0;
+	}
+
+	/* Children fade as their height animates, and fade in from transparent as they open. */
+	.palta-tree-collapse {
+		transition: opacity var(--palta-duration-panel) var(--palta-ease-standard);
+	}
+
+	.palta-tree-collapse[data-state='closed'] {
+		opacity: 0;
+	}
+
+	.palta-tree-collapse.palta-collapsible-content[data-animating] {
+		transition-property: height, opacity;
+	}
+
+	@starting-style {
+		.palta-tree-collapse[data-animating] {
+			opacity: 0;
+		}
+	}
+
+	/*
+	 * Children that arrive in an open row after loading grow and fade in over this. Reduced motion makes it 0,
+	 * also where the panel duration is set on an element the zeroed tokens do not reach.
+	 */
+	.palta-tree {
+		--palta-tree-grow: var(--palta-duration-panel);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-tree {
+			--palta-tree-grow: 0ms;
+		}
+	}
+
+	[data-rm] .palta-tree {
+		--palta-tree-grow: 0ms;
+	}
+
+	/* A line down from the chevron of an open parent, along its children. */
+	.palta-tree[data-guides] .palta-tree-group {
+		position: relative;
+	}
+
+	.palta-tree[data-guides] .palta-tree-group::before {
+		content: '';
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: calc(
+			var(--palta-space-1) + var(--palta-tree-depth) * var(--palta-tree-indent) +
+				var(--palta-icon-md) / 2 - 0.5px
+		);
+		inline-size: 1px;
+		background-color: var(--palta-color-border-subtle);
+		pointer-events: none;
+	}
+
+	/* A row of the height of a child, with its text where the content of a child starts. */
+	.palta-tree-message {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+		min-block-size: var(--palta-tree-row-h);
+		padding-inline: calc(
+				var(--palta-space-1) + (var(--palta-tree-depth) + 2) * var(--palta-tree-indent)
+			)
+			var(--palta-space-2);
+		color: var(--palta-color-content-tertiary);
+	}
+}

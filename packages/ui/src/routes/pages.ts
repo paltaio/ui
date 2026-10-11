@@ -26,6 +26,7 @@ import {
 	iconText,
 	iconTextbox,
 	iconTile,
+	iconTopology,
 	iconUpdown,
 	iconWindow,
 	type IconData
@@ -73,7 +74,8 @@ const entries: Record<PageId, Entry> = {
 	'/tabs': { label: 'Tabs', icon: iconTabs },
 	'/textarea': { label: 'Textarea', icon: iconText },
 	'/tokens': { label: 'Tokens', icon: iconSwatches },
-	'/tooltip': { label: 'Tooltip', icon: iconComment }
+	'/tooltip': { label: 'Tooltip', icon: iconComment },
+	'/tree': { label: 'Tree', icon: iconTopology }
 };
 
 const isPageId = (id: string): id is PageId => Object.hasOwn(entries, id);
