@@ -89,3 +89,9 @@ export * as Table from './components/table/index.js';
 export type { TableAlign, TableDensity, TableSort } from './components/table/types.js';
 export * as Tree from './components/tree/index.js';
 export type { TreeDensity } from './components/tree/types.js';
+export * as SortableList from './components/sortable-list/index.js';
+export type {
+	SortableListHandleChildProps,
+	SortableListItemContext,
+	SortableListMove
+} from './components/sortable-list/types.js';
