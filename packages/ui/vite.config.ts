@@ -114,6 +114,8 @@ export default defineConfig({
 	server: { fs: { allow: ['../tokens/dist'] } },
 	test: {
 		expect: { requireAssertions: true },
+		// Files per project at once, so the three browsers running side by side share the CPU.
+		maxWorkers: '50%',
 		projects: [
 			browserProject('client', ['chromium'], ['src/**/*.svelte.{test,spec}.{js,ts}']),
 			// The suites that also run in Firefox and WebKit. Their files run one at a time: the pages
