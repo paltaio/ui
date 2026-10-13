@@ -125,22 +125,6 @@
 			</Field>
 		</div>
 	</Example>
-
-	<Example title="Pairing code">
-		<div class="column code">
-			<Field label="Pairing code" description="The 6 digits shown on the device.">
-				{#snippet child({ props })}
-					<Input
-						{...props}
-						inputmode="numeric"
-						autocomplete="one-time-code"
-						maxlength={6}
-						placeholder="000000"
-					/>
-				{/snippet}
-			</Field>
-		</div>
-	</Example>
 </ComponentPage>
 
 <style>
@@ -159,12 +143,5 @@
 
 	.column :global(.token) {
 		font-family: var(--palta-font-mono);
-	}
-
-	.code :global(.palta-input) {
-		inline-size: 10rem;
-		font-family: var(--palta-font-mono);
-		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.2em;
 	}
 </style>

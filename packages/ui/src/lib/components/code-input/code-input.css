@@ -1,0 +1,252 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * A row of slots, each with the fill and raised edge of an Input box, and a transparent <input>
+ * over them that takes every key, paste, and autofill. The slots draw the characters, the caret,
+ * and the selection from the selection of the <input>.
+ *
+ * The <input> lays its text out so that a click on a slot puts the caret after that slot's
+ * character. Its text is the code with a space between groups, in a monospace font sized so that
+ * every glyph advances one pitch, a slot and the gap after it, and word spacing makes each space
+ * advance the extra gap between groups. The text starts one pitch before the middle of the first
+ * slot, so the caret position after character i sits at the middle of slot i, and a click
+ * anywhere on slot i is nearest to it. A full code ends at the middle of the last slot, so the
+ * text never scrolls. Letter spacing would do the same in Chromium and WebKit, but Firefox places
+ * the caret by the middle of the glyph without its spacing, so it stands in only where the
+ * browser cannot size the font by its glyph width. The part of the <input> before the row is
+ * clipped.
+ */
+@layer palta.components {
+	.palta-code-input {
+		--palta-code-input-slot: 40px;
+		--palta-code-input-slot-height: 44px;
+		--palta-code-input-gap: 6px;
+		--palta-code-input-group-gap: var(--palta-space-4);
+		--palta-code-input-pitch: calc(var(--palta-code-input-slot) + var(--palta-code-input-gap));
+		--palta-code-input-edge: transparent;
+
+		position: relative;
+		display: flex;
+		gap: var(--palta-code-input-gap);
+		inline-size: max-content;
+		color: var(--palta-color-content-primary);
+		font-family: var(--palta-font-sans);
+		font-size: var(--palta-text-title);
+		font-weight: var(--palta-weight-medium);
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+		cursor: text;
+	}
+
+	.palta-code-input-slot {
+		position: relative;
+		display: grid;
+		flex: none;
+		place-items: center;
+		inline-size: var(--palta-code-input-slot);
+		block-size: var(--palta-code-input-slot-height);
+		border: 1px solid transparent;
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-control-fill);
+		box-shadow:
+			0 0 0 1px var(--palta-code-input-edge),
+			var(--palta-shadow-raised);
+		transition-property: color, background-color, box-shadow;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-code-input-slot[data-group-start] {
+		margin-inline-start: calc(var(--palta-code-input-group-gap) - var(--palta-code-input-gap));
+	}
+
+	.palta-code-input-char,
+	.palta-code-input-placeholder {
+		position: relative;
+	}
+
+	.palta-code-input-placeholder {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-code-input-clip {
+		position: absolute;
+		inset: 0;
+		overflow: clip;
+	}
+
+	.palta-code-input-control {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: calc(-1 * var(--palta-code-input-pitch));
+		inline-size: calc(100% + var(--palta-code-input-pitch));
+		block-size: 100%;
+		margin: 0;
+		padding: 0;
+		padding-inline-start: calc(var(--palta-code-input-slot) / 2);
+		border: 0;
+		border-radius: 0;
+		outline: none;
+		background: none;
+		color: transparent;
+		caret-color: transparent;
+		font-family: var(--palta-font-mono);
+		font-size: var(--palta-code-input-pitch);
+		font-size-adjust: ch-width 1;
+		font-weight: var(--palta-weight-regular);
+		font-kerning: none;
+		font-variant-ligatures: none;
+		word-spacing: calc(
+			var(--palta-code-input-group-gap) - var(--palta-code-input-gap) -
+				var(--palta-code-input-pitch)
+		);
+		appearance: none;
+		cursor: inherit;
+	}
+
+	/* 16px keeps iOS from zooming into the field. */
+	@supports not (font-size-adjust: ch-width 1) {
+		.palta-code-input-control {
+			font-size: 16px;
+			letter-spacing: calc(var(--palta-code-input-pitch) - 1ch);
+		}
+	}
+
+	.palta-code-input-control::placeholder {
+		color: transparent;
+	}
+
+	.palta-code-input-control::selection {
+		background: transparent;
+		color: transparent;
+	}
+
+	/*
+	 * The browser paints autofilled fields in its own colors. The long delay keeps its background
+	 * from showing.
+	 */
+	.palta-code-input-control:autofill {
+		-webkit-text-fill-color: transparent;
+		transition: background-color 0s 600000s;
+	}
+
+	/*
+	 * The caret: before the character or placeholder character of the active slot, after the last
+	 * character, or alone in an empty slot.
+	 */
+	.palta-code-input-slot[data-caret='center']::after,
+	.palta-code-input-slot[data-caret='start']
+		> :is(.palta-code-input-char, .palta-code-input-placeholder)::before,
+	.palta-code-input-slot[data-caret='end'] > .palta-code-input-char::after {
+		position: absolute;
+		inset-block: 0;
+		inline-size: 2px;
+		block-size: 1em;
+		margin: auto;
+		border-radius: 1px;
+		background-color: var(--palta-color-content-primary);
+	}
+
+	.palta-code-input-slot[data-caret='center']::after {
+		inset-inline: 0;
+	}
+
+	.palta-code-input-slot[data-caret='start']
+		> :is(.palta-code-input-char, .palta-code-input-placeholder)::before {
+		inset-inline-end: calc(100% + 2px);
+	}
+
+	.palta-code-input-slot[data-caret='end'] > .palta-code-input-char::after {
+		inset-inline-start: calc(100% + 2px);
+	}
+
+	.palta-code-input:has(.palta-code-input-control:focus-visible:not([readonly]))
+		.palta-code-input-slot[data-caret='center']::after,
+	.palta-code-input:has(.palta-code-input-control:focus-visible:not([readonly]))
+		.palta-code-input-slot[data-caret='start']
+		> :is(.palta-code-input-char, .palta-code-input-placeholder)::before,
+	.palta-code-input:has(.palta-code-input-control:focus-visible:not([readonly]))
+		.palta-code-input-slot[data-caret='end']
+		> .palta-code-input-char::after {
+		content: '';
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.palta-code-input-slot[data-caret='center']::after,
+		.palta-code-input-slot[data-caret='start']
+			> :is(.palta-code-input-char, .palta-code-input-placeholder)::before,
+		.palta-code-input-slot[data-caret='end'] > .palta-code-input-char::after {
+			animation: palta-code-input-blink 1.1s steps(1) infinite;
+		}
+	}
+
+	.palta-code-input:has(.palta-code-input-control:focus-visible)
+		.palta-code-input-slot[data-active] {
+		outline: 2px solid color-mix(in oklab, var(--palta-color-accent) 45%, transparent);
+		outline-offset: 1px;
+	}
+
+	.palta-code-input:has(.palta-code-input-control:focus) .palta-code-input-slot[data-selected] {
+		background-image: linear-gradient(var(--palta-color-selection), var(--palta-color-selection));
+	}
+
+	/* Touch screens keep :hover after a tap, so hover needs a hovering pointer. */
+	@media (hover: hover) {
+		.palta-code-input:hover {
+			--palta-code-input-edge: var(--palta-color-state-hover);
+		}
+	}
+
+	/*
+	 * Every slot of an invalid field has a danger edge, at 25% where an Input box has 40%: a row of
+	 * slots draws the edge many times over, and the error message under the field carries the rest.
+	 */
+	.palta-code-input:has(.palta-code-input-control[aria-invalid='true']) {
+		--palta-code-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 25%, transparent);
+	}
+
+	.palta-code-input:has(.palta-code-input-control[aria-invalid='true']:focus-visible)
+		.palta-code-input-slot[data-active] {
+		outline-color: color-mix(in oklab, var(--palta-color-status-danger) 60%, transparent);
+	}
+
+	.palta-code-input:has(.palta-code-input-control[readonly]) {
+		color: var(--palta-color-content-secondary);
+	}
+
+	.palta-code-input:has(.palta-code-input-control[readonly]) .palta-code-input-slot {
+		background-color: transparent;
+		box-shadow:
+			0 0 0 1px var(--palta-code-input-edge),
+			0 0 0 1px var(--palta-color-border-default);
+	}
+
+	.palta-code-input:has(.palta-code-input-control:disabled) {
+		color: var(--palta-color-content-disabled);
+		cursor: not-allowed;
+	}
+
+	.palta-code-input:has(.palta-code-input-control:disabled) .palta-code-input-placeholder {
+		color: inherit;
+	}
+
+	.palta-code-input:has(.palta-code-input-control:disabled) .palta-code-input-slot {
+		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+	}
+
+	/* On a phone the slots are narrower, so an 8-character code fits a dialog, and taller for touch. */
+	@media (max-width: 480px) {
+		.palta-code-input {
+			--palta-code-input-slot: 34px;
+			--palta-code-input-slot-height: 46px;
+			--palta-code-input-gap: 5px;
+			--palta-code-input-group-gap: var(--palta-space-3);
+		}
+	}
+
+	@keyframes palta-code-input-blink {
+		50% {
+			opacity: 0;
+		}
+	}
+}

@@ -17,6 +17,8 @@ export type { EmptyStateSize } from './components/empty-state/types.js';
 export { default as Kbd } from './components/kbd/Kbd.svelte';
 export { default as Input } from './components/input/Input.svelte';
 export { default as Textarea } from './components/textarea/Textarea.svelte';
+export { default as CodeInput } from './components/code-input/CodeInput.svelte';
+export type { CodeInputCharset } from './components/code-input/types.js';
 export * as EditableText from './components/editable-text/index.js';
 export type {
 	EditableTextCancelChildProps,
