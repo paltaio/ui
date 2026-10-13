@@ -13,6 +13,7 @@
 		"check:dist": "tsc -p tsconfig.dist.json",
 		"check": "bun run icons && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "bun run icons && vitest run",
+		"test:e2e": "playwright test; status=$?; E2E_MOTION=1 playwright test && exit $status",
 		"prepack": "bun run build"
 	},
 	"files": [
@@ -61,6 +62,7 @@
 		"@iconify-json/ph": "^1.2.2",
 		"@iconify/utils": "^3.1.7",
 		"@palta/tokens": "workspace:^",
+		"@playwright/test": "1.63.0",
 		"@sveltejs/kit": "^3.0.1",
 		"@sveltejs/package": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
