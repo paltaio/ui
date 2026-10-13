@@ -90,7 +90,7 @@ A click on a row selects it. A click on the chevron opens or closes the row with
 
 ### Loading children on open
 
-Set `hasChildren` on a row whose children are not loaded yet. It shows the chevron, and opening it calls `onExpandedChange`; load the children there. Until they render, a spinner takes the place of the chevron, and the row stays open with nothing under it. When they render, they grow in. When the children turn out to be none, set `hasChildren` to `false`, or the row keeps loading.
+Set `hasChildren` on a row whose children are not loaded yet. It shows the chevron, and opening it calls `onExpandedChange`; load the children there. Until they render, a spinner takes the place of the chevron, and the row stays open with nothing under it. When they render, they show with the open animation. When the children turn out to be none, set `hasChildren` to `false`, or the row keeps loading.
 
 The `empty` snippet shows under an open row that has no children and is not loading. The `error` snippet shows under the row while it is set. The app keeps the error state and clears it when a retry starts:
 
@@ -224,7 +224,7 @@ Renders a `<div role="tree">` in the small text size. Other attributes go to it.
 
 Renders a `<div role="treeitem">` that holds its row and, for a parent, a `<div role="group">` with the nested items. Other attributes go to the item. A row is a parent while it has `hasChildren`, `loading`, `empty`, `error`, or nested items, and a parent shows a chevron. Render each `Tree.Item` directly in `Tree.Root` or in the `items` snippet of its parent, with no element around it.
 
-The children of a closed parent stay in the DOM, hidden. Opening and closing animates their height and opacity over `--palta-duration-panel`; under reduced motion they show and hide at once. Children, or an `empty` or `error` message, that arrive in an open parent after loading grow from closed and fade in the same way.
+The children of a closed parent stay in the DOM, hidden. Opening and closing animates their height and opacity over `--palta-duration-panel`; under reduced motion they show and hide at once. An open parent that waits for children shows nothing under it; children, or an `empty` or `error` message, that arrive after loading open and fade in the same way.
 
 ## Keyboard
 
@@ -241,7 +241,7 @@ One row is in the tab order: the selected row while it shows, else the first row
 | Printable keys | Moves to the next row whose label starts with them                        |
 | Tab            | Moves to the controls in the row and in its message, then out of the tree |
 
-A message under a row is not a row: the arrow keys pass it. Its controls, such as a Retry button, are in the tab order while the row has focus, after the controls in the row; Shift+Tab goes back to the row. When a control in the message goes away with focus on it, focus moves to the row.
+A message under a row is not a row: the arrow keys pass it. Its controls, such as a Retry button, are in the tab order while the row has focus, after the controls in the row; Shift+Tab goes back to the row. When a control in the row or the message goes away with focus on it, focus moves to the row.
 
 In right-to-left text Arrow Left opens and moves in, and Arrow Right closes and moves out. Typed letters add up for half a second, and a space typed among them is part of the search; the same letter typed again goes on to the next row that starts with it. Typeahead ignores case and accents, so `e` finds "Éditions".
 

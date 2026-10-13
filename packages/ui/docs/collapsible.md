@@ -104,14 +104,14 @@ Renders a `<div>`, which gets the attributes it does not name.
 | `easing`           | `string`         |         | CSS easing function of the height animation, both directions        |
 | `ref`              | `HTMLDivElement` |         | Bindable                                                            |
 
-Attributes it does not name go to the content `<div>`, except `id` and `hidden`, which it sets.
+Attributes it does not name go to the content `<div>`, except `id` and `hidden`, which it sets. The content renders its children inside one more `<div>`, which the height animation sizes.
 
 ## Behavior
 
 - A click on the trigger, or Enter or Space while it has focus, opens or closes the content.
 - Closed content stays in the DOM with `hidden="until-found"`. It takes no space, its controls are out of the tab order, and page search still finds its text: on a match the browser fires `beforematch`, and the content opens at once, without the height animation, so the match stays put while the page scrolls to it. In browsers without `hidden="until-found"` the attribute hides the content as plain `hidden` does, and page search skips it.
 - With `hiddenUntilFound={false}`, closed content leaves the DOM after its closing animation. Page search does not find it, and state inside it, such as a typed value or a scroll position, resets on each open. Use it for heavy content in long lists of sections.
-- Opening animates the height from 0 to the content's height, then drops the fixed height, so the content can grow or shrink while open. Closing animates from the current height to 0, then hides the content. Closing while it opens, or opening while it closes, continues from the current height.
+- Opening animates the height from 0 to the content's height. Open content can grow or shrink. Closing animates from the current height to 0, then hides the content. Closing while it opens, or opening while it closes, continues from the current height.
 - Content that is open on the first render shows at full height with no animation. Under reduced motion it opens and closes at once.
 - A disabled collapsible keeps its state: closed content stays closed, and page search skips it.
 
@@ -125,7 +125,7 @@ Give the trigger a name that says what it shows, such as the section title. When
 
 - Root: `data-slot="collapsible"`, `data-state` (`open` or `closed`), `data-disabled` when disabled.
 - Trigger: `data-state`, `data-disabled`; the default `<button>` has `data-slot="collapsible-trigger"`.
-- Content: `data-slot="collapsible-content"`, `data-state`, `data-disabled`, and `data-animating` while its height animates.
+- Content: `data-slot="collapsible-content"`, `data-state`, `data-disabled`, `data-animating` while it opens or closes, and `data-settled` while it is open and at rest, or opened by page search. The `<div>` around its children has `data-slot="collapsible-inner"`.
 - The default button has no look of its own: no margin, padding, border, or fill, and the font and color of its parent. Disabled, its text is `--palta-color-content-disabled`.
-- The height opens and closes over `--palta-duration-panel` with `--palta-ease-standard`; `duration` and `easing` on `Collapsible.Content` change them. Content clips its overflow only while it animates.
-- Put padding, borders, and layout such as `display: grid` on an element inside `Collapsible.Content`. Padding or a border on the content stays visible while it is closed and at both ends of the animation, and a `display` on it overrides `hidden`.
+- The height opens and closes over `--palta-duration-panel` with `--palta-ease-standard`; `duration` and `easing` on `Collapsible.Content` change them. Content clips its overflow while it opens, closes, or is closed.
+- Put padding, borders, and layout such as `display: grid` on an element inside `Collapsible.Content`. Padding or a border on the content stays visible while it is closed and at both ends of the animation, and a `display` on it overrides `hidden` and stops the height animation. A child selector such as `.content > *` reaches the inner `<div>`, not the elements inside it.

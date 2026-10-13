@@ -3,7 +3,7 @@
 The part that opens and closes, animating its height.
 -->
 <script lang="ts">
-	import { tick, untrack, type Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
 	import { getCollapsibleRoot } from './collapsible.svelte.js';
@@ -42,69 +42,58 @@ The part that opens and closes, animating its height.
 
 	const root = getCollapsibleRoot('Collapsible.Content');
 
-	type Phase = 'open' | 'opening' | 'closing' | 'closed';
+	/** Set from a close until its animation ends, while the closed content still shows. */
+	let closing = $state(false);
+	/**
+	 * Set while the content is open and done opening: open on the first render, opened by page
+	 * search, or at the end of the open animation. A close clears it.
+	 */
+	let settled = $state(untrack(() => root.open));
+	/** Set while the open or close animation runs. */
+	let animating = $state(false);
 
-	// Content that starts open renders at its full height with no animation.
-	let phase: Phase = $state(untrack(() => root.open) ? 'open' : 'closed');
-	/** The height the content animates from, then to. Unset outside an animation. */
-	let height = $state<string>();
-
-	const shown = $derived(root.open || phase !== 'closed');
+	const shown = $derived(root.open || closing);
 	const present = $derived(hiddenUntilFound || shown);
 	const hidden = $derived(
 		shown ? undefined : hiddenUntilFound && !root.disabled ? 'until-found' : true
 	);
 
-	let generation = 0;
-	/** Set while an open from page search is applied, so it skips the height animation. */
-	let instant = false;
-
-	async function animate(open: boolean) {
-		const current = ++generation;
-		if (instant) {
-			phase = open ? 'open' : 'closed';
-			height = undefined;
-			return;
-		}
-		const node = ref;
-		// Mid-animation this is the animated height, so a reversal continues from where it is.
-		const from = phase === 'closed' || !node ? 0 : parseFloat(getComputedStyle(node).height);
-		phase = open ? 'opening' : 'closing';
-		height = `${from}px`;
-		await tick();
-		const target = ref;
-		if (current !== generation || !target) return;
-		// Reading layout commits the start height, so the next change transitions from it.
-		target.getBoundingClientRect();
-		height = open ? `${target.scrollHeight}px` : '0px';
-		await tick();
-		await Promise.allSettled(target.getAnimations().map((animation) => animation.finished));
-		if (current !== generation) return;
-		phase = open ? 'open' : 'closed';
-		height = undefined;
-	}
-
-	$effect(() => {
+	// A close keeps the content showing until its animation ends, and the next open animates.
+	let wasOpen = untrack(() => root.open);
+	$effect.pre(() => {
 		const open = root.open;
-		untrack(() => {
-			const opening = phase === 'open' || phase === 'opening';
-			if (open !== opening) animate(open);
-		});
+		if (open === wasOpen) return;
+		wasOpen = open;
+		closing = !open;
+		if (!open) settled = false;
 	});
+
+	const phases = ['palta-collapsible-open', 'palta-collapsible-close'];
 
 	function attach(node: HTMLElement) {
 		root.contentMounted = true;
-		// Fired by page search on a match inside `hidden="until-found"`, before it shows the content
-		// and scrolls to the match. An animated height would move the match during that scroll, so
-		// this open is instant. The flag clears after the update, whether or not it was used.
-		const stop = on(node, 'beforematch', async () => {
-			if (!root.reveal()) return;
-			instant = true;
-			await tick();
-			instant = false;
-		});
+		const ours = (event: AnimationEvent) =>
+			event.target === node && phases.includes(event.animationName);
+		const stop = [
+			// Fired by page search on a match inside `hidden="until-found"`, before it shows the content
+			// and scrolls to the match. An animated height would move the match during that scroll, so
+			// this open is instant.
+			on(node, 'beforematch', () => {
+				if (root.reveal()) settled = true;
+			}),
+			on(node, 'animationstart', (event) => {
+				if (ours(event)) animating = true;
+			}),
+			// Settles an open, or ends a close, when its animation ends.
+			on(node, 'animationend', (event) => {
+				if (!ours(event)) return;
+				animating = false;
+				if (event.animationName === 'palta-collapsible-open') settled = root.open;
+				else closing = false;
+			})
+		];
 		return () => {
-			stop();
+			for (const off of stop) off();
 			root.contentMounted = false;
 		};
 	}
@@ -120,12 +109,14 @@ The part that opens and closes, animating its height.
 		data-slot="collapsible-content"
 		data-state={root.open ? 'open' : 'closed'}
 		data-disabled={root.disabled ? '' : undefined}
-		data-animating={phase === 'opening' || phase === 'closing' ? '' : undefined}
+		data-animating={animating ? '' : undefined}
+		data-settled={settled ? '' : undefined}
 		{hidden}
-		style:--palta-collapsible-content-height={height}
 		style:--palta-collapsible-duration={duration === undefined ? undefined : `${duration}ms`}
 		style:--palta-collapsible-easing={easing}
 	>
-		{@render children?.()}
+		<div class="palta-collapsible-inner" data-slot="collapsible-inner">
+			{@render children?.()}
+		</div>
 	</div>
 {/if}

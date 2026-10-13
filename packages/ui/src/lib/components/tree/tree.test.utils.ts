@@ -10,4 +10,5 @@ export function part(name: string, slot: string) {
 
 export const row = (name: string) => part(name, 'tree-row');
 export const chevron = (name: string) => part(name, 'tree-chevron');
-export const collapse = (name: string) => part(name, 'tree-group').parentElement as HTMLElement;
+export const collapse = (name: string) =>
+	part(name, 'tree-group').closest<HTMLElement>('[data-slot="collapsible-content"]') as HTMLElement;

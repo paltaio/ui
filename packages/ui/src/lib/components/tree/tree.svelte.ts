@@ -54,8 +54,11 @@ export class TreeState extends Branch {
 	 * the one that moved focus onto it.
 	 */
 	#holder: TreeItemState | null = null;
-	/** The item that last lost focus to nothing, until the next DOM change in the tree. */
-	#left: TreeItemState | null = null;
+	/**
+	 * The element in the tree that has focus, and its item. After focus falls to nothing it is kept
+	 * until the next DOM change in the tree, which may be the one that removed the element.
+	 */
+	#last: { element: Element; item: TreeItemState } | null = null;
 
 	constructor(options: TreeOptions) {
 		super();
@@ -112,10 +115,7 @@ export class TreeState extends Branch {
 		this.#nodes.set(node, item);
 		return () => {
 			this.#nodes.delete(node);
-			if (this.#holder === item) {
-				this.#setFocused(null);
-				this.#left = item;
-			}
+			if (this.#holder === item) this.#setFocused(null);
 		};
 	}
 
@@ -158,14 +158,22 @@ export class TreeState extends Branch {
 		owner.itemsRead = true;
 	}
 
-	/** Moves focus that fell out of the tree with an unmounted row to its parent, else the tab stop. */
+	/**
+	 * Moves focus that fell to nothing with a removed element to the row it was in: a control in a
+	 * row or a message hands it to the row, and a removed row to its parent, else to the tab stop.
+	 */
 	#refocus() {
-		const left = this.#left;
-		this.#left = null;
+		const last = this.#last;
+		if (!last) return;
+		if (last.element.isConnected) {
+			if (!this.#holder) this.#last = null;
+			return;
+		}
+		this.#last = null;
 		const active = document.activeElement;
-		if (!left || left.node?.isConnected || (active !== null && active !== document.body)) return;
-		const parent = left.parent?.node;
-		(parent?.isConnected ? parent : this.tabStop?.node)?.focus({ preventScroll: true });
+		if (active !== null && active !== document.body) return;
+		const row = last.item.node?.isConnected ? last.item : last.item.parent;
+		(row?.node?.isConnected ? row.node : this.tabStop?.node)?.focus({ preventScroll: true });
 	}
 
 	/** The rows that show, in document order. */
@@ -185,7 +193,7 @@ export class TreeState extends Branch {
 		const rows = this.#rows();
 		const index = rows.indexOf(item);
 		// The arrows follow the layout: in right-to-left text the children open toward the left.
-		const rtl = getComputedStyle(item.node).direction === 'rtl';
+		const rtl = item.node.matches(':dir(rtl)');
 		const { key } = event;
 		let target: TreeItemState | undefined;
 		if (key === 'ArrowDown') target = rows[index + 1];
@@ -242,8 +250,11 @@ export class TreeState extends Branch {
 				if (hit && !hit.chevron && hit.item.branch) this.setOpen(hit.item, !hit.item.expanded);
 			}),
 			on(node, 'focusin', (event) => {
-				const host = event.target instanceof Element && event.target.closest('[role="treeitem"]');
-				this.#setFocused((host && this.#nodes.get(host)) || null);
+				const target = event.target instanceof Element ? event.target : null;
+				const host = target?.closest('[role="treeitem"]');
+				const item = (host && this.#nodes.get(host)) || null;
+				this.#setFocused(item);
+				this.#last = target && item && { element: target, item };
 				// An item holds its open children, so focus can leave its row out of view.
 				if (host && host === event.target) {
 					host
@@ -254,8 +265,9 @@ export class TreeState extends Branch {
 			on(node, 'focusout', (event) => {
 				const next = event.relatedTarget;
 				if (next instanceof Node && node.contains(next)) return;
-				// Chrome reports focus leaving an element it is about to remove, before the row unmounts.
-				if (next === null) this.#left = this.#holder;
+				// Focus that goes to nothing may go with an element about to be removed: Chrome reports
+				// it before the removal.
+				if (next !== null) this.#last = null;
 				this.#setFocused(null);
 			})
 		];

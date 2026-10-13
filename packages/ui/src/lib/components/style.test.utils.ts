@@ -40,7 +40,9 @@ export const settle = (element: Element) =>
 
 /** The CSS transitions running on the element, without those of elements inside it. */
 export const transitions = (node: Element) =>
-	node.getAnimations().filter((animation) => animation instanceof CSSTransition);
+	node
+		.getAnimations()
+		.filter((animation): animation is CSSTransition => animation instanceof CSSTransition);
 
 /** Puts paused animations at a fraction of their duration. */
 export function seek(animations: Animation[], fraction: number) {

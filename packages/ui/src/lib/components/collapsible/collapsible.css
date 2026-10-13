@@ -2,28 +2,83 @@
 
 @layer palta.components {
 	/*
-	 * A block formatting context keeps child margins inside the content at rest, as the clip does
-	 * during the animation, so the height does not jump when the animation starts or ends.
+	 * The content is a grid of one row around the inner element, and the height animates as that
+	 * row goes from 0fr to 1fr. The inner element is a grid item, so child margins stay inside it
+	 * and the height does not jump when the animation starts or ends.
 	 */
-	.palta-collapsible-content:not([hidden]) {
-		display: flow-root;
+	.palta-collapsible-content {
+		--palta-collapsible-duration: initial;
+		--palta-collapsible-easing: initial;
+		--palta-collapsible-time: var(--palta-collapsible-duration, var(--palta-duration-panel));
+
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: 1fr;
+		transition-property: grid-template-rows, visibility;
+		transition-duration: var(--palta-collapsible-time);
+		transition-timing-function: var(--palta-collapsible-easing, var(--palta-ease-standard));
 	}
 
-	.palta-collapsible-content[data-animating] {
+	.palta-collapsible-content:not([hidden]) {
+		display: grid;
+	}
+
+	.palta-collapsible-inner {
+		min-block-size: 0;
+	}
+
+	.palta-collapsible-content[data-state='closed'] {
+		grid-template-rows: 0fr;
+	}
+
+	/*
+	 * Closing content turns invisible when its height reaches 0, which takes it out of the
+	 * accessibility tree and the tab order. Closed content with `hidden` skips this rule, so page
+	 * search still finds its text.
+	 */
+	.palta-collapsible-content[data-state='closed']:not([hidden]) {
+		visibility: hidden;
+		animation: palta-collapsible-close var(--palta-collapsible-time);
+	}
+
+	/* Content open at rest does not clip, so focus rings and shadows at its edges show. */
+	.palta-collapsible-content:not([data-settled]) {
 		overflow: hidden;
-		height: var(--palta-collapsible-content-height);
-		transition: height var(--palta-collapsible-duration, var(--palta-duration-panel))
-			var(--palta-collapsible-easing, var(--palta-ease-standard));
+	}
+
+	/* Makes the open from page search instant. */
+	.palta-collapsible-content[data-settled] {
+		transition-duration: 0ms;
+	}
+
+	.palta-collapsible-content[data-state='open']:not([data-settled]) {
+		animation: palta-collapsible-open var(--palta-collapsible-time);
+	}
+
+	/*
+	 * These animations are empty and last as long as the height transition only so that
+	 * `animationend` marks the end of an open or a close, which a transition cannot do at 0 ms.
+	 */
+	@keyframes palta-collapsible-open {
+	}
+
+	@keyframes palta-collapsible-close {
+	}
+
+	/* Content that mounts open, or shows from display: none, opens from height 0. */
+	@starting-style {
+		.palta-collapsible-content[data-state='open']:not([data-settled]) {
+			grid-template-rows: 0fr;
+		}
 	}
 
 	/* A set duration drops to 0 under reduced motion, as the duration tokens do. */
 	@media (prefers-reduced-motion: reduce) {
-		.palta-collapsible-content[data-animating] {
-			transition-duration: 0ms;
+		.palta-collapsible-content {
+			--palta-collapsible-time: 0ms;
 		}
 	}
 
-	[data-rm] .palta-collapsible-content[data-animating] {
-		transition-duration: 0ms;
+	[data-rm] .palta-collapsible-content {
+		--palta-collapsible-time: 0ms;
 	}
 }

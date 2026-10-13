@@ -1,39 +1,51 @@
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { seek } from '../style.test.utils.js';
+import { finish, seek } from '../style.test.utils.js';
 import CollapsibleHarness from './CollapsibleHarness.test.svelte';
 import { content, height, trigger } from './collapsible.test.utils.js';
 
-/** The running height transition of the content, once the component has started it. */
-async function transition(element: Element) {
-	await expect.poll(() => element.getAnimations().length).toBe(1);
-	const [animation] = element.getAnimations();
-	animation.pause();
-	return animation;
+/** The height transition of the content, once it runs, and every animation on it, paused. */
+async function transition(element: Element, after?: Animation) {
+	const find = () =>
+		element
+			.getAnimations()
+			.find(
+				(animation) =>
+					animation !== after &&
+					animation instanceof CSSTransition &&
+					animation.transitionProperty === 'grid-template-rows'
+			);
+	await expect.poll(find).toBeDefined();
+	const all = element.getAnimations();
+	for (const animation of all) animation.pause();
+	return { height: find() as CSSTransition, all };
 }
 
-test('opening animates the height from zero to the measured height, then lets it go', async () => {
+test('opening animates the height from zero to the content height, clipped, then lets it go', async () => {
 	await render(CollapsibleHarness, { panelDuration: '10s' });
 	const node = content().element();
 	(trigger().element() as HTMLElement).click();
 
-	const animation = await transition(node);
+	const opening = await transition(node);
 	const full = node.scrollHeight;
 	expect(full).toBeGreaterThan(0);
-	expect(node.hasAttribute('data-animating')).toBe(true);
+	await expect.element(content()).toHaveAttribute('data-animating');
 
-	seek([animation], 0);
+	seek([opening.height], 0);
 	expect(height(node)).toBe(0);
-	seek([animation], 0.5);
+	expect(getComputedStyle(node).overflowY).toBe('hidden');
+	seek([opening.height], 0.5);
 	expect(height(node)).toBeGreaterThan(0);
 	expect(height(node)).toBeLessThan(full);
-	seek([animation], 1);
+	seek([opening.height], 1);
 	expect(height(node)).toBeCloseTo(full, 1);
 
-	animation.finish();
+	finish(opening.all);
 	await expect.element(content()).not.toHaveAttribute('data-animating');
 	expect(height(node)).toBeCloseTo(full, 1);
+	// Open at rest, the content is not clipped.
+	expect(getComputedStyle(node).overflowY).toBe('visible');
 });
 
 test('closing animates the height from where it is to zero, then hides the content', async () => {
@@ -42,16 +54,16 @@ test('closing animates the height from where it is to zero, then hides the conte
 	const full = height(node);
 	(trigger().element() as HTMLElement).click();
 
-	const animation = await transition(node);
+	const closing = await transition(node);
 	expect(node.getAttribute('data-state')).toBe('closed');
 	expect(node.hasAttribute('hidden')).toBe(false);
-	seek([animation], 0);
+	seek([closing.height], 0);
 	expect(height(node)).toBeCloseTo(full, 1);
-	seek([animation], 0.5);
+	seek([closing.height], 0.5);
 	expect(height(node)).toBeGreaterThan(0);
 	expect(height(node)).toBeLessThan(full);
 
-	animation.finish();
+	finish(closing.all);
 	await expect.element(content()).toHaveAttribute('hidden');
 	await expect.element(content()).not.toHaveAttribute('data-animating');
 	await expect.element(content()).not.toBeVisible();
@@ -67,18 +79,18 @@ test('child margins stay inside the content, so its height holds when the animat
 
 	(trigger().element() as HTMLElement).click();
 	const opening = await transition(node);
-	seek([opening], 1);
+	seek([opening.height], 1);
 	const full = root.getBoundingClientRect().height;
-	opening.finish();
+	finish(opening.all);
 	await expect.element(content()).not.toHaveAttribute('data-animating');
 	expect(root.getBoundingClientRect().height).toBeCloseTo(full, 1);
 
 	const top = list.getBoundingClientRect().top;
 	(trigger().element() as HTMLElement).click();
 	const closing = await transition(node);
-	seek([closing], 0);
+	seek([closing.height], 0);
 	expect(list.getBoundingClientRect().top).toBeCloseTo(top, 1);
-	closing.finish();
+	finish(closing.all);
 });
 
 test('closing during the opening animation continues from the current height', async () => {
@@ -88,18 +100,18 @@ test('closing during the opening animation continues from the current height', a
 	button.click();
 
 	const opening = await transition(node);
-	seek([opening], 0.3);
+	seek([opening.height], 0.3);
 	const midway = height(node);
 	expect(midway).toBeGreaterThan(0);
 
 	button.click();
-	await expect.poll(() => node.getAnimations()[0]).not.toBe(opening);
-	const closing = await transition(node);
-	seek([closing], 0);
+	const closing = await transition(node, opening.height);
+	seek([closing.height], 0);
 	expect(height(node)).toBeCloseTo(midway, 1);
 
-	closing.finish();
+	finish(closing.all);
 	await expect.element(content()).not.toBeVisible();
+	await expect.element(content()).toHaveAttribute('hidden');
 });
 
 test('duration and easing set the height animation in both directions', async () => {
@@ -109,15 +121,16 @@ test('duration and easing set the height animation in both directions', async ()
 
 	(trigger().element() as HTMLElement).click();
 	const opening = await transition(node);
-	expect(timing(opening)?.duration).toBe(5000);
-	expect(timing(opening)?.easing).toBe('linear');
-	opening.finish();
+	expect(timing(opening.height)?.duration).toBe(5000);
+	expect(timing(opening.height)?.easing).toBe('linear');
+	finish(opening.all);
 	await expect.element(content()).not.toHaveAttribute('data-animating');
 
 	(trigger().element() as HTMLElement).click();
 	const closing = await transition(node);
-	expect(timing(closing)?.duration).toBe(5000);
-	expect(timing(closing)?.easing).toBe('linear');
-	closing.finish();
+	expect(timing(closing.height)?.duration).toBe(5000);
+	expect(timing(closing.height)?.easing).toBe('linear');
+	finish(closing.all);
 	await expect.element(content()).not.toBeVisible();
+	await expect.element(content()).toHaveAttribute('hidden');
 });

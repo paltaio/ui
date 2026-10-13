@@ -164,41 +164,13 @@
 		padding-block-start: 0;
 	}
 
-	/* Children fade as their height animates, and fade in from transparent as they open. */
-	.palta-tree-collapse {
-		transition: opacity var(--palta-duration-panel) var(--palta-ease-standard);
+	/* Children fade as their height animates. */
+	.palta-tree-collapse.palta-collapsible-content {
+		transition-property: grid-template-rows, visibility, opacity;
 	}
 
 	.palta-tree-collapse[data-state='closed'] {
 		opacity: 0;
-	}
-
-	.palta-tree-collapse.palta-collapsible-content[data-animating] {
-		transition-property: height, opacity;
-	}
-
-	@starting-style {
-		.palta-tree-collapse[data-animating] {
-			opacity: 0;
-		}
-	}
-
-	/*
-	 * Children that arrive in an open row after loading grow and fade in over this. Reduced motion
-	 * makes it 0, also where the panel duration is set on an element the zeroed tokens do not reach.
-	 */
-	.palta-tree {
-		--palta-tree-grow: var(--palta-duration-panel);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.palta-tree {
-			--palta-tree-grow: 0ms;
-		}
-	}
-
-	[data-rm] .palta-tree {
-		--palta-tree-grow: 0ms;
 	}
 
 	/* A line down from the chevron of an open parent, along its children. */

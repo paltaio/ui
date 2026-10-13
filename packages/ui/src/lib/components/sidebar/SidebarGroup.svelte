@@ -69,8 +69,10 @@ named by `label`; put a `Sidebar.Menu` inside it, or a short message when it has
 				</Collapsible.Trigger>
 				{@render actions()}
 			</div>
-			<Collapsible.Content class="palta-sidebar-group-content">
-				{@render children?.()}
+			<Collapsible.Content>
+				<div class="palta-sidebar-group-content">
+					{@render children?.()}
+				</div>
 			</Collapsible.Content>
 		</Collapsible.Root>
 	{:else}
