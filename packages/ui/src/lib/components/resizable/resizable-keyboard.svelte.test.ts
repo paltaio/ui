@@ -231,19 +231,6 @@ test('a press with the mouse focuses the handle without a focus ring, and the ke
 	await expect.poll(() => getComputedStyle(node, '::after').opacity).toBe('1');
 });
 
-test('keys pressed during the animation turn it, and it ends where the last key leaves it', async () => {
-	await render(ResizableHarness, { collapsible: true, duration: 220 });
-	const node = panel().element();
-	focusHandle();
-	await userEvent.keyboard('{Enter}');
-	await expect.poll(() => node.getAnimations().length).toBe(1);
-	await userEvent.keyboard('{Enter}');
-	await expect.element(handle()).toHaveAttribute('aria-valuenow', '150');
-	await userEvent.keyboard('{ArrowLeft}');
-	await expect.poll(() => node.getAnimations().length).toBe(0);
-	expect(width(node)).toBe(166);
-});
-
 test('with collapsedSize, the smallest value of the handle is that size, and the handle says Collapsed there', async () => {
 	const { rerender } = await render(ResizableHarness, { collapsible: true, collapsedSize: 30 });
 	await expect.element(handle()).toHaveAttribute('aria-valuemin', '30');

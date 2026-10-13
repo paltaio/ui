@@ -4,32 +4,12 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { resolve, settle } from '../style.test.utils.js';
 import CheckboxHarness from './CheckboxHarness.test.svelte';
+import { drawn, marks, node, rollback } from './checkbox.test.utils.js';
 
-const rollback = () => page.getByRole('checkbox', { name: 'Roll back' });
 const notify = () => page.getByRole('checkbox', { name: 'Notify the owner' });
-const node = () => rollback().element() as HTMLInputElement;
 const state = () => page.getByTestId('state');
 const submitted = () => page.getByTestId('submitted');
 const form = () => page.getByTestId('form').element() as HTMLFormElement;
-
-/** The check mark and dash transitions running on the box, by property, with their timing. */
-const marks = (element: Element) =>
-	Object.fromEntries(
-		element
-			.getAnimations()
-			.filter(
-				(animation): animation is CSSTransition =>
-					animation instanceof CSSTransition &&
-					animation.transitionProperty.startsWith('--palta-checkbox-')
-			)
-			.map((animation) => [animation.transitionProperty, animation.effect!.getTiming()])
-	);
-
-/** How much of each mark is drawn. */
-const drawn = (element: Element) =>
-	['tick', 'stem', 'dash'].map((mark) =>
-		Number(getComputedStyle(element).getPropertyValue(`--palta-checkbox-${mark}`))
-	);
 
 test('a click, a click on its label, and Space toggle it, and checked binds both ways', async () => {
 	const { rerender } = await render(CheckboxHarness);
@@ -149,28 +129,6 @@ test('indeterminate draws a dash with the checked fill, and the next toggle clea
 	await expect.element(state()).toHaveTextContent('true false');
 	await settle(node());
 	expect(drawn(node())).toEqual([1, 1, 0]);
-});
-
-test('the check mark draws in, the tick then the stem, and out in reverse', async () => {
-	await render(CheckboxHarness);
-
-	node().click();
-	const on = marks(node());
-	expect(on['--palta-checkbox-tick'].delay).toBe(0);
-	expect(on['--palta-checkbox-stem'].delay).toBeCloseTo(
-		Number(on['--palta-checkbox-tick'].duration)
-	);
-	await settle(node());
-	expect(drawn(node())).toEqual([1, 1, 0]);
-
-	node().click();
-	const off = marks(node());
-	expect(off['--palta-checkbox-stem'].delay).toBe(0);
-	expect(off['--palta-checkbox-tick'].delay).toBeCloseTo(
-		Number(off['--palta-checkbox-stem'].duration)
-	);
-	await settle(node());
-	expect(drawn(node())).toEqual([0, 0, 0]);
 });
 
 test('reduced motion draws the marks at once', async () => {

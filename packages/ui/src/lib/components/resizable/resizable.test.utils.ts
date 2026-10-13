@@ -1,6 +1,9 @@
-import { tick } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
 import { expect, onTestFinished } from 'vitest';
 import { commands, page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import ResizableHarness from './ResizableHarness.test.svelte';
+import type { ResizableState } from './types.js';
 
 export const handle = () => page.getByRole('separator', { name: 'Resize panel' });
 export const inner = () => page.getByRole('separator', { name: 'Resize terminal' });
@@ -193,4 +196,64 @@ export function rendersState(frames: Frame[]) {
 	for (const [index, frame] of frames.entries()) {
 		expect(Math.abs(frame.width - frame.asked), `frame ${index}`).toBeLessThanOrEqual(0.5);
 	}
+}
+
+/** Each value an attribute of `node` takes from now on, in order. */
+function attributeValues(node: Element, name: string) {
+	const before: (string | null)[] = [];
+	const observer = new MutationObserver((records) => {
+		for (const record of records) before.push(record.oldValue);
+	});
+	observer.observe(node, { attributeFilter: [name], attributeOldValue: true });
+	onTestFinished(() => observer.disconnect());
+	return () => {
+		for (const record of observer.takeRecords()) before.push(record.oldValue);
+		return before.length === 0 ? [] : [...before.slice(1), node.getAttribute(name)];
+	};
+}
+
+/**
+ * Renders the harness and records the states of the sized panel from then on: the calls of
+ * `onStateChange`, and the values that `bind:state` and `data-state` take.
+ */
+export async function renderStates(props: ComponentProps<typeof ResizableHarness> = {}) {
+	const calls: ResizableState[] = [];
+	const screen = await render(ResizableHarness, {
+		...props,
+		onStateChange: (next: ResizableState) => calls.push(next)
+	});
+	const attribute = attributeValues(panel().element(), 'data-state');
+	const bound = attributeValues(state().element(), 'data-panel-state');
+	return { screen, seen: () => ({ calls: [...calls], bound: bound(), attribute: attribute() }) };
+}
+
+/** Waits until the callback, the binding, and the attribute have each gone through `sequence`. */
+export async function goesThrough(seen: () => object, sequence: ResizableState[], timeout = 3000) {
+	await expect
+		.poll(seen, { timeout })
+		.toEqual({ calls: sequence, bound: sequence, attribute: sequence });
+}
+
+/** The alpha of a computed color, in any of the forms the engines serialize it in. */
+export function alpha(color: string) {
+	if (color === 'transparent') return 0;
+	const slash = color.match(/\/\s*([\d.]+)(%?)\s*\)$/);
+	if (slash) return Number(slash[1]) / (slash[2] ? 100 : 1);
+	const rgba = color.match(/^rgba\((?:[^,]+,){3}\s*([\d.]+)\)$/);
+	return rgba ? Number(rgba[1]) : 1;
+}
+
+export const opacity = (element: Element) => getComputedStyle(element).opacity;
+
+/** The grip of the outer handle. */
+export function gripOf() {
+	const dots = handle().element().querySelector<HTMLElement>('[data-slot="resizable-grip"]');
+	if (!dots) throw new Error('the handle has no grip');
+	return dots;
+}
+
+/** Moves the mouse to `offset` pixels right of the outer handle's line, halfway down the group. */
+export async function beside(offset: number) {
+	const node = handle().element();
+	await mouse(group().element(), box(node).left - box(group().element()).left + offset, 150);
 }

@@ -3,44 +3,7 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ScrollAreaHarness from './ScrollAreaHarness.test.svelte';
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function parts(orientation: 'vertical' | 'horizontal' = 'vertical') {
-	const area = page.getByTestId('area').element() as HTMLElement;
-	const viewport = area.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
-	const bar = area.querySelector<HTMLElement>(
-		`[data-slot="scroll-area-scrollbar"][data-orientation="${orientation}"]`
-	);
-	const thumb = bar?.querySelector<HTMLElement>('[data-slot="scroll-area-thumb"]');
-	if (!viewport || !bar || !thumb) throw new Error('scroll area parts not rendered');
-	return { area, viewport, bar, thumb };
-}
-
-/** Space between the scrollbar edge and the track, the padding of the scrollbar. */
-const inset = (bar: HTMLElement) => parseFloat(getComputedStyle(bar).paddingTop);
-
-/** The harness cards snap at their start, so a snapped viewport sits on a card edge or the end. */
-function snapped(viewport: HTMLElement) {
-	const card = viewport.querySelector<HTMLElement>('.card')?.offsetWidth ?? 0;
-	const max = viewport.scrollWidth - viewport.clientWidth;
-	const position = Math.abs(viewport.scrollLeft);
-	return (
-		Math.abs(position - max) < 1 || Math.abs(position - Math.round(position / card) * card) < 1
-	);
-}
-
-/**
- * Records where the pointer is over `node`. Firefox and WebKit land a pointer up to a pixel away
- * from the point asked for, so checks measure from the point it reached.
- */
-function trackPointer(node: HTMLElement, axis: 'clientX' | 'clientY') {
-	let position = 0;
-	const record = (event: PointerEvent) => (position = event[axis]);
-	node.addEventListener('pointerdown', record);
-	node.addEventListener('pointermove', record);
-	return () => position;
-}
+import { inset, parts, sleep, snapped, trackPointer } from './scroll-area.test.utils.js';
 
 /** Dispatches a vertical wheel event in the given unit on `node`, and returns it. */
 function wheel(node: HTMLElement, deltaY: number, deltaMode: number = WheelEvent.DOM_DELTA_PIXEL) {
@@ -176,51 +139,6 @@ test('the thumb follows the scroll position', async () => {
 		.toBeCloseTo(middle, 0);
 });
 
-test('type hover shows the scrollbar while the pointer is over the area', async () => {
-	await render(ScrollAreaHarness, { scrollHideDelay: 200 });
-	const { bar } = parts();
-
-	await expect.element(bar).toHaveAttribute('data-state', 'hidden');
-	expect(getComputedStyle(bar).pointerEvents).toBe('none');
-
-	await page.getByTestId('area').hover();
-	await expect.element(bar).toHaveAttribute('data-state', 'visible');
-	expect(getComputedStyle(bar).pointerEvents).toBe('auto');
-
-	await page.getByText('Outside').hover();
-	await sleep(100);
-	expect(bar.dataset.state).toBe('visible');
-	await expect.element(bar).toHaveAttribute('data-state', 'hidden');
-});
-
-test('type hover also shows the scrollbar while the viewport scrolls', async () => {
-	await render(ScrollAreaHarness);
-	const { viewport, bar } = parts();
-
-	viewport.scrollTop = 100;
-	await expect.element(bar).toHaveAttribute('data-state', 'visible');
-	await expect.element(bar).toHaveAttribute('data-state', 'hidden');
-});
-
-test('type scroll shows the scrollbar only while scrolling or while the pointer is on it', async () => {
-	await render(ScrollAreaHarness, { type: 'scroll', scrollHideDelay: 300 });
-	const { viewport, bar } = parts();
-
-	await page.getByTestId('area').hover({ position: { x: 1, y: 1 } });
-	await sleep(50);
-	expect(bar.dataset.state).toBe('hidden');
-
-	viewport.scrollTop = 100;
-	await expect.element(bar).toHaveAttribute('data-state', 'visible');
-	await expect.element(bar).toHaveAttribute('data-state', 'hidden');
-
-	viewport.scrollTop = 0;
-	await expect.element(bar).toHaveAttribute('data-state', 'visible');
-	await page.elementLocator(bar).hover();
-	await sleep(600);
-	expect(bar.dataset.state).toBe('visible');
-});
-
 test('type auto shows the scrollbar whenever the content overflows', async () => {
 	const { rerender } = await render(ScrollAreaHarness, { type: 'auto' });
 	const { bar } = parts();
@@ -252,39 +170,6 @@ test('dragging the thumb scrolls the viewport', async () => {
 	await expect.poll(() => viewport.scrollTop).toBe(max);
 	expect(document.body.style.webkitUserSelect).toBe('');
 	expect(document.getSelection()?.toString()).toBe('');
-});
-
-test('dragging the thumb of a snapping viewport follows the pointer, then snaps on release', async () => {
-	await render(ScrollAreaHarness, { orientation: 'horizontal', type: 'auto', snap: true });
-	const { viewport, bar, thumb } = parts('horizontal');
-	await expect.element(bar).toHaveAttribute('data-state', 'visible');
-	expect(getComputedStyle(viewport).scrollSnapType).toBe('x mandatory');
-	const max = viewport.scrollWidth - viewport.clientWidth;
-	const card = viewport.querySelector<HTMLElement>('.card')!.offsetWidth;
-	const length = thumb.getBoundingClientRect().width;
-	const range = bar.clientWidth - 2 * inset(bar) - length;
-	// Where the pointer goes, as a share of the bar, to scroll the thumb center to `position`.
-	const pointerFor = (position: number) =>
-		(inset(bar) + length / 2 + (position / max) * range) / bar.clientWidth;
-	const pointer = trackPointer(bar, 'clientX');
-	const selector = page.elementLocator(bar).selector;
-	onTestFinished(() => commands.mouse({ button: 'up' }));
-
-	await commands.mouse({
-		to: { selector: page.elementLocator(thumb).selector, x: 0.5, y: 0.5 },
-		button: 'down'
-	});
-	const grab = pointer() - thumb.getBoundingClientRect().left;
-	for (const position of [card * 1.5, card * 4.4, card * 2.6]) {
-		await commands.mouse({ to: { selector, x: pointerFor(position), y: 0.5 } });
-		await sleep(150);
-		const travelled = pointer() - bar.getBoundingClientRect().left - inset(bar) - grab;
-		expect(Math.abs(viewport.scrollLeft - (travelled / range) * max)).toBeLessThanOrEqual(1);
-		expect(Math.abs(viewport.scrollLeft - position)).toBeLessThan(card / 4);
-	}
-	await commands.mouse({ button: 'up' });
-	await expect.poll(() => snapped(viewport)).toBe(true);
-	expect(viewport.style.scrollSnapType).toBe('');
 });
 
 test('pressing the track centers the thumb under the pointer', async () => {

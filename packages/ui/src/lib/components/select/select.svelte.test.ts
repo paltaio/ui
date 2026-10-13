@@ -5,13 +5,18 @@ import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import SelectHarness from './SelectHarness.test.svelte';
 import SelectItem from './SelectItem.svelte';
+import {
+	content,
+	highlighted,
+	listbox,
+	option,
+	start,
+	tab,
+	transitions,
+	trigger,
+	value
+} from './select.test.utils.js';
 
-const trigger = () => page.getByRole('combobox', { name: 'Region' });
-const listbox = () => page.getByRole('listbox');
-const content = () => page.getByTestId('content');
-const option = (name: string) => page.getByRole('option', { name, exact: true });
-const start = () => page.getByRole('textbox', { name: 'Start' });
-const value = () => page.getByTestId('value');
 const submitted = () => page.getByTestId('submitted');
 
 const regions = [
@@ -32,27 +37,10 @@ async function press(locator: Locator, x = 0.5, y = 0.5) {
 	await commands.mouse({ button: 'up' });
 }
 
-/** Moves focus from the first field to the trigger. */
-async function tab() {
-	await start().click();
-	await userEvent.tab();
-	await expect.element(trigger()).toHaveFocus();
-}
-
-/** Whether the option is the highlighted one: the trigger's active descendant. */
-async function highlighted(name: string) {
-	const node = option(name).element();
-	await expect.element(trigger()).toHaveAttribute('aria-activedescendant', node.id);
-	await expect.element(option(name)).toHaveAttribute('data-highlighted', '');
-}
-
 // Parks the mouse on the first field, so the next harness does not render under it.
 afterEach(async () => {
 	if (start().query()) await commands.mouse({ to: at(start()) });
 });
-
-const transitions = (node: Element) =>
-	node.getAnimations().filter((animation) => animation instanceof CSSTransition);
 
 test('the trigger is a combobox named by its field, showing the placeholder', async () => {
 	await render(SelectHarness, { error: 'Pick where the hosts run.', required: true });
@@ -373,45 +361,6 @@ test('Tab closes the list without changing the value and moves focus on from the
 	await expect.element(page.getByRole('textbox', { name: 'Host' })).toHaveFocus();
 	await expect.element(value()).toHaveTextContent('ams');
 	expect(onValueChange).not.toHaveBeenCalled();
-});
-
-test('typing in the open list highlights the next option that starts with the letters typed', async () => {
-	await render(SelectHarness);
-	await tab();
-	await userEvent.keyboard('{Enter}');
-
-	await userEvent.keyboard('f');
-	await highlighted('Frankfurt');
-	await userEvent.keyboard('f');
-	await highlighted('Falkenstein');
-	await new Promise((resolve) => setTimeout(resolve, 600));
-	await userEvent.keyboard('ne');
-	await highlighted('New York');
-	await new Promise((resolve) => setTimeout(resolve, 600));
-	// Dublin is disabled: typeahead skips it.
-	await userEvent.keyboard('d');
-	await highlighted('New York');
-});
-
-test('typing on the closed trigger opens the list at the match, and a space continues the search', async () => {
-	const onValueChange = vi.fn();
-	await render(SelectHarness, { value: 'ams', onValueChange });
-	await tab();
-
-	await userEvent.keyboard('m');
-	await expect.element(listbox()).toBeVisible();
-	await highlighted('Montreal');
-	expect(onValueChange).not.toHaveBeenCalled();
-	await userEvent.keyboard('{Escape}');
-	await new Promise((resolve) => setTimeout(resolve, 600));
-
-	await userEvent.keyboard('sao p');
-	await highlighted('São Paulo');
-	await expect.element(listbox()).toBeVisible();
-	await new Promise((resolve) => setTimeout(resolve, 600));
-	await userEvent.keyboard('{Enter}');
-	await expect.element(value()).toHaveTextContent('gru');
-	expect(onValueChange).toHaveBeenCalledExactlyOnceWith('gru');
 });
 
 test('a press on the trigger opens the list and focuses the trigger; a second press closes it', async () => {
@@ -756,26 +705,6 @@ test('the list text follows a size change of the open trigger', async () => {
 
 	await rerender({ size: 'sm' });
 	await expect.element(content()).toHaveAttribute('data-size', 'sm');
-});
-
-test('a closing list stays in the DOM until its exit animation ends, and takes no presses', async () => {
-	await render(SelectHarness, { duration: 10000 });
-	await tab();
-	await userEvent.keyboard('{Enter}');
-	const node = content().element();
-	await expect.poll(() => transitions(node).length).toBe(2);
-	for (const transition of transitions(node)) transition.finish();
-
-	await userEvent.keyboard('{Escape}');
-	await expect.element(content()).toHaveAttribute('data-state', 'closed');
-	await expect.poll(() => transitions(node).length).toBe(2);
-	expect(node.isConnected).toBe(true);
-	expect((node as HTMLElement).inert).toBe(true);
-	await expect.element(trigger()).not.toHaveAttribute('aria-activedescendant');
-
-	for (const transition of transitions(node)) transition.finish();
-	await expect.element(content()).not.toBeInTheDocument();
-	await expect.element(value()).toHaveTextContent('none');
 });
 
 test('reduced motion opens and closes at once, even with a duration set', async () => {

@@ -4,12 +4,11 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { resolve } from '../style.test.utils.js';
 import SortableListHarness from './SortableListHarness.test.svelte';
+import { focusHandle, handle, list } from './sortable-list.test.utils.js';
 
 const steps = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'];
 const entries = () => steps.map((label) => ({ id: label.toLowerCase(), label }));
 
-const list = () => page.getByRole('list', { name: 'Steps' });
-const handle = (name: string) => page.getByRole('button', { name: `Reorder ${name}`, exact: true });
 const rows = () => [
 	...list().element().querySelectorAll<HTMLElement>('[data-slot="sortable-list-item"]')
 ];
@@ -33,10 +32,6 @@ function shadow(value: string, node: Element) {
 	const computed = getComputedStyle(probe).boxShadow;
 	probe.remove();
 	return computed;
-}
-
-function focusHandle(name: string) {
-	(handle(name).element() as HTMLElement).focus();
 }
 
 /** Moves the mouse to a point of an element, as fractions of its box, then presses or releases. */
@@ -396,20 +391,6 @@ test('disabled turns off the handles, the keys, drags, and move', async () => {
 	expect(order()).toEqual(steps);
 	expect(onReorder).not.toHaveBeenCalled();
 	expect(list().element().hasAttribute('data-dragging')).toBe(false);
-});
-
-test('a key move slides the rows that moved into their new places', async () => {
-	await render(SortableListHarness, { time: '10s' });
-	focusHandle('Alpha');
-
-	await userEvent.keyboard(' ');
-	await userEvent.keyboard('{ArrowDown}');
-	const animations = list()
-		.element()
-		.getAnimations({ subtree: true })
-		.filter((animation) => !(animation instanceof CSSTransition));
-	expect(animations).toHaveLength(2);
-	for (const animation of animations) animation.finish();
 });
 
 test('reduced motion moves rows at once, even with a duration set', async () => {

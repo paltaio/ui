@@ -6,11 +6,10 @@ import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import SidebarHarness, { long, restore } from './SidebarHarness.test.svelte';
 import SidebarTrigger from './SidebarTrigger.svelte';
+import { box, panel, token, trigger } from './sidebar.test.utils.js';
 
-const panel = () => page.getByTestId('panel');
 const nav = () => page.getByRole('navigation', { name: 'Sidebar' });
 const sheet = () => page.getByRole('dialog', { name: 'Sidebar' });
-const trigger = () => page.getByRole('button', { name: 'Toggle sidebar' });
 const link = (name: string) => page.getByRole('link', { name });
 const state = () => page.getByTestId('state');
 const sheetState = () => page.getByTestId('sheet-state');
@@ -19,9 +18,6 @@ const web = 'Deploy web-01 Running';
 const restoreRow = `${restore} 2m`;
 const root = () => page.getByTestId('root');
 
-const box = (element: Element) => element.getBoundingClientRect();
-const token = (name: string) =>
-	parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
 const label = (row: Element) => {
 	const node = row.querySelector('.palta-sidebar-label');
 	if (!node) throw new Error('the row has no label');
@@ -602,48 +598,6 @@ test('right to left, the sheet comes in from the right edge', async () => {
 	const edges = box(sheet().element());
 	expect(edges.right).toBe(innerWidth);
 	expect(edges.left).toBeGreaterThan(0);
-});
-
-test('the width animates over duration and easing, and the page beside it follows without a jump', async () => {
-	await render(SidebarHarness, { duration: 10000, easing: 'linear' });
-	const node = panel().element();
-	const inset = page.getByTestId('inset').element();
-	const full = token('--palta-measure-sidebar');
-	const collapsed = token('--palta-measure-sidebar-collapsed');
-
-	(trigger().element() as HTMLElement).click();
-	await expect.poll(() => node.getAnimations().length).toBe(1);
-	const [animation] = node.getAnimations();
-	animation.pause();
-	const timing = animation.effect?.getComputedTiming();
-	expect(timing?.duration).toBe(10000);
-	expect(timing?.easing).toBe('linear');
-
-	let previous = Infinity;
-	for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
-		animation.currentTime = 10000 * fraction;
-		const width = box(node).width;
-		expect(width).toBeLessThanOrEqual(previous);
-		expect(width).toBeCloseTo(full - (full - collapsed) * fraction, 0);
-		expect(box(inset).left).toBeCloseTo(box(node).right, 1);
-		previous = width;
-	}
-	animation.finish();
-	await expect.poll(() => node.getAnimations()).toEqual([]);
-	expect(box(node).width).toBe(collapsed);
-});
-
-test('by default the width animates over the panel duration with the standard easing', async () => {
-	await render(SidebarHarness, { panelDuration: '10s' });
-	const node = panel().element();
-
-	(trigger().element() as HTMLElement).click();
-	await expect.poll(() => node.getAnimations().length).toBe(1);
-	const [animation] = node.getAnimations();
-	const timing = animation.effect?.getComputedTiming();
-	expect(timing?.duration).toBe(10000);
-	expect(timing?.easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
-	animation.finish();
 });
 
 test('reduced motion collapses at once, even with a duration set', async () => {

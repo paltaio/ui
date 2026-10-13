@@ -3,9 +3,8 @@ import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import PopoverHarness from './PopoverHarness.test.svelte';
+import { content, focus, open, transitions, trigger } from './popover.test.utils.js';
 
-const trigger = () => page.getByRole('button', { name: 'Filters' });
-const content = () => page.getByTestId('content');
 const dialog = () => page.getByRole('dialog', { name: 'Host filters' });
 const button = (name: string) => page.getByRole('button', { name, exact: true });
 const start = () => page.getByRole('textbox', { name: 'Start' });
@@ -13,7 +12,6 @@ const name = () => page.getByRole('textbox', { name: 'Name' });
 const status = () => page.getByRole('combobox', { name: 'Status' });
 
 const at = (locator: Locator, x = 0.5, y = 0.5) => ({ selector: locator.selector, x, y });
-const focus = (locator: Locator) => (locator.element() as HTMLElement).focus();
 
 /** Presses and releases the mouse at a point of an element's box, given as fractions of it. */
 async function press(locator: Locator, x = 0.5, y = 0.5) {
@@ -22,20 +20,10 @@ async function press(locator: Locator, x = 0.5, y = 0.5) {
 	await commands.mouse({ button: 'up' });
 }
 
-/** Opens the popover from the keyboard. */
-async function open() {
-	focus(trigger());
-	await userEvent.keyboard('{Enter}');
-	await expect.element(content()).toHaveAttribute('data-state', 'open');
-}
-
 // Parks the mouse on the first field, so the next harness does not render under it.
 afterEach(async () => {
 	if (start().query()) await commands.mouse({ to: at(start()) });
 });
-
-const transitions = (node: Element) =>
-	node.getAnimations().filter((animation) => animation instanceof CSSTransition);
 
 test('the trigger is a button that says it opens a dialog, and controls the content once open', async () => {
 	await render(PopoverHarness);
@@ -422,29 +410,6 @@ test('open is bindable both ways, and a change from outside reports nothing', as
 	await userEvent.keyboard('{Escape}');
 	await expect.element(content()).not.toBeInTheDocument();
 	expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
-});
-
-test('the content stays in the DOM until its exit animation ends, and takes no presses meanwhile', async () => {
-	await render(PopoverHarness, { duration: 5000 });
-	await open();
-	const node = content().element() as HTMLElement;
-	await expect.poll(() => transitions(node).length).toBe(2);
-	for (const transition of transitions(node)) transition.finish();
-	await expect.poll(() => transitions(node)).toEqual([]);
-
-	await userEvent.keyboard('{Escape}');
-	await expect.element(content()).toHaveAttribute('data-state', 'closed');
-	await expect.poll(() => transitions(node).length).toBe(2);
-	const closing = transitions(node);
-	for (const transition of closing) {
-		expect(transition.effect?.getComputedTiming().duration).toBe(5000);
-	}
-	expect(node.inert).toBe(true);
-	expect(getComputedStyle(node).pointerEvents).toBe('none');
-	expect(content().element()).toBe(node);
-
-	for (const transition of closing) transition.finish();
-	await expect.element(content()).not.toBeInTheDocument();
 });
 
 test('reduced motion opens and closes at once, even with a duration set', async () => {

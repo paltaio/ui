@@ -5,22 +5,12 @@ import { render } from 'vitest-browser-svelte';
 import { resolve, settle } from '../style.test.utils.js';
 import RadioGroupHarness from './RadioGroupHarness.test.svelte';
 import RadioGroupItem from './RadioGroupItem.svelte';
+import { dot, input, radio } from './radio-group.test.utils.js';
 
 const group = () => page.getByRole('radiogroup', { name: 'Effort' });
-const radio = (name: string) => page.getByRole('radio', { name, exact: true });
-const input = (name: string) => radio(name).element() as HTMLInputElement;
 const value = () => page.getByTestId('value');
 const submitted = () => page.getByTestId('submitted');
 const form = () => page.getByTestId('form').element() as HTMLFormElement;
-
-/** The dot transitions running on a radio. */
-const dot = (element: Element) =>
-	element
-		.getAnimations()
-		.filter(
-			(animation) =>
-				animation instanceof CSSTransition && animation.transitionProperty === 'background-size'
-		);
 
 test('a click on a radio or its label checks it, and value binds both ways', async () => {
 	const { rerender } = await render(RadioGroupHarness);
@@ -203,22 +193,6 @@ test('a disabled item or group is not checked by a click, and has the disabled l
 	expect(getComputedStyle(input('Low')).color).toBe(
 		resolve('var(--palta-color-content-disabled)', input('Low'))
 	);
-});
-
-test('a checked radio has an action edge and dot, and the dot grows in', async () => {
-	await render(RadioGroupHarness);
-	const low = input('Low');
-
-	low.click();
-	expect(dot(low)).toHaveLength(1);
-	await settle(low);
-	const style = getComputedStyle(low);
-	expect(style.backgroundSize).toBe('6px 6px');
-	expect(style.color).toBe(resolve('var(--palta-color-action)', low));
-	expect(style.boxShadow).toContain(
-		resolve('color-mix(in oklab, var(--palta-color-action) 25%, transparent)', low)
-	);
-	expect(style.borderTopLeftRadius).toBe('50%');
 });
 
 test('reduced motion shows the dot at once', async () => {

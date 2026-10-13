@@ -81,15 +81,22 @@ const mouse: BrowserCommand<[options: MouseOptions]> = async ({ page, iframe }, 
 	if (options.button === 'up') await page.mouse.up({ button });
 };
 
+type Browser = 'chromium' | 'firefox' | 'webkit';
+
 const browserProject = (
 	name: string,
-	browsers: ('chromium' | 'firefox' | 'webkit')[],
+	browsers: Browser[],
 	include: string[],
-	fileParallelism = true
+	{
+		fileParallelism = true,
+		groupOrder = 0,
+		exclude = []
+	}: { fileParallelism?: boolean; groupOrder?: number; exclude?: string[] } = {}
 ): TestProjectInlineConfiguration => ({
 	test: {
 		name,
 		fileParallelism,
+		sequence: { groupOrder },
 		browser: {
 			enabled: true,
 			// Headless Chromium hides scrollbars; without the flag they take up space, as on desktop
@@ -99,9 +106,29 @@ const browserProject = (
 			commands: { emulateReducedMotion, emulateTouch, mouse, touch }
 		},
 		include,
+		exclude,
 		setupFiles: ['src/vitest-setup-client.ts']
 	}
 });
+
+const browserTests = '*.svelte.{test,spec}.{js,ts}';
+// Tests that sample animation frames or race real time. A loaded machine drops frames, so they
+// run apart from the rest, one file at a time.
+const motionTests = '*.motion.svelte.{test,spec}.{js,ts}';
+
+// The suites that also run in Firefox and WebKit.
+const engineSuites = ['src/lib/components/*', 'src/lib/focus', 'src/lib/overlay', 'src/routes/**'];
+const inEngineSuites = (files: string) => engineSuites.map((dir) => `${dir}/${files}`);
+
+/** A project per browser, each in its own group, so no two motion files ever run at once. */
+const motionProjects = (['chromium', 'firefox', 'webkit'] as const).map((browser, index) =>
+	browserProject(
+		`motion-${browser}`,
+		[browser],
+		browser === 'chromium' ? [`src/**/${motionTests}`] : inEngineSuites(motionTests),
+		{ fileParallelism: false, groupOrder: index + 1 }
+	)
+);
 
 export default defineConfig({
 	plugins: [
@@ -119,21 +146,16 @@ export default defineConfig({
 		// Files per project at once, so the three browsers running side by side share the CPU.
 		maxWorkers: '50%',
 		projects: [
-			browserProject('client', ['chromium'], ['src/**/*.svelte.{test,spec}.{js,ts}']),
-			// The suites that also run in Firefox and WebKit. Their files run one at a time: the pages
-			// of one Firefox take window focus from each other, which blurs the page that lost it and
-			// stalls its animations.
-			browserProject(
-				'engines',
-				['firefox', 'webkit'],
-				[
-					'src/lib/components/*/*.svelte.{test,spec}.{js,ts}',
-					'src/lib/focus/*.svelte.{test,spec}.{js,ts}',
-					'src/lib/overlay/*.svelte.{test,spec}.{js,ts}',
-					'src/routes/**/*.svelte.{test,spec}.{js,ts}'
-				],
-				false
-			),
+			browserProject('client', ['chromium'], [`src/**/${browserTests}`], {
+				exclude: [`src/**/${motionTests}`]
+			}),
+			// Files run one at a time: the pages of one Firefox take window focus from each other,
+			// which blurs the page that lost it and stalls its animations.
+			browserProject('engines', ['firefox', 'webkit'], inEngineSuites(browserTests), {
+				fileParallelism: false,
+				exclude: [`src/**/${motionTests}`]
+			}),
+			...motionProjects,
 			{
 				test: {
 					name: 'server',

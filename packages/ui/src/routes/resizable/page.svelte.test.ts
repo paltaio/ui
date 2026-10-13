@@ -3,7 +3,6 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Page from './+page.svelte';
 
-const frame = () => new Promise(requestAnimationFrame);
 const sheet = () => page.getByRole('dialog', { name: 'Details' });
 const toggle = () => page.getByRole('button', { name: 'Toggle details' });
 
@@ -23,22 +22,6 @@ async function phone() {
 	await page.viewport(390, 844);
 	await render(Page, { data: { hostsSize: undefined }, params: {}, form: undefined });
 }
-
-test('the saved size of the persisted example is there from the first render, and stays', async () => {
-	await render(Page, { data: { hostsSize: 31 }, params: {}, form: undefined });
-	const handle = page.getByRole('separator', { name: 'Resize host details' }).element();
-	const panel = document.getElementById(handle.getAttribute('aria-controls') ?? '');
-	const group = handle.parentElement;
-	if (!panel || !group) throw new Error('the persisted example has no panel');
-	const share = () => (panel.getBoundingClientRect().width / group.clientWidth) * 100;
-
-	expect(handle.getAttribute('aria-valuenow')).toBe('31');
-	const first = share();
-	expect(first).toBeCloseTo(31, 0);
-	await frame();
-	await frame();
-	expect(share()).toBe(first);
-});
 
 test('the details sheet opens with focus on the selected tab, from a click and from the keyboard', async () => {
 	await phone();
