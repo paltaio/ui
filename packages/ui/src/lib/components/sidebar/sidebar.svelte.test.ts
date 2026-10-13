@@ -1,3 +1,4 @@
+import { breakpoints } from '@palta/tokens/breakpoints';
 import axe from 'axe-core';
 import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -334,17 +335,23 @@ test('the shortcut opens and closes the sheet', async () => {
 	await expect.element(sheetState()).toHaveTextContent('Sheet closed');
 });
 
-test('the breakpoint defaults to the --palta-breakpoint-sidebar token', async () => {
-	expect(
+test('the breakpoint defaults to the breakpoint.sidebar token, and setting the custom property does not change it', async () => {
+	expect(breakpoints.sidebar).toBe(
 		getComputedStyle(document.documentElement).getPropertyValue('--palta-breakpoint-sidebar').trim()
-	).toBe('768px');
+	);
+	const px = parseFloat(breakpoints.sidebar);
+	const width = innerWidth,
+		height = innerHeight;
+	onTestFinished(() => page.viewport(width, height));
 
-	const narrow = await render(SidebarHarness, { breakpoint: null, token: `${innerWidth + 1}px` });
+	await page.viewport(px - 1, 600);
+	const narrow = await render(SidebarHarness, { breakpoint: null, token: '0px' });
 	await expect.element(root()).toHaveAttribute('data-sheet', '');
 	expect(panel().query()).toBeNull();
 	await narrow.unmount();
 
-	await render(SidebarHarness, { breakpoint: null, token: `${innerWidth}px` });
+	await page.viewport(px, 600);
+	await render(SidebarHarness, { breakpoint: null, token: `${px * 2}px` });
 	await expect.element(nav()).toBeVisible();
 	await expect.element(root()).not.toHaveAttribute('data-sheet');
 });

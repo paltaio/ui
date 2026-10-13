@@ -46,7 +46,7 @@
 		shortcut?: string | false;
 		/** `null` reads the breakpoint token. */
 		breakpoint?: string | null;
-		/** Sets the breakpoint token. */
+		/** Sets `--palta-breakpoint-sidebar`. */
 		token?: string;
 		/** Sets the panel duration token. Without it or `duration` motion is reduced. */
 		panelDuration?: string;

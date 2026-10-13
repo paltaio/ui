@@ -138,7 +138,7 @@ Renders a `<div>` that lays out the panel and the page in a row, as tall as the 
 
 `shortcut` is modifiers, then one key, joined by `+`: `mod`, `ctrl`, `meta`, `alt`, and `shift`, then a character or a key name such as `ArrowLeft`, `Enter`, `Escape`, or `F2`, in any case: `mod+b`, `alt+shift+s`, `mod+arrowleft`. `mod` is Control or Meta, so `mod+b` is Ctrl+B and Cmd+B. In development, a shortcut with a part it does not know logs a warning and does nothing.
 
-`breakpoint` defaults to `--palta-breakpoint-sidebar` (768px), read from the `Sidebar.Root` element when it mounts.
+`breakpoint` defaults to the `breakpoint.sidebar` token (768px) from `@palta/tokens/breakpoints`. Setting `--palta-breakpoint-sidebar` in CSS does not move it; pass `breakpoint` instead.
 
 ## Sidebar.Panel
 

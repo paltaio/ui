@@ -5,8 +5,9 @@ Renders a `<div>` as tall as the viewport. Below the breakpoint the panel is a s
 the page.
 -->
 <script lang="ts">
+	import { breakpoints } from '@palta/tokens/breakpoints';
 	import { DEV } from 'esm-env';
-	import { untrack, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -39,8 +40,8 @@ the page.
 		 */
 		shortcut?: string | false;
 		/**
-		 * CSS length: below this viewport width the panel is a sheet. Defaults to
-		 * `--palta-breakpoint-sidebar`.
+		 * CSS length: below this viewport width the panel is a sheet. Defaults to the
+		 * `breakpoint.sidebar` token.
 		 */
 		breakpoint?: string;
 		class?: ClassValue;
@@ -115,31 +116,24 @@ the page.
 		});
 	});
 
-	/**
-	 * The breakpoint token as the element computes it, so an override on an ancestor applies. It is
-	 * read on mount, so the server and hydration render the panel beside the page.
-	 */
-	let token: string | undefined = $state();
-	const narrow = $derived(
-		token === undefined ? null : new MediaQuery(`(width < ${breakpoint ?? token})`)
-	);
-	const sheet = $derived(narrow?.current ?? false);
-
-	function readToken(node: HTMLElement) {
-		token = getComputedStyle(node).getPropertyValue('--palta-breakpoint-sidebar').trim();
-	}
+	// The server and hydration render the panel beside the page; the viewport decides once mounted.
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
+	const narrow = $derived(new MediaQuery(`(width < ${breakpoint ?? breakpoints.sidebar})`));
+	const sheet = $derived(mounted && narrow.current);
 
 	// Leaving the sheet layout closes the sheet. The parent owns `sheetOpen` and hears about the
 	// close through `onSheetOpenChange`, which a value derived here would not reach.
 	$effect(() => {
-		if (narrow && !narrow.current) untrack(() => root.setSheetOpen(false));
+		if (!narrow.current) untrack(() => root.setSheetOpen(false));
 	});
 </script>
 
 <div
 	bind:this={ref}
 	{...rest}
-	{@attach readToken}
 	class={['palta-sidebar-root', className]}
 	data-slot="sidebar-root"
 	data-state={root.collapsed ? 'collapsed' : 'expanded'}

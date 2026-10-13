@@ -495,16 +495,13 @@ test.describe('sheet', () => {
 });
 
 test.describe('breakpoint', () => {
-	/** The viewport width below which the panel is a sheet, from the token. */
+	/**
+	 * The viewport width below which the panel is a sheet, from the token. The import runs in the
+	 * test, after the web server has built the tokens.
+	 */
 	async function breakpoint() {
-		const { default: tokens } = await import('@palta/tokens/tokens.json', {
-			with: { type: 'json' }
-		});
-		const token = tokens.permutations[0]?.tokens['breakpoint.sidebar'];
-		if (token?.type !== 'dimension' || token.value.unit !== 'px') {
-			throw new Error('breakpoint.sidebar is not a length in px');
-		}
-		return token.value.value;
+		const { breakpoints } = await import('@palta/tokens/breakpoints');
+		return parseFloat(breakpoints.sidebar);
 	}
 
 	async function expectSheet(page: Page) {

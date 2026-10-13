@@ -27,6 +27,10 @@
 			"types": "./dist/appearance.d.ts",
 			"default": "./dist/appearance.js"
 		},
+		"./breakpoints": {
+			"types": "./dist/breakpoints.d.ts",
+			"default": "./dist/breakpoints.js"
+		},
 		"./prepaint.js": "./dist/prepaint.js"
 	},
 	"devDependencies": {

@@ -11,6 +11,7 @@ Design tokens: CSS custom properties, self-hosted fonts, every resolved value as
 | `@palta/tokens/fonts/<family>/<file>` | WOFF2 files, latin and latin-ext subsets, and each family's `LICENSE` (SIL Open Font License 1.1)   |
 | `@palta/tokens/tokens.json`           | Resolved and CSS values for every combination of contexts, and each modifier's contexts and default |
 | `@palta/tokens/appearance`            | `applyAppearance`, `readAppearance`, `modifiers`, and the types of an appearance and `tokens.json`  |
+| `@palta/tokens/breakpoints`           | `breakpoints`: each breakpoint token as a CSS length, for media queries                             |
 | `@palta/tokens/prepaint.js`           | `paltaPrepaint`, which applies a saved appearance before first paint                                |
 
 ## CSS
@@ -49,6 +50,18 @@ Under `prefers-reduced-motion: reduce`, and on an element with a `data-rm` attri
 `value` is the Design Tokens Community Group (DTCG) value with aliases and color mixes resolved, and `unit` is set on numbers that carry one, such as `em` on tracking. `css.name` is the custom property in `tokens.css`, and `css.value` is the value in CSS syntax.
 
 `TokensFile`, `Permutation`, and `TokenEntry` from `@palta/tokens/appearance` describe this file, and importing `@palta/tokens/tokens.json` in TypeScript gives a `TokensFile`.
+
+## Breakpoints
+
+`@palta/tokens/breakpoints` exports the `breakpoint.*` tokens as CSS lengths, named by the rest of their path, for media queries built in script:
+
+```js
+import { breakpoints } from '@palta/tokens/breakpoints';
+
+const narrow = matchMedia(`(width < ${breakpoints.sidebar})`);
+```
+
+A breakpoint has the same value in every context.
 
 ## Appearance
 
