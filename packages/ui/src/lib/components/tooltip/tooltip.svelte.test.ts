@@ -4,16 +4,14 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
+import { frame, hoverStart, start, wait } from '../shared.test.utils.js';
 import TooltipHarness from './TooltipHarness.test.svelte';
 import { button, settled, tab, tooltip } from './tooltip.test.utils.js';
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Parks the mouse away from the triggers, so the next harness does not render under it.
 afterEach(async () => {
 	vi.useRealTimers();
-	const start = page.getByRole('textbox', { name: 'Start' });
-	if (start.query()) await start.hover({ force: true });
+	await hoverStart();
 });
 
 /** Fakes the timers behind the delays, so a test steps through a delay instead of waiting. */
@@ -121,7 +119,7 @@ test('pressing the trigger closes the tooltip, and focus from the press opens no
 	await button('Edit').click();
 	await expect.element(button('Edit')).toHaveFocus();
 	await expect.element(tooltip()).not.toBeInTheDocument();
-	await sleep(100);
+	await wait(100);
 	expect(tooltip().query()).toBeNull();
 });
 
@@ -129,7 +127,7 @@ test('focus moved by a script opens nothing until a key is pressed on the trigge
 	await render(TooltipHarness);
 	(button('Edit').element() as HTMLElement).focus();
 	await expect.element(button('Edit')).toHaveFocus();
-	await sleep(100);
+	await wait(100);
 	expect(tooltip().query()).toBeNull();
 
 	await userEvent.keyboard('{Shift}');
@@ -153,7 +151,7 @@ test('touch opens nothing, a mouse pointer does', async () => {
 	trigger.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
 	trigger.focus();
 	trigger.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
-	await sleep(100);
+	await wait(100);
 	expect(tooltip().query()).toBeNull();
 
 	trigger.blur();
@@ -196,14 +194,13 @@ test('the Escape that ends an input method composition in a field leaves the too
 	const onOpenChange = vi.fn();
 	await render(TooltipHarness, { open: true, onOpenChange });
 	await expect.element(tooltip()).toBeVisible();
-	const start = page.getByRole('textbox', { name: 'Start' });
-	(start.element() as HTMLElement).focus();
+	(start().element() as HTMLElement).focus();
 
 	for (const as of ['safari', 'composing'] as const) {
-		const event = composingKeydown(start.element(), 'Escape', as);
+		const event = composingKeydown(start().element(), 'Escape', as);
 		expect.soft(event.defaultPrevented, as).toBe(false);
 	}
-	await new Promise((done) => requestAnimationFrame(done));
+	await frame();
 	await expect.element(tooltip()).toBeVisible();
 	expect(onOpenChange).not.toHaveBeenCalled();
 

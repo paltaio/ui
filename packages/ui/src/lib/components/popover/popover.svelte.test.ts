@@ -1,29 +1,19 @@
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
-import { commands, page, userEvent, type Locator } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
+import { focus, frame, parkMouse, press, start } from '../shared.test.utils.js';
+import { transitions } from '../style.test.utils.js';
 import PopoverHarness from './PopoverHarness.test.svelte';
-import { content, focus, open, transitions, trigger } from './popover.test.utils.js';
+import { content, open, trigger } from './popover.test.utils.js';
 
 const dialog = () => page.getByRole('dialog', { name: 'Host filters' });
 const button = (name: string) => page.getByRole('button', { name, exact: true });
-const start = () => page.getByRole('textbox', { name: 'Start' });
 const name = () => page.getByRole('textbox', { name: 'Name' });
 const status = () => page.getByRole('combobox', { name: 'Status' });
 
-const at = (locator: Locator, x = 0.5, y = 0.5) => ({ selector: locator.selector, x, y });
-
-/** Presses and releases the mouse at a point of an element's box, given as fractions of it. */
-async function press(locator: Locator, x = 0.5, y = 0.5) {
-	onTestFinished(() => commands.mouse({ button: 'up' }));
-	await commands.mouse({ to: at(locator, x, y), button: 'down' });
-	await commands.mouse({ button: 'up' });
-}
-
 // Parks the mouse on the first field, so the next harness does not render under it.
-afterEach(async () => {
-	if (start().query()) await commands.mouse({ to: at(start()) });
-});
+afterEach(parkMouse);
 
 test('the trigger is a button that says it opens a dialog, and controls the content once open', async () => {
 	await render(PopoverHarness);
@@ -145,7 +135,7 @@ test('the Escape that ends an input method composition in a field leaves the pop
 		const event = composingKeydown(name().element(), 'Escape', as);
 		expect.soft(event.defaultPrevented, as).toBe(false);
 	}
-	await new Promise((done) => requestAnimationFrame(done));
+	await frame();
 	await expect.element(content()).toHaveAttribute('data-state', 'open');
 	await expect.element(name()).toHaveFocus();
 

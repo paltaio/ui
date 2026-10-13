@@ -2,13 +2,8 @@ import { expect, test, vi } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import AlertDialogHarness from './AlertDialogHarness.test.svelte';
+import { own } from '../dialog/dialog.test.utils.js';
 import { action, content, trigger } from './alert-dialog.test.utils.js';
-
-/** The animations of the dialog and its backdrop, without those of elements inside it. */
-const own = (node: HTMLDialogElement) =>
-	node
-		.getAnimations({ subtree: true })
-		.filter(({ effect }) => effect instanceof KeyframeEffect && effect.target === node);
 
 /** Ends the animations of the dialog and its backdrop, once the dialog started them. */
 async function finish(node: HTMLDialogElement) {

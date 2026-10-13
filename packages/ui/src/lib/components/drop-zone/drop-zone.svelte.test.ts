@@ -1,8 +1,8 @@
-import axe from 'axe-core';
 import { flushSync } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
 import DropZoneHarness from './DropZoneHarness.test.svelte';
 
 const zone = () => page.getByTestId('zone').element() as HTMLElement;
@@ -219,14 +219,11 @@ test('the overlay fades in, without the fade under reduced motion', async () => 
 });
 
 test('the zone with its overlay has no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		const { container, unmount } = await render(DropZoneHarness, { theme, onFiles: () => {} });
-		drag(zone(), 'dragenter', transfer(png()));
-		expect(overlay()).not.toBeNull();
-		const results = await axe.run(container);
-
-		expect(results.violations).toEqual([]);
-		expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
-		await unmount();
-	}
+	await expectNoAxe(DropZoneHarness, [{ onFiles: () => {} }], {
+		contrast: true,
+		prepare: () => {
+			drag(zone(), 'dragenter', transfer(png()));
+			expect(overlay()).not.toBeNull();
+		}
+	});
 });

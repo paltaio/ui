@@ -2,6 +2,8 @@ import type { ComponentProps } from 'svelte';
 import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { frame } from '../shared.test.utils.js';
+import { seek } from '../style.test.utils.js';
 import {
 	expectOn,
 	expectUnder,
@@ -20,12 +22,6 @@ async function running() {
 	const animations = transitions();
 	for (const animation of animations) animation.pause();
 	return animations;
-}
-
-function seek(animations: Animation[], fraction: number) {
-	for (const animation of animations) {
-		animation.currentTime = Number(animation.effect?.getComputedTiming().duration) * fraction;
-	}
 }
 
 function finishAll() {
@@ -145,8 +141,6 @@ function offCenter(name: string) {
 		? Math.abs(target.top + target.height / 2 - (track.top + track.height / 2))
 		: Math.abs(target.left + target.width / 2 - (track.left + track.width / 2));
 }
-
-const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 
 /** The new animations on the indicator once a change has started `edges` of the pill, paused. */
 async function paused(before: Animation[] = [], edges = 2) {

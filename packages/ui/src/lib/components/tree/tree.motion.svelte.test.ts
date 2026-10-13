@@ -1,14 +1,12 @@
 import { afterEach, expect, onTestFinished, test } from 'vitest';
-import { commands, page, userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { chevron, collapse, item, part, row, wait } from './tree.test.utils.js';
+import { frame, hoverStart, wait } from '../shared.test.utils.js';
+import { chevron, collapse, item, part, row } from './tree.test.utils.js';
 import TreeHarness from './TreeHarness.test.svelte';
 
 // Parks the mouse away from the tree, so no row starts the next test hovered.
-afterEach(async () => {
-	const start = page.getByRole('textbox', { name: 'Start' });
-	if (start.query()) await start.hover({ force: true });
-});
+afterEach(hoverStart);
 
 test('opening animates the height and opacity of the children', async () => {
 	await render(TreeHarness, { panelDuration: '10s' });
@@ -32,7 +30,6 @@ test('opening animates the height and opacity of the children', async () => {
 	await expect.element(item('guide.md')).toBeVisible();
 });
 
-const frame = () => new Promise<number>((done) => requestAnimationFrame(done));
 const remote = ['a', 'b', 'c'].map((name) => ({ value: `remote/${name}`, label: `${name}.txt` }));
 
 /** Samples the top of the row below the lazy parent each frame until `stop`. */

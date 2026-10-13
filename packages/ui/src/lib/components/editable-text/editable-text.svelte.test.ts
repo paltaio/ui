@@ -1,8 +1,8 @@
-import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
+import { expectNoAxe } from '../axe.test.utils.js';
 import { resolve } from '../style.test.utils.js';
 import { button, field, preview, root, trigger, two, view } from './editable-text.test.utils.js';
 import EditableTextField from './EditableTextField.svelte';
@@ -500,20 +500,11 @@ test('has no axe violations in both themes, in view, editing, and with editOn', 
 		{ editOn: 'dblclick' as const },
 		{ value: '', placeholder: 'Add a name' }
 	];
-	for (const theme of ['carbon', 'graphite']) {
-		for (const props of cases) {
-			for (const multiline of [false, true]) {
-				const { container, unmount } = await render(Harness, {
-					...props,
-					theme,
-					multiline,
-					cancel: true
-				});
-				const results = await axe.run(container);
-				expect(results.violations).toEqual([]);
-				expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
-				await unmount();
-			}
-		}
-	}
+	await expectNoAxe(
+		Harness,
+		cases.flatMap((props) =>
+			[false, true].map((multiline) => ({ ...props, multiline, cancel: true }))
+		),
+		{ contrast: true }
+	);
 });

@@ -1,10 +1,11 @@
-import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
+import { frame } from '../shared.test.utils.js';
 import { resolve, settle } from '../style.test.utils.js';
 import SwitchHarness from './SwitchHarness.test.svelte';
-import { edges, egress, frame, node, root } from './switch.test.utils.js';
+import { edges, egress, node, root } from './switch.test.utils.js';
 
 const notify = () => page.getByRole('switch', { name: 'Notify the owner' });
 const state = () => page.getByTestId('state');
@@ -295,17 +296,11 @@ test('prefers-reduced-motion moves the thumb at once, with no stretch on press',
 });
 
 test('every state has no axe violations in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		for (const props of [
-			{},
-			{ checked: true },
-			{ error: 'Required for this kit.', required: true },
-			{ disabled: true, checked: true },
-			{ shape: 'pill' as const, checked: true }
-		]) {
-			const { container, unmount } = await render(SwitchHarness, { theme, ...props });
-			expect((await axe.run(container)).violations).toEqual([]);
-			await unmount();
-		}
-	}
+	await expectNoAxe(SwitchHarness, [
+		{},
+		{ checked: true },
+		{ error: 'Required for this kit.', required: true },
+		{ disabled: true, checked: true },
+		{ shape: 'pill', checked: true }
+	]);
 });

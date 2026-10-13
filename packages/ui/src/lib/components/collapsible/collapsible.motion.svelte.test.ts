@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { seek } from '../style.test.utils.js';
 import CollapsibleHarness from './CollapsibleHarness.test.svelte';
 import { content, height, trigger } from './collapsible.test.utils.js';
 
@@ -10,12 +11,6 @@ async function transition(element: Element) {
 	const [animation] = element.getAnimations();
 	animation.pause();
 	return animation;
-}
-
-/** Puts a paused transition at a fraction of its duration. */
-function seek(animation: Animation, fraction: number) {
-	const duration = Number(animation.effect?.getComputedTiming().duration);
-	animation.currentTime = duration * fraction;
 }
 
 test('opening animates the height from zero to the measured height, then lets it go', async () => {
@@ -28,12 +23,12 @@ test('opening animates the height from zero to the measured height, then lets it
 	expect(full).toBeGreaterThan(0);
 	expect(node.hasAttribute('data-animating')).toBe(true);
 
-	seek(animation, 0);
+	seek([animation], 0);
 	expect(height(node)).toBe(0);
-	seek(animation, 0.5);
+	seek([animation], 0.5);
 	expect(height(node)).toBeGreaterThan(0);
 	expect(height(node)).toBeLessThan(full);
-	seek(animation, 1);
+	seek([animation], 1);
 	expect(height(node)).toBeCloseTo(full, 1);
 
 	animation.finish();
@@ -50,9 +45,9 @@ test('closing animates the height from where it is to zero, then hides the conte
 	const animation = await transition(node);
 	expect(node.getAttribute('data-state')).toBe('closed');
 	expect(node.hasAttribute('hidden')).toBe(false);
-	seek(animation, 0);
+	seek([animation], 0);
 	expect(height(node)).toBeCloseTo(full, 1);
-	seek(animation, 0.5);
+	seek([animation], 0.5);
 	expect(height(node)).toBeGreaterThan(0);
 	expect(height(node)).toBeLessThan(full);
 
@@ -72,7 +67,7 @@ test('child margins stay inside the content, so its height holds when the animat
 
 	(trigger().element() as HTMLElement).click();
 	const opening = await transition(node);
-	seek(opening, 1);
+	seek([opening], 1);
 	const full = root.getBoundingClientRect().height;
 	opening.finish();
 	await expect.element(content()).not.toHaveAttribute('data-animating');
@@ -81,7 +76,7 @@ test('child margins stay inside the content, so its height holds when the animat
 	const top = list.getBoundingClientRect().top;
 	(trigger().element() as HTMLElement).click();
 	const closing = await transition(node);
-	seek(closing, 0);
+	seek([closing], 0);
 	expect(list.getBoundingClientRect().top).toBeCloseTo(top, 1);
 	closing.finish();
 });
@@ -93,14 +88,14 @@ test('closing during the opening animation continues from the current height', a
 	button.click();
 
 	const opening = await transition(node);
-	seek(opening, 0.3);
+	seek([opening], 0.3);
 	const midway = height(node);
 	expect(midway).toBeGreaterThan(0);
 
 	button.click();
 	await expect.poll(() => node.getAnimations()[0]).not.toBe(opening);
 	const closing = await transition(node);
-	seek(closing, 0);
+	seek([closing], 0);
 	expect(height(node)).toBeCloseTo(midway, 1);
 
 	closing.finish();

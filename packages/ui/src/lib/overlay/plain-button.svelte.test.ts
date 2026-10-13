@@ -1,7 +1,7 @@
-import axe from 'axe-core';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../components/axe.test.utils.js';
 import { resolve } from '../components/style.test.utils.js';
 import PlainButtonHarness from './PlainButtonHarness.test.svelte';
 
@@ -54,12 +54,5 @@ test('a disabled default button takes the disabled text color', async () => {
 });
 
 test('the default buttons have no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		const { container, unmount } = await render(PlainButtonHarness, { theme });
-		const results = await axe.run(container);
-
-		expect(results.violations).toEqual([]);
-		expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
-		await unmount();
-	}
+	await expectNoAxe(PlainButtonHarness, [{}], { contrast: true });
 });

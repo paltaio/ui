@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { frame } from '../shared.test.utils.js';
 import { resolve, settle } from '../style.test.utils.js';
 import SwitchHarness from './SwitchHarness.test.svelte';
-import { edges, frame, node, root } from './switch.test.utils.js';
+import { edges, node, root } from './switch.test.utils.js';
 
 /** The transitions of the thumb's edges, by edge. */
 const thumb = (element: Element = root()) =>

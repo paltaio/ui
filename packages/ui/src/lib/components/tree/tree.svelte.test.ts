@@ -3,8 +3,9 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
+import { frame, hoverStart, wait } from '../shared.test.utils.js';
 import { resolve } from '../style.test.utils.js';
-import { chevron, collapse, item, part, row, wait } from './tree.test.utils.js';
+import { chevron, collapse, item, part, row } from './tree.test.utils.js';
 import TreeHarness from './TreeHarness.test.svelte';
 
 const tree = () => page.getByRole('tree', { name: 'Files' });
@@ -22,10 +23,7 @@ async function expectFocus(name: string) {
 }
 
 // Parks the mouse away from the tree, so no row starts the next test hovered.
-afterEach(async () => {
-	const start = page.getByRole('textbox', { name: 'Start' });
-	if (start.query()) await start.hover({ force: true });
-});
+afterEach(hoverStart);
 
 test('wires roles, levels, sizes, positions, and open state, with data-slot on each part', async () => {
 	await render(TreeHarness, { expanded: ['src', 'src/lib'] });
@@ -230,7 +228,7 @@ test('the keys of an input method composition neither move, open, nor select', a
 			expect.soft(event.defaultPrevented, `${as} ${key}`).toBe(false);
 		}
 	}
-	await new Promise((done) => requestAnimationFrame(done));
+	await frame();
 	await expectFocus('docs');
 	await expect.element(item('docs')).toHaveAttribute('aria-expanded', 'false');
 	await expect.element(item('docs')).toHaveAttribute('aria-selected', 'false');

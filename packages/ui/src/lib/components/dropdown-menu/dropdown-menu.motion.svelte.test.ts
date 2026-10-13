@@ -1,30 +1,26 @@
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { at, focus, parkMouse, press, tab } from '../shared.test.utils.js';
+import { finish, opacity, seek, transitions } from '../style.test.utils.js';
 import DropdownMenuHarness from './DropdownMenuHarness.test.svelte';
 import {
-	at,
 	box,
 	checkbox,
 	chosen,
 	content,
-	focus,
 	item,
 	menu,
-	press,
 	scale,
-	start,
 	sub,
-	tab,
 	text,
-	transitions,
 	trigger
 } from './dropdown-menu.test.utils.js';
 
 // Parks the mouse on the first field, so the next harness does not render under it.
 afterEach(async () => {
 	vi.useRealTimers();
-	if (start().query()) await commands.mouse({ to: at(start()) });
+	await parkMouse();
 });
 
 /** The running transitions of the content, paused, once it started them. */
@@ -34,19 +30,6 @@ async function running(node: Element) {
 	for (const transition of list) transition.pause();
 	return list;
 }
-
-/** Puts paused transitions at a fraction of their duration. */
-function seek(list: Animation[], fraction: number) {
-	for (const transition of list) {
-		transition.currentTime = Number(transition.effect?.getComputedTiming().duration) * fraction;
-	}
-}
-
-const finish = (list: Animation[]) => {
-	for (const transition of list) transition.finish();
-};
-
-const opacity = (element: Element) => Number(getComputedStyle(element).opacity);
 
 test('moving toward the open submenu across another item keeps it open; moving away hands focus to the item', async () => {
 	await render(DropdownMenuHarness);
@@ -130,7 +113,7 @@ test('through the entrance the aligned edge and the trigger-side edge hold still
 				duration: 10000,
 				easing: 'linear'
 			});
-			await tab();
+			await tab(trigger());
 			await userEvent.keyboard('{Enter}');
 			const node = content().element();
 			const list = await running(node);
@@ -169,7 +152,7 @@ test('through its entrance a submenu holds still its edge toward the trigger and
 			duration: 10000,
 			easing: 'linear'
 		});
-		await tab();
+		await tab(trigger());
 		await userEvent.keyboard('{Enter}');
 		finish(await running(content().element()));
 		focus(item('Move to group'));
@@ -197,7 +180,7 @@ test('through its entrance a submenu holds still its edge toward the trigger and
 
 test('closing while it opens, and opening while it closes, turn around from where the menu got to', async () => {
 	await render(DropdownMenuHarness, { duration: 10000, easing: 'linear' });
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	const node = content().element();
 	const opening = await running(node);
@@ -231,7 +214,7 @@ test('duration and easing set the transitions of the menu and the submenu, openi
 		});
 	const expected = Array(2).fill({ duration: 5000, easing: 'linear' });
 
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	const node = content().element();
 	const opening = await running(node);
@@ -272,7 +255,7 @@ test('by default it opens over the menu duration with the enter easing, and clos
 	const closing = token('--palta-duration-fast', '--palta-ease-standard');
 	expect(parseFloat(closing[0])).toBeLessThan(parseFloat(opening[0]));
 
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	const node = content().element();
 	finish(await running(node));
@@ -289,7 +272,7 @@ test('by default it opens over the menu duration with the enter easing, and clos
 test('a closing menu takes no presses and no focus', async () => {
 	const onOpenChange = vi.fn();
 	await render(DropdownMenuHarness, { duration: 10000, onOpenChange });
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	const node = content().element() as HTMLElement;
 	finish(await running(node));

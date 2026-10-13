@@ -3,6 +3,7 @@ import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { wait } from '../shared.test.utils.js';
 import DialogHarness from './DialogHarness.test.svelte';
 import {
 	backdrop,
@@ -15,8 +16,7 @@ import {
 	state,
 	toward,
 	trigger,
-	viewportMouse,
-	wait
+	viewportMouse
 } from './dialog.test.utils.js';
 import type { DialogSide } from './types.js';
 

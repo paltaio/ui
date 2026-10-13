@@ -1,8 +1,9 @@
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { finish, opacity, seek } from '../style.test.utils.js';
 import DialogHarness from './DialogHarness.test.svelte';
-import { close, content, dialog, own, state, trigger } from './dialog.test.utils.js';
+import { backdrop, close, content, dialog, own, state, trigger } from './dialog.test.utils.js';
 
 /** The running animations of the dialog and its backdrop, paused, once the dialog started them. */
 async function animations(node: HTMLDialogElement) {
@@ -11,20 +12,6 @@ async function animations(node: HTMLDialogElement) {
 	for (const animation of running) animation.pause();
 	return running;
 }
-
-/** Puts paused animations at a fraction of their duration. */
-function seek(running: Animation[], fraction: number) {
-	for (const animation of running) {
-		animation.currentTime = Number(animation.effect?.getComputedTiming().duration) * fraction;
-	}
-}
-
-const finish = (running: Animation[]) => {
-	for (const animation of running) animation.finish();
-};
-
-const opacity = (element: Element) => Number(getComputedStyle(element).opacity);
-const backdrop = (element: Element) => Number(getComputedStyle(element, '::backdrop').opacity);
 
 test('opening fades and lifts the dialog in while the backdrop fades in', async () => {
 	await render(DialogHarness, { duration: 10000 });

@@ -1,7 +1,7 @@
-import axe from 'axe-core';
 import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
 import { iconSearch } from '../../icons/index.js';
 import { resolve, settle } from '../style.test.utils.js';
 import CopyEndHarness from './CopyEndHarness.test.svelte';
@@ -321,14 +321,7 @@ test('a CopyButton in end sits as an icon button does: inset, square, and concen
 });
 
 test('a CopyButton in end has no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		const { container, unmount } = await render(CopyEndHarness, { theme });
-		const results = await axe.run(container);
-
-		expect(results.violations).toEqual([]);
-		expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
-		await unmount();
-	}
+	await expectNoAxe(CopyEndHarness, [{}], { contrast: true });
 });
 
 test('a Kbd at the end sits as far from the end as from the top', async () => {
@@ -389,12 +382,5 @@ test('an icon given as a prop is hidden from assistive technology', async () => 
 });
 
 test('the sizes, states, adornments and number field have no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		const { container, unmount } = await render(InputHarness, { theme, search: 'nightly' });
-		const results = await axe.run(container);
-
-		expect(results.violations).toEqual([]);
-		expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
-		await unmount();
-	}
+	await expectNoAxe(InputHarness, [{ search: 'nightly' }], { contrast: true });
 });

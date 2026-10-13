@@ -1,9 +1,8 @@
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { frame } from '../../lib/components/shared.test.utils.js';
 import Page from './+page.svelte';
-
-const frame = () => new Promise(requestAnimationFrame);
 
 test('the saved size of the persisted example is there from the first render, and stays', async () => {
 	await render(Page, { data: { hostsSize: 31 }, params: {}, form: undefined });

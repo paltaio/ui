@@ -1,9 +1,9 @@
-import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconInbox } from '../../icons/index.js';
+import { expectNoAxe } from '../axe.test.utils.js';
 import EmptyState from './EmptyState.svelte';
 import EmptyStateHarness from './EmptyStateHarness.test.svelte';
 import EmptyStateSidebar from './EmptyStateSidebar.test.svelte';
@@ -148,11 +148,5 @@ test('in a collapsed sidebar it keeps its expanded layout', async () => {
 });
 
 test('has no axe violations in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		const { container, unmount } = await render(EmptyStateHarness, { theme });
-		const results = await axe.run(container);
-		expect(results.violations).toEqual([]);
-		expect(results.incomplete.find((rule) => rule.id === 'color-contrast')).toBeUndefined();
-		await unmount();
-	}
+	await expectNoAxe(EmptyStateHarness, [{}], { contrast: true });
 });

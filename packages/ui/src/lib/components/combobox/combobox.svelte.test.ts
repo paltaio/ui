@@ -4,7 +4,9 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
-import { settle } from '../style.test.utils.js';
+import { expectNoAxe } from '../axe.test.utils.js';
+import { at, frame, parkMouse, press, start, tab } from '../shared.test.utils.js';
+import { settle, transitions } from '../style.test.utils.js';
 import ComboboxHarness from './ComboboxHarness.test.svelte';
 import ComboboxItem from './ComboboxItem.svelte';
 
@@ -14,7 +16,6 @@ const content = () => page.getByTestId('content');
 const option = (name: string) => page.getByRole('option', { name, exact: true });
 const toggle = () =>
 	page.getByTestId('stage').element().querySelector('[data-slot="combobox-toggle"]')!;
-const start = () => page.getByRole('textbox', { name: 'Start' });
 const value = () => page.getByTestId('value');
 const submitted = () => page.getByTestId('submitted');
 const status = () => document.querySelector<HTMLElement>('[data-slot="combobox-status"]')!;
@@ -24,7 +25,6 @@ const regions = [
 	{ value: 'fra', label: 'Frankfurt' }
 ];
 
-const at = (locator: Locator, x = 0.5, y = 0.5) => ({ selector: locator.selector, x, y });
 const box = (locator: Locator) => locator.element().getBoundingClientRect();
 const input = () => field().element() as HTMLInputElement;
 const text = (locator: Locator) =>
@@ -36,20 +36,6 @@ const shown = () =>
 		(node) => (node.querySelector('[data-slot="combobox-item-text"]')?.textContent ?? '').trim()
 	);
 
-/** Presses and releases the mouse at a point of an element's box, given as fractions of it. */
-async function press(locator: Locator, x = 0.5, y = 0.5) {
-	onTestFinished(() => commands.mouse({ button: 'up' }));
-	await commands.mouse({ to: at(locator, x, y), button: 'down' });
-	await commands.mouse({ button: 'up' });
-}
-
-/** Moves focus from the first field to the combobox. */
-async function tab() {
-	await start().click();
-	await userEvent.tab();
-	await expect.element(field()).toHaveFocus();
-}
-
 /** Whether the option is the highlighted one: the field's active descendant. */
 async function highlighted(name: string) {
 	const node = option(name).element();
@@ -57,13 +43,10 @@ async function highlighted(name: string) {
 	await expect.element(option(name)).toHaveAttribute('data-highlighted', '');
 }
 
-const transitions = (node: Element) =>
-	node.getAnimations().filter((animation) => animation instanceof CSSTransition);
-
 // Parks the mouse on the first field, so the next harness does not render under it.
 afterEach(async () => {
 	vi.useRealTimers();
-	if (start().query()) await commands.mouse({ to: at(start()) });
+	await parkMouse();
 });
 
 /** Fakes the timers behind the announcement delay, so a test steps through it. */
@@ -92,7 +75,7 @@ test('typing opens the list, named by the field label, filters it with diacritic
 	const onOpenChange = vi.fn();
 	const onInputValueChange = vi.fn();
 	await render(ComboboxHarness, { onOpenChange, onInputValueChange });
-	await tab();
+	await tab(field());
 
 	await userEvent.keyboard('sao');
 	await expect.element(listbox()).toBeVisible();
@@ -118,7 +101,7 @@ test('typing opens the list, named by the field label, filters it with diacritic
 
 test('the arrow keys move the highlight, skip disabled and hidden options, and stop at both ends', async () => {
 	await render(ComboboxHarness);
-	await tab();
+	await tab(field());
 
 	// Dublin is disabled, and Frankfurt between it and Falkenstein does not match.
 	await userEvent.keyboard('in');
@@ -135,7 +118,7 @@ test('the arrow keys move the highlight, skip disabled and hidden options, and s
 
 test('ArrowDown and ArrowUp open the list at the first and the last option, Alt+ArrowDown with none highlighted', async () => {
 	await render(ComboboxHarness);
-	await tab();
+	await tab(field());
 
 	await userEvent.keyboard('{ArrowDown}');
 	await expect.element(listbox()).toBeVisible();
@@ -162,7 +145,7 @@ test('with a value and items the field shows its label before opening, and openi
 	await expect.element(field()).toHaveValue('Frankfurt');
 	await expect.element(page.getByTestId('text')).toHaveTextContent('Frankfurt');
 	expect(content().query()).toBeNull();
-	await tab();
+	await tab(field());
 	await userEvent.keyboard('{ArrowDown}');
 	await highlighted('Frankfurt');
 	expect(shown()).toHaveLength(8);
@@ -176,7 +159,7 @@ test('with a value and items the field shows its label before opening, and openi
 
 test('Home and End move the caret in the field, not the highlight', async () => {
 	await render(ComboboxHarness);
-	await tab();
+	await tab(field());
 
 	await userEvent.keyboard('n');
 	await highlighted('Frankfurt');
@@ -194,7 +177,7 @@ test('Enter chooses the highlighted option, closes the list, and puts its label 
 	const onValueChange = vi.fn();
 	const onInputValueChange = vi.fn();
 	await render(ComboboxHarness, { onValueChange, onInputValueChange });
-	await tab();
+	await tab(field());
 
 	await userEvent.keyboard('mon{Enter}');
 	await expect.element(content()).not.toBeInTheDocument();
@@ -213,7 +196,7 @@ test('Enter chooses the highlighted option, closes the list, and puts its label 
 test('Escape closes the list, and a second Escape puts the label of the value back', async () => {
 	const onValueChange = vi.fn();
 	await render(ComboboxHarness, { value: 'ams', items: regions, onValueChange });
-	await tab();
+	await tab(field());
 
 	await userEvent.keyboard('{Control>}a{/Control}fra');
 	await expect.element(listbox()).toBeVisible();
@@ -232,7 +215,7 @@ test('Escape closes the list, and a second Escape puts the label of the value ba
 test('the Enter and Escape that end an input method composition neither choose, close, nor put the label back', async () => {
 	const onValueChange = vi.fn();
 	await render(ComboboxHarness, { value: 'ams', items: regions, onValueChange });
-	await tab();
+	await tab(field());
 	const composing = async (keys: string[]) => {
 		for (const as of ['safari', 'composing'] as const) {
 			for (const key of keys) {
@@ -240,7 +223,7 @@ test('the Enter and Escape that end an input method composition neither choose, 
 				expect.soft(event.defaultPrevented, `${as} ${key}`).toBe(false);
 			}
 		}
-		await new Promise((done) => requestAnimationFrame(done));
+		await frame();
 	};
 
 	await userEvent.keyboard('{Control>}a{/Control}fra');
@@ -265,7 +248,7 @@ test('the Enter and Escape that end an input method composition neither choose, 
 test('Tab closes the list without choosing, moves focus on, and puts the label back', async () => {
 	const onValueChange = vi.fn();
 	await render(ComboboxHarness, { value: 'ams', items: regions, onValueChange });
-	await tab();
+	await tab(field());
 
 	await userEvent.keyboard('{Control>}a{/Control}fr{ArrowDown}');
 	await expect.element(listbox()).toBeVisible();
@@ -280,7 +263,7 @@ test('Tab closes the list without choosing, moves focus on, and puts the label b
 test('leaving the field puts the label back, and leaving it cleared clears the value', async () => {
 	const onValueChange = vi.fn();
 	await render(ComboboxHarness, { value: 'ams', items: regions, onValueChange });
-	await tab();
+	await tab(field());
 
 	await userEvent.keyboard('x');
 	await expect.element(content()).toBeVisible();
@@ -372,7 +355,7 @@ test('a press that starts on the chevron and is released elsewhere leaves a late
 
 test('nothing matching shows the Empty row in a list that is not a listbox', async () => {
 	await render(ComboboxHarness);
-	await tab();
+	await tab(field());
 
 	await userEvent.keyboard('zz');
 	await expect.element(page.getByText('No region matches.')).toBeVisible();
@@ -393,7 +376,7 @@ test('nothing matching shows the Empty row in a list that is not a listbox', asy
 
 test('a query that matches nothing is announced 1400 ms after the last keystroke, with the Empty text', async () => {
 	await render(ComboboxHarness);
-	await tab();
+	await tab(field());
 	fakeTimers();
 
 	await userEvent.keyboard('zz');
@@ -425,7 +408,7 @@ test('a query that matches nothing is announced 1400 ms after the last keystroke
 
 test('the same no-match message is announced again after more typing', async () => {
 	await render(ComboboxHarness);
-	await tab();
+	await tab(field());
 	fakeTimers();
 	await userEvent.keyboard('zz');
 	vi.advanceTimersByTime(1400);
@@ -442,7 +425,7 @@ test('the same no-match message is announced again after more typing', async () 
 
 test('with filter={false} the region ends with the text of the last Empty', async () => {
 	await render(ComboboxHarness, { scene: 'results' });
-	await tab();
+	await tab(field());
 	fakeTimers();
 
 	await userEvent.keyboard('z');
@@ -454,26 +437,23 @@ test('with filter={false} the region ends with the text of the last Empty', asyn
 });
 
 test('the status region with a no-match announced has no axe violations in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		const { container, unmount } = await render(ComboboxHarness, { theme });
-		await tab();
-		fakeTimers();
-		await userEvent.keyboard('zz');
-		vi.advanceTimersByTime(1400);
-		await expect.poll(() => status().textContent).toBe('No region matches.');
-		vi.useRealTimers();
-
-		const results = await axe.run({ include: [container] });
-		expect(results.violations).toEqual([]);
-		await unmount();
-	}
+	await expectNoAxe(ComboboxHarness, [{}], {
+		prepare: async () => {
+			await tab(field());
+			fakeTimers();
+			await userEvent.keyboard('zz');
+			vi.advanceTimersByTime(1400);
+			await expect.poll(() => status().textContent).toBe('No region matches.');
+			vi.useRealTimers();
+		}
+	});
 });
 
 test('a custom filter decides which items show', async () => {
 	await render(ComboboxHarness, {
 		filter: (item, text) => item.label.toLowerCase().startsWith(text.toLowerCase())
 	});
-	await tab();
+	await tab(field());
 
 	await userEvent.keyboard('n');
 	expect(shown()).toEqual(['New York']);
@@ -483,7 +463,7 @@ test('a custom filter decides which items show', async () => {
 test('with filter={false} the list shows what the consumer renders for the text, highlighting the first result', async () => {
 	const onValueChange = vi.fn();
 	await render(ComboboxHarness, { scene: 'results', onValueChange });
-	await tab();
+	await tab(field());
 
 	await userEvent.keyboard('z');
 	await expect.element(page.getByText('No region matches.')).toBeVisible();
@@ -508,7 +488,7 @@ test('with a name the value submits with the form, and a reset puts back the fir
 	form.requestSubmit();
 	await expect.element(submitted()).toHaveTextContent('ams');
 
-	await tab();
+	await tab(field());
 	await userEvent.keyboard('{Control>}a{/Control}sing{Enter}');
 	await expect.element(value()).toHaveTextContent('sin');
 	await expect.element(field()).toHaveValue('Singapore');
@@ -591,7 +571,7 @@ test('text the parent writes to inputValue shows in the field and filters the li
 	await expect.element(field()).toHaveValue('fr');
 	await expect.element(value()).toHaveTextContent('ams');
 
-	await tab();
+	await tab(field());
 	await userEvent.keyboard('{ArrowDown}');
 	await highlighted('Frankfurt');
 	expect(shown()).toEqual(['Frankfurt']);
@@ -636,7 +616,7 @@ for (const size of ['sm', 'md'] as const) {
 		expect(height).toBe(other?.getBoundingClientRect().height);
 		expect(height).toBe(box(page.getByRole('button', { name: 'Add' })).height);
 
-		await tab();
+		await tab(field());
 		await userEvent.keyboard('{ArrowDown}');
 		await expect.element(listbox()).toBeVisible();
 		await expect.element(content()).toHaveAttribute('data-size', size);
@@ -649,7 +629,7 @@ for (const size of ['sm', 'md'] as const) {
 
 test('the rows look like those of Select: a detail at the end before the check, in tabular numerals', async () => {
 	await render(ComboboxHarness);
-	await tab();
+	await tab(field());
 	await userEvent.keyboard('{ArrowUp}');
 	const row = option('Singapore 3 zones').element();
 	expect(row.classList.contains('palta-list-option')).toBe(true);
@@ -692,7 +672,7 @@ test('inside a Popover the list renders in a nested layer: choosing keeps the po
 
 test('reduced motion opens and closes at once, even with a duration set', async () => {
 	await render(ComboboxHarness, { duration: 5000, reducedMotion: true });
-	await tab();
+	await tab(field());
 	await userEvent.keyboard('{ArrowDown}');
 	await expect.element(listbox()).toBeVisible();
 	expect(transitions(content().element())).toEqual([]);
@@ -705,7 +685,7 @@ test('prefers-reduced-motion makes a set duration 0', async () => {
 	onTestFinished(() => commands.emulateReducedMotion(false));
 	await commands.emulateReducedMotion(true);
 	await render(ComboboxHarness, { duration: 5000 });
-	await tab();
+	await tab(field());
 	await userEvent.keyboard('{ArrowDown}');
 	await expect.element(listbox()).toBeVisible();
 	expect(transitions(content().element())).toEqual([]);
@@ -722,7 +702,7 @@ test('on a coarse pointer the options are as tall as the density rows, and the f
 	if (!(await commands.emulateTouch(true)))
 		context.skip('the engine cannot emulate a touch screen');
 
-	await tab();
+	await tab(field());
 	await userEvent.keyboard('{ArrowDown}');
 	const row = parseFloat(getComputedStyle(container).getPropertyValue('--palta-row-h'));
 	expect(box(option('Amsterdam')).height).toBe(row);
@@ -746,7 +726,7 @@ test('an open list has no axe violations, contrast included, in both themes', as
 			value: 'fra',
 			items: regions
 		});
-		await tab();
+		await tab(field());
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
 		await highlighted('Falkenstein');
 

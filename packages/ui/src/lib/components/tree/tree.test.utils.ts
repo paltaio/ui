@@ -11,4 +11,3 @@ export function part(name: string, slot: string) {
 export const row = (name: string) => part(name, 'tree-row');
 export const chevron = (name: string) => part(name, 'tree-chevron');
 export const collapse = (name: string) => part(name, 'tree-group').parentElement as HTMLElement;
-export const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));

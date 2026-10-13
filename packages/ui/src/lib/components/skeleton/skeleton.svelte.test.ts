@@ -1,7 +1,7 @@
-import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { cdp, page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
 import SkeletonHarness from './SkeletonHarness.test.svelte';
 import SkeletonItem from './SkeletonItem.svelte';
 
@@ -130,14 +130,5 @@ test('an item outside Skeleton.Root throws an error that names it', async () => 
 });
 
 test('has no axe violations in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		const { container, unmount } = await render(SkeletonHarness, {
-			theme,
-			lines: 3,
-			second: true,
-			block: true
-		});
-		expect((await axe.run(container)).violations).toEqual([]);
-		await unmount();
-	}
+	await expectNoAxe(SkeletonHarness, [{ lines: 3, second: true, block: true }]);
 });

@@ -1,7 +1,7 @@
-import axe from 'axe-core';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
 import FileTriggerHarness from './FileTriggerHarness.test.svelte';
 
 const trigger = () => page.getByRole('button', { name: 'Attach files' });
@@ -116,18 +116,9 @@ test('adds no whitespace after the trigger, so it can sit inside a sentence', as
 });
 
 test('as its own button or on a Button it has no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		for (const asButton of [false, true]) {
-			const { container, unmount } = await render(FileTriggerHarness, {
-				theme,
-				asButton,
-				onFiles: () => {}
-			});
-			const results = await axe.run(container);
-
-			expect(results.violations).toEqual([]);
-			expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
-			await unmount();
-		}
-	}
+	await expectNoAxe(
+		FileTriggerHarness,
+		[false, true].map((asButton) => ({ asButton, onFiles: () => {} })),
+		{ contrast: true }
+	);
 });

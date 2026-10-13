@@ -1,7 +1,8 @@
-import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
+import { hoverStart } from '../shared.test.utils.js';
 import { resolve } from '../style.test.utils.js';
 import TableHarness, { long } from './TableHarness.test.svelte';
 
@@ -25,10 +26,7 @@ const fill = (name: string) => getComputedStyle(row(name).element()).backgroundC
 const transparent = 'rgba(0, 0, 0, 0)';
 
 // Parks the mouse away from the table, so no row starts the next test hovered.
-afterEach(async () => {
-	const start = page.getByRole('textbox', { name: 'Start' });
-	if (start.query()) await start.hover({ force: true });
-});
+afterEach(hoverStart);
 
 test('native table semantics: a table, column headers with scope, and data-slot on each part', async () => {
 	await render(TableHarness);
@@ -375,14 +373,8 @@ test('the row a menu is open from keeps the hover fill, and a selected row its s
 });
 
 test('a full example has no axe violations in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		for (const props of [
-			{ selected: ['host-02'], onSort: () => {}, sorts: { name: 'ascending' as const } },
-			{ rows: 0 }
-		]) {
-			const { container, unmount } = await render(TableHarness, { theme, ...props });
-			expect((await axe.run(container)).violations).toEqual([]);
-			await unmount();
-		}
-	}
+	await expectNoAxe(TableHarness, [
+		{ selected: ['host-02'], onSort: () => {}, sorts: { name: 'ascending' } },
+		{ rows: 0 }
+	]);
 });

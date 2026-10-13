@@ -2,8 +2,9 @@ import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { hoverStart, wait } from '../shared.test.utils.js';
 import ScrollAreaHarness from './ScrollAreaHarness.test.svelte';
-import { inset, parts, sleep, snapped, trackPointer } from './scroll-area.test.utils.js';
+import { inset, parts, snapped, trackPointer } from './scroll-area.test.utils.js';
 
 /** Dispatches a vertical wheel event in the given unit on `node`, and returns it. */
 function wheel(node: HTMLElement, deltaY: number, deltaMode: number = WheelEvent.DOM_DELTA_PIXEL) {
@@ -18,10 +19,7 @@ const edges = (area: HTMLElement) =>
 	);
 
 // Parks the mouse away from the area, so the next harness does not render under it.
-afterEach(async () => {
-	const start = page.getByRole('textbox', { name: 'Start' });
-	if (start.query()) await start.hover({ force: true });
-});
+afterEach(hoverStart);
 
 test('an overflowing viewport is focusable, and a named region when labelled', async () => {
 	const { rerender } = await render(ScrollAreaHarness);
@@ -154,7 +152,7 @@ test('content that fits shows no scrollbar, even on hover', async () => {
 	const { bar } = parts();
 
 	await page.getByTestId('area').hover();
-	await sleep(100);
+	await wait(100);
 	expect(bar.dataset.state).toBe('hidden');
 });
 

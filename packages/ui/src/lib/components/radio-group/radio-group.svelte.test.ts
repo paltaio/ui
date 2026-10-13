@@ -1,7 +1,7 @@
-import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
 import { resolve, settle } from '../style.test.utils.js';
 import RadioGroupHarness from './RadioGroupHarness.test.svelte';
 import RadioGroupItem from './RadioGroupItem.svelte';
@@ -235,16 +235,10 @@ test('an item outside RadioGroup.Root says where it belongs', async () => {
 });
 
 test('every state has no axe violations in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		for (const props of [
-			{ value: 'medium' },
-			{ orientation: 'horizontal' as const, value: 'low' },
-			{ error: 'Pick an effort.', required: true },
-			{ disabled: true, value: 'high' }
-		]) {
-			const { container, unmount } = await render(RadioGroupHarness, { theme, ...props });
-			expect((await axe.run(container)).violations).toEqual([]);
-			await unmount();
-		}
-	}
+	await expectNoAxe(RadioGroupHarness, [
+		{ value: 'medium' },
+		{ orientation: 'horizontal', value: 'low' },
+		{ error: 'Pick an effort.', required: true },
+		{ disabled: true, value: 'high' }
+	]);
 });

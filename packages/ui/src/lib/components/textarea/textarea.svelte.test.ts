@@ -1,7 +1,7 @@
-import axe from 'axe-core';
 import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
 import Button from '../button/Button.svelte';
 import Textarea from './Textarea.svelte';
 import TextareaCases from './TextareaCases.test.svelte';
@@ -195,12 +195,5 @@ test('on a coarse pointer the text is 16px, on a fine pointer it follows the typ
 });
 
 test('the rows and states cases have no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		const { container, unmount } = await render(TextareaCases, { theme });
-		const results = await axe.run(container);
-
-		expect(results.violations).toEqual([]);
-		expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
-		await unmount();
-	}
+	await expectNoAxe(TextareaCases, [{}], { contrast: true });
 });

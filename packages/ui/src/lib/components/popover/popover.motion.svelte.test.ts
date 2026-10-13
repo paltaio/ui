@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { transitions } from '../style.test.utils.js';
 import PopoverHarness from './PopoverHarness.test.svelte';
-import { content, open, transitions } from './popover.test.utils.js';
+import { content, open } from './popover.test.utils.js';
 
 test('the content stays in the DOM until its exit animation ends, and takes no presses meanwhile', async () => {
 	await render(PopoverHarness, { duration: 5000 });

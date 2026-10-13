@@ -3,19 +3,11 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
+import { at, focus, frame, parkMouse, press, start, tab } from '../shared.test.utils.js';
+import { transitions } from '../style.test.utils.js';
 import SelectHarness from './SelectHarness.test.svelte';
 import SelectItem from './SelectItem.svelte';
-import {
-	content,
-	highlighted,
-	listbox,
-	option,
-	start,
-	tab,
-	transitions,
-	trigger,
-	value
-} from './select.test.utils.js';
+import { content, highlighted, listbox, option, trigger, value } from './select.test.utils.js';
 
 const submitted = () => page.getByTestId('submitted');
 
@@ -24,23 +16,12 @@ const regions = [
 	{ value: 'nyc', label: 'New York' }
 ];
 
-const at = (locator: Locator, x = 0.5, y = 0.5) => ({ selector: locator.selector, x, y });
 const box = (locator: Locator) => locator.element().getBoundingClientRect();
 const text = (locator: Locator) =>
 	(locator.element().textContent ?? '').replace(/\s+/g, ' ').trim();
-const focus = (locator: Locator) => (locator.element() as HTMLElement).focus();
-
-/** Presses and releases the mouse at a point of an element's box, given as fractions of it. */
-async function press(locator: Locator, x = 0.5, y = 0.5) {
-	onTestFinished(() => commands.mouse({ button: 'up' }));
-	await commands.mouse({ to: at(locator, x, y), button: 'down' });
-	await commands.mouse({ button: 'up' });
-}
 
 // Parks the mouse on the first field, so the next harness does not render under it.
-afterEach(async () => {
-	if (start().query()) await commands.mouse({ to: at(start()) });
-});
+afterEach(parkMouse);
 
 test('the trigger is a combobox named by its field, showing the placeholder', async () => {
 	await render(SelectHarness, { error: 'Pick where the hosts run.', required: true });
@@ -105,7 +86,7 @@ test('the trigger has aria-haspopup="listbox", and while open takes the look of 
 	const closed = await look(node);
 	const open = probe('var(--palta-color-control-fill-hover)', 'var(--palta-shadow-pressed)');
 
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	await expect.element(listbox()).toBeVisible();
 	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
@@ -130,14 +111,14 @@ test('a soft trigger has the focus ring of the Input next to it, and a ghost one
 	const node = trigger().element();
 	const input = page.getByRole('textbox', { name: 'Host' });
 
-	await tab();
+	await tab(trigger());
 	const soft = ring(node);
 	await userEvent.tab();
 	await expect.element(input).toHaveFocus();
 	expect(soft).toEqual(ring(input.element().parentElement!));
 
 	await rerender({ variant: 'ghost' });
-	await tab();
+	await tab(trigger());
 	const ghost = ring(node);
 	await userEvent.tab();
 	await userEvent.tab();
@@ -158,7 +139,7 @@ test('an invalid trigger has a danger edge, and a danger focus ring', async () =
 	);
 	expect(edge.boxShadow).toBe(getComputedStyle(danger).boxShadow);
 
-	await tab();
+	await tab(trigger());
 	danger.style.color = 'color-mix(in oklab, var(--palta-color-status-danger) 60%, transparent)';
 	expect(ring(node)).toEqual(['solid', '2px', '1px', getComputedStyle(danger).color]);
 
@@ -170,7 +151,7 @@ test('an invalid trigger has a danger edge, and a danger focus ring', async () =
 test('Enter opens the list, named by the field label, with focus kept on the trigger and the first enabled option highlighted', async () => {
 	const onOpenChange = vi.fn();
 	await render(SelectHarness, { onOpenChange });
-	await tab();
+	await tab(trigger());
 
 	await userEvent.keyboard('{Enter}');
 	await expect.element(listbox()).toBeVisible();
@@ -187,7 +168,7 @@ test('Enter opens the list, named by the field label, with focus kept on the tri
 
 test('Space, ArrowDown, ArrowUp, and Alt+ArrowDown open the list', async () => {
 	await render(SelectHarness);
-	await tab();
+	await tab(trigger());
 
 	for (const key of [' ', '{ArrowDown}', '{ArrowUp}', '{Alt>}{ArrowDown}{/Alt}']) {
 		await userEvent.keyboard(key);
@@ -204,7 +185,7 @@ test('with a value and items the trigger shows its label before opening, and ope
 	await expect.element(trigger()).toHaveTextContent('Frankfurt');
 	await expect.element(trigger()).not.toHaveAttribute('data-placeholder');
 	expect(content().query()).toBeNull();
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	await highlighted('Frankfurt');
 	await expect.element(option('Frankfurt')).toHaveAttribute('aria-selected', 'true');
@@ -220,7 +201,7 @@ test('without items the trigger shows the value until its item has mounted, then
 	await render(SelectHarness, { value: 'fra' });
 
 	await expect.element(trigger()).toHaveTextContent('fra');
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	await highlighted('Frankfurt');
 	await userEvent.keyboard('{Escape}');
@@ -230,7 +211,7 @@ test('without items the trigger shows the value until its item has mounted, then
 
 test('a detail sits at the end of its row before the check, and stays out of the label', async () => {
 	await render(SelectHarness);
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}{End}{Enter}');
 	await expect.element(trigger()).toHaveTextContent('Singapore');
 	expect(text(trigger())).toBe('Singapore');
@@ -246,7 +227,7 @@ test('a detail sits at the end of its row before the check, and stays out of the
 
 test('the arrow keys move the highlight, skip a disabled option, and stop at both ends; Home and End jump', async () => {
 	await render(SelectHarness);
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	await highlighted('Amsterdam');
 
@@ -269,7 +250,7 @@ test('the arrow keys move the highlight, skip a disabled option, and stop at bot
 
 test('PageDown and PageUp move the highlight ten options, and stop at the ends', async () => {
 	await render(SelectHarness, { scene: 'long' });
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	await highlighted('Size 01');
 
@@ -295,7 +276,7 @@ test('PageDown and PageUp move the highlight ten options, and stop at the ends',
 test('Enter and Space choose the highlighted option, close the list, and keep focus on the trigger', async () => {
 	const onValueChange = vi.fn();
 	await render(SelectHarness, { onValueChange });
-	await tab();
+	await tab(trigger());
 
 	await userEvent.keyboard('{Enter}{ArrowDown}{Enter}');
 	await expect.element(content()).not.toBeInTheDocument();
@@ -315,7 +296,7 @@ test('Enter and Space choose the highlighted option, close the list, and keep fo
 test('Escape closes the list without changing the value', async () => {
 	const onValueChange = vi.fn();
 	await render(SelectHarness, { value: 'ams', onValueChange });
-	await tab();
+	await tab(trigger());
 
 	await userEvent.keyboard('{Enter}{ArrowDown}{Escape}');
 	await expect.element(content()).not.toBeInTheDocument();
@@ -327,7 +308,7 @@ test('Escape closes the list without changing the value', async () => {
 test('the keys that end an input method composition neither open, choose, nor close', async () => {
 	const onValueChange = vi.fn();
 	await render(SelectHarness, { value: 'fra', onValueChange });
-	await tab();
+	await tab(trigger());
 	const composing = async (keys: string[]) => {
 		for (const as of ['safari', 'composing'] as const) {
 			for (const key of keys) {
@@ -335,7 +316,7 @@ test('the keys that end an input method composition neither open, choose, nor cl
 				expect.soft(event.defaultPrevented, `${as} ${key}`).toBe(false);
 			}
 		}
-		await new Promise((done) => requestAnimationFrame(done));
+		await frame();
 	};
 
 	await composing(['Enter', ' ', 'ArrowDown']);
@@ -353,7 +334,7 @@ test('the keys that end an input method composition neither open, choose, nor cl
 test('Tab closes the list without changing the value and moves focus on from the trigger', async () => {
 	const onValueChange = vi.fn();
 	await render(SelectHarness, { value: 'ams', onValueChange });
-	await tab();
+	await tab(trigger());
 
 	await userEvent.keyboard('{Enter}{ArrowDown}');
 	await userEvent.tab();
@@ -539,7 +520,7 @@ test('after a cancelled touch, a click on the field label focuses the trigger wi
 	cancelledTouch(trigger().element());
 	await page.getByText('Region', { exact: true }).click();
 	await expect.element(trigger()).toHaveFocus();
-	await new Promise((done) => requestAnimationFrame(done));
+	await frame();
 	expect(content().query()).toBeNull();
 });
 
@@ -550,7 +531,7 @@ test('after a cancelled touch, Space opens the list and it stays open', async ()
 	cancelledTouch(trigger().element());
 	await userEvent.keyboard(' ');
 	await expect.element(listbox()).toBeVisible();
-	await new Promise((done) => requestAnimationFrame(done));
+	await frame();
 	expect(content().element().getAttribute('data-state')).toBe('open');
 });
 
@@ -580,7 +561,7 @@ test('with a name the value submits with the form, and a reset puts back the fir
 	form.requestSubmit();
 	await expect.element(submitted()).toHaveTextContent('ams');
 
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}{End}{Enter}');
 	await expect.element(value()).toHaveTextContent('sin');
 	await expect.element(trigger()).toHaveTextContent('Singapore');
@@ -621,7 +602,7 @@ test('onValueChange reports only what the user chooses', async () => {
 
 	await rerender({ value: 'nyc' });
 	await expect.element(trigger()).toHaveTextContent('New York');
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	await highlighted('New York');
 	await userEvent.keyboard('{Enter}');
@@ -662,7 +643,7 @@ test('a list closed by open leaves nothing highlighted for the next pointer open
 test('in a long list, opening scrolls the selected option to the middle of the list, and only the list scrolls', async () => {
 	await render(SelectHarness, { scene: 'long', value: 'size-30' });
 	const scrolled = document.scrollingElement?.scrollTop;
-	await tab();
+	await tab(trigger());
 
 	await userEvent.keyboard('{Enter}');
 	await highlighted('Size 30');
@@ -691,7 +672,7 @@ for (const size of ['sm', 'md'] as const) {
 		expect(height).toBe(box(page.getByRole('button', { name: 'Add' })).height);
 		expect(box(trigger()).top).toBe(input?.getBoundingClientRect().top);
 
-		await tab();
+		await tab(trigger());
 		await userEvent.keyboard('{Enter}');
 		await expect.element(listbox()).toBeVisible();
 		await expect.element(content()).toHaveAttribute('data-size', size);
@@ -709,7 +690,7 @@ test('the list text follows a size change of the open trigger', async () => {
 
 test('reduced motion opens and closes at once, even with a duration set', async () => {
 	await render(SelectHarness, { duration: 5000, reducedMotion: true });
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	await expect.element(listbox()).toBeVisible();
 	expect(transitions(content().element())).toEqual([]);
@@ -722,7 +703,7 @@ test('prefers-reduced-motion makes a set duration 0', async () => {
 	onTestFinished(() => commands.emulateReducedMotion(false));
 	await commands.emulateReducedMotion(true);
 	await render(SelectHarness, { duration: 5000 });
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	await expect.element(listbox()).toBeVisible();
 	expect(transitions(content().element())).toEqual([]);
@@ -740,7 +721,7 @@ test('on a coarse pointer the options are as tall as the density rows', async (c
 		context.skip('the engine cannot emulate a touch screen');
 	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
 
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	const row = parseFloat(getComputedStyle(container).getPropertyValue('--palta-row-h'));
 	expect(box(option('Amsterdam')).height).toBe(row);
@@ -782,7 +763,7 @@ test('a part outside Select.Root says where it belongs', async () => {
 test('an open list has no axe violations, contrast included, in both themes', async () => {
 	for (const theme of ['carbon', 'graphite']) {
 		const { container, unmount } = await render(SelectHarness, { theme, value: 'fra' });
-		await tab();
+		await tab(trigger());
 		await userEvent.keyboard('{Enter}{ArrowDown}');
 		await highlighted('Falkenstein');
 

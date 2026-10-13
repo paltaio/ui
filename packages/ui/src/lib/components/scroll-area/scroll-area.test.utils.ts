@@ -1,8 +1,6 @@
 import { on } from 'svelte/events';
 import { page } from 'vitest/browser';
 
-export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 export function parts(orientation: 'vertical' | 'horizontal' = 'vertical') {
 	const area = page.getByTestId('area').element() as HTMLElement;
 	const viewport = area.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');

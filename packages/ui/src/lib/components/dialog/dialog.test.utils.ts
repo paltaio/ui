@@ -17,7 +17,8 @@ export const own = (node: HTMLDialogElement) =>
 		.filter(({ effect }) => effect instanceof KeyframeEffect && effect.target === node);
 
 export const box = () => dialog().getBoundingClientRect();
-export const backdrop = () => Number(getComputedStyle(dialog(), '::backdrop').opacity);
+export const backdrop = (element: Element = dialog()) =>
+	Number(getComputedStyle(element, '::backdrop').opacity);
 
 /** The pixels per step a drag toward each edge moves the pointer, in left-to-right text. */
 export const toward: Record<DialogSide, [number, number]> = {
@@ -28,8 +29,6 @@ export const toward: Record<DialogSide, [number, number]> = {
 	start: [-1, 0],
 	end: [1, 0]
 };
-
-export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * A pointer whose events go straight to an element, pressed at a point of its box given as

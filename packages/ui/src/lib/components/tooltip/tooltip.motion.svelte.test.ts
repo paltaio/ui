@@ -1,14 +1,14 @@
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
-import { commands, page, userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { hoverStart } from '../shared.test.utils.js';
 import TooltipHarness from './TooltipHarness.test.svelte';
 import { button, settled, tab, tooltip } from './tooltip.test.utils.js';
 
 // Parks the mouse away from the triggers, so the next harness does not render under it.
 afterEach(async () => {
 	vi.useRealTimers();
-	const start = page.getByRole('textbox', { name: 'Start' });
-	if (start.query()) await start.hover({ force: true });
+	await hoverStart();
 });
 
 /** Makes the enter and exit of the tooltip take 10 seconds, so a test can step through them. */

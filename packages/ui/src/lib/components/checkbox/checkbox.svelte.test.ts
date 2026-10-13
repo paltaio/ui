@@ -1,7 +1,7 @@
-import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
 import { resolve, settle } from '../style.test.utils.js';
 import CheckboxHarness from './CheckboxHarness.test.svelte';
 import { drawn, marks, node, rollback } from './checkbox.test.utils.js';
@@ -164,16 +164,10 @@ test('md is a 16px box and sm a 14px one, with a check mark to scale', async () 
 });
 
 test('every state has no axe violations in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		for (const props of [
-			{ checked: true },
-			{ indeterminate: true },
-			{ error: 'Required for production hosts.', required: true },
-			{ disabled: true, checked: true }
-		]) {
-			const { container, unmount } = await render(CheckboxHarness, { theme, ...props });
-			expect((await axe.run(container)).violations).toEqual([]);
-			await unmount();
-		}
-	}
+	await expectNoAxe(CheckboxHarness, [
+		{ checked: true },
+		{ indeterminate: true },
+		{ error: 'Required for production hosts.', required: true },
+		{ disabled: true, checked: true }
+	]);
 });

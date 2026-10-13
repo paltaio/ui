@@ -2,6 +2,7 @@ import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { frame, wait } from '../shared.test.utils.js';
 import { settle } from '../style.test.utils.js';
 import DialogHarness from './DialogHarness.test.svelte';
 import {
@@ -15,8 +16,7 @@ import {
 	state,
 	trigger,
 	viewport,
-	viewportMouse,
-	wait
+	viewportMouse
 } from './dialog.test.utils.js';
 
 /** Waits the given milliseconds of the page's time without yielding, so no event runs between. */
@@ -37,8 +37,8 @@ test('a short drag springs the sheet back from where it is, and it stays open', 
 	await wait(120);
 	finger.up();
 	expect(box().top - rest.top).toBeCloseTo(distance, 0);
-	await new Promise(requestAnimationFrame);
-	await new Promise(requestAnimationFrame);
+	await frame();
+	await frame();
 	const between = box().top - rest.top;
 	expect(between).toBeGreaterThan(0);
 	expect(between).toBeLessThan(distance);

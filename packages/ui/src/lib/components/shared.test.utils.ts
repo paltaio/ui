@@ -1,0 +1,42 @@
+import { expect, onTestFinished } from 'vitest';
+import { commands, page, userEvent, type Locator } from 'vitest/browser';
+
+/** The first field of a harness, before the component under test. */
+export const start = () => page.getByRole('textbox', { name: 'Start' });
+
+/** A point of an element's box, given as fractions of it, as the `mouse` command takes it. */
+export const at = (locator: Locator, x = 0.5, y = 0.5) => ({ selector: locator.selector, x, y });
+
+/** Presses and releases the mouse at a point of an element's box, given as fractions of it. */
+export async function press(locator: Locator, x = 0.5, y = 0.5) {
+	onTestFinished(() => commands.mouse({ button: 'up' }));
+	await commands.mouse({ to: at(locator, x, y), button: 'down' });
+	await commands.mouse({ button: 'up' });
+}
+
+export const focus = (locator: Locator) => (locator.element() as HTMLElement).focus();
+
+/** Moves focus from the first field to `target`. */
+export async function tab(target: Locator) {
+	await start().click();
+	await userEvent.tab();
+	await expect.element(target).toHaveFocus();
+}
+
+/**
+ * Moves the mouse onto the first field, if one is rendered, so the next harness does not render
+ * under it.
+ */
+export async function parkMouse() {
+	if (start().query()) await commands.mouse({ to: at(start()) });
+}
+
+/** Hovers the first field, if one is rendered, scrolling it into view first. */
+export async function hoverStart() {
+	const field = start();
+	if (field.query()) await field.hover({ force: true });
+}
+
+export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));

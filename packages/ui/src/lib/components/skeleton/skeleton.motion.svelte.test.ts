@@ -1,6 +1,8 @@
 import { expect, onTestFinished, test } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { wait } from '../shared.test.utils.js';
+import { opacity } from '../style.test.utils.js';
 import SkeletonHarness from './SkeletonHarness.test.svelte';
 
 const byTestId = (id: string) => page.getByTestId(id).element() as HTMLElement;
@@ -12,8 +14,6 @@ const animation = (element: Element, name: string) => {
 	if (!found) throw new Error(`no ${name} animation`);
 	return found;
 };
-
-const opacity = (element: Element) => Number(getComputedStyle(element).opacity);
 
 test('the Root is transparent for the delay, then fades in', async () => {
 	await render(SkeletonHarness);
@@ -40,7 +40,7 @@ test('items pulse in phase from the Root mount, and stop after 4.8 seconds', asy
 	const { rerender } = await render(SkeletonHarness);
 	const first = animation(byTestId('text'), 'palta-skeleton-pulse');
 
-	await new Promise((done) => setTimeout(done, 500));
+	await wait(500);
 	await rerender({ second: true });
 	const second = animation(byTestId('circle'), 'palta-skeleton-pulse');
 

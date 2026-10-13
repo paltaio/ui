@@ -2,24 +2,20 @@ import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { at, focus, parkMouse, press, start, tab } from '../shared.test.utils.js';
+import { transitions } from '../style.test.utils.js';
 import DropdownMenuHarness from './DropdownMenuHarness.test.svelte';
 import DropdownMenuItem from './DropdownMenuItem.svelte';
 import {
-	at,
 	box,
 	checkbox,
 	chosen,
 	content,
-	focus,
 	item,
 	menu,
-	press,
 	scale,
-	start,
 	sub,
-	tab,
 	text,
-	transitions,
 	trigger
 } from './dropdown-menu.test.utils.js';
 
@@ -28,7 +24,7 @@ const state = () => page.getByTestId('state');
 
 /** Opens the menu from the keyboard, with its first item focused. */
 async function open() {
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	await expect.element(item('Pin')).toHaveFocus();
 }
@@ -36,7 +32,7 @@ async function open() {
 // Parks the mouse on the first field, so the next harness does not render under it.
 afterEach(async () => {
 	vi.useRealTimers();
-	if (start().query()) await commands.mouse({ to: at(start()) });
+	await parkMouse();
 });
 
 test('the trigger is a menu button, and Enter opens the menu with its first item focused', async () => {
@@ -64,7 +60,7 @@ test('the trigger is a menu button, and Enter opens the menu with its first item
 
 test('Space opens the menu with its first item focused', async () => {
 	await render(DropdownMenuHarness);
-	await tab();
+	await tab(trigger());
 
 	await userEvent.keyboard(' ');
 	await expect.element(item('Pin')).toHaveFocus();
@@ -72,7 +68,7 @@ test('Space opens the menu with its first item focused', async () => {
 
 test('ArrowDown on the trigger opens the menu at its first item, ArrowUp at its last', async () => {
 	await render(DropdownMenuHarness);
-	await tab();
+	await tab(trigger());
 
 	await userEvent.keyboard('{ArrowDown}');
 	await expect.element(item('Pin')).toHaveFocus();
@@ -634,7 +630,7 @@ test('at the bottom of the viewport the content flips above the trigger and keep
 
 test('with more items than fit, the content stays in the viewport and scrolls, and keyboard focus scrolls only the menu', async () => {
 	await render(DropdownMenuHarness, { scene: 'long' });
-	await tab();
+	await tab(trigger());
 	await userEvent.keyboard('{Enter}');
 	await expect.element(item('host-01')).toHaveFocus();
 	const node = content().element() as HTMLElement;

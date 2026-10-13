@@ -1,7 +1,7 @@
-import axe from 'axe-core';
 import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
 import FieldHarness from './FieldHarness.test.svelte';
 
 const control = () => page.getByTestId('control');
@@ -205,17 +205,14 @@ test('a palta-checkbox has the fill and raised edge of an Input, and the action 
 });
 
 test('every kind of control in a Field has no axe violations in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		for (const kind of ['input', 'textarea', 'select', 'checkbox'] as const) {
-			const { container, unmount } = await render(FieldHarness, {
-				control: kind,
-				theme,
-				description: 'Hosts restart once.',
-				error: 'Pick a window.',
-				required: true
-			});
-			expect((await axe.run(container)).violations).toEqual([]);
-			await unmount();
-		}
-	}
+	const kinds = ['input', 'textarea', 'select', 'checkbox'] as const;
+	await expectNoAxe(
+		FieldHarness,
+		kinds.map((control) => ({
+			control,
+			description: 'Hosts restart once.',
+			error: 'Pick a window.',
+			required: true
+		}))
+	);
 });

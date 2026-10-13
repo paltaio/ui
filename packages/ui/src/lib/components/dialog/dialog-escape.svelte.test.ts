@@ -1,12 +1,8 @@
 import { expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import DialogHarness from './DialogHarness.test.svelte';
-
-const trigger = () => page.getByRole('button', { name: 'Rename' });
-const content = () => page.getByTestId('content');
-const dialog = () => content().element() as HTMLDialogElement;
-const state = () => page.getByTestId('state');
+import { content, dialog, state, trigger } from './dialog.test.utils.js';
 
 // Browsers count the Escapes a page prevents across the whole document, so this test has a
 // document of its own.

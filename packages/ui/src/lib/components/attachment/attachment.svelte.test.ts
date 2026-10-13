@@ -1,7 +1,7 @@
-import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxe } from '../axe.test.utils.js';
 import {
 	iconArchive,
 	iconBinary,
@@ -195,12 +195,5 @@ test('the indeterminate bar sweeps, and rests under reduced motion', async () =>
 });
 
 test('every case has no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
-		const { container, unmount } = await render(AttachmentCases, { theme });
-		const results = await axe.run(container);
-
-		expect(results.violations).toEqual([]);
-		expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
-		await unmount();
-	}
+	await expectNoAxe(AttachmentCases, [{}], { contrast: true });
 });
