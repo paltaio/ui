@@ -1,14 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames, pass, running, waitForStillPage } from './animation.js';
+import { countChanges } from './dom.js';
 import { open } from './gallery.js';
-import { center, line, visibleBox } from './geometry.js';
+import { center, line, visibleBox, type Box, type Point } from './geometry.js';
 import {
 	bringNear,
 	expectInViewport,
 	expectPlaced,
 	expectStill,
 	inset,
-	sideWithRoom
+	sideWithRoom,
+	type Side
 } from './overlay.js';
 import { mouseThrough } from './pointer.js';
 import { pixels } from './tokens.js';
@@ -261,6 +263,118 @@ test.describe('closing', () => {
 		expect((await watched(page)).any ?? false).toBe(false);
 		await expect(page.getByRole('tooltip')).toHaveCount(0);
 	});
+});
+
+test.describe('the pointer between the trigger and the tooltip', () => {
+	const sides = ['top', 'right', 'bottom', 'left'] as const;
+	const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+
+	/** Opens the tooltip of a trigger in Sides and waits for it to stand still. */
+	async function openSide(page: Page, name: Side) {
+		const trigger = button(page, name[0].toUpperCase() + name.slice(1));
+		await hover(trigger);
+		const shown = tip(page, `Placed on the ${name}`);
+		await expect(shown).toBeVisible();
+		await waitForStillPage(page);
+		const side = (await shown.getAttribute('data-side')) as Side;
+		return { trigger, shown, side, t: await visibleBox(trigger), box: await visibleBox(shown) };
+	}
+
+	/**
+	 * The point `distance` pixels out from the trigger's edge on `side`, across from the middle of
+	 * the span the trigger shares with `box`, or of the edge without `box`.
+	 */
+	function outside(t: Box, side: Side, distance: number, box?: Box): Point {
+		const mid = (start: number, size: number, other?: [number, number]) => {
+			if (!other) return start + size / 2;
+			const from = Math.max(start, other[0]);
+			const to = Math.min(start + size, other[0] + other[1]);
+			return (from + to) / 2;
+		};
+		const x = mid(t.x, t.width, box && [box.x, box.width]);
+		const y = mid(t.y, t.height, box && [box.y, box.height]);
+		if (side === 'top') return { x, y: t.y - distance };
+		if (side === 'bottom') return { x, y: t.y + t.height + distance };
+		if (side === 'left') return { x: t.x - distance, y };
+		return { x: t.x + t.width + distance, y };
+	}
+
+	/** Counts the times the trigger's tooltip closes from now on. */
+	const countCloses = (trigger: Locator) => countChanges(trigger, 'data-state', 'closed');
+
+	for (const name of sides) {
+		test(`crossing the gap onto the ${name} tooltip keeps it open`, async ({ page }) => {
+			const { trigger, shown, side, t, box } = await openSide(page, name);
+			const closes = await countCloses(trigger);
+			const gap = outside(t, side, 3, box);
+			await mouseThrough(page, line(center(t), gap, 4));
+			await mouseThrough(page, line(gap, center(box), 4));
+			await frames(page, 10);
+			expect(await closes()).toBe(0);
+			await expect(trigger).toHaveAttribute('data-state', 'open');
+			await expect(shown).toBeVisible();
+		});
+
+		test(`leaving the ${name} trigger in any other direction closes the tooltip`, async ({
+			page
+		}) => {
+			const { side } = await openSide(page, name);
+			for (const direction of sides.filter((other) => other !== side)) {
+				const { trigger, shown, t } = await openSide(page, name);
+				await mouseThrough(page, line(center(t), outside(t, direction, 4), 4));
+				await expect(trigger, `leaving ${direction}`).toHaveAttribute('data-state', 'closed');
+				await expect(shown, `leaving ${direction}`).toBeHidden();
+			}
+		});
+	}
+
+	test('the pointer resting in the gap keeps the tooltip open', async ({ page }) => {
+		test.fail(
+			true,
+			'The trigger closes its tooltip 100ms after the pointer leaves it, so a pointer that rests in the gap closes it.'
+		);
+		const { trigger, shown, side, t, box } = await openSide(page, 'top');
+		const closes = await countCloses(trigger);
+		const gap = outside(t, side, 3, box);
+		await mouseThrough(page, line(center(t), gap, 4));
+		await pass(page, 300);
+		expect(await closes(), 'closes while the pointer rests in the gap').toBe(0);
+		await mouseThrough(page, line(gap, center(box), 4));
+		await expect(trigger).toHaveAttribute('data-state', 'open');
+		await expect(shown).toBeVisible();
+	});
+
+	test(
+		'leaving the trigger away from the tooltip closes it within a frame',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			test.fail(
+				true,
+				'The trigger closes its tooltip 100ms after the pointer leaves it, whichever way it goes.'
+			);
+			const { trigger, side, t } = await openSide(page, 'top');
+			await trigger.evaluate((el) => {
+				const times: { left?: number; closed?: number } = {};
+				(window as Window & { leaving?: typeof times }).leaving = times;
+				el.addEventListener('pointerleave', () => (times.left ??= performance.now()), {
+					capture: true
+				});
+				new MutationObserver(() => {
+					if (el.getAttribute('data-state') === 'closed') times.closed ??= performance.now();
+				}).observe(el, { attributes: true, attributeFilter: ['data-state'] });
+			});
+			const to = outside(t, opposite[side], 4);
+			await page.mouse.move(to.x, to.y);
+			await expect(trigger).toHaveAttribute('data-state', 'closed');
+			const { left, closed } = await page.evaluate(
+				() => (window as Window & { leaving?: { left?: number; closed?: number } }).leaving ?? {}
+			);
+			if (left === undefined || closed === undefined) throw new Error('no leave or no close seen');
+			expect(closed - left, 'milliseconds from leaving the trigger to closing').toBeLessThan(
+				1000 / 60
+			);
+		}
+	);
 });
 
 test.describe('placement', () => {

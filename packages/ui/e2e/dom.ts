@@ -34,3 +34,29 @@ export const focusedName = (page: Page) =>
 		if (el.matches('a, button')) return el.textContent?.trim().replace(/\s+/g, ' ') ?? '';
 		return `<${el.tagName.toLowerCase()} data-slot="${el.getAttribute('data-slot') ?? ''}">`;
 	});
+
+type Counting = Element & { counts?: Record<string, number> };
+
+/**
+ * Counts, from now on, the changes to `attribute` on the element that leave it at `value`, or
+ * remove it when `value` is null. Resolves to a function that reads the count.
+ */
+export async function countChanges(target: Locator, attribute: string, value: string | null) {
+	const key = `${attribute}=${value}`;
+	await target.evaluate(
+		(el: Counting, [attribute, value, key]) => {
+			const counts = (el.counts ??= {});
+			counts[key] = 0;
+			new MutationObserver(() => {
+				if (el.getAttribute(attribute) === value) counts[key]++;
+			}).observe(el, { attributes: true, attributeFilter: [attribute] });
+		},
+		[attribute, value, key] as const
+	);
+	return () =>
+		target.evaluate((el: Counting, key) => {
+			const count = el.counts?.[key];
+			if (count === undefined) throw new Error(`nothing counts ${key} on the element`);
+			return count;
+		}, key);
+}

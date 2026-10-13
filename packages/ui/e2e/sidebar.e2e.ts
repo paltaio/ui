@@ -494,6 +494,64 @@ test.describe('sheet', () => {
 	});
 });
 
+test.describe('breakpoint', () => {
+	/** The viewport width below which the panel is a sheet, from the token. */
+	async function breakpoint() {
+		const { default: tokens } = await import('@palta/tokens/tokens.json', {
+			with: { type: 'json' }
+		});
+		const token = tokens.permutations[0]?.tokens['breakpoint.sidebar'];
+		if (token?.type !== 'dimension' || token.value.unit !== 'px') {
+			throw new Error('breakpoint.sidebar is not a length in px');
+		}
+		return token.value.value;
+	}
+
+	async function expectSheet(page: Page) {
+		const scope = shell(page);
+		await expect(rootOf(scope)).toHaveAttribute('data-sheet', /.*/);
+		await expect(navOf(scope)).toHaveCount(0);
+		expect(await rect(insetOf(scope))).toEqual(await rect(rootOf(scope)));
+	}
+
+	async function expectPanel(page: Page) {
+		const scope = shell(page);
+		await expect(rootOf(scope)).not.toHaveAttribute('data-sheet', /.*/);
+		await expect(navOf(scope)).toBeVisible();
+		await panelWidth(scope, 256);
+	}
+
+	test('one pixel below the token width the panel is a sheet; from the token width it is beside the page', async ({
+		page
+	}) => {
+		const px = await breakpoint();
+		await page.setViewportSize({ width: px - 1, height: 720 });
+		await open(page, '/sidebar');
+		await expectSheet(page);
+		await triggerOf(shell(page)).click();
+		await expect(sheet(page)).toBeVisible();
+
+		for (const width of [px, px + 1]) {
+			await page.setViewportSize({ width, height: 720 });
+			await open(page, '/sidebar');
+			await expectPanel(page);
+		}
+	});
+
+	test('resizing across the token width switches between the panel and the sheet', async ({
+		page
+	}) => {
+		const px = await breakpoint();
+		await page.setViewportSize({ width: px + 1, height: 720 });
+		await open(page, '/sidebar');
+		await expectPanel(page);
+		await page.setViewportSize({ width: px - 1, height: 720 });
+		await expectSheet(page);
+		await page.setViewportSize({ width: px, height: 720 });
+		await expectPanel(page);
+	});
+});
+
 test.describe('touch', () => {
 	test.beforeEach(async ({ page }) => {
 		await open(page, '/sidebar');

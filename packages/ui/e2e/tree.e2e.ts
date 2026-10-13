@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { focusedName, shownAmount } from './dom.js';
 import { open } from './gallery.js';
 import { boxes, boxesIn, center, rect } from './geometry.js';
-import { click, outerScroll, record, ring } from './motion.js';
+import { between, click, expectRising, outerScroll, record, ring } from './motion.js';
 import { pixels, tokenDuration } from './tokens.js';
 
 const tree = (page: Page, name: string) => page.getByRole('tree', { name, exact: true });
@@ -435,22 +435,88 @@ test.describe('loading children', () => {
 		await expect(chevronOf(assets).locator('svg')).toBeVisible();
 	});
 
-	test('children that arrive in an open folder grow in', { tag: '@motion' }, async ({ page }) => {
+	test(
+		'a loading folder is busy with nothing under it, then its children grow from 0',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const t = files(page);
+			const assets = item(t, 'assets');
+			const frames = await record(
+				collapseOf(assets),
+				(el) => ({
+					height: el.getBoundingClientRect().height,
+					busy: el.parentElement?.getAttribute('aria-busy') === 'true'
+				}),
+				async () => {
+					await click(chevronOf(assets));
+					await expect(item(t, 'logo.svg')).toBeVisible();
+				},
+				600
+			);
+			const lastBusy = frames.findLastIndex((f) => f.value.busy);
+			expect(frames.filter((f) => f.value.busy).length, 'frames while busy').toBeGreaterThan(5);
+			for (const f of frames.slice(0, lastBusy + 1)) {
+				expect(f.value.height, `at ${Math.round(f.t)} ms, before the children`).toBeLessThan(1);
+			}
+			const after = frames.slice(lastBusy + 1).map((f) => f.value.height);
+			const end = after.at(-1) ?? 0;
+			expect(end).toBeGreaterThan(100);
+			expect(after[0], 'the first frame with the children').toBeLessThan(end / 2);
+			expectRising(after);
+			expect(between(after, 0, end).length, 'frames between closed and open').toBeGreaterThan(2);
+		}
+	);
+
+	test('closing a folder while it loads leaves it closed when the children arrive', async ({
+		page
+	}) => {
+		const t = files(page);
+		const docs = item(t, 'docs');
+		await clickRow(page, docs);
+		await page.keyboard.press('ArrowRight');
+		await expect(docs).toHaveAttribute('aria-busy', 'true');
+		await page.keyboard.press('ArrowLeft');
+		await expect(docs).toHaveAttribute('aria-expanded', 'false');
+		await expect(docs).not.toHaveAttribute('aria-busy', 'true');
+		await expect(rowOf(docs).getByRole('status')).toHaveCount(0);
+		await expect(chevronOf(docs).locator('svg')).toBeVisible();
+
+		const hidden = t.getByRole('treeitem', { name: 'deployment.md', includeHidden: true });
+		const frames = await record(
+			collapseOf(docs),
+			(el) => el.getBoundingClientRect().height,
+			() => expect(hidden).toHaveCount(1),
+			300
+		);
+		expect(
+			frames.filter((f) => f.value > 0.5).map((f) => Math.round(f.t)),
+			'frames with rows under the closed folder'
+		).toEqual([]);
+		// Role queries in Playwright's WebKit do not see content-visibility: hidden.
+		const rendered = await hidden.evaluateAll(
+			(els) => els.filter((el) => el.checkVisibility()).length
+		);
+		expect(rendered, 'rows that show under the closed folder').toBe(0);
+		await expect(docs).toHaveAttribute('aria-expanded', 'false');
+		await expect(docs).toBeFocused();
+
+		await page.keyboard.press('ArrowRight');
+		await expect(item(t, 'deployment.md')).toBeVisible();
+		await expect(docs).not.toHaveAttribute('aria-busy', 'true');
+	});
+
+	test('focus stays on a folder while it loads and when its children arrive', async ({ page }) => {
 		const t = files(page);
 		const assets = item(t, 'assets');
-		const frames = await record(
-			collapseOf(assets),
-			(el) => el.getBoundingClientRect().height,
-			async () => {
-				await click(chevronOf(assets));
-				await expect(item(t, 'logo.svg')).toBeVisible();
-			},
-			600
-		);
-		const end = frames.at(-1)!.value;
-		expect(end).toBeGreaterThan(100);
-		const growing = frames.filter((f) => f.value > 1 && f.value < end - 1);
-		expect(growing.length, 'frames between closed and open').toBeGreaterThan(1);
+		await clickRow(page, assets);
+		await expect(assets).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(assets).toHaveAttribute('aria-busy', 'true');
+		await expect(assets).toBeFocused();
+		await expect(item(t, 'logo.svg')).toBeVisible();
+		await expect(assets).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect(item(t, 'fonts')).toBeFocused();
 	});
 
 	test('an empty folder shows its message, which describes the row; arrows pass it', async ({
@@ -586,15 +652,36 @@ test.describe('look and layout', () => {
 			const full = children.reduce((sum, b) => sum + b.height, 0);
 			const end = frames.at(-1)!.value;
 			expect(end).toBeGreaterThanOrEqual(full - 1);
-			expect(
-				frames.filter((f) => f.value > 1 && f.value < end - 1).length,
-				'frames between'
-			).toBeGreaterThan(1);
+			const heights = frames.map((f) => f.value);
+			expect(between(heights, 0, end).length, 'frames between').toBeGreaterThan(1);
 			const [lintOpen] = await boxesIn(lint, section);
 			expect(lintOpen.y - lintBefore.y).toBeCloseTo(end, 0);
 
 			await chevronOf(item(t, 'Build')).click();
 			await expect.poll(async () => (await boxesIn(lint, section))[0]).toEqual(lintBefore);
+		}
+	);
+
+	test(
+		'under reduced motion children that arrive after loading show at once',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'reduce' });
+			const t = files(page);
+			const assets = item(t, 'assets');
+			const frames = await record(
+				collapseOf(assets),
+				(el) => el.getBoundingClientRect().height,
+				async () => {
+					await click(chevronOf(assets));
+					await expect(item(t, 'logo.svg')).toBeVisible();
+				},
+				300
+			);
+			const heights = frames.map((f) => f.value);
+			const end = heights.at(-1) ?? 0;
+			expect(end).toBeGreaterThan(100);
+			expect(heights.filter((h) => h > 1 && h < end - 1)).toEqual([]);
 		}
 	);
 

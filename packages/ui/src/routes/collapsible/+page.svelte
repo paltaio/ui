@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Collapsible, Icon } from '#lib';
+	import { Button, Collapsible, Icon, Input } from '#lib';
 	import { iconDown, iconEntry, iconFiles, iconMarkdown, iconScript } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
@@ -128,6 +128,21 @@
 				</Collapsible.Content>
 			</Collapsible.Root>
 			<p class="hint">Search the page for "rolls back" while the section is closed.</p>
+		</Example>
+
+		<Example title="Content with controls">
+			<Collapsible.Root class="panel">
+				<Collapsible.Trigger class="row">
+					<span class="title">Proxy</span>
+					<Icon icon={iconDown} class="chevron" />
+				</Collapsible.Trigger>
+				<Collapsible.Content>
+					<div class="controls">
+						<Input placeholder="http://proxy.internal:3128" aria-label="Proxy address" />
+						<Button>Test connection</Button>
+					</div>
+				</Collapsible.Content>
+			</Collapsible.Root>
 		</Example>
 
 		<Example title="Button as the trigger">
@@ -325,6 +340,14 @@
 		color: var(--palta-color-content-tertiary);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
+	}
+
+	.controls {
+		display: flex;
+		gap: var(--palta-space-2);
+		max-inline-size: calc(var(--palta-space-12) * 8);
+		padding-block: var(--palta-space-1) var(--palta-space-3);
+		padding-inline: var(--palta-space-3);
 	}
 
 	.examples :global(.options) {

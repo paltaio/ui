@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export interface Frame<T> {
 	t: number;
@@ -44,6 +44,24 @@ export async function record<T>(
 	}, settleMs);
 	await page.waitForFunction(() => (window as RecorderWindow).__rec!.done);
 	return page.evaluate(() => (window as RecorderWindow).__rec!.frames as Frame<T>[]);
+}
+
+/** The values strictly between `low` and `high`, a pixel in from each: frames in mid-motion. */
+export const between = (values: number[], low: number, high: number) =>
+	values.filter((value) => value > low + 1 && value < high - 1);
+
+/** Fails on a value more than half a pixel below the one before it, or below `from` for the first. */
+export function expectRising(values: number[], from = -Infinity) {
+	values.forEach((value, i) => {
+		expect(value, `frame ${i} rises`).toBeGreaterThanOrEqual((values[i - 1] ?? from) - 0.5);
+	});
+}
+
+/** Fails on a value more than half a pixel above the one before it, or above `from` for the first. */
+export function expectFalling(values: number[], from = Infinity) {
+	values.forEach((value, i) => {
+		expect(value, `frame ${i} falls`).toBeLessThanOrEqual((values[i - 1] ?? from) + 0.5);
+	});
 }
 
 // Headless WebKit can draw no animation frames for a few hundred milliseconds while Playwright

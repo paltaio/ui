@@ -1,6 +1,9 @@
+import { writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { running } from './animation.js';
+import { countChanges } from './dom.js';
 import { example, open } from './gallery.js';
+import { center, line, visibleBox, type Point } from './geometry.js';
 import { pixels } from './tokens.js';
 
 interface FileSpec {
@@ -149,13 +152,7 @@ test.describe('DropZone', () => {
 		const field = message(page);
 		const attach = composer(page).getByRole('button', { name: 'Attach files' });
 		const zone = zoneOf(field);
-		await zone.evaluate((el: HTMLElement & { cleared?: number }) => {
-			el.cleared = 0;
-			new MutationObserver(() => {
-				if (!el.hasAttribute('data-dragging')) el.cleared = (el.cleared ?? 0) + 1;
-			}).observe(el, { attributes: true, attributeFilter: ['data-dragging'] });
-		});
-		const cleared = () => zone.evaluate((el: HTMLElement & { cleared?: number }) => el.cleared);
+		const cleared = await countChanges(zone, 'data-dragging', null);
 
 		await drag(field, 'dragenter', { files: [notes] });
 		await expect(zone).toHaveAttribute('data-dragging');
@@ -253,6 +250,147 @@ test.describe('DropZone', () => {
 		await expect(chip(region, 'first.png')).toBeVisible();
 		await expect(chips(region)).toHaveCount(1);
 		await expect(region.getByText('second.png')).toHaveCount(0);
+	});
+});
+
+test.describe('DropZone, dragged for real', () => {
+	test.skip(
+		({ browserName }) => browserName === 'webkit',
+		'a drag in WebKit under Playwright carries none of the files its source adds'
+	);
+
+	const name = 'meeting-notes.txt';
+
+	/** A drag the browser runs. `to` moves it in steps from where it is; `drop` drops it there. */
+	interface Drag {
+		to(point: Point): Promise<void>;
+		drop(): Promise<void>;
+	}
+
+	/** A file dragged in from the desktop, through the Chromium DevTools protocol. */
+	async function desktopDrag(page: Page): Promise<Drag> {
+		const file = test.info().outputPath(name);
+		writeFileSync(file, 'Agenda for Monday');
+		const cdp = await page.context().newCDPSession(page);
+		const data = { items: [], files: [file], dragOperationsMask: 1 };
+		let at: Point | undefined;
+		return {
+			async to(point) {
+				const path = at ? line(at, point, 4) : [point];
+				if (!at) await cdp.send('Input.dispatchDragEvent', { type: 'dragEnter', ...point, data });
+				for (const p of path) {
+					await cdp.send('Input.dispatchDragEvent', { type: 'dragOver', ...p, data });
+				}
+				at = point;
+			},
+			async drop() {
+				if (!at) throw new Error('the drag has not started');
+				await cdp.send('Input.dispatchDragEvent', { type: 'drop', ...at, data });
+			}
+		};
+	}
+
+	/** A file dragged with the mouse from an element added to the page that carries it. */
+	async function pageDrag(page: Page): Promise<Drag> {
+		const source = await page.evaluate((name) => {
+			const el = document.createElement('div');
+			el.draggable = true;
+			el.textContent = name;
+			el.style.cssText = 'position: fixed; left: 8px; bottom: 8px; padding: 8px; z-index: 9999';
+			el.addEventListener('dragstart', (event) => {
+				event.dataTransfer?.items.add(
+					new File(['Agenda for Monday'], name, { type: 'text/plain' })
+				);
+			});
+			document.body.append(el);
+			const r = el.getBoundingClientRect();
+			return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+		}, name);
+		let started = false;
+		return {
+			async to(point) {
+				if (!started) {
+					await page.mouse.move(source.x, source.y);
+					await page.mouse.down();
+					await page.mouse.move(source.x + 12, source.y - 12, { steps: 3 });
+					started = true;
+				}
+				await page.mouse.move(point.x, point.y, { steps: 6 });
+			},
+			async drop() {
+				await page.mouse.up();
+			}
+		};
+	}
+
+	const startDrag = (page: Page, browserName: string) =>
+		browserName === 'chromium' ? desktopDrag(page) : pageDrag(page);
+
+	/** A point on the page beside the zone, outside it. */
+	async function beside(zone: Locator): Promise<Point> {
+		const z = await visibleBox(zone);
+		return { x: z.x + z.width / 2, y: z.y > 48 ? z.y - 24 : z.y + z.height + 24 };
+	}
+
+	test.beforeEach(async ({ page }) => {
+		await composer(page).scrollIntoViewIfNeeded();
+	});
+
+	test('the overlay shows while files are over the zone, stays across its children, and clears when they leave', async ({
+		page,
+		browserName
+	}) => {
+		const field = message(page);
+		const zone = zoneOf(field);
+		const overlay = zone.locator('[data-slot="drop-zone-overlay"]');
+		const attach = composer(page).getByRole('button', { name: 'Attach files' });
+		const cleared = await countChanges(zone, 'data-dragging', null);
+		const drag = await startDrag(page, browserName);
+
+		await drag.to(center(await visibleBox(field)));
+		await expect(zone).toHaveAttribute('data-dragging');
+		await expect(overlay).toHaveText('Drop files to attach');
+		await drag.to(center(await visibleBox(attach)));
+		await drag.to(center(await visibleBox(field)));
+		await expect(zone).toHaveAttribute('data-dragging');
+		expect(await cleared(), 'cleared while the drag crossed the children').toBe(0);
+
+		await drag.to(await beside(zone));
+		await expect(zone).not.toHaveAttribute('data-dragging');
+		await expect(overlay).toBeHidden();
+		expect(await cleared()).toBe(1);
+	});
+
+	test('files dropped on the zone attach, and the overlay clears', async ({
+		page,
+		browserName
+	}) => {
+		const field = message(page);
+		const zone = zoneOf(field);
+		const drag = await startDrag(page, browserName);
+		await drag.to(center(await visibleBox(field)));
+		await expect(zone).toHaveAttribute('data-dragging');
+		await drag.drop();
+		await expect(chip(toSend(page), name)).toBeVisible();
+		await expect(zone).not.toHaveAttribute('data-dragging');
+		await expect(zone.locator('[data-slot="drop-zone-overlay"]')).toBeHidden();
+		await expect(page).toHaveURL(/\/attachments$/);
+	});
+
+	test('Escape ends the drag and clears the overlay', async ({ page, browserName }) => {
+		test.skip(
+			browserName === 'chromium',
+			'a drag cancelled through the Chromium DevTools protocol fires no event in the page'
+		);
+		const field = message(page);
+		const zone = zoneOf(field);
+		const drag = await startDrag(page, browserName);
+		await drag.to(center(await visibleBox(field)));
+		await expect(zone).toHaveAttribute('data-dragging');
+		await page.keyboard.press('Escape');
+		await expect(zone).not.toHaveAttribute('data-dragging');
+		await drag.drop();
+		await expect(chip(toSend(page), name)).toHaveCount(0);
 	});
 });
 
