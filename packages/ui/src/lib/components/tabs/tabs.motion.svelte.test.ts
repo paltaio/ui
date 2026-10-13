@@ -3,7 +3,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frame } from '../shared.test.utils.js';
-import { seek } from '../style.test.utils.js';
+import { seek, unregister } from '../style.test.utils.js';
 import {
 	expectOn,
 	expectUnder,
@@ -492,3 +492,32 @@ for (const { axis, props, next } of axes) {
 		expect(offCenter('host-06')).toBeLessThan(1);
 	});
 }
+
+test('without registered properties the glide moves the pill and the row to a tab at once', async () => {
+	unregister('--palta-tabs-');
+	const { rerender } = await renderGlide({ value: 'host-01', duration: 300 });
+
+	await rerender({ value: 'host-06' });
+	await expect.poll(() => pill()).toEqual(on('host-06'));
+	await expect.poll(() => offCenter('host-06')).toBeLessThan(1);
+	await tab('host-08').click();
+	await expect.element(tab('host-08')).toHaveAttribute('aria-selected', 'true');
+	await expect.poll(() => pill()).toEqual(on('host-08'));
+	await expect.poll(() => offCenter('host-08')).toBeLessThan(1);
+});
+
+test('without registered properties a press does not reach the glide pill', async () => {
+	unregister('--palta-tabs-');
+	await renderGlide({ value: 'host-01', duration: 300 });
+	await expect.poll(() => pill()).toEqual(on('host-01'));
+
+	onTestFinished(() => commands.mouse({ button: 'up' }));
+	await commands.mouse({
+		to: { selector: `[id="${tab('host-02').element().id}"]`, x: 0.5, y: 0.5 },
+		button: 'down'
+	});
+	await frame();
+	expect(pill()).toEqual(on('host-01'));
+	await commands.mouse({ button: 'up' });
+	await expect.poll(() => pill()).toEqual(on('host-02'));
+});

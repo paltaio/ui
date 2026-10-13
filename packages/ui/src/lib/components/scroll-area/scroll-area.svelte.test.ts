@@ -3,7 +3,9 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { hoverStart, wait } from '../shared.test.utils.js';
+import { unregister } from '../style.test.utils.js';
 import ScrollAreaHarness from './ScrollAreaHarness.test.svelte';
+import ScrollAreaNested from './ScrollAreaNested.test.svelte';
 import { inset, parts, snapped, trackPointer } from './scroll-area.test.utils.js';
 
 /** Dispatches a vertical wheel event in the given unit on `node`, and returns it. */
@@ -333,29 +335,67 @@ test('right to left, the inline start edge is on the right', async () => {
 	await expect.poll(() => edges(area)).toEqual(['x-start']);
 });
 
+/** The fade at each edge of a viewport: inline start and end, then block start and end. */
+const fadesOf = (viewport: HTMLElement) => {
+	const style = getComputedStyle(viewport);
+	return ['x-start', 'x-end', 'y-start', 'y-end'].map((edge) =>
+		style.getPropertyValue(`--palta-scroll-area-fade-${edge}`).trim()
+	);
+};
+
 test('fade masks only the edges that have more content beyond them', async () => {
 	const { rerender } = await render(ScrollAreaHarness, { fade: true });
 	const { area, viewport } = parts();
 	const size = getComputedStyle(area).getPropertyValue('--palta-scroll-area-fade');
-	const fades = () => {
-		const style = getComputedStyle(viewport);
-		return ['y-start', 'y-end'].map((edge) =>
-			style.getPropertyValue(`--palta-scroll-area-fade-${edge}`)
-		);
-	};
+	const fades = () => fadesOf(viewport);
 
 	expect(size).toMatch(/^[1-9]\d*px$/);
 	expect(getComputedStyle(viewport).maskImage).not.toBe('none');
-	await expect.poll(fades).toEqual(['0px', size]);
+	await expect.poll(fades).toEqual(['0px', '0px', '0px', size]);
 	viewport.scrollTop = 100;
-	await expect.poll(fades).toEqual([size, size]);
+	await expect.poll(fades).toEqual(['0px', '0px', size, size]);
 	viewport.scrollTop = viewport.scrollHeight;
-	await expect.poll(fades).toEqual([size, '0px']);
+	await expect.poll(fades).toEqual(['0px', '0px', size, '0px']);
 
 	await rerender({ fade: true, rows: 2 });
-	await expect.poll(fades).toEqual(['0px', '0px']);
+	await expect.poll(fades).toEqual(['0px', '0px', '0px', '0px']);
 	await rerender({ fade: false, rows: 40 });
 	expect(getComputedStyle(viewport).maskImage).toBe('none');
+});
+
+test('without registered fade properties the edges with more content beyond them fade', async () => {
+	unregister('--palta-scroll-area-fade');
+	await render(ScrollAreaHarness, { fade: true });
+	const { area, viewport } = parts();
+	const size = getComputedStyle(area).getPropertyValue('--palta-scroll-area-fade').trim();
+
+	await expect.poll(() => fadesOf(viewport)).toEqual(['0px', '0px', '0px', size]);
+	expect(getComputedStyle(viewport).maskImage).not.toBe('none');
+	viewport.scrollTop = 100;
+	await expect.poll(() => fadesOf(viewport)).toEqual(['0px', '0px', size, size]);
+	expect(getComputedStyle(viewport).maskImage).not.toBe('none');
+});
+
+test('without registered fade properties a faded area in another one takes none of its fades', async () => {
+	unregister('--palta-scroll-area-fade');
+	await render(ScrollAreaNested);
+	const area = page.getByTestId('area').element();
+	const viewportOf = (name: string) => {
+		const node = page
+			.getByTestId(name)
+			.element()
+			.querySelector<HTMLElement>(':scope > [data-slot="scroll-area-viewport"]');
+		if (!node) throw new Error(`${name} renders no viewport`);
+		return node;
+	};
+	const outer = viewportOf('area');
+	const size = getComputedStyle(area).getPropertyValue('--palta-scroll-area-fade').trim();
+
+	outer.scrollTop = 200;
+	await expect.element(area).toHaveAttribute('data-overflow-y-start');
+	await expect.element(area).toHaveAttribute('data-overflow-y-end');
+	expect(fadesOf(viewportOf('inner'))).toEqual(['0px', '0px', '0px', '0px']);
+	expect(fadesOf(outer)).toEqual(['0px', '0px', size, size]);
 });
 
 test('with fade, the focus ring and the scrollbars stay outside the mask', async () => {

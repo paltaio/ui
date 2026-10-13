@@ -1,6 +1,9 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
-/* How much of each mark is drawn, from 0 to 1. Registered so that they transition. */
+/*
+ * How much of each mark is drawn, from 0 to 1. Registered so that they transition. The box sets
+ * them to 0 itself, since a browser that does not register them gives them no initial value.
+ */
 @property --palta-checkbox-tick {
 	syntax: '<number>';
 	inherits: false;
@@ -38,6 +41,9 @@
 		--palta-checkbox-dash-length: 8px;
 		/* The width of the wedge: the stroke width over the sine of 45 degrees. */
 		--palta-checkbox-joint: 2.475px;
+		--palta-checkbox-tick: 0;
+		--palta-checkbox-stem: 0;
+		--palta-checkbox-dash: 0;
 
 		flex: none;
 		inline-size: var(--palta-icon-md);

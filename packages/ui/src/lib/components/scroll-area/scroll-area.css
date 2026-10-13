@@ -1,7 +1,10 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 @layer palta.components {
-	/* Registered so the edge fades can transition. */
+	/*
+	 * Registered so the edge fades can transition. The faded viewport sets them to 0px itself, since
+	 * a browser that does not register them gives them no initial value and lets them inherit.
+	 */
 	@property --palta-scroll-area-fade-x-start {
 		syntax: '<length>';
 		inherits: false;
@@ -74,6 +77,10 @@
 
 	.palta-scroll-area[data-fade] > .palta-scroll-area-viewport {
 		--palta-scroll-area-fade-inline: to right;
+		--palta-scroll-area-fade-x-start: 0px;
+		--palta-scroll-area-fade-x-end: 0px;
+		--palta-scroll-area-fade-y-start: 0px;
+		--palta-scroll-area-fade-y-end: 0px;
 
 		mask-image:
 			linear-gradient(

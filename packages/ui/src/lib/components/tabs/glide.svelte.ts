@@ -32,6 +32,17 @@ const pressShare = 0.05;
 const pressReach = 6;
 
 /**
+ * The indicator's lead and trail durations in milliseconds, 0 under reduced motion. Null where the
+ * browser does not register the properties: they stay unresolved there, the pill's edges cannot
+ * transition either, and the glide moves at once.
+ */
+function durations(style: CSSStyleDeclaration) {
+	const lead = milliseconds(style.getPropertyValue('--palta-tabs-lead'));
+	const trail = milliseconds(style.getPropertyValue('--palta-tabs-trail'));
+	return lead >= 0 && trail >= 0 ? { lead, trail } : null;
+}
+
+/**
  * The damping ratio at which a move of `distance` pixels passes its target by about `overshoot`
  * pixels, so a long jump overshoots no more than a short one. Never below `floor`.
  */
@@ -81,20 +92,20 @@ export class Glide {
 		const target = box && { start: at - press.start, end: at + size + press.end };
 		const indicator = this.#indicator;
 		const from = this.pill;
-		if (!target || !from || !indicator || !slide) {
+		const style = slide && indicator ? getComputedStyle(indicator) : null;
+		const times = style && durations(style);
+		if (!target || !from || !style || !times) {
 			this.pill = target;
 			this.#motion = { start: null, end: null };
 			return;
 		}
-		const style = getComputedStyle(indicator);
+		const { lead, trail } = times;
 		const now = {
 			start: parseFloat(style.getPropertyValue('--palta-tabs-pill-start')),
 			end: parseFloat(style.getPropertyValue('--palta-tabs-pill-end'))
 		};
 		const offset = (target.start + target.end - now.start - now.end) / 2;
 		if (Math.abs(offset) > 0.5) this.moving = offset > 0 ? 'forward' : 'back';
-		const lead = milliseconds(style.getPropertyValue('--palta-tabs-lead'));
-		const trail = milliseconds(style.getPropertyValue('--palta-tabs-trail'));
 		const easing = { ...this.easing };
 		for (const edge of edges) {
 			// An edge whose target holds keeps its running transition and its easing.
@@ -170,9 +181,7 @@ export class Glide {
 			? rect.top + rect.height / 2 - (track.top + track.height / 2)
 			: rect.left + rect.width / 2 - (track.left + track.width / 2);
 		const to = Math.min(Math.max(from + offset, reversed ? -max : 0), reversed ? 0 : max);
-		const duration = slide
-			? milliseconds(getComputedStyle(indicator).getPropertyValue('--palta-tabs-lead'))
-			: 0;
+		const duration = slide ? (durations(getComputedStyle(indicator))?.lead ?? 0) : 0;
 		if (duration === 0 || Math.abs(to - from) < 0.5) {
 			scroll(to);
 			return;
@@ -205,9 +214,8 @@ export class Glide {
 		const tab = event.target instanceof Element ? event.target.closest('[role="tab"]') : null;
 		if (event.button !== 0 || !box || !indicator || !(tab instanceof HTMLElement)) return;
 		if (tab.getAttribute('aria-selected') === 'true' || tab.matches(':disabled')) return;
-		// Under reduced motion the durations are 0, and the pill does not reach.
-		if (milliseconds(getComputedStyle(indicator).getPropertyValue('--palta-tabs-lead')) === 0)
-			return;
+		// Under reduced motion, or where the glide moves at once, the pill does not reach.
+		if (!durations(getComputedStyle(indicator))?.lead) return;
 		const pressed = span(
 			{ x: tab.offsetLeft, y: tab.offsetTop, width: tab.offsetWidth, height: tab.offsetHeight },
 			this.#vertical

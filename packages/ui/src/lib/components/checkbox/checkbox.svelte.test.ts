@@ -2,7 +2,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { resolve, settle } from '../style.test.utils.js';
+import { resolve, settle, unregister } from '../style.test.utils.js';
 import CheckboxHarness from './CheckboxHarness.test.svelte';
 import { drawn, marks, node, rollback } from './checkbox.test.utils.js';
 
@@ -161,6 +161,25 @@ test('md is a 16px box and sm a 14px one, with a check mark to scale', async () 
 		expect([box.width, box.height]).toEqual([size, size]);
 		expect(getComputedStyle(checkbox).backgroundSize.split(/,\s*/).slice(0, 2)).toEqual(layers);
 	}
+});
+
+test('without registered properties an unchecked box draws no mark, and each state draws only its own', async () => {
+	unregister('--palta-checkbox-');
+	const { rerender } = await render(CheckboxHarness);
+	// The widths of the tick, stem, dash and corner layers.
+	const widths = () =>
+		getComputedStyle(node())
+			.backgroundSize.split(/,\s*/)
+			.map((layer) => parseFloat(layer));
+
+	expect(widths()).toEqual([0, 0, 0, 0]);
+	await rollback().click();
+	await expect.element(rollback()).toBeChecked();
+	expect(widths().slice(0, 3)).toEqual([4, 6, 0]);
+	expect(widths()[3]).toBeGreaterThan(0);
+	await rerender({ indeterminate: true });
+	await expect.element(rollback()).toBePartiallyChecked();
+	expect(widths()).toEqual([0, 0, 8, 0]);
 });
 
 test('every state has no axe violations in both themes', async () => {

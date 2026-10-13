@@ -13,7 +13,7 @@
 	initial-value: 0px;
 }
 
-/* Registered so the script reads them in pixels: where the edges go, and the drag's span. */
+/* Registered so the script reads where the edges go in pixels, to spring their transitions. */
 @property --palta-switch-start-goal {
 	syntax: '<length>';
 	inherits: false;
@@ -21,18 +21,6 @@
 }
 
 @property --palta-switch-end-goal {
-	syntax: '<length>';
-	inherits: false;
-	initial-value: 0px;
-}
-
-@property --palta-switch-travel {
-	syntax: '<length>';
-	inherits: false;
-	initial-value: 0px;
-}
-
-@property --palta-switch-stretch {
 	syntax: '<length>';
 	inherits: false;
 	initial-value: 0px;

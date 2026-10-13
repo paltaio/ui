@@ -1,8 +1,12 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { milliseconds } from '../../motion/time.js';
+import { unregister } from '../style.test.utils.js';
+import { collapseFade } from './resizable.svelte.js';
 import ResizableHarness from './ResizableHarness.test.svelte';
 import ResizableLayout from './ResizableLayout.test.svelte';
+import ResizableNested from './ResizableNested.test.svelte';
 import {
 	handle,
 	inner,
@@ -123,6 +127,24 @@ test('where the hit areas of a nested handle and the outer one meet, the nested 
 	expect(document.elementFromPoint(box(outer).left - 2, middle)).toBe(nested);
 	expect(document.elementFromPoint(box(outer).left - 2, middle - 40)).toBe(outer);
 	expect(document.elementFromPoint(line.left + 40, middle)).toBe(nested);
+});
+
+test('without registered properties a nested panel and its handle keep their own minimum and duration', async () => {
+	unregister('--palta-resizable-');
+	await render(ResizableNested);
+	const terminal = page.getByTestId('terminal').element() as HTMLElement;
+	expect(height(terminal)).toBe(60);
+
+	(inner().element() as HTMLElement).focus();
+	await userEvent.keyboard('{Enter}');
+	await expect.element(inner()).toHaveAttribute('data-collapsed', '');
+	const collapse = () =>
+		terminal.getAnimations().find((animation) => !(animation instanceof CSSTransition));
+	await expect.poll(collapse).toBeDefined();
+	// A collapse takes 180/220 of the panel duration, and the pill fades in over its end.
+	expect(collapse()?.effect?.getComputedTiming().duration).toBeCloseTo((2000 * 180) / 220, 0);
+	const fade = getComputedStyle(inner().element(), '::after').transitionDuration.split(',')[0];
+	expect(milliseconds(fade)).toBeCloseTo(2000 * collapseFade.length, 0);
 });
 
 test('with three panels, each handle resizes its own panel, and the panels and lines fill the group exactly', async () => {

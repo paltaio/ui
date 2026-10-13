@@ -9,20 +9,6 @@
 	}
 
 	/*
-	 * Each panel sets these for itself. They do not inherit, so a panel in a group nested in another
-	 * panel never takes that panel's minimum or duration while its own is unset.
-	 */
-	@property --palta-resizable-min {
-		syntax: '*';
-		inherits: false;
-	}
-
-	@property --palta-resizable-duration {
-		syntax: '*';
-		inherits: false;
-	}
-
-	/*
 	 * A group keeps its handles above its panels and out of the page around it. A group nested in a
 	 * panel joins the group around it instead, so its handles rise above the outer ones where their
 	 * hit areas meet.
@@ -51,6 +37,12 @@
 	 * content without scrolling it, so focus in the clipped part never moves what shows.
 	 */
 	.palta-resizable-panel {
+		/*
+		 * Set inline from the props, and unset here otherwise, so a panel in a group nested in
+		 * another panel never takes that panel's minimum or duration.
+		 */
+		--palta-resizable-min: initial;
+		--palta-resizable-duration: initial;
 		--palta-resizable-time: var(--palta-resizable-duration, var(--palta-duration-panel));
 
 		display: flex;
@@ -120,6 +112,8 @@
 	 * focus.
 	 */
 	.palta-resizable-handle {
+		/* Its panel's duration, set inline, and unset here otherwise, as on a panel. */
+		--palta-resizable-duration: initial;
 		--palta-resizable-time: var(--palta-resizable-duration, var(--palta-duration-panel));
 
 		position: relative;

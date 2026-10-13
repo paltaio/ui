@@ -152,7 +152,10 @@ export class SwitchMotion {
 		const root = this.#root;
 		if (event.button !== 0 || node.disabled || !root) return;
 		const style = getComputedStyle(root);
-		const travel = parseFloat(style.getPropertyValue('--palta-switch-travel'));
+		const track = getComputedStyle(node);
+		// The thumb travels the track's width less its height, as the stylesheet sets it.
+		const travel = parseFloat(track.width) - parseFloat(track.height);
+		// A plain length in the stylesheet, so it reads in pixels.
 		const stretch = parseFloat(style.getPropertyValue('--palta-switch-stretch'));
 		this.#gesture = {
 			pointerId: event.pointerId,

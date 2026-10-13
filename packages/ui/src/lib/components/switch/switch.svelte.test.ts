@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { frame } from '../shared.test.utils.js';
-import { resolve, settle } from '../style.test.utils.js';
+import { resolve, settle, unregister } from '../style.test.utils.js';
 import SwitchHarness from './SwitchHarness.test.svelte';
 import { edges, egress, node, root } from './switch.test.utils.js';
 
@@ -220,6 +220,27 @@ test('a touch drag across the middle toggles it once', async (context) => {
 	await expect.element(egress()).toBeChecked();
 	await expect.element(state()).toHaveTextContent('true');
 	expect(onCheckedChange.mock.calls).toEqual([[true]]);
+});
+
+test('without registered properties a drag across the middle still toggles it', async () => {
+	unregister('--palta-switch-');
+	const onCheckedChange = vi.fn();
+	await render(SwitchHarness, { onCheckedChange });
+
+	await mouse(0.3, 'down');
+	await mouse(0.95);
+	await expect.element(root()).toHaveAttribute('data-state', 'checked');
+	await mouse(0.95, 'up');
+	await expect.element(egress()).toBeChecked();
+	await frame();
+	await expect.element(egress()).toBeChecked();
+
+	await mouse(0.7, 'down');
+	await mouse(0.05);
+	await expect.element(root()).toHaveAttribute('data-state', 'unchecked');
+	await mouse(0.05, 'up');
+	await expect.element(egress()).not.toBeChecked();
+	expect(onCheckedChange.mock.calls).toEqual([[true], [false]]);
 });
 
 test('a drag back, or one that stops short of the middle, leaves it as it was and restores the stretch', async () => {

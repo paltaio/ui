@@ -1,3 +1,29 @@
+import { onTestFinished } from 'vitest';
+
+/**
+ * Takes the `@property` rules for the custom properties whose names start with `prefix` out of
+ * the page's stylesheets until the test ends, so those properties behave as in a browser without
+ * registered custom properties: they inherit, start unset, compute to their tokens as written,
+ * and do not interpolate.
+ */
+export function unregister(prefix: string) {
+	const removed: { parent: CSSStyleSheet | CSSGroupingRule; index: number; text: string }[] = [];
+	const strip = (parent: CSSStyleSheet | CSSGroupingRule) => {
+		for (let index = parent.cssRules.length - 1; index >= 0; index--) {
+			const rule = parent.cssRules[index];
+			if (rule instanceof CSSPropertyRule && rule.name.startsWith(prefix)) {
+				removed.push({ parent, index, text: rule.cssText });
+				parent.deleteRule(index);
+			} else if (rule instanceof CSSGroupingRule) strip(rule);
+		}
+	};
+	for (const sheet of document.styleSheets) strip(sheet);
+	if (removed.length === 0) throw new Error(`no @property rule registers ${prefix}*`);
+	onTestFinished(() => {
+		for (const { parent, index, text } of removed.reverse()) parent.insertRule(text, index);
+	});
+}
+
 /** A color as the element computes it, so it compares equal to colors read from computed styles. */
 export function resolve(color: string, within: Element) {
 	const probe = document.createElement('span');
