@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Badge, Button, Icon, Kbd, Sidebar, type BadgeTone } from '#lib';
+	import { Badge, Button, EmptyState, Icon, Kbd, Sidebar, type BadgeTone } from '#lib';
 	import {
 		iconCompose,
 		iconFilter,
@@ -221,7 +221,7 @@
 
 			<Sidebar.Content>
 				{#if shown.length === 0}
-					<p class="empty">Nothing needs attention.</p>
+					<EmptyState size="sm" title="Nothing needs attention" />
 				{/if}
 				{#if pinned.length > 0}
 					<Sidebar.Group label="Pinned">
@@ -244,7 +244,7 @@
 							{#if items.length > 0}
 								{@render rows(view, items)}
 							{:else}
-								<p class="empty">No deployments yet.</p>
+								<EmptyState size="sm" title="No deployments yet" />
 							{/if}
 						</Sidebar.Group>
 					{/if}
@@ -380,16 +380,6 @@
 
 	.frame :global(.status-done) {
 		color: var(--palta-color-status-success);
-	}
-
-	.empty {
-		margin: 0;
-		padding-block: var(--palta-space-1) var(--palta-space-2);
-		padding-inline: var(--palta-space-2);
-		color: var(--palta-color-content-tertiary);
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
-		white-space: nowrap;
 	}
 
 	.bar {

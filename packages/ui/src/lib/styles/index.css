@@ -16,6 +16,7 @@
 @import '../components/drop-zone/drop-zone.css';
 @import '../components/dropdown-menu/dropdown-menu.css';
 @import '../components/editable-text/editable-text.css';
+@import '../components/empty-state/empty-state.css';
 @import '../components/field/field.css';
 @import '../components/icon/icon.css';
 @import '../components/input/input.css';

@@ -1,0 +1,90 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-empty-state {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--palta-space-2);
+		min-inline-size: 0;
+		padding-block: var(--palta-space-8);
+		padding-inline: var(--palta-space-6);
+		text-align: center;
+		/* A quoted query has no spaces to break at. */
+		overflow-wrap: anywhere;
+	}
+
+	.palta-empty-state > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-empty-state-title {
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		font-weight: var(--palta-weight-medium);
+		text-wrap: balance;
+	}
+
+	.palta-empty-state-description {
+		max-inline-size: 60ch;
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		text-wrap: pretty;
+	}
+
+	.palta-empty-state-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--palta-space-2);
+		margin-block-start: var(--palta-space-2);
+	}
+
+	/* Small: start-aligned, with the icon beside the title and the rest in line with the title. */
+	.palta-empty-state[data-size='sm'] {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: start;
+		gap: var(--palta-space-1) var(--palta-space-2);
+		padding-block: var(--palta-space-2);
+		padding-inline: 0;
+		text-align: start;
+	}
+
+	.palta-empty-state[data-size='sm'][data-icon] {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.palta-empty-state[data-size='sm'] > :not(.palta-icon) {
+		grid-column: -2;
+	}
+
+	.palta-empty-state[data-size='sm'] > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+		/* Centered on the first line of the title. */
+		margin-block: calc((var(--palta-leading-small) - var(--palta-icon-sm)) / 2);
+	}
+
+	/* A small state sits among rows or in their place, so its title is no brighter than them. */
+	.palta-empty-state[data-size='sm'] > .palta-empty-state-title {
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		text-wrap: pretty;
+	}
+
+	.palta-empty-state[data-size='sm'] > .palta-empty-state-description {
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+	}
+
+	.palta-empty-state[data-size='sm'] > .palta-empty-state-actions {
+		justify-content: flex-start;
+		margin-block-start: var(--palta-space-1);
+	}
+}

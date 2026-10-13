@@ -10,6 +10,8 @@ export { default as ButtonGroup } from './components/button-group/ButtonGroup.sv
 export { default as Badge } from './components/badge/Badge.svelte';
 export { default as StatusBadge } from './components/status-badge/StatusBadge.svelte';
 export type { BadgeTone } from './components/badge/types.js';
+export { default as EmptyState } from './components/empty-state/EmptyState.svelte';
+export type { EmptyStateSize } from './components/empty-state/types.js';
 export { default as Kbd } from './components/kbd/Kbd.svelte';
 export { default as Input } from './components/input/Input.svelte';
 export { default as Textarea } from './components/textarea/Textarea.svelte';

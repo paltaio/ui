@@ -3,7 +3,7 @@
 `Sidebar` is an app's left navigation beside the page, holding groups of rows such as projects and their sessions. It collapses to its icons, and below a breakpoint opens over the page as a sheet. Its parts are `Sidebar.Root`, `Sidebar.Panel`, `Sidebar.Header`, `Sidebar.Content`, `Sidebar.Footer`, `Sidebar.Group`, `Sidebar.Menu`, `Sidebar.Item`, `Sidebar.Button`, `Sidebar.Action`, `Sidebar.Trigger`, and `Sidebar.Inset`.
 
 ```js
-import { Badge, Button, Sidebar } from '@palta/ui';
+import { Badge, Button, EmptyState, Sidebar } from '@palta/ui';
 import { iconCompose, iconHome, iconMore, iconRuns } from '@palta/ui/icons';
 ```
 
@@ -70,14 +70,14 @@ A status or a count at the end of a row goes in the `badge` snippet, and a contr
 </Sidebar.Item>
 ```
 
-A group with a control at the end of its label, and a message when it has no rows:
+A group with a control at the end of its label, and a small `EmptyState` when it has no rows:
 
 ```svelte
 <Sidebar.Group label="edge-cache" collapsible>
 	{#snippet action()}
 		<Button size="sm" variant="ghost" icon={iconCompose} aria-label="New session in edge-cache" />
 	{/snippet}
-	<p class="empty">No sessions yet.</p>
+	<EmptyState size="sm" title="No sessions yet" />
 </Sidebar.Group>
 ```
 

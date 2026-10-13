@@ -234,4 +234,9 @@
 		gap: var(--palta-space-3);
 		text-align: center;
 	}
+
+	/* The cell already has the block padding of an EmptyState. */
+	.palta-table-empty-cell .palta-table-empty-content > .palta-empty-state {
+		padding-block: 0;
+	}
 }
