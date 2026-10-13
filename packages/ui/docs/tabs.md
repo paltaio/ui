@@ -184,7 +184,7 @@ A badge or a mark in a trigger is part of the tab's name. Give a count hidden te
 
 Disabled tabs have the `disabled` attribute. They stay in the list for screen readers, which announce them as unavailable.
 
-Tab text is the secondary text color, and the primary text color when selected; the line indicator is the accent color. Against every theme surface, tab text is at least 8.1:1, selected tab text at least 10.8:1, and the line at least 14:1.
+Tab text is the secondary text color, and the primary text color when selected; the line indicator is the accent color. Against every theme surface, tab text is at least 8.0:1, selected tab text at least 10.7:1, and the line at least 14:1.
 
 ## Styling hooks
 

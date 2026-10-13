@@ -1,0 +1,170 @@
+import { describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { mix } from './color.ts';
+import { tokensJson } from './json.ts';
+import { readSteps } from './resolver.ts';
+import type { Color, TokenEntry } from './types.ts';
+
+const steps = await readSteps(join(import.meta.dir, '../src/palta.resolver.json'));
+const json = tokensJson(steps);
+
+type Rgb = [number, number, number];
+
+const RAD = Math.PI / 180;
+
+/** Gamma-encoded sRGB channels, clipped to the sRGB gamut. Alpha is ignored. */
+function srgb({ components: [l, c, h] }: Color): Rgb {
+	const a = c * Math.cos(h * RAD);
+	const b = c * Math.sin(h * RAD);
+	const lc = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+	const mc = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+	const sc = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+	const linear = [
+		4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc,
+		-1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc,
+		-0.0041960863 * lc - 0.7034186147 * mc + 1.707614701 * sc
+	];
+	return linear.map((value) => {
+		const x = Math.min(1, Math.max(0, value));
+		return x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+	}) as Rgb;
+}
+
+/** Paints `color` over an opaque backdrop. Browsers blend in gamma-encoded sRGB. */
+function over(color: Color, backdrop: Rgb): Rgb {
+	const alpha = color.alpha ?? 1;
+	const top = srgb(color);
+	return top.map((value, i) => value * alpha + backdrop[i] * (1 - alpha)) as Rgb;
+}
+
+/** WCAG 2.x relative luminance. */
+function luminance(rgb: Rgb): number {
+	const [r, g, b] = rgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG 2.x contrast ratio of `color` painted over `backdrop`. */
+function contrast(color: Color, backdrop: Rgb): number {
+	const [high, low] = [luminance(over(color, backdrop)), luminance(backdrop)].sort((x, y) => y - x);
+	return (high + 0.05) / (low + 0.05);
+}
+
+const SURFACES = ['base', 'canvas', 'card', 'overlay'];
+
+interface Pair {
+	label: string;
+	ratio: number;
+}
+
+/**
+ * The pairs below `min`, in every permutation of `tokens.json`. Theme and accent set these colors;
+ * density and font set none.
+ */
+function below(min: number, pairs: (color: (path: string) => Color) => Pair[]): string[] {
+	const failures = new Set<string>();
+	for (const { input, tokens } of json.permutations) {
+		const color = (path: string) => {
+			const token: TokenEntry | undefined = tokens[path];
+			if (token?.type !== 'color') throw new Error(`${path} is not a color`);
+			return token.value;
+		};
+		for (const { label, ratio } of pairs(color)) {
+			if (ratio < min) {
+				failures.add(`${input.theme} ${input.accent}: ${label} is ${ratio.toFixed(2)}:1`);
+			}
+		}
+	}
+	return [...failures];
+}
+
+const surface = (color: (path: string) => Color, name: string) =>
+	srgb(color(`color.surface.${name}`));
+
+describe('contrast', () => {
+	test('syntax colors pass 4.5:1 on the base, canvas and card surfaces', () => {
+		const paths = Object.keys(json.permutations[0].tokens).filter((p) => p.startsWith('code.'));
+		expect(paths.length).toBeGreaterThan(0);
+		const failures = below(4.5, (color) =>
+			paths.flatMap((path) =>
+				['base', 'canvas', 'card'].map((name) => ({
+					label: `${path} on surface.${name}`,
+					ratio: contrast(color(path), surface(color, name))
+				}))
+			)
+		);
+		expect(failures).toEqual([]);
+	});
+
+	// The scroll area has no background. Its thumb is the primary text color at 40% in oklab, over
+	// whatever surface the scroll area sits on.
+	test('the scroll area thumb is at least 3.4:1 against every surface', () => {
+		const failures = below(3.4, (color) =>
+			SURFACES.map((name) => ({
+				label: `thumb on surface.${name}`,
+				ratio: contrast(
+					mix(color('color.content.primary'), 'transparent', 0.4, 'oklab'),
+					surface(color, name)
+				)
+			}))
+		);
+		expect(failures).toEqual([]);
+	});
+
+	/*
+	 * Tab text is `content.secondary`, selected tab text `content.primary`, and the line
+	 * `color.accent`. The line variant has no background, so its tabs sit on the surface. The
+	 * segmented list and the glide track are `control-fill` over the surface, and the selected
+	 * tab's pill is `control-fill-hover` over that.
+	 */
+	describe('tabs', () => {
+		const backdrops = (color: (path: string) => Color) =>
+			SURFACES.map((name) => {
+				const plain = surface(color, name);
+				const track = over(color('color.control-fill'), plain);
+				const pill = over(color('color.control-fill-hover'), track);
+				return { name, plain, track, pill };
+			});
+
+		test('tab text is at least 8.0:1', () => {
+			const failures = below(8, (color) =>
+				backdrops(color).flatMap(({ name, plain, track }) => [
+					{
+						label: `content.secondary on surface.${name}`,
+						ratio: contrast(color('color.content.secondary'), plain)
+					},
+					{
+						label: `content.secondary on the track over surface.${name}`,
+						ratio: contrast(color('color.content.secondary'), track)
+					}
+				])
+			);
+			expect(failures).toEqual([]);
+		});
+
+		test('selected tab text is at least 10.7:1', () => {
+			const failures = below(10.7, (color) =>
+				backdrops(color).flatMap(({ name, plain, pill }) => [
+					{
+						label: `content.primary on surface.${name}`,
+						ratio: contrast(color('color.content.primary'), plain)
+					},
+					{
+						label: `content.primary on the pill over surface.${name}`,
+						ratio: contrast(color('color.content.primary'), pill)
+					}
+				])
+			);
+			expect(failures).toEqual([]);
+		});
+
+		test('the line is at least 14:1', () => {
+			const failures = below(14, (color) =>
+				backdrops(color).map(({ name, plain }) => ({
+					label: `color.accent on surface.${name}`,
+					ratio: contrast(color('color.accent'), plain)
+				}))
+			);
+			expect(failures).toEqual([]);
+		});
+	});
+});
