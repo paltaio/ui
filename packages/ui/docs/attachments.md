@@ -167,6 +167,6 @@ Name an icon-only `FileTrigger` with `aria-label`. Drag and drop has a keyboard 
 ## Styling hooks
 
 - `DropZone`: `data-slot="drop-zone"`, `data-dragging` while files are over it, `data-disabled`. The overlay has `data-slot="drop-zone-overlay"` and takes the zone's `border-radius`.
-- `FileTrigger`: `data-slot="file-trigger"` on the default button and `data-slot="file-trigger-input"` on the input. The default button inherits color and font and has no background, border, or padding. Disabled, it takes `--palta-color-content-disabled`.
+- `FileTrigger`: `data-slot="file-trigger"` on the default button and `data-slot="file-trigger-input"` on the input. The default button has no look of its own: no margin, padding, border, or fill, and the font and color of its parent. Disabled, its text is `--palta-color-content-disabled`.
 - `Attachment`: `data-slot="attachment"` with `data-status`, and `attachment-media`, `attachment-thumbnail`, `attachment-name`, `attachment-size`, `attachment-error`, `attachment-progress`, `attachment-retry`, and `attachment-remove` on its parts. The progress bar has `data-indeterminate` while `progress` is unset.
 - The bar fills with `--palta-color-progress`. The error status puts `--palta-color-status-danger` on the edge, the icon, and the message.

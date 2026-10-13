@@ -198,4 +198,4 @@ Keep the title short and specific, such as "Rename snapshot". An icon-only close
 - A sheet spans the full height of the viewport on the left, right, start, and end edges, at `--palta-measure-sheet` (360px) wide, with square corners. On the top and bottom edges it spans the full width, with `--palta-radius-lg` on its two inner corners.
 - The grab bar, `data-slot="dialog-handle"`, is `--palta-space-8` wide and `--palta-space-1` tall, centered `--palta-space-2` from the inner edge, inside the content's padding. It is `--palta-color-content-tertiary` at 45%, with `--palta-color-edge-solid` along its top.
 - The backdrop is `--palta-color-backdrop`, and 40% of it on a nested dialog.
-- The default trigger and close button have no styles of their own.
+- The default trigger and close button have no look of their own: no margin, padding, border, or fill, and the font and color of their parent. Disabled, their text is `--palta-color-content-disabled`.

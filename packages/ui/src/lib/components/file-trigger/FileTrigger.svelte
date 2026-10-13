@@ -12,7 +12,7 @@ snippet it renders no button: spread the snippet's `props` onto a button of your
 	import { splitFiles } from '../../files/accept.js';
 	import { onTriggerClick } from '../../overlay/trigger.js';
 	import type { FileTriggerChildProps } from './types.js';
-	import './file-trigger.css';
+	import '../../overlay/plain-button.css';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'class' | 'children' | 'disabled'> {
 		/** Called with the picked files that `accept` lets through. */
@@ -80,7 +80,7 @@ snippet it renders no button: spread the snippet's `props` onto a button of your
 		{...rest}
 		{...triggerProps}
 		{type}
-		class={['palta-file-trigger', className]}
+		class={['palta-plain-button', className]}
 		data-slot="file-trigger"
 	>
 		{@render children?.()}

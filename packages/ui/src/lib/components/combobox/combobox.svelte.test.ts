@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { settle } from '../style.test.utils.js';
 import ComboboxHarness from './ComboboxHarness.test.svelte';
 import ComboboxItem from './ComboboxItem.svelte';
 
@@ -543,6 +544,8 @@ test('inside a Popover the list renders in a nested layer: choosing keeps the po
 	await render(ComboboxHarness, { inPopover: true });
 	const popover = page.getByTestId('popover');
 	await expect.element(popover).toBeVisible();
+	// The popover scales in; a press while it grows can miss the option it measured.
+	await settle(popover.element());
 	input().focus();
 
 	await userEvent.keyboard('fr');

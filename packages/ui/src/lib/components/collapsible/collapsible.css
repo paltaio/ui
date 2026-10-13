@@ -1,19 +1,6 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 @layer palta.components {
-	.palta-collapsible-trigger {
-		margin: 0;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: inherit;
-		text-align: inherit;
-	}
-
-	.palta-collapsible-trigger:disabled {
-		color: var(--palta-color-content-disabled);
-	}
-
 	/*
 	 * A block formatting context keeps child margins inside the content at rest, as the clip does
 	 * during the animation, so the height does not jump when the animation starts or ends.

@@ -11,7 +11,7 @@ and put that element's attributes on it directly.
 	import { onTriggerClick } from '../../overlay/trigger.js';
 	import { getCollapsibleRoot } from './collapsible.svelte.js';
 	import type { CollapsibleTriggerChildProps } from './types.js';
-	import './collapsible.css';
+	import '../../overlay/plain-button.css';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'class' | 'children' | 'disabled'> {
 		/** Renders the trigger onto an element of your own. Other attributes then go unused. */
@@ -59,7 +59,7 @@ and put that element's attributes on it directly.
 		{...rest}
 		{...triggerProps}
 		{type}
-		class={['palta-collapsible-trigger', className]}
+		class={['palta-plain-button', className]}
 		data-slot="collapsible-trigger"
 	>
 		{@render children?.()}

@@ -62,7 +62,7 @@
 				{/snippet}
 			</Popover.Trigger>
 		{:else}
-			<Popover.Trigger style="color: inherit; background: none">Filters</Popover.Trigger>
+			<Popover.Trigger>Filters</Popover.Trigger>
 		{/if}
 		{#if scene === 'text'}
 			<Popover.Content
@@ -87,7 +87,7 @@
 		{:else if scene === 'nested'}
 			<Popover.Content {duration} {to} aria-label="Hosts" data-testid="content">
 				<Popover.Root>
-					<Popover.Trigger style="color: inherit; background: none">More</Popover.Trigger>
+					<Popover.Trigger>More</Popover.Trigger>
 					<Popover.Content {duration} {to} aria-label="More filters" data-testid="inner">
 						<p>Only hosts with alerts.</p>
 						<Button>Inner</Button>
@@ -133,7 +133,7 @@
 						{/snippet}
 					</Popover.Close>
 				{:else}
-					<Popover.Close style="color: inherit; background: none">Done</Popover.Close>
+					<Popover.Close>Done</Popover.Close>
 				{/if}
 			</Popover.Content>
 		{/if}

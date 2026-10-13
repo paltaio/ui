@@ -126,6 +126,6 @@ Give the trigger a name that says what it shows, such as the section title. When
 - Root: `data-slot="collapsible"`, `data-state` (`open` or `closed`), `data-disabled` when disabled.
 - Trigger: `data-state`, `data-disabled`; the default `<button>` has `data-slot="collapsible-trigger"`.
 - Content: `data-slot="collapsible-content"`, `data-state`, `data-disabled`, and `data-animating` while its height animates.
-- The default trigger inherits color and font and has no background, border, or padding. Disabled, it takes `--palta-color-content-disabled`.
+- The default button has no look of its own: no margin, padding, border, or fill, and the font and color of its parent. Disabled, its text is `--palta-color-content-disabled`.
 - The height opens and closes over `--palta-duration-panel` with `--palta-ease-standard`; `duration` and `easing` on `Collapsible.Content` change them. Content clips its overflow only while it animates.
 - Put padding, borders, and layout such as `display: grid` on an element inside `Collapsible.Content`. Padding or a border on the content stays visible while it is closed and at both ends of the animation, and a `display` on it overrides `hidden`.

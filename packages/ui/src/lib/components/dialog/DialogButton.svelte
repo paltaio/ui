@@ -10,6 +10,7 @@ the dialog unless a click handler on it calls `event.preventDefault()`.
 	import { onTriggerClick } from '../../overlay/trigger.js';
 	import { getDialogRoot } from './dialog.svelte.js';
 	import type { DialogCloseChildProps } from './types.js';
+	import '../../overlay/plain-button.css';
 
 	const names = {
 		close: 'Dialog.Close',
@@ -58,7 +59,13 @@ the dialog unless a click handler on it calls `event.preventDefault()`.
 {#if child}
 	{@render child({ props: buttonProps })}
 {:else}
-	<button {...rest} {...buttonProps} {type} class={className} data-slot={slot}>
+	<button
+		{...rest}
+		{...buttonProps}
+		{type}
+		class={['palta-plain-button', className]}
+		data-slot={slot}
+	>
 		{@render children?.()}
 	</button>
 {/if}

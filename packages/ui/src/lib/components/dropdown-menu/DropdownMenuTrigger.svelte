@@ -10,6 +10,7 @@ element's attributes on it directly.
 	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
 	import { getMenu } from './dropdown-menu.svelte.js';
 	import type { DropdownMenuTriggerChildProps } from './types.js';
+	import '../../overlay/plain-button.css';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'class' | 'children' | 'id'> {
 		/** Renders the trigger onto an element of your own. Other attributes then go unused. */
@@ -53,7 +54,13 @@ element's attributes on it directly.
 {#if child}
 	{@render child({ props: triggerProps })}
 {:else}
-	<button {...rest} {...triggerProps} {type} class={className} data-slot="dropdown-menu-trigger">
+	<button
+		{...rest}
+		{...triggerProps}
+		{type}
+		class={['palta-plain-button', className]}
+		data-slot="dropdown-menu-trigger"
+	>
 		{@render children?.()}
 	</button>
 {/if}

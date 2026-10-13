@@ -1,7 +1,11 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
+/*
+ * The default button of the trigger and close parts: it reads as its children, with the font and
+ * color of its parent and none of the browser's button box.
+ */
 @layer palta.components {
-	.palta-file-trigger {
+	.palta-plain-button {
 		margin: 0;
 		padding: 0;
 		border: 0;
@@ -10,7 +14,7 @@
 		text-align: inherit;
 	}
 
-	.palta-file-trigger:disabled {
+	.palta-plain-button:disabled {
 		color: var(--palta-color-content-disabled);
 	}
 }

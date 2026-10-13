@@ -45,9 +45,7 @@
 				{/snippet}
 			</AlertDialog.Trigger>
 		{:else}
-			<!-- An unstyled button takes the engine's system colors. In a dark color scheme WebKit pairs
-			white text with a light gray face, which fails the contrast check. -->
-			<AlertDialog.Trigger style="color: inherit; background: none">Delete</AlertDialog.Trigger>
+			<AlertDialog.Trigger>Delete</AlertDialog.Trigger>
 		{/if}
 		<AlertDialog.Content {escapeKeydownBehavior} {duration} data-testid="content">
 			{#if title}
@@ -70,10 +68,8 @@
 					{/snippet}
 				</AlertDialog.Action>
 			{:else}
-				<AlertDialog.Cancel style="color: inherit; background: none">Keep it</AlertDialog.Cancel>
-				<AlertDialog.Action style="color: inherit; background: none" onclick={act}>
-					Delete snapshot
-				</AlertDialog.Action>
+				<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
+				<AlertDialog.Action onclick={act}>Delete snapshot</AlertDialog.Action>
 			{/if}
 		</AlertDialog.Content>
 	</AlertDialog.Root>

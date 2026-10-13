@@ -236,9 +236,8 @@
 			<AlertDialog.Content data-testid="alert">
 				<AlertDialog.Title>Delete web-01?</AlertDialog.Title>
 				<AlertDialog.Description>The host and its snapshots are removed.</AlertDialog.Description>
-				<AlertDialog.Cancel style="color: inherit; background: none">Keep it</AlertDialog.Cancel>
-				<AlertDialog.Action style="color: inherit; background: none">Delete host</AlertDialog.Action
-				>
+				<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
+				<AlertDialog.Action>Delete host</AlertDialog.Action>
 			</AlertDialog.Content>
 		</AlertDialog.Root>
 	</div>

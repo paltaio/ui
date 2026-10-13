@@ -10,6 +10,7 @@ such as a `Button`, and put that element's attributes on it directly.
 	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
 	import { getTooltipRoot } from './tooltip.svelte.js';
 	import type { TooltipTriggerChildProps } from './types.js';
+	import '../../overlay/plain-button.css';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'class' | 'children'> {
 		/** Renders the trigger onto an element of your own. Other attributes then go unused. */
@@ -54,7 +55,13 @@ such as a `Button`, and put that element's attributes on it directly.
 {#if child}
 	{@render child({ props: triggerProps })}
 {:else}
-	<button {...rest} {...triggerProps} {type} class={className} data-slot="tooltip-trigger">
+	<button
+		{...rest}
+		{...triggerProps}
+		{type}
+		class={['palta-plain-button', className]}
+		data-slot="tooltip-trigger"
+	>
 		{@render children?.()}
 	</button>
 {/if}

@@ -109,6 +109,6 @@ Keep tooltip text short. Put no links or buttons in it: keyboard focus never rea
 
 ## Styling hooks
 
-- Trigger: `data-state="open"` or `"closed"`; the default `<button>` has `data-slot="tooltip-trigger"`.
+- Trigger: `data-state="open"` or `"closed"`; the default `<button>` has `data-slot="tooltip-trigger"`. The default button has no look of its own: no margin, padding, border, or fill, and the font and color of its parent. Disabled, its text is `--palta-color-content-disabled`.
 - Content: `data-slot="tooltip-content"`, `data-state`, `data-side` and `data-align` with the placement after flipping.
 - The content fades in with a few pixels of travel from the trigger's side, and fades out. Under reduced motion both are instant.

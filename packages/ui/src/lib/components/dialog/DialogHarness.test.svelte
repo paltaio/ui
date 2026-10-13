@@ -94,9 +94,7 @@
 				{/snippet}
 			</Dialog.Trigger>
 		{:else}
-			<!-- An unstyled button takes the engine's system colors. In a dark color scheme WebKit pairs
-			white text with a light gray face, which fails the contrast check. -->
-			<Dialog.Trigger style="color: inherit; background: none">Rename</Dialog.Trigger>
+			<Dialog.Trigger>Rename</Dialog.Trigger>
 		{/if}
 		<Dialog.Content
 			{side}
@@ -133,7 +131,7 @@
 						<Tooltip.Content>Close the dialog</Tooltip.Content>
 					</Tooltip.Root>
 				{:else}
-					<Dialog.Close style="color: inherit; background: none">Close</Dialog.Close>
+					<Dialog.Close>Close</Dialog.Close>
 				{/if}
 			{/if}
 			{#if list}
@@ -148,10 +146,10 @@
 			{/if}
 			{#if nested}
 				<Dialog.Root>
-					<Dialog.Trigger style="color: inherit; background: none">Details</Dialog.Trigger>
+					<Dialog.Trigger>Details</Dialog.Trigger>
 					<Dialog.Content data-testid="inner">
 						<Dialog.Title>Snapshot details</Dialog.Title>
-						<Dialog.Close style="color: inherit; background: none">Done</Dialog.Close>
+						<Dialog.Close>Done</Dialog.Close>
 					</Dialog.Content>
 				</Dialog.Root>
 			{/if}

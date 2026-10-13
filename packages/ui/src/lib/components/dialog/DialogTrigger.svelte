@@ -12,6 +12,7 @@ directly.
 	import { onTriggerClick } from '../../overlay/trigger.js';
 	import { getDialogRoot } from './dialog.svelte.js';
 	import type { DialogTriggerChildProps } from './types.js';
+	import '../../overlay/plain-button.css';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'class' | 'children'> {
 		/** Renders the trigger onto an element of your own. Other attributes then go unused. */
@@ -56,7 +57,13 @@ directly.
 {#if child}
 	{@render child({ props: triggerProps })}
 {:else}
-	<button {...rest} {...triggerProps} {type} class={className} data-slot={`${root.slot}-trigger`}>
+	<button
+		{...rest}
+		{...triggerProps}
+		{type}
+		class={['palta-plain-button', className]}
+		data-slot={`${root.slot}-trigger`}
+	>
 		{@render children?.()}
 	</button>
 {/if}

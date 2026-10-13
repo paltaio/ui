@@ -213,4 +213,4 @@ Name the action in the title and on the Action button, such as "Delete nightly-0
 
 - Content: `data-slot="alert-dialog-content"` and `data-state`; its other styles are those of `Dialog.Content`.
 - Title, description, buttons, and the default trigger: `data-slot="alert-dialog-title"`, `"alert-dialog-description"`, `"alert-dialog-cancel"`, `"alert-dialog-action"`, and `"alert-dialog-trigger"`.
-- The default Cancel and Action buttons have no styles of their own.
+- The default trigger, Cancel, and Action buttons have no look of their own: no margin, padding, border, or fill, and the font and color of their parent. Disabled, their text is `--palta-color-content-disabled`.

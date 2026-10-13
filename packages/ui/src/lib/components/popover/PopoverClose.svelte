@@ -10,6 +10,7 @@ nothing itself: spread the snippet's `props` onto a button of your own, such as 
 	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
 	import { getPopover } from './popover.svelte.js';
 	import type { PopoverCloseChildProps } from './types.js';
+	import '../../overlay/plain-button.css';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'class' | 'children'> {
 		/** Renders the button onto an element of your own. Other attributes then go unused. */
@@ -46,7 +47,13 @@ nothing itself: spread the snippet's `props` onto a button of your own, such as 
 {#if child}
 	{@render child({ props: closeProps })}
 {:else}
-	<button {...rest} {...closeProps} {type} class={className} data-slot="popover-close">
+	<button
+		{...rest}
+		{...closeProps}
+		{type}
+		class={['palta-plain-button', className]}
+		data-slot="popover-close"
+	>
 		{@render children?.()}
 	</button>
 {/if}

@@ -2,6 +2,7 @@
 
 @import './base.css';
 @import '../overlay/list.css';
+@import '../overlay/plain-button.css';
 @import '../components/attachment/attachment.css';
 @import '../components/badge/badge.css';
 @import '../components/button/button.css';
@@ -16,7 +17,6 @@
 @import '../components/dropdown-menu/dropdown-menu.css';
 @import '../components/editable-text/editable-text.css';
 @import '../components/field/field.css';
-@import '../components/file-trigger/file-trigger.css';
 @import '../components/icon/icon.css';
 @import '../components/input/input.css';
 @import '../components/kbd/kbd.css';
