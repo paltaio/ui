@@ -96,7 +96,7 @@ The content is at most `--palta-measure-tooltip` (280px) wide and wraps longer t
 - The tooltip opens after the delay when a mouse or pen pointer rests on the trigger, and at once when the trigger gets keyboard focus. Focus from a click or a tap opens nothing, and touch never opens a tooltip. Focus moved by a script, such as a dialog focusing its first control, opens nothing until a key is released on the trigger.
 - After one tooltip closes, the next one opens without the delay for `skipDelayDuration`. One tooltip per provider is open at a time.
 - It closes when the pointer leaves the trigger and the content, when the trigger loses focus, when the trigger is pressed, when Escape is pressed, and when a container of the trigger scrolls.
-- The pointer can move from the trigger onto the content without closing it, so its text can be read and selected.
+- The pointer can move from the trigger onto the content without closing it, so its text can be read and selected. The gap of `sideOffset` between them counts as part of the content: the pointer can rest there, and leaving the trigger in any other direction closes the tooltip at once.
 - While closed, the content is not in the DOM. On close it stays until its exit animation ends. Listeners and position updates stop when it closes or unmounts.
 
 ## Accessibility
@@ -110,5 +110,5 @@ Keep tooltip text short. Put no links or buttons in it: keyboard focus never rea
 ## Styling hooks
 
 - Trigger: `data-state="open"` or `"closed"`; the default `<button>` has `data-slot="tooltip-trigger"`. The default button has no look of its own: no margin, padding, border, or fill, and the font and color of its parent. Disabled, its text is `--palta-color-content-disabled`.
-- Content: `data-slot="tooltip-content"`, `data-state`, `data-side` and `data-align` with the placement after flipping.
+- Content: `data-slot="tooltip-content"`, `data-state`, `data-side` and `data-align` with the placement after flipping. Its `::before` is the transparent box over the gap to the trigger; leave it unstyled.
 - The content fades in with a few pixels of travel from the trigger's side, and fades out. Under reduced motion both are instant.

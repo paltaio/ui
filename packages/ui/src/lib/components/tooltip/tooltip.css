@@ -60,7 +60,36 @@
 		--palta-tooltip-from: calc(var(--palta-space-1) * -1) 0;
 	}
 
-	/* A closing tooltip takes no presses. */
+	/*
+	 * The gap to the trigger is part of the content, so a pointer crossing it from the trigger is
+	 * over the tooltip all the way.
+	 */
+	.palta-tooltip-content::before {
+		content: '';
+		position: absolute;
+	}
+
+	.palta-tooltip-content[data-side='top']::before {
+		inset: 100% 0 auto;
+		height: var(--palta-tooltip-offset);
+	}
+
+	.palta-tooltip-content[data-side='bottom']::before {
+		inset: auto 0 100%;
+		height: var(--palta-tooltip-offset);
+	}
+
+	.palta-tooltip-content[data-side='left']::before {
+		inset: 0 auto 0 100%;
+		width: var(--palta-tooltip-offset);
+	}
+
+	.palta-tooltip-content[data-side='right']::before {
+		inset: 0 100% 0 auto;
+		width: var(--palta-tooltip-offset);
+	}
+
+	/* A closing tooltip, gap and all, takes no presses. */
 	.palta-tooltip-content[data-state='closed'] {
 		opacity: 0;
 		scale: 0.98;

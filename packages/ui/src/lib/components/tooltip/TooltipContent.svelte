@@ -94,6 +94,7 @@ in, or `document.body`, placed next to the trigger and kept in view.
 		data-state={root.open ? 'open' : 'closed'}
 		data-side={placed?.side ?? side}
 		data-align={placed?.align ?? align}
+		style:--palta-tooltip-offset="{sideOffset}px"
 	>
 		{@render children?.()}
 	</div>

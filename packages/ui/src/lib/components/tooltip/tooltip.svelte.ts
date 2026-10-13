@@ -25,12 +25,6 @@ export interface TooltipDelays {
 
 export const defaultDelays: TooltipDelays = { delayDuration: 500, skipDelayDuration: 300 };
 
-/**
- * After the pointer leaves the trigger, the tooltip stays open this long so the pointer can
- * cross the gap onto the content.
- */
-const closeGrace = 100;
-
 /** Keeps one tooltip open at a time and skips the delay while moving between triggers. */
 export class TooltipProviderState {
 	readonly #delays: TooltipDelays;
@@ -103,7 +97,6 @@ export class TooltipRootState {
 	describesTrigger = $state(true);
 
 	#openTimer: ReturnType<typeof setTimeout> | undefined;
-	#closeTimer: ReturnType<typeof setTimeout> | undefined;
 	#pointerDown = false;
 	#pointerOpened = false;
 	/** Focus came without a pointer press, and the next key released on the trigger opens it. */
@@ -125,40 +118,30 @@ export class TooltipRootState {
 		return this.#options.delayDuration ?? this.provider.delayDuration;
 	}
 
-	#clearTimers() {
-		clearTimeout(this.#openTimer);
-		clearTimeout(this.#closeTimer);
-	}
-
 	show() {
-		this.#clearTimers();
+		clearTimeout(this.#openTimer);
 		if (this.#options.disabled) return;
 		this.#options.setOpen(true);
 	}
 
 	close() {
-		this.#clearTimers();
+		clearTimeout(this.#openTimer);
 		this.#options.setOpen(false);
 	}
 
 	destroy() {
-		this.#clearTimers();
+		clearTimeout(this.#openTimer);
 		this.provider.closed(this);
 	}
 
 	#showAfterDelay() {
-		this.#clearTimers();
+		clearTimeout(this.#openTimer);
 		if (this.open || this.#options.disabled) return;
 		if (this.provider.skipsDelay || this.#delay <= 0) {
 			this.show();
 		} else {
 			this.#openTimer = setTimeout(() => this.show(), this.#delay);
 		}
-	}
-
-	#closeAfterGrace() {
-		this.#clearTimers();
-		if (this.open) this.#closeTimer = setTimeout(() => this.close(), closeGrace);
 	}
 
 	#enter(event: PointerEvent) {
@@ -177,12 +160,12 @@ export class TooltipRootState {
 			on(node, 'pointermove', (event) => {
 				if (!this.#pointerOpened) this.#enter(event);
 			}),
+			// The content covers the gap to the trigger, so a pointer on its way there lands on it.
 			on(node, 'pointerleave', (event) => {
 				this.#pointerOpened = false;
-				clearTimeout(this.#openTimer);
 				const content = document.getElementById(this.contentId);
 				if (event.relatedTarget instanceof Node && content?.contains(event.relatedTarget)) return;
-				this.#closeAfterGrace();
+				this.close();
 			}),
 			on(node, 'pointerdown', () => {
 				this.#pointerDown = true;
@@ -215,20 +198,13 @@ export class TooltipRootState {
 		};
 	};
 
-	/** Keeps the tooltip open while the pointer is over it, so its text can be read and selected. */
-	attachContent = (node: HTMLElement) => {
-		const off = [
-			on(node, 'pointerenter', () => clearTimeout(this.#closeTimer)),
-			on(node, 'pointerleave', (event) => {
-				const trigger = this.triggerNode;
-				if (event.relatedTarget instanceof Node && trigger?.contains(event.relatedTarget)) return;
-				this.#closeAfterGrace();
-			})
-		];
-		return () => {
-			for (const stop of off) stop();
-		};
-	};
+	/** Closes the tooltip when the pointer leaves the content for anything but the trigger. */
+	attachContent = (node: HTMLElement) =>
+		on(node, 'pointerleave', (event) => {
+			const trigger = this.triggerNode;
+			if (event.relatedTarget instanceof Node && trigger?.contains(event.relatedTarget)) return;
+			this.close();
+		});
 }
 
 const [getRootContext, setRootContext] = createContext<TooltipRootState>();

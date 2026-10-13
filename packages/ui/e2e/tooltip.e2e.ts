@@ -329,10 +329,6 @@ test.describe('the pointer between the trigger and the tooltip', () => {
 	}
 
 	test('the pointer resting in the gap keeps the tooltip open', async ({ page }) => {
-		test.fail(
-			true,
-			'The trigger closes its tooltip 100ms after the pointer leaves it, so a pointer that rests in the gap closes it.'
-		);
 		const { trigger, shown, side, t, box } = await openSide(page, 'top');
 		const closes = await countCloses(trigger);
 		const gap = outside(t, side, 3, box);
@@ -348,10 +344,6 @@ test.describe('the pointer between the trigger and the tooltip', () => {
 		'leaving the trigger away from the tooltip closes it within a frame',
 		{ tag: '@motion' },
 		async ({ page }) => {
-			test.fail(
-				true,
-				'The trigger closes its tooltip 100ms after the pointer leaves it, whichever way it goes.'
-			);
 			const { trigger, side, t } = await openSide(page, 'top');
 			await trigger.evaluate((el) => {
 				const times: { left?: number; closed?: number } = {};
