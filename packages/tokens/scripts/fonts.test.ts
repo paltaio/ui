@@ -80,7 +80,7 @@ describe('palta fonts', () => {
 		}
 	});
 
-	test('static families cover the design weights', () => {
+	test('Commit Mono ships weights 400, 500 and 600', () => {
 		const weights = plan.sheets.onest
 			.split('@font-face')
 			.filter((block) => block.includes("'Commit Mono'"))

@@ -16,7 +16,7 @@ Render the HTML from a markdown renderer inside it. Sanitize HTML that comes fro
 </Prose>
 ```
 
-The app sets the width of the column. Around 70 characters per line reads well:
+The app sets the width of the column:
 
 ```svelte
 <Prose style="max-inline-size: 70ch">

@@ -184,8 +184,8 @@
 	}
 
 	/*
-	 * Children that arrive in an open row after loading grow and fade in over this. Reduced motion makes it 0,
-	 * also where the panel duration is set on an element the zeroed tokens do not reach.
+	 * Children that arrive in an open row after loading grow and fade in over this. Reduced motion
+	 * makes it 0, also where the panel duration is set on an element the zeroed tokens do not reach.
 	 */
 	.palta-tree {
 		--palta-tree-grow: var(--palta-duration-panel);

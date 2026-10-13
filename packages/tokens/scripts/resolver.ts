@@ -241,7 +241,7 @@ export function parseTokens(doc: Json): Source {
 }
 
 /**
- * Reads a resolver document. Supports the subset palta uses: `sets` and
+ * Reads a resolver document. Supports the subset `palta.resolver.json` uses: `sets` and
  * `modifiers` whose sources are file references or inline tokens, and a
  * `resolutionOrder` of `#/sets/<name>` and `#/modifiers/<name>` references.
  */

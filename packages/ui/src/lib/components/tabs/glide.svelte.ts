@@ -143,10 +143,10 @@ export class Glide {
 	/**
 	 * Scrolls the row, or the column of a vertical list, so the tab sits in the middle of the
 	 * track, or as near as the ends allow. The scroll position stays the only offset of the row,
-	 * so touch, trackpad, and the scrollbar
-	 * keep working; a press, a touch, or the wheel stops the slide where it is. The slide animates a
-	 * registered property on the indicator, read into the scroll position on each frame, so it
-	 * shares a timeline with the pill and lasts as long as the leading edge.
+	 * so touch, trackpad, and the scrollbar keep working; a press, a touch, or the wheel stops the
+	 * slide where it is. The slide animates a registered property on the indicator, read into the
+	 * scroll position on each frame, so it shares a timeline with the pill and lasts as long as the
+	 * leading edge.
 	 */
 	center = (node: HTMLElement, slide: boolean) => {
 		const viewport = this.#root.viewport;
