@@ -36,6 +36,8 @@ const groupSelector = '[data-slot="tree-group"]';
 class Branch {
 	/** The items one level down, in document order. */
 	items: TreeItemState[] = $state.raw([]);
+	/** Whether the tree has read `items` from the DOM; before that it is empty, rendered or not. */
+	itemsRead = $state(false);
 }
 
 export class TreeState extends Branch {
@@ -46,12 +48,22 @@ export class TreeState extends Branch {
 	node: HTMLElement | null = null;
 	/** The item that holds focus, on its row or on a control in its row. */
 	focused: TreeItemState | null = $state(null);
+	/**
+	 * `focused`, outside the reactive graph. A row's teardown reads this: state read while an effect
+	 * is destroyed gives its value from before the update, and the update that removes a row can be
+	 * the one that moved focus onto it.
+	 */
+	#holder: TreeItemState | null = null;
 	/** The item that last lost focus to nothing, until the next DOM change in the tree. */
 	#left: TreeItemState | null = null;
 
 	constructor(options: TreeOptions) {
 		super();
 		this.#options = options;
+	}
+
+	#setFocused(item: TreeItemState | null) {
+		this.focused = this.#holder = item;
 	}
 
 	get selected() {
@@ -100,8 +112,8 @@ export class TreeState extends Branch {
 		this.#nodes.set(node, item);
 		return () => {
 			this.#nodes.delete(node);
-			if (this.focused === item) {
-				this.focused = null;
+			if (this.#holder === item) {
+				this.#setFocused(null);
 				this.#left = item;
 			}
 		};
@@ -143,6 +155,7 @@ export class TreeState extends Branch {
 		const same =
 			items.length === owner.items.length && items.every((item, i) => item === owner.items[i]);
 		if (!same) owner.items = items;
+		owner.itemsRead = true;
 	}
 
 	/** Moves focus that fell out of the tree with an unmounted row to its parent, else the tab stop. */
@@ -230,7 +243,7 @@ export class TreeState extends Branch {
 			}),
 			on(node, 'focusin', (event) => {
 				const host = event.target instanceof Element && event.target.closest('[role="treeitem"]');
-				this.focused = (host && this.#nodes.get(host)) || null;
+				this.#setFocused((host && this.#nodes.get(host)) || null);
 				// An item holds its open children, so focus can leave its row out of view.
 				if (host && host === event.target) {
 					host
@@ -242,8 +255,8 @@ export class TreeState extends Branch {
 				const next = event.relatedTarget;
 				if (next instanceof Node && node.contains(next)) return;
 				// Chrome reports focus leaving an element it is about to remove, before the row unmounts.
-				if (next === null) this.#left = this.focused;
-				this.focused = null;
+				if (next === null) this.#left = this.#holder;
+				this.#setFocused(null);
 			})
 		];
 		return () => {
@@ -314,14 +327,18 @@ export class TreeItemState extends Branch {
 	}
 
 	/**
-	 * Waiting for children: loading, or an open lazy parent with no error and none of whose
-	 * children rendered.
+	 * Waiting for children: loading, or an open lazy parent with no error in which the tree read no
+	 * children.
 	 */
 	get busy() {
 		const options = this.#options;
 		return (
 			options.loading ||
-			(this.expanded && options.hasChildren && !options.error && this.items.length === 0)
+			(this.expanded &&
+				options.hasChildren &&
+				!options.error &&
+				this.itemsRead &&
+				this.items.length === 0)
 		);
 	}
 

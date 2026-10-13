@@ -4,17 +4,18 @@ A glide row and a glide column, with a switch that slows both down.
 -->
 <script lang="ts">
 	import { Tabs } from '#lib';
+	import { milliseconds } from '#lib/motion/time.js';
 
 	let stage = $state('overview');
 	let column = $state('general');
-	/** The slide duration while slow motion is on: five times the default. */
+	/** The slide duration in milliseconds while slow motion is on: five times the default. */
 	let slowDuration: number | undefined = $state();
 
 	function toggleSlow(event: Event & { currentTarget: HTMLInputElement }) {
 		const base = getComputedStyle(event.currentTarget).getPropertyValue(
 			'--palta-duration-moderate'
 		);
-		slowDuration = event.currentTarget.checked ? parseFloat(base) * 5 : undefined;
+		slowDuration = event.currentTarget.checked ? milliseconds(base) * 5 : undefined;
 	}
 
 	const stages = [

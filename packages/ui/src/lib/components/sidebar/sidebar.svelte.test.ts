@@ -386,6 +386,19 @@ test('the active row is marked, with aria-current="page" on a link', async () =>
 	expect(active).not.toBe(getComputedStyle(link('Overview').element()).backgroundColor);
 });
 
+test('the content scrolls without a tab stop of its own: Tab goes from the header to the rows', async () => {
+	await render(SidebarHarness, { height: '240px' });
+	const viewport = nav()
+		.element()
+		.querySelector<HTMLElement>('[data-slot="sidebar-content"] [data-slot="scroll-area-viewport"]');
+	if (!viewport) throw new Error('the content renders no viewport');
+
+	expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
+	await page.getByRole('textbox', { name: 'Filter' }).click();
+	await userEvent.tab();
+	await expect.element(page.getByRole('button', { name: 'Deployments' })).toHaveFocus();
+});
+
 test('a disabled link row has no href and leaves the tab order', async () => {
 	await render(SidebarHarness);
 	const archived = link('Archived');

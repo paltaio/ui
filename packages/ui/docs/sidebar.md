@@ -155,7 +155,7 @@ Without `duration` and `easing` the width animates over `--palta-duration-panel`
 
 ## Sidebar.Header, Sidebar.Content, Sidebar.Footer
 
-The three parts of the panel, top to bottom. `Sidebar.Header` and `Sidebar.Footer` render a `<div>` that keeps its height; put a `Sidebar.Menu` in them, such as a workspace row or the signed-in user. `Sidebar.Content` takes the height left and scrolls through a `ScrollArea` that fades its edges. Put `Sidebar.Group`s and `Sidebar.Menu`s in it.
+The three parts of the panel, top to bottom. `Sidebar.Header` and `Sidebar.Footer` render a `<div>` that keeps its height; put a `Sidebar.Menu` in them, such as a workspace row or the signed-in user. `Sidebar.Content` takes the height left and scrolls through a `ScrollArea` that fades its edges. The `ScrollArea` stays out of the tab order: each row scrolls into view as it takes focus. Put `Sidebar.Group`s and `Sidebar.Menu`s in it.
 
 ## Sidebar.Group
 

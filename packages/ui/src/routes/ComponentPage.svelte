@@ -32,6 +32,7 @@ defaults to `name`; `doc` names the file in `docs/` and defaults to `name` in lo
 			<code>{importLine}</code>
 		</div>
 		<Button
+			class="doc-link"
 			size="sm"
 			icon={iconEntry}
 			href={resolve('/[doc].md', { doc })}
@@ -58,6 +59,11 @@ defaults to `name`; `doc` names the file in `docs/` and defaults to `name` in lo
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: var(--palta-space-4);
+	}
+
+	/* The title shrinks in a narrow header; the doc link keeps its width. */
+	header :global(.doc-link) {
+		flex: none;
 	}
 
 	.title {

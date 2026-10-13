@@ -36,7 +36,8 @@
 		density,
 		actionOpen = false,
 		triggerClick,
-		loading = false
+		loading = false,
+		height = '480px'
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
@@ -62,6 +63,8 @@
 		triggerClick?: MouseEventHandler<HTMLButtonElement>;
 		/** Renders the trigger as a loading `Button` through `child`. */
 		loading?: boolean;
+		/** The block size of the root. */
+		height?: string;
 	} = $props();
 </script>
 
@@ -87,7 +90,7 @@
 			{shortcut}
 			breakpoint={breakpoint ?? undefined}
 			data-testid="root"
-			style="block-size: 480px"
+			style={`block-size: ${height}`}
 		>
 			<Sidebar.Panel {duration} {easing} data-testid="panel">
 				<Sidebar.Header>

@@ -24,7 +24,8 @@ The part of the panel that scrolls, between `Sidebar.Header` and `Sidebar.Footer
 	class={['palta-sidebar-content', className]}
 	data-slot="sidebar-content"
 >
-	<ScrollArea fade class="palta-sidebar-scroll">
+	<!-- The rows scroll into view as they take focus, so the scroller is no tab stop of its own. -->
+	<ScrollArea fade focusable={false} class="palta-sidebar-scroll">
 		<div class="palta-sidebar-content-body">
 			{@render children?.()}
 		</div>

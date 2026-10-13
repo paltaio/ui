@@ -31,6 +31,7 @@
 		panelDuration,
 		reducedMotion = false,
 		without,
+		removable = false,
 		height
 	}: {
 		selected?: string;
@@ -60,9 +61,14 @@
 		reducedMotion?: boolean;
 		/** Leaves out the entry with this value. */
 		without?: string;
+		/** A click on the actions button of a row removes the row. */
+		removable?: boolean;
 		/** Scrolls the tree in a box this tall. */
 		height?: string;
 	} = $props();
+
+	let removed: string | undefined = $state();
+	const shown = (entry: Entry) => entry.value !== without && entry.value !== removed;
 
 	const src: Entry[] = [
 		{ value: 'src/lib', label: 'lib', children: [{ value: 'src/lib/index', label: 'index.ts' }] },
@@ -98,6 +104,9 @@
 				<button
 					type="button"
 					aria-label={`Actions for ${entry.label}`}
+					onclick={() => {
+						if (removable) removed = entry.value;
+					}}
 					style="margin-inline-start: auto; color: inherit; background: none"
 				>
 					<Icon icon={iconMore} />
@@ -105,7 +114,7 @@
 			{/if}
 		{/snippet}
 		{#snippet items()}
-			{#each (entry.children ?? []).filter((child) => child.value !== without) as child (child.value)}
+			{#each (entry.children ?? []).filter(shown) as child (child.value)}
 				{@render node(child)}
 			{/each}
 		{/snippet}
@@ -144,7 +153,7 @@
 			{density}
 			{guides}
 		>
-			{#each entries.filter((entry) => entry.value !== without) as entry (entry.value)}
+			{#each entries.filter(shown) as entry (entry.value)}
 				{@render node(entry)}
 			{/each}
 			<Tree.Item

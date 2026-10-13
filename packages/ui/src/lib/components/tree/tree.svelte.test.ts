@@ -498,6 +498,19 @@ test('when the focused row goes away, focus moves to its parent, else to the tab
 	await expectFocus('docs');
 });
 
+test('a row removed in the update that moved focus onto it hands focus to its parent', async () => {
+	await render(TreeHarness, { expanded: ['src'], actions: true, removable: true });
+	const button = page.getByRole('button', { name: 'Actions for app.ts' }).element() as HTMLElement;
+	(page.getByRole('button', { name: 'After' }).element() as HTMLElement).focus();
+
+	// As a menu item that deletes its row does: the row goes away in the update that also moves
+	// focus back to the button in the row.
+	button.click();
+	button.focus();
+	await expect.element(item('app.ts')).not.toBeInTheDocument();
+	await expectFocus('src');
+});
+
 test('controls in a row stay out of the tab order until the row has focus, and show on hover and focus', async () => {
 	await render(TreeHarness, { actions: true });
 	const docs = page.getByRole('button', { name: 'Actions for docs' });
@@ -736,6 +749,15 @@ test('loading again or closing the parent stops the growth at once', async () =>
 	await userEvent.click(chevron('remote'));
 	await expect.poll(() => group.getAnimations()).toEqual([]);
 	expect(group.getAttribute('style')).toBeNull();
+});
+
+test('a lazy parent that mounts open with its children shows them at once, without growing', async () => {
+	await render(TreeHarness, { expanded: ['remote'], remote, panelDuration: '2000ms' });
+	await expect.element(item('c.txt')).toBeVisible();
+	await frame();
+	await frame();
+	expect(collapse('remote').getAnimations({ subtree: true })).toEqual([]);
+	await expect.element(item('remote')).not.toHaveAttribute('aria-busy');
 });
 
 test('under reduced motion children that arrive in an open parent show at once', async () => {
