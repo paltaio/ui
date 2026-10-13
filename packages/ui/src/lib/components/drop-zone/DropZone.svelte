@@ -107,12 +107,9 @@ pastes without files, are left to the browser.
 	}
 </script>
 
-<svelte:window
-	onkeydown={(event) => {
-		if (event.key === 'Escape') depth = 0;
-	}}
-	ondragend={() => (depth = 0)}
-/>
+<!-- dragend goes to the drag's source, which can be outside the zone. It clears the overlay when
+Escape cancels a drag that started in the page. -->
+<svelte:window ondragend={() => (depth = 0)} />
 
 <div
 	bind:this={ref}

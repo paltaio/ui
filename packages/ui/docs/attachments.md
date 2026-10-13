@@ -148,7 +148,7 @@ Renders a `<div>`, which gets the attributes it does not name.
 ## Behavior
 
 - `DropZone` reacts only to drags that carry files. Text and link drags pass through to the content, as do pastes without files.
-- While files are dragged over the zone, an overlay covers it with the `dropFiles` message. It stays while the drag crosses the children, and clears on drop, when the drag leaves, on Escape, and when a drag ends elsewhere. Drag events pass through the overlay to the content.
+- While files are dragged over the zone, an overlay covers it with the `dropFiles` message. It stays while the drag crosses the children, and clears on drop, when the drag leaves, and when the drag ends elsewhere or Escape cancels it. Drag events pass through the overlay to the content.
 - A drop on the zone never opens the file in the browser, even while it is disabled.
 - Files pasted while focus is inside the zone go to `onFiles`, and the paste does nothing else. A pasted image without a name, such as a screenshot, gets the `pastedImage` message and its type as a name: `Pasted image.png`.
 - `accept` applies the same way to drops, pastes, and picks. Rejected files go to `onReject` and never to `onFiles`. With `multiple={false}`, only the first accepted file goes to `onFiles`.

@@ -112,15 +112,9 @@ test('the overlay stays while the drag crosses children, and clears when it leav
 	expect(observer.takeRecords().map((record) => record.oldValue)).toEqual([null, '']);
 });
 
-test('the overlay clears on Escape and when a drag ends elsewhere', async () => {
+test('the overlay clears when a drag ends elsewhere', async () => {
 	await render(DropZoneHarness, { onFiles: () => {} });
 	const data = transfer(png());
-
-	drag(nested(), 'dragenter', data);
-	expect(overlay()).not.toBeNull();
-	window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-	flushSync();
-	expect(overlay()).toBeNull();
 
 	drag(nested(), 'dragenter', data);
 	expect(overlay()).not.toBeNull();

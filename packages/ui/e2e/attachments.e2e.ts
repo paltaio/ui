@@ -170,14 +170,6 @@ test.describe('DropZone', () => {
 		expect(await cleared()).toBe(1);
 	});
 
-	test('Escape clears the overlay', async ({ page }) => {
-		const field = message(page);
-		await drag(field, 'dragenter', { files: [notes] });
-		await expect(zoneOf(field)).toHaveAttribute('data-dragging');
-		await page.keyboard.press('Escape');
-		await expect(zoneOf(field)).not.toHaveAttribute('data-dragging');
-	});
-
 	test('a drag of text passes through without an overlay', async ({ page }) => {
 		const field = message(page);
 		await drag(field, 'dragenter', { text: 'hello' });
