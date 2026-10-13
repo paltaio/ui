@@ -287,11 +287,17 @@ export class SelectState {
 				this.#pressStart = node;
 				this.show(true);
 			}),
-			on(node, 'keydown', (event) => this.#keydown(event)),
-			on(node, 'click', () => {
-				node.focus({ preventScroll: true });
-				if (!touched || this.disabled) return;
+			// A touch that turns into a scroll ends here, with no click to clear the flag.
+			on(node, 'pointercancel', () => (touched = false)),
+			on(node, 'keydown', (event) => {
 				touched = false;
+				this.#keydown(event);
+			}),
+			on(node, 'click', () => {
+				const tap = touched;
+				touched = false;
+				node.focus({ preventScroll: true });
+				if (!tap || this.disabled) return;
 				if (this.open) this.hide();
 				else this.show(true);
 			})

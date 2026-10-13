@@ -559,13 +559,21 @@ test('a disabled select never opens', async () => {
 	expect(onOpenChange).not.toHaveBeenCalled();
 });
 
+/** A touch tap, as synthetic events: the pointer events and the click that follows. */
+function tap(node: Element) {
+	node.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+	node.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
+	node.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+}
+
+/** A touch on the trigger that the browser cancels, as when it turns into a scroll. */
+function cancelledTouch(node: Element) {
+	node.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+	node.dispatchEvent(new PointerEvent('pointercancel', { pointerType: 'touch', bubbles: true }));
+}
+
 test('a tap opens the list on its click, and a tap on an option chooses it', async () => {
 	await render(SelectHarness);
-	const tap = (node: Element) => {
-		node.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
-		node.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
-		node.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-	};
 
 	tap(trigger().element());
 	await expect.element(listbox()).toBeVisible();
@@ -574,6 +582,37 @@ test('a tap opens the list on its click, and a tap on an option chooses it', asy
 	tap(option('Frankfurt').element());
 	await expect.element(content()).not.toBeInTheDocument();
 	await expect.element(value()).toHaveTextContent('fra');
+});
+
+test('after a cancelled touch, a click on the field label focuses the trigger without opening the list', async () => {
+	await render(SelectHarness);
+
+	cancelledTouch(trigger().element());
+	await page.getByText('Region', { exact: true }).click();
+	await expect.element(trigger()).toHaveFocus();
+	await new Promise((done) => requestAnimationFrame(done));
+	expect(content().query()).toBeNull();
+});
+
+test('after a cancelled touch, Space opens the list and it stays open', async () => {
+	await render(SelectHarness);
+	focus(trigger());
+
+	cancelledTouch(trigger().element());
+	await userEvent.keyboard(' ');
+	await expect.element(listbox()).toBeVisible();
+	await new Promise((done) => requestAnimationFrame(done));
+	expect(content().element().getAttribute('data-state')).toBe('open');
+});
+
+test('after a cancelled touch, a tap still opens and closes the list', async () => {
+	await render(SelectHarness);
+
+	cancelledTouch(trigger().element());
+	tap(trigger().element());
+	await expect.element(listbox()).toBeVisible();
+	tap(trigger().element());
+	await expect.element(content()).not.toBeInTheDocument();
 });
 
 test('a click on the field label focuses the trigger without opening the list', async () => {
