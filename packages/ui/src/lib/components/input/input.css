@@ -107,9 +107,12 @@
 
 	/*
 	 * An icon button at the end fills the height less the inset, 2px at md and 1px at sm, square,
-	 * with its corners concentric to the box: the radius less the edge and the inset.
+	 * with its corners concentric to the box: the radius less the edge and the inset. Status regions
+	 * after it, such as the one a CopyButton renders, are visually hidden and do not count.
 	 */
-	.palta-input:has(> .palta-input-end > .palta-button[data-icon-only]:last-child) {
+	.palta-input:has(
+		> .palta-input-end > .palta-button[data-icon-only]:nth-last-child(1 of :not([role='status']))
+	) {
 		padding-inline-end: var(--palta-input-inset);
 	}
 

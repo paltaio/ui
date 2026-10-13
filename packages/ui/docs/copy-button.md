@@ -3,7 +3,7 @@
 `CopyButton` is an icon button that copies a value to the clipboard, for code, keys, IDs, and other values people paste elsewhere. For a moment after a click its icon shows whether the copy worked.
 
 ```js
-import { CopyButton } from '@palta/ui';
+import { CodeBlock, CopyButton } from '@palta/ui';
 ```
 
 ## Examples
@@ -20,6 +20,14 @@ A function as `value` runs at click time, so a masked key can copy the full key:
 ```svelte
 <code>{masked}</code>
 <CopyButton value={() => apiKey} label="Copy API key" />
+```
+
+In a form, put it in the `end` of a read-only `Input`, as in the read-only value example of `Input`.
+
+A long secret shown once, such as a new API key, goes in a `CodeBlock` with `wrap` and no `language`:
+
+```svelte
+<CodeBlock code={secret} wrap />
 ```
 
 `onCopy` and `onError` report the result, for example to log it. The button shows the result on its own:

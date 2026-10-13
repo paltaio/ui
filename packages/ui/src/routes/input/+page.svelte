@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Field, Input, Kbd } from '#lib';
+	import { Button, CopyButton, Field, Input, Kbd } from '#lib';
 	import { iconClose, iconHide, iconSearch, iconShow } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
@@ -7,6 +7,9 @@
 	let search = $state('');
 	let searchField: HTMLInputElement | null = $state(null);
 	let passwordShown = $state(false);
+	const token = 'tok_7c41e9b2a05f4d83';
+	const selectAll = (event: Event & { currentTarget: HTMLInputElement }) =>
+		event.currentTarget.select();
 
 	function focusSearch(event: KeyboardEvent) {
 		const target = event.target;
@@ -20,7 +23,7 @@
 
 <svelte:window onkeydown={focusSearch} />
 
-<ComponentPage name="Input" imports={['Field', 'Input']}>
+<ComponentPage name="Input" imports={['CopyButton', 'Field', 'Input']}>
 	<Example title="Sizes">
 		<div class="row">
 			<Input size="sm" placeholder="Filter hosts" aria-label="Filter hosts" />
@@ -102,6 +105,27 @@
 		</div>
 	</Example>
 
+	<Example title="Read-only value to copy">
+		<div class="column">
+			<Field label="Access token" description="Sends events from your build server.">
+				{#snippet child({ props })}
+					<Input
+						{...props}
+						value={token}
+						readonly
+						class="token"
+						onfocus={selectAll}
+						onclick={selectAll}
+					>
+						{#snippet end()}
+							<CopyButton value={token} label="Copy token" />
+						{/snippet}
+					</Input>
+				{/snippet}
+			</Field>
+		</div>
+	</Example>
+
 	<Example title="Pairing code">
 		<div class="column code">
 			<Field label="Pairing code" description="The 6 digits shown on the device.">
@@ -131,6 +155,10 @@
 		display: grid;
 		gap: var(--palta-space-4);
 		inline-size: min(100%, 20rem);
+	}
+
+	.column :global(.token) {
+		font-family: var(--palta-font-mono);
 	}
 
 	.code :global(.palta-input) {

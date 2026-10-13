@@ -3,7 +3,7 @@
 `Input` is a one-line text field: a native `<input>` in a box as tall as a `Button` of the same size, with an optional icon before the text and content after it, such as a clear button.
 
 ```js
-import { Button, Input, Kbd } from '@palta/ui';
+import { Button, CopyButton, Field, Input, Kbd } from '@palta/ui';
 import { iconClose, iconHide, iconSearch, iconShow } from '@palta/ui/icons';
 ```
 
@@ -69,6 +69,37 @@ A password field with a button that shows the password:
 </Input>
 ```
 
+A read-only value to copy, such as a key or an ID in a form: a mono font on the box, which the `<input>` inherits, focus or a click that selects the value, and a `CopyButton` in `end` named after the value:
+
+```svelte
+<script>
+	const selectAll = (event) => event.currentTarget.select();
+</script>
+
+<Field label="Access token" description="Sends events from your build server.">
+	{#snippet child({ props })}
+		<Input
+			{...props}
+			value={token}
+			readonly
+			class="token-field"
+			onfocus={selectAll}
+			onclick={selectAll}
+		>
+			{#snippet end()}
+				<CopyButton value={token} label="Copy token" />
+			{/snippet}
+		</Input>
+	{/snippet}
+</Field>
+
+<style>
+	:global(.token-field) {
+		font-family: var(--palta-font-mono);
+	}
+</style>
+```
+
 | Prop    | Type                                                      | Default  | Notes                                                   |
 | ------- | --------------------------------------------------------- | -------- | ------------------------------------------------------- |
 | `type`  | `'text' \| 'email' \| 'password' \| 'search' \| 'number'` | `'text'` |                                                         |
@@ -99,5 +130,5 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 - `data-slot="input"` and `data-size` on the box, `data-slot="input-control"` on the `<input>`, and `data-slot="input-end"` around the `end` content.
 - The box is the box of a soft `Button`: a `--palta-color-control-fill` fill, the `--palta-shadow-raised` edge outside a transparent 1px border, and `--palta-radius-md`. An `Input` and a `Button` of one size line up edge to edge. The box fills the width of its container.
 - `--palta-input-edge` on the box is the color laid over the edge: transparent at rest, and set by hover, `aria-invalid`, and a checked `Checkbox`, radio, or `Switch`.
-- An icon `Button` in `end` sits 2px inside the edge at `md` and 1px at `sm`, square, with its corners concentric to the box: 26px and 24px. A `Kbd` at the end sits as far from the end as from the top and bottom.
+- An icon `Button` or a `CopyButton` in `end` sits 2px inside the edge at `md` and 1px at `sm`, square, with its corners concentric to the box: 26px and 24px. A `Kbd` at the end sits as far from the end as from the top and bottom.
 - The placeholder and the icon are `--palta-color-content-tertiary`.

@@ -4,6 +4,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconSearch } from '../../icons/index.js';
 import { resolve, settle } from '../style.test.utils.js';
+import CopyEndHarness from './CopyEndHarness.test.svelte';
 import Input from './Input.svelte';
 import InputHarness from './InputHarness.test.svelte';
 import SurfacesHarness from './SurfacesHarness.test.svelte';
@@ -295,6 +296,38 @@ test('an icon button in end is square, 26px at md and 24px at sm, with corners c
 		expect(Number.parseFloat(getComputedStyle(clear).borderTopLeftRadius)).toBe(
 			Number.parseFloat(getComputedStyle(outer).borderTopLeftRadius) - edge - inset
 		);
+	}
+});
+
+test('a CopyButton in end sits as an icon button does: inset, square, and concentric', async () => {
+	await render(CopyEndHarness);
+	const edge = 1;
+
+	for (const [name, inset, size] of [
+		['Access token', 2, 26],
+		['Small token', 1, 24]
+	] as const) {
+		const outer = box(field(name).element());
+		const copy = outer.querySelector('[data-slot="copy-button"]')!;
+
+		expect(getComputedStyle(outer).paddingInlineEnd).toBe(`${inset}px`);
+		expect(rect(copy).height).toBe(size);
+		expect(rect(copy).width).toBe(rect(copy).height);
+		expect(rect(outer).right - rect(copy).right).toBe(edge + inset);
+		expect(Number.parseFloat(getComputedStyle(copy).borderTopLeftRadius)).toBe(
+			Number.parseFloat(getComputedStyle(outer).borderTopLeftRadius) - edge - inset
+		);
+	}
+});
+
+test('a CopyButton in end has no axe violations, contrast included, in both themes', async () => {
+	for (const theme of ['carbon', 'graphite']) {
+		const { container, unmount } = await render(CopyEndHarness, { theme });
+		const results = await axe.run(container);
+
+		expect(results.violations).toEqual([]);
+		expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
+		await unmount();
 	}
 });
 
