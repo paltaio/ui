@@ -1,4 +1,5 @@
 import axe from 'axe-core';
+import { flushSync } from 'svelte';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -16,6 +17,7 @@ const toggle = () =>
 const start = () => page.getByRole('textbox', { name: 'Start' });
 const value = () => page.getByTestId('value');
 const submitted = () => page.getByTestId('submitted');
+const status = () => document.querySelector<HTMLElement>('[data-slot="combobox-status"]')!;
 
 const regions = [
 	{ value: 'ams', label: 'Amsterdam' },
@@ -60,8 +62,12 @@ const transitions = (node: Element) =>
 
 // Parks the mouse on the first field, so the next harness does not render under it.
 afterEach(async () => {
+	vi.useRealTimers();
 	if (start().query()) await commands.mouse({ to: at(start()) });
 });
+
+/** Fakes the timers behind the announcement delay, so a test steps through it. */
+const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
 test('the field is a text combobox wired to its Field, with list autocomplete and the placeholder', async () => {
 	await render(ComboboxHarness, { error: 'Pick where the hosts run.', required: true });
@@ -277,7 +283,7 @@ test('leaving the field puts the label back, and leaving it cleared clears the v
 	await tab();
 
 	await userEvent.keyboard('x');
-	await expect.element(listbox()).toBeVisible();
+	await expect.element(content()).toBeVisible();
 	await press(start());
 	await expect.element(content()).not.toBeInTheDocument();
 	await expect.element(start()).toHaveFocus();
@@ -364,20 +370,103 @@ test('a press that starts on the chevron and is released elsewhere leaves a late
 	expect(content().query()).toBeNull();
 });
 
-test('nothing matching shows the Empty row', async () => {
+test('nothing matching shows the Empty row in a list that is not a listbox', async () => {
 	await render(ComboboxHarness);
 	await tab();
 
 	await userEvent.keyboard('zz');
 	await expect.element(page.getByText('No region matches.')).toBeVisible();
 	expect(shown()).toEqual([]);
+	await expect.element(content()).not.toHaveAttribute('role');
+	await expect.element(content()).not.toHaveAttribute('aria-labelledby');
+	await expect.element(content()).not.toHaveAttribute('aria-label');
 	await expect.element(field()).not.toHaveAttribute('aria-activedescendant');
 	await userEvent.keyboard('{Enter}');
-	await expect.element(listbox()).toBeVisible();
+	await expect.element(content()).toBeVisible();
 
 	await userEvent.keyboard('{Backspace}{Backspace}a');
 	await highlighted('Amsterdam');
 	await expect.element(page.getByText('No region matches.')).not.toBeInTheDocument();
+	await expect.element(content()).toHaveAttribute('role', 'listbox');
+	await expect.element(listbox()).toHaveAccessibleName('Region');
+});
+
+test('a query that matches nothing is announced 1400 ms after the last keystroke, with the Empty text', async () => {
+	await render(ComboboxHarness);
+	await tab();
+	fakeTimers();
+
+	await userEvent.keyboard('zz');
+	await expect.element(page.getByText('No region matches.')).toBeVisible();
+	vi.advanceTimersByTime(1000);
+	flushSync();
+	expect(status().textContent).toBe('');
+
+	await userEvent.keyboard('z');
+	vi.advanceTimersByTime(1399);
+	flushSync();
+	expect(status().textContent).toBe('');
+	vi.advanceTimersByTime(1);
+	await expect.poll(() => status().textContent).toBe('No region matches.');
+
+	// An item showing empties the region at once.
+	await userEvent.keyboard('{Backspace}{Backspace}{Backspace}a');
+	await highlighted('Amsterdam');
+	expect(status().textContent).toBe('');
+
+	// So does Escape closing the list.
+	await userEvent.keyboard('zz');
+	vi.advanceTimersByTime(1400);
+	await expect.poll(() => status().textContent).toBe('No region matches.');
+	await userEvent.keyboard('{Escape}');
+	await expect.element(content()).not.toBeInTheDocument();
+	expect(status().textContent).toBe('');
+});
+
+test('the same no-match message is announced again after more typing', async () => {
+	await render(ComboboxHarness);
+	await tab();
+	fakeTimers();
+	await userEvent.keyboard('zz');
+	vi.advanceTimersByTime(1400);
+	await expect.poll(() => status().textContent).toBe('No region matches.');
+	const texts: string[] = [];
+	const observer = new MutationObserver(() => texts.push(status().textContent ?? ''));
+	observer.observe(status(), { childList: true, characterData: true, subtree: true });
+	onTestFinished(() => observer.disconnect());
+
+	await userEvent.keyboard('z');
+	vi.advanceTimersByTime(1400);
+	await expect.poll(() => texts).toEqual(['', 'No region matches.']);
+});
+
+test('with filter={false} the region ends with the text of the last Empty', async () => {
+	await render(ComboboxHarness, { scene: 'results' });
+	await tab();
+	fakeTimers();
+
+	await userEvent.keyboard('z');
+	await expect.element(page.getByText('Searching')).toBeVisible();
+	vi.advanceTimersByTime(50);
+	await expect.element(page.getByText('No region matches.')).toBeVisible();
+	vi.advanceTimersByTime(1400);
+	await expect.poll(() => status().textContent).toBe('No region matches.');
+});
+
+test('the status region with a no-match announced has no axe violations in both themes', async () => {
+	for (const theme of ['carbon', 'graphite']) {
+		const { container, unmount } = await render(ComboboxHarness, { theme });
+		await tab();
+		fakeTimers();
+		await userEvent.keyboard('zz');
+		vi.advanceTimersByTime(1400);
+		await expect.poll(() => status().textContent).toBe('No region matches.');
+		vi.useRealTimers();
+
+		const results = await axe.run({ include: [container] });
+		expect(results.violations).toEqual([]);
+		await unmount();
+	}
 });
 
 test('a custom filter decides which items show', async () => {

@@ -34,7 +34,10 @@
 		onValueChange?: (value: string) => void;
 		onInputValueChange?: (inputValue: string) => void;
 		onOpenChange?: (open: boolean) => void;
-		/** `results` renders the regions whose code starts with the text, after a delay. */
+		/**
+		 * `results` renders the regions whose code starts with the text after a delay, with an Empty
+		 * that says Searching meanwhile.
+		 */
 		scene?: 'regions' | 'results';
 		size?: 'sm' | 'md';
 		name?: string;
@@ -60,15 +63,18 @@
 		{ value: 'nyc', label: 'New York' }
 	];
 	let results: typeof regions = $state([]);
+	let searching = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	function search(text: string) {
 		onInputValueChange?.(text);
 		if (scene !== 'results') return;
 		clearTimeout(timer);
+		searching = true;
 		timer = setTimeout(() => {
 			const code = text.toLowerCase();
 			results = code ? regions.filter((region) => region.value.startsWith(code)) : [];
+			searching = false;
 		}, 50);
 	}
 </script>
@@ -98,10 +104,13 @@
 					to={inPopover ? undefined : '[data-testid="stage"]'}
 					data-testid="content"
 				>
-					{#if scene === 'results'}
+					{#if searching}
+						<Combobox.Empty>Searching</Combobox.Empty>
+					{:else if scene === 'results'}
 						{#each results as region (region.value)}
 							<Combobox.Item value={region.value}>{region.label}</Combobox.Item>
 						{/each}
+						<Combobox.Empty>No region matches.</Combobox.Empty>
 					{:else}
 						<Combobox.Group data-testid="europe">
 							<Combobox.Label>Europe</Combobox.Label>
@@ -120,8 +129,8 @@
 						<Combobox.Item value="sin" detail="3 zones">
 							<Icon icon={iconServer} />Singapore
 						</Combobox.Item>
+						<Combobox.Empty>No region matches.</Combobox.Empty>
 					{/if}
-					<Combobox.Empty>No region matches.</Combobox.Empty>
 				</Combobox.Content>
 			</Combobox.Root>
 		{/snippet}

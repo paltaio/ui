@@ -48,4 +48,14 @@
 	.palta-listbox[data-size='md'] > .palta-combobox-empty {
 		padding-inline-start: var(--palta-space-3);
 	}
+
+	/* Read by screen readers only. Out of flow, so it takes no space or gap where the root sits. */
+	.palta-combobox-status {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
 }

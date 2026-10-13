@@ -161,7 +161,7 @@ Your own input element, from the `child` snippet. Spread `props` onto an `<input
 
 ## Combobox.Root
 
-Renders no element.
+Renders a visually hidden status region after its children, and no other element.
 
 | Prop                 | Type                                       | Default | Notes                                                                                   |
 | -------------------- | ------------------------------------------ | ------- | --------------------------------------------------------------------------------------- |
@@ -311,7 +311,9 @@ With `name`, the value, not the label, submits with the form under that name, an
 
 ## Accessibility
 
-The field has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` pointing at the list while it is in the DOM, and `aria-activedescendant` pointing at the highlighted item while the list is open. The list has `role="listbox"` and the name of the field's label: `aria-labelledby` with the field's own `aria-labelledby`, or else with the ids of its `<label>` elements, such as the label of a `Field`, or else the field's `aria-label`. A field outside a `Field` needs an `aria-label`. Items have `role="option"` and `aria-selected`; disabled items have `aria-disabled`.
+The field has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` pointing at the list while it is in the DOM, and `aria-activedescendant` pointing at the highlighted item while the list is open. The list has `role="listbox"` and the name of the field's label: `aria-labelledby` with the field's own `aria-labelledby`, or else with the ids of its `<label>` elements, such as the label of a `Field`, or else the field's `aria-label`. A field outside a `Field` needs an `aria-label`. While no item shows, the list is not a listbox: it has no role and no name, and the status region reads the `Combobox.Empty` text. Items have `role="option"` and `aria-selected`; disabled items have `aria-disabled`.
+
+Focus stays in the field while the list shows `Combobox.Empty`, so the root keeps a visually hidden `role="status"` region that announces it. Once typing pauses and the Empty that shows stops changing, while the list is open and the field has focus, the region takes the text of `Combobox.Empty`. It empties at once on each of those changes, and when the list closes or the field loses focus, so the same message is read again after more typing. The announcement is the Empty's own text, such as "No country matches." or "Searching"; the number of items is not announced.
 
 ## Styling hooks
 
@@ -319,3 +321,4 @@ The field has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `a
 - Content: `data-slot="combobox-content"`, `data-state`, `data-size` with the size of the field, and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, and stacks at `--palta-layer-popover`.
 - Items: `data-slot="combobox-item"`, `data-value`, `data-state="checked"` or `"unchecked"`, `data-highlighted`, and `data-disabled`. The highlighted item is on `--palta-color-state-selected`. The text, detail, and check inside have `data-slot="combobox-item-text"`, `"combobox-item-detail"`, and `"combobox-item-indicator"`.
 - Group, label, separator, and empty row: `data-slot="combobox-group"`, `"combobox-label"`, `"combobox-separator"`, and `"combobox-empty"`.
+- Status region: `data-slot="combobox-status"`.

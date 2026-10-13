@@ -1,7 +1,8 @@
 <!--
 @component
 Holds the value, the text in the field, and the open state of one combobox and connects its
-`Combobox.Input`, `Combobox.Content`, and `Combobox.Item`s. Renders no element.
+`Combobox.Input`, `Combobox.Content`, and `Combobox.Item`s. Renders a visually hidden status
+region that announces the text of `Combobox.Empty`.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
@@ -140,6 +141,25 @@ Holds the value, the text in the field, and the open state of one combobox and c
 		void combobox.label;
 		untrack(() => combobox.follow());
 	});
+
+	/** Milliseconds after the last change before the Empty text is announced. */
+	const announceDelay = 1400;
+	let announcement = $state('');
+
+	// The region empties at once on any change to the text typed or to the Empty that shows, and
+	// takes the Empty text once typing pauses, so a screen reader reads the result rather than every
+	// keystroke. Emptied first, a message the same as the last one is read again.
+	$effect(() => {
+		announcement = '';
+		void combobox.text;
+		const text = combobox.emptyText;
+		if (!combobox.open || !text) return;
+		const timer = setTimeout(() => {
+			if (combobox.inputNode && document.activeElement === combobox.inputNode) announcement = text;
+		}, announceDelay);
+		return () => clearTimeout(timer);
+	});
 </script>
 
 {@render children?.()}
+<span class="palta-combobox-status" data-slot="combobox-status" role="status">{announcement}</span>

@@ -1,6 +1,7 @@
 <!--
 @component
-Shown in the list while it shows no item, such as when nothing matches the text typed.
+Shown in the list while it shows no item, such as when nothing matches the text typed. Its text is
+announced once typing pauses.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -24,6 +25,7 @@ Shown in the list while it shows no item, such as when nothing matches the text 
 		{...rest}
 		class={['palta-combobox-empty', className]}
 		data-slot="combobox-empty"
+		{@attach combobox.attachEmpty}
 	>
 		{@render children?.()}
 	</div>

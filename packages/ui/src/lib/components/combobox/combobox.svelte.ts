@@ -74,6 +74,9 @@ export class ComboboxState {
 	readonly shown = new SvelteSet<HTMLElement>();
 	/** The size of the field, which the list text takes. `Combobox.Input` sets it. */
 	inputSize: () => 'sm' | 'md' = $state(() => 'md');
+	/** The text of the `Combobox.Empty` that shows, trimmed, or `null` while none does. */
+	emptyText: string | null = $state(null);
+	#emptyNode: HTMLElement | null = null;
 
 	/** Whether the user has typed since the field last showed the label of the value. */
 	#typed = $state(false);
@@ -384,6 +387,26 @@ export class ComboboxState {
 		return () => {
 			for (const stop of off) stop();
 			if (this.anchorNode === node) this.anchorNode = null;
+		};
+	};
+
+	/**
+	 * Keeps `emptyText` up to date while the `Combobox.Empty` is in the DOM. A consumer can swap one
+	 * Empty for another, so only the newest one sets or clears it.
+	 */
+	attachEmpty = (node: HTMLElement) => {
+		this.#emptyNode = node;
+		const read = () => {
+			if (this.#emptyNode === node) this.emptyText = (node.textContent ?? '').trim();
+		};
+		read();
+		const observer = new MutationObserver(read);
+		observer.observe(node, { childList: true, characterData: true, subtree: true });
+		return () => {
+			observer.disconnect();
+			if (this.#emptyNode !== node) return;
+			this.#emptyNode = null;
+			this.emptyText = null;
 		};
 	};
 

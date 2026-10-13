@@ -1,7 +1,8 @@
 <!--
 @component
-The list of items, with `role="listbox"`. While open it renders at the end of `to`, the dialog it
-is in, or `document.body`, placed next to the field, at least as wide as it, and kept in view.
+The list of items, with `role="listbox"` while an item shows. While open it renders at the end of
+`to`, the dialog it is in, or `document.body`, placed next to the field, at least as wide as it,
+and kept in view.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
@@ -85,6 +86,9 @@ is in, or `document.body`, placed next to the field, at least as wide as it, and
 	const naming = $derived(
 		content.present && combobox.inputNode ? listName(combobox.inputNode) : null
 	);
+	// A list with no item shown is not a listbox: it has no role and no name, and the status region
+	// reads the Empty text.
+	const listed = $derived(combobox.shown.size > 0);
 
 	function position(node: HTMLElement) {
 		const anchor = combobox.anchorNode;
@@ -115,9 +119,9 @@ is in, or `document.body`, placed next to the field, at least as wide as it, and
 		{@attach position}
 		{@attach combobox.attachContent}
 		id={combobox.contentId}
-		role="listbox"
-		aria-labelledby={naming?.labelledBy}
-		aria-label={naming?.label}
+		role={listed ? 'listbox' : undefined}
+		aria-labelledby={listed ? naming?.labelledBy : undefined}
+		aria-label={listed ? naming?.label : undefined}
 		dir={combobox.rootDir}
 		inert={!combobox.open}
 		class={['palta-list', 'palta-listbox', 'palta-combobox-content', className]}
