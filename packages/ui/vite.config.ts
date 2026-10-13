@@ -128,6 +128,7 @@ export default defineConfig({
 				['firefox', 'webkit'],
 				[
 					'src/lib/components/*/*.svelte.{test,spec}.{js,ts}',
+					'src/lib/focus/*.svelte.{test,spec}.{js,ts}',
 					'src/lib/overlay/*.svelte.{test,spec}.{js,ts}',
 					'src/routes/**/*.svelte.{test,spec}.{js,ts}'
 				],

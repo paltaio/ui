@@ -3,22 +3,10 @@
 The panel of one tab, with `role="tabpanel"`. It is in the DOM while its tab is selected, and
 always with `keepMounted`.
 -->
-<script lang="ts" module>
-	/** Elements that Tab stops on. */
-	const tabbable = [
-		'a[href]',
-		'button:not(:disabled)',
-		'input:not(:disabled):not([type="hidden"])',
-		'select:not(:disabled)',
-		'textarea:not(:disabled)',
-		'[tabindex]:not([tabindex^="-"])',
-		'[contenteditable]:not([contenteditable="false"])'
-	].join(', ');
-</script>
-
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { focusableSelector, inTabOrder } from '../../focus/tabbable.js';
 	import { getTabs } from './tabs.svelte.js';
 	import './tabs.css';
 
@@ -54,14 +42,15 @@ always with `keepMounted`.
 
 	function attach(node: HTMLElement) {
 		const panel = value;
-		const check = () => (holdsTabbable = node.querySelector(tabbable) !== null);
+		const check = () =>
+			(holdsTabbable = [...node.querySelectorAll<HTMLElement>(focusableSelector)].some(inTabOrder));
 		check();
 		const observer = new MutationObserver(check);
 		observer.observe(node, {
 			childList: true,
 			subtree: true,
 			attributes: true,
-			attributeFilter: ['disabled', 'href', 'tabindex', 'contenteditable', 'type']
+			attributeFilter: ['disabled', 'href', 'tabindex', 'contenteditable', 'type', 'controls']
 		});
 		untrack(() => root.panels.add(panel));
 		return () => {

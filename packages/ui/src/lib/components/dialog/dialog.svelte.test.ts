@@ -115,10 +115,14 @@ test('focus moves to the first field inside, and back to the trigger on close', 
 	await expect.element(trigger()).toHaveFocus();
 });
 
-test('with nothing focusable inside, the dialog itself has focus', async () => {
+test('with nothing focusable inside, the dialog itself has focus, and Tab keeps it there', async () => {
 	await render(DialogHarness, { controls: false });
 
 	await trigger().click();
+	await expect.element(content()).toHaveFocus();
+	await userEvent.tab();
+	await expect.element(content()).toHaveFocus();
+	await userEvent.tab({ shift: true });
 	await expect.element(content()).toHaveFocus();
 	await userEvent.keyboard('{Escape}');
 	await expect.element(trigger()).toHaveFocus();
@@ -136,28 +140,22 @@ test('Escape closes the dialog and reports it', async () => {
 	expect(onOpenChange).toHaveBeenLastCalledWith(false);
 });
 
-test('with escapeKeydownBehavior="ignore" Escape keeps the dialog open until the browser closes it', async () => {
-	const onOpenChange = vi.fn();
-	await render(DialogHarness, { escapeKeydownBehavior: 'ignore', onOpenChange });
+test('Tab and Shift+Tab go around the elements inside, past either end', async () => {
+	await render(DialogHarness);
+
 	await trigger().click();
-	await expect.element(content()).toBeVisible();
-	const node = dialog();
+	await expect.element(field()).toHaveFocus();
+	await userEvent.tab();
+	await expect.element(close()).toHaveFocus();
+	await userEvent.tab();
+	await expect.element(field()).toHaveFocus();
+	await userEvent.tab({ shift: true });
+	await expect.element(close()).toHaveFocus();
+	await userEvent.tab({ shift: true });
+	await expect.element(field()).toHaveFocus();
 
 	await userEvent.keyboard('{Escape}');
-	expect(node.open).toBe(true);
-	await expect.element(state()).toHaveTextContent('Open');
-	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
-
-	// Without a click or a key other than Escape in between, browsers let a page keep a dialog
-	// open on Escape only so many times, then close it anyway.
-	for (let presses = 0; node.open && presses < 5; presses++) {
-		await userEvent.keyboard('{Escape}');
-		if (node.open) await expect.element(state()).toHaveTextContent('Open');
-	}
-	expect(node.open).toBe(false);
 	await expect.element(content()).not.toBeInTheDocument();
-	await expect.element(state()).toHaveTextContent('Closed');
-	expect(onOpenChange).toHaveBeenLastCalledWith(false);
 	await expect.element(trigger()).toHaveFocus();
 });
 

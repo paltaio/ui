@@ -12,6 +12,7 @@ the theme, font, and direction of its ancestors.
 	import { on } from 'svelte/events';
 	import { setOverlayHost } from '../../overlay/host.js';
 	import { lockScroll } from '../../overlay/scroll-lock.js';
+	import { tabbables } from '../../focus/tabbable.js';
 	import { getDialogRoot } from './dialog.svelte.js';
 	import { SheetSwipe } from './swipe.svelte.js';
 	import type {
@@ -244,6 +245,26 @@ the theme, font, and direction of its ancestors.
 				generation++;
 				if (phase !== 'closed') closed(node);
 				root.setOpen(false);
+			}),
+			// Tab from the last element goes to the first, and Shift+Tab from the first to the last.
+			// Left to the browser, focus goes out to the browser's own UI, or stays on the edge
+			// element. The element compared is the one focused now: a popover inside may have moved
+			// focus to its trigger for the browser to go on from there.
+			on(node, 'keydown', (event) => {
+				if (event.key !== 'Tab' || event.defaultPrevented) return;
+				const active = document.activeElement;
+				if (!active || active.closest('dialog') !== node) return;
+				const list = tabbables(node);
+				const first = list[0];
+				const last = list.at(-1);
+				if (!first || !last) {
+					event.preventDefault();
+					return;
+				}
+				const edge = event.shiftKey ? active === node || active === first : active === last;
+				if (!edge) return;
+				event.preventDefault();
+				(event.shiftKey ? last : first).focus();
 			}),
 			on(node, 'pointerdown', (event) => {
 				pressedBackdrop = onBackdrop(node, event);

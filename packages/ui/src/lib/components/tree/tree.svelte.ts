@@ -1,6 +1,7 @@
 import { createContext, untrack } from 'svelte';
 import { on } from 'svelte/events';
 import { SvelteMap } from 'svelte/reactivity';
+import { focusableSelector, tabindexSkips } from '../../focus/tabbable.js';
 import { isComposing } from '../../keys/composition.js';
 import { Typeahead } from '../../overlay/list.js';
 
@@ -24,9 +25,6 @@ export interface TreeItemOptions {
 	/** Whether the item has an `error` message. */
 	readonly error: boolean;
 }
-
-/** Elements in a row that take focus or a click of their own, such as an actions menu button. */
-const controlSelector = 'a[href], button, input, select, textarea, [tabindex]';
 
 /** The parts of an item that hold controls: the row content and the message under the row. */
 const controlHostSelector =
@@ -204,7 +202,8 @@ export class TreeState extends Branch {
 		const row = event.target.closest('[data-slot="tree-row"]');
 		const item = row?.parentElement ? this.#nodes.get(row.parentElement) : undefined;
 		if (!row || !item) return;
-		const control = event.target.closest(controlSelector);
+		// A control in the row, such as an actions menu button, takes the click.
+		const control = event.target.closest(focusableSelector);
 		if (control && row.contains(control)) return;
 		return { item, chevron: event.target.closest('[data-slot="tree-chevron"]') !== null };
 	}
@@ -357,8 +356,8 @@ export class TreeItemState extends Branch {
 		if (this.isFocused) return;
 		// Runs again when controls render into the row later.
 		void this.controlsAdded;
-		const held = [...content.querySelectorAll<HTMLElement>(controlSelector)]
-			.filter((control) => control.tabIndex >= 0)
+		const held = [...content.querySelectorAll<HTMLElement>(focusableSelector)]
+			.filter((control) => !tabindexSkips(control))
 			.map((control) => [control, control.getAttribute('tabindex')] as const);
 		for (const [control] of held) control.tabIndex = -1;
 		return () => {

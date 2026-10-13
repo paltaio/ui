@@ -106,6 +106,8 @@ export class TooltipRootState {
 	#closeTimer: ReturnType<typeof setTimeout> | undefined;
 	#pointerDown = false;
 	#pointerOpened = false;
+	/** Focus came without a pointer press, and the next key released on the trigger opens it. */
+	#keyOpens = false;
 
 	/** Call it during component init. */
 	constructor(options: TooltipRootOptions, provider: TooltipProviderState, contentId: string) {
@@ -184,16 +186,28 @@ export class TooltipRootState {
 			}),
 			on(node, 'pointerdown', () => {
 				this.#pointerDown = true;
+				this.#keyOpens = false;
 				this.close();
 				on(document, 'pointerup', () => (this.#pointerDown = false), { once: true });
 			}),
-			on(node, 'focus', () => {
-				// Focus from a pointer press, or focus the browser does not show, opens nothing.
-				if (this.#pointerDown || !node.matches(':focus-visible')) return;
+			// Focus opens the tooltip on the next key released on the trigger, such as the Tab that
+			// moved it there. Focus moved by a script, as a dialog opened by a click does, shows no
+			// tooltip until a key is released on the trigger; browsers can show such focus as
+			// `:focus-visible` all the same.
+			on(node, 'focus', () => (this.#keyOpens = !this.#pointerDown)),
+			on(node, 'keyup', () => {
+				if (!this.#keyOpens) return;
+				this.#keyOpens = false;
 				this.show();
 			}),
-			on(node, 'blur', () => this.close()),
-			on(node, 'click', () => this.close())
+			on(node, 'blur', () => {
+				this.#keyOpens = false;
+				this.close();
+			}),
+			on(node, 'click', () => {
+				this.#keyOpens = false;
+				this.close();
+			})
 		];
 		return () => {
 			for (const stop of off) stop();

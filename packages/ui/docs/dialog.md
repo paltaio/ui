@@ -172,6 +172,7 @@ Renders a `<button type="button">` that closes the dialog. A click handler on it
 - The content is a native `<dialog>` opened with `showModal()`. It sits in the browser's top layer, above every other element whatever their `z-index`, and the rest of the page is inert: it takes no clicks, focus, or page search until the dialog closes.
 - The `<dialog>` renders where `Dialog.Content` is placed, so it takes the theme, font, and `dir` of its ancestors, such as a `data-theme` set on a section.
 - On open, focus moves to the first focusable element inside, in DOM order, or to an element inside with an `autofocus` attribute when there is one. With nothing focusable inside, the dialog itself takes focus. On close it returns to the element that had it before, or to the trigger.
+- Tab from the last focusable element inside moves focus to the first, and Shift+Tab from the first to the last, so focus stays in the dialog while it is open.
 - Escape, a press on the backdrop, `Dialog.Close`, and setting `open` to `false` close the dialog. With nested dialogs, Escape and the backdrop close only the topmost one.
 - With `escapeKeydownBehavior="ignore"`, Escape leaves the dialog open, but browsers limit how often a page can do that: after a few presses of Escape with no other input between, the browser closes the dialog, and `onOpenChange` reports it.
 - A dialog whose content is inside another dialog's content has a lighter backdrop, at 40% of `--palta-color-backdrop`, so the outer dialog shows dimmed behind the inner one.

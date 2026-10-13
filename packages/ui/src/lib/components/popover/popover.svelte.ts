@@ -4,6 +4,7 @@ import type { Direction } from '../../config/context.js';
 import { isComposing } from '../../keys/composition.js';
 import { swallowClick } from '../../overlay/floating.svelte.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
+import { tabbables } from '../../focus/tabbable.js';
 import { onTriggerClick } from '../../overlay/trigger.js';
 
 export interface PopoverOptions {
@@ -17,30 +18,6 @@ export interface PopoverOptions {
  * which stays where it went. Every other close moves focus to the trigger.
  */
 type CloseReason = 'outside' | 'focus' | 'other';
-
-const tabbableSelector =
-	'a[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]';
-
-const isRadio = (element: Element): element is HTMLInputElement =>
-	element instanceof HTMLInputElement && element.type === 'radio' && element.name !== '';
-
-/**
- * The elements in the node that Tab moves through, in document order. A radio group is one stop,
- * so an unchecked radio is left out when a radio with its name is checked.
- */
-function tabbables(node: HTMLElement): HTMLElement[] {
-	const elements = [...node.querySelectorAll<HTMLElement>(tabbableSelector)];
-	const checked = new Set(
-		elements.filter(isRadio).flatMap((radio) => (radio.checked ? [radio.name] : []))
-	);
-	return elements.filter(
-		(element) =>
-			element.tabIndex >= 0 &&
-			!element.matches(':disabled') &&
-			element.checkVisibility() &&
-			!(isRadio(element) && !element.checked && checked.has(element.name))
-	);
-}
 
 /**
  * One popover: a non-modal dialog next to its trigger. Focus moves into the content when it opens,

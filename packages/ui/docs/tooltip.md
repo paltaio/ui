@@ -93,7 +93,7 @@ The content is at most `--palta-measure-tooltip` (280px) wide and wraps longer t
 
 ## Behavior
 
-- The tooltip opens after the delay when a mouse or pen pointer rests on the trigger, and at once when the trigger gets keyboard focus. Focus from a click or a tap opens nothing, and touch never opens a tooltip.
+- The tooltip opens after the delay when a mouse or pen pointer rests on the trigger, and at once when the trigger gets keyboard focus. Focus from a click or a tap opens nothing, and touch never opens a tooltip. Focus moved by a script, such as a dialog focusing its first control, opens nothing until a key is released on the trigger.
 - After one tooltip closes, the next one opens without the delay for `skipDelayDuration`. One tooltip per provider is open at a time.
 - It closes when the pointer leaves the trigger and the content, when the trigger loses focus, when the trigger is pressed, when Escape is pressed, and when a container of the trigger scrolls.
 - The pointer can move from the trigger onto the content without closing it, so its text can be read and selected.

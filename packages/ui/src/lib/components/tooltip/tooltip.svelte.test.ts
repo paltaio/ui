@@ -139,6 +139,17 @@ test('pressing the trigger closes the tooltip, and focus from the press opens no
 	expect(tooltip().query()).toBeNull();
 });
 
+test('focus moved by a script opens nothing until a key is pressed on the trigger', async () => {
+	await render(TooltipHarness);
+	(button('Edit').element() as HTMLElement).focus();
+	await expect.element(button('Edit')).toHaveFocus();
+	await sleep(100);
+	expect(tooltip().query()).toBeNull();
+
+	await userEvent.keyboard('{Shift}');
+	await expect.element(tooltip()).toBeVisible();
+});
+
 test('activating the trigger from the keyboard closes the tooltip', async () => {
 	await render(TooltipHarness);
 	await tab();
