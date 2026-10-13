@@ -4,6 +4,8 @@ export type { ConfigProps, Direction, ResolvedConfig } from './config/context.js
 export type { Messages } from './config/messages.js';
 export { default as Icon } from './components/icon/Icon.svelte';
 export { default as Spinner } from './components/spinner/Spinner.svelte';
+export * as Skeleton from './components/skeleton/index.js';
+export type { SkeletonShape } from './components/skeleton/types.js';
 export { default as Button } from './components/button/Button.svelte';
 export type { ButtonSize, ButtonVariant } from './components/button/context.js';
 export { default as ButtonGroup } from './components/button-group/ButtonGroup.svelte';

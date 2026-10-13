@@ -29,6 +29,7 @@
 @import '../components/select/select.css';
 @import '../components/separator/separator.css';
 @import '../components/sidebar/sidebar.css';
+@import '../components/skeleton/skeleton.css';
 @import '../components/sortable-list/sortable-list.css';
 @import '../components/spinner/spinner.css';
 @import '../components/switch/switch.css';

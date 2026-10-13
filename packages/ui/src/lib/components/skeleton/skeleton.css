@@ -1,0 +1,115 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * Transparent for the show delay, so a load that ends within it never flashes the shapes, then
+	 * fades in. The region keeps its space during the delay.
+	 */
+	.palta-skeleton {
+		position: relative;
+		cursor: progress;
+		animation: palta-skeleton-show var(--palta-duration-moderate) var(--palta-ease-enter)
+			var(--palta-skeleton-delay, 300ms) backwards;
+	}
+
+	/* Out of flow, so a grid or flex root lays out only the items. */
+	.palta-skeleton-label {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/*
+	 * Four alternating iterations end at full opacity, where the item rests, under 5 seconds after
+	 * the Root mounts.
+	 */
+	.palta-skeleton-item {
+		--palta-skeleton-fill: color-mix(in oklab, var(--palta-color-content-primary) 8%, transparent);
+
+		display: block;
+		inline-size: 100%;
+		animation: palta-skeleton-pulse 1200ms ease-in-out 4 alternate;
+	}
+
+	/*
+	 * One line box of the surrounding text, as tall as the text that replaces it. A flow root, so
+	 * the bar's margin stays inside.
+	 */
+	.palta-skeleton-item[data-shape='text']:not([data-lines]),
+	.palta-skeleton-line {
+		display: flow-root;
+		block-size: 1lh;
+	}
+
+	/* The visible bar, in the middle of the line box. */
+	.palta-skeleton-item[data-shape='text']:not([data-lines])::before,
+	.palta-skeleton-line::before {
+		content: '';
+		display: block;
+		block-size: 0.6em;
+		margin-block-start: calc((1lh - 0.6em) / 2);
+		border-radius: var(--palta-radius-sm);
+		background-color: var(--palta-skeleton-fill);
+	}
+
+	.palta-skeleton-line:last-child {
+		inline-size: 60%;
+	}
+
+	.palta-skeleton-item[data-shape='block'] {
+		block-size: var(--palta-control-md);
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-skeleton-fill);
+		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
+	}
+
+	.palta-skeleton-item[data-shape='circle'] {
+		flex: none;
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+		border-radius: var(--palta-radius-full);
+		background-color: var(--palta-skeleton-fill);
+	}
+
+	[data-rm] .palta-skeleton {
+		animation-duration: 0s;
+	}
+
+	[data-rm] .palta-skeleton-item {
+		animation: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-skeleton {
+			animation-duration: 0s;
+		}
+
+		.palta-skeleton-item {
+			animation: none;
+		}
+	}
+
+	/* The fill is decoration a forced palette would drop; GrayText keeps the shapes visible. */
+	@media (forced-colors: active) {
+		.palta-skeleton-item {
+			--palta-skeleton-fill: GrayText;
+
+			forced-color-adjust: none;
+		}
+	}
+
+	@keyframes palta-skeleton-show {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes palta-skeleton-pulse {
+		to {
+			opacity: 0.5;
+		}
+	}
+}
