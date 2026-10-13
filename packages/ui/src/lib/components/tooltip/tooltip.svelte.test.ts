@@ -3,6 +3,7 @@ import { flushSync } from 'svelte';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { composingKeydown } from '../../keys/composition.test.utils.js';
 import TooltipHarness from './TooltipHarness.test.svelte';
 
 const tooltip = (text?: string) =>
@@ -189,6 +190,26 @@ test('open is bindable and closing reports the change', async () => {
 
 	await expect.element(tooltip()).toBeVisible();
 	expect(onOpenChange).not.toHaveBeenCalled();
+	await userEvent.keyboard('{Escape}');
+	await expect.element(tooltip()).not.toBeInTheDocument();
+	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+});
+
+test('the Escape that ends an input method composition in a field leaves the tooltip open', async () => {
+	const onOpenChange = vi.fn();
+	await render(TooltipHarness, { open: true, onOpenChange });
+	await expect.element(tooltip()).toBeVisible();
+	const start = page.getByRole('textbox', { name: 'Start' });
+	(start.element() as HTMLElement).focus();
+
+	for (const as of ['safari', 'composing'] as const) {
+		const event = composingKeydown(start.element(), 'Escape', as);
+		expect.soft(event.defaultPrevented, as).toBe(false);
+	}
+	await new Promise((done) => requestAnimationFrame(done));
+	await expect.element(tooltip()).toBeVisible();
+	expect(onOpenChange).not.toHaveBeenCalled();
+
 	await userEvent.keyboard('{Escape}');
 	await expect.element(tooltip()).not.toBeInTheDocument();
 	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);

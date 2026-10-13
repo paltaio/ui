@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { resolve, settle } from '../style.test.utils.js';
 import Harness from './EditableTextHarness.test.svelte';
 
@@ -210,6 +211,28 @@ test('Escape cancels: the value goes back, and the Escape is prevented', async (
 	expect(props.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
 	expect(props.onCommit).not.toHaveBeenCalled();
 	await expect.element(button('Edit')).toHaveFocus();
+});
+
+test('the Enter and Escape that end an input method composition neither commit nor cancel', async () => {
+	const props = callbacks();
+	await render(Harness, props);
+	await userEvent.click(button('Edit'));
+	await userEvent.keyboard('-a');
+
+	for (const as of ['safari', 'composing'] as const) {
+		for (const key of ['Enter', 'Escape']) {
+			const event = composingKeydown(field().element(), key, as);
+			expect.soft(event.defaultPrevented, `${as} ${key}`).toBe(false);
+		}
+	}
+	await expect.element(field()).toHaveValue('web-01-a');
+	expect(props.onCommit).not.toHaveBeenCalled();
+	expect(props.onCancel).not.toHaveBeenCalled();
+	expect(props.onEditingChange).not.toHaveBeenCalled();
+
+	await userEvent.keyboard('{Enter}');
+	await expect.element(field()).not.toBeInTheDocument();
+	expect(props.onCommit).toHaveBeenCalledExactlyOnceWith('web-01-a');
 });
 
 test('multiline: Enter adds a line, Ctrl+Enter commits', async () => {

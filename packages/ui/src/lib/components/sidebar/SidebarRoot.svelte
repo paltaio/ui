@@ -10,6 +10,7 @@ the page.
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { isComposing } from '../../keys/composition.js';
 	import {
 		fromTextField,
 		keyShortcuts,
@@ -107,7 +108,7 @@ the page.
 		const shortcut = keys;
 		if (!shortcut) return;
 		return on(window, 'keydown', (event) => {
-			if (event.defaultPrevented || event.repeat || event.isComposing) return;
+			if (event.defaultPrevented || event.repeat || isComposing(event)) return;
 			if (!matchesShortcut(event, shortcut) || fromTextField(event)) return;
 			event.preventDefault();
 			root.toggle();

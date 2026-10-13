@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { settle } from '../style.test.utils.js';
 import ComboboxHarness from './ComboboxHarness.test.svelte';
 import ComboboxItem from './ComboboxItem.svelte';
@@ -220,6 +221,39 @@ test('Escape closes the list, and a second Escape puts the label of the value ba
 	await expect.element(value()).toHaveTextContent('ams');
 	await expect.element(field()).toHaveFocus();
 	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('the Enter and Escape that end an input method composition neither choose, close, nor put the label back', async () => {
+	const onValueChange = vi.fn();
+	await render(ComboboxHarness, { value: 'ams', items: regions, onValueChange });
+	await tab();
+	const composing = async (keys: string[]) => {
+		for (const as of ['safari', 'composing'] as const) {
+			for (const key of keys) {
+				const event = composingKeydown(input(), key, as);
+				expect.soft(event.defaultPrevented, `${as} ${key}`).toBe(false);
+			}
+		}
+		await new Promise((done) => requestAnimationFrame(done));
+	};
+
+	await userEvent.keyboard('{Control>}a{/Control}fra');
+	await highlighted('Frankfurt');
+	await composing(['Enter', 'Escape']);
+	await expect.element(listbox()).toBeVisible();
+	await highlighted('Frankfurt');
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(content()).not.toBeInTheDocument();
+	await composing(['Escape']);
+	await expect.element(field()).toHaveValue('fra');
+	await userEvent.keyboard('{Escape}');
+	await expect.element(field()).toHaveValue('Amsterdam');
+	expect(onValueChange).not.toHaveBeenCalled();
+
+	await userEvent.keyboard('{Control>}a{/Control}fra{Enter}');
+	await expect.element(content()).not.toBeInTheDocument();
+	expect(onValueChange).toHaveBeenCalledExactlyOnceWith('fra');
 });
 
 test('Tab closes the list without choosing, moves focus on, and puts the label back', async () => {

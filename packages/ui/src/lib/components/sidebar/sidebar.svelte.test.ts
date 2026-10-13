@@ -3,6 +3,7 @@ import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { composingKeydown } from '../../keys/composition.test.utils.js';
 import SidebarHarness, { long, restore } from './SidebarHarness.test.svelte';
 import SidebarTrigger from './SidebarTrigger.svelte';
 
@@ -155,6 +156,24 @@ test('mod+B toggles the panel with Control or Meta, and keeps focus on the row i
 	await tick();
 	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
 	expect(seen.at(-1)).toBe(false);
+});
+
+test('the shortcut keydown of an input method composition does not toggle the panel', async () => {
+	const onOpenChange = vi.fn();
+	await render(SidebarHarness, { onOpenChange });
+	await tabFromStart();
+	await expect.element(link('Overview')).toHaveFocus();
+
+	for (const as of ['safari', 'composing'] as const) {
+		const event = composingKeydown(link('Overview').element(), 'b', as, { ctrlKey: true });
+		expect.soft(event.defaultPrevented, as).toBe(false);
+	}
+	await tick();
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+	expect(onOpenChange).not.toHaveBeenCalled();
+
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
 });
 
 test('the shortcut is configurable', async () => {

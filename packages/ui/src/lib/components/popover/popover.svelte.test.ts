@@ -1,6 +1,7 @@
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { composingKeydown } from '../../keys/composition.test.utils.js';
 import PopoverHarness from './PopoverHarness.test.svelte';
 
 const trigger = () => page.getByRole('button', { name: 'Filters' });
@@ -145,6 +146,23 @@ test('Escape closes the popover and returns focus to the trigger', async () => {
 	await userEvent.keyboard('{Escape}');
 	await expect.element(content()).not.toBeInTheDocument();
 	await expect.element(trigger()).toHaveFocus();
+});
+
+test('the Escape that ends an input method composition in a field leaves the popover open', async () => {
+	await render(PopoverHarness);
+	await open();
+	focus(name());
+
+	for (const as of ['safari', 'composing'] as const) {
+		const event = composingKeydown(name().element(), 'Escape', as);
+		expect.soft(event.defaultPrevented, as).toBe(false);
+	}
+	await new Promise((done) => requestAnimationFrame(done));
+	await expect.element(content()).toHaveAttribute('data-state', 'open');
+	await expect.element(name()).toHaveFocus();
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(content()).not.toBeInTheDocument();
 });
 
 test('Popover.Close closes the popover and returns focus to the trigger', async () => {

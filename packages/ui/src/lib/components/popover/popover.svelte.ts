@@ -1,6 +1,7 @@
 import { createContext } from 'svelte';
 import { on } from 'svelte/events';
 import type { Direction } from '../../config/context.js';
+import { isComposing } from '../../keys/composition.js';
 import { swallowClick } from '../../overlay/floating.svelte.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
 import { onTriggerClick } from '../../overlay/trigger.js';
@@ -176,6 +177,8 @@ export class PopoverState {
 			// tooltip opened inside does, is still open here, so this layer is not innermost.
 			on(document, 'keydown', (event) => {
 				if (event.key !== 'Escape' || event.defaultPrevented || !this.layer.innermost) return;
+				// An Escape that cancels a composition in a field inside is for the input method.
+				if (isComposing(event)) return;
 				// Prevented, so a dialog around the popover stays open.
 				event.preventDefault();
 				this.hide();

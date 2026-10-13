@@ -11,6 +11,7 @@ and other attributes go to the outer `<div>`.
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
 	import { getConfig } from '../../config/context.js';
+	import { isComposing } from '../../keys/composition.js';
 	import { milliseconds } from '../../motion/time.js';
 	import Input from '../input/Input.svelte';
 	import Textarea from '../textarea/Textarea.svelte';
@@ -323,7 +324,7 @@ and other attributes go to the outer `<div>`.
 	}
 
 	function onkeydown(event: KeyboardEvent) {
-		if (event.isComposing) return;
+		if (isComposing(event)) return;
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			finish(false);

@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { composingKeydown } from '../../keys/composition.test.utils.js';
 import SelectHarness from './SelectHarness.test.svelte';
 import SelectItem from './SelectItem.svelte';
 
@@ -332,6 +333,32 @@ test('Escape closes the list without changing the value', async () => {
 	await expect.element(content()).not.toBeInTheDocument();
 	await expect.element(trigger()).toHaveFocus();
 	await expect.element(value()).toHaveTextContent('ams');
+	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('the keys that end an input method composition neither open, choose, nor close', async () => {
+	const onValueChange = vi.fn();
+	await render(SelectHarness, { value: 'fra', onValueChange });
+	await tab();
+	const composing = async (keys: string[]) => {
+		for (const as of ['safari', 'composing'] as const) {
+			for (const key of keys) {
+				const event = composingKeydown(trigger().element(), key, as);
+				expect.soft(event.defaultPrevented, `${as} ${key}`).toBe(false);
+			}
+		}
+		await new Promise((done) => requestAnimationFrame(done));
+	};
+
+	await composing(['Enter', ' ', 'ArrowDown']);
+	expect(content().query()).toBeNull();
+
+	await userEvent.keyboard('{Enter}{ArrowDown}');
+	await highlighted('Falkenstein');
+	await composing(['Enter', 'Escape']);
+	await expect.element(listbox()).toBeVisible();
+	await highlighted('Falkenstein');
+	await expect.element(value()).toHaveTextContent('fra');
 	expect(onValueChange).not.toHaveBeenCalled();
 });
 

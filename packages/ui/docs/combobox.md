@@ -254,6 +254,8 @@ Focus stays in the field while the list is open, and the field takes every key.
 | Tab, Shift+Tab            | Moves focus on                                                            | Closes the list without changing the value, and moves focus on                 |
 | Home, End                 | Moves the caret in the field                                              | Moves the caret in the field                                                   |
 
+Keys that confirm or cancel an input method composition are left to the input method.
+
 The keys skip disabled items and items the filter hides. The list, and only the list, scrolls to the highlighted item. Enter with nothing highlighted keeps the list open.
 
 ## Filtering

@@ -2,6 +2,7 @@ import { createContext } from 'svelte';
 import { on } from 'svelte/events';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { Direction } from '../../config/context.js';
+import { isComposing } from '../../keys/composition.js';
 import { swallowClick } from '../../overlay/floating.svelte.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
 import { fold, isTouch, reveal } from '../../overlay/list.js';
@@ -290,7 +291,7 @@ export class ComboboxState {
 	}
 
 	#keydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || this.disabled || event.isComposing) return;
+		if (event.defaultPrevented || this.disabled || isComposing(event)) return;
 		const { key } = event;
 
 		if (key === 'Escape') {

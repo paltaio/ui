@@ -109,6 +109,8 @@ A double tap on a touch screen does not reliably fire `dblclick`, so layouts for
 | Ctrl+Enter, Cmd+Enter | Commits                                                 |
 | Escape                | Cancels, and does not close a dialog or sheet around it |
 
+Keys that confirm or cancel an input method composition are left to the input method.
+
 ## Behavior
 
 - Turning editing on, from the app or the user, puts focus in the field with the caret at the end. A click or double click on the text with `editOn` puts the caret at the character it landed on, and selects no text.

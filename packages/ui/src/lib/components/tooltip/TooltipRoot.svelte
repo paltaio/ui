@@ -6,6 +6,7 @@ Renders no element.
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { on } from 'svelte/events';
+	import { isComposing } from '../../keys/composition.js';
 	import { getTooltipProvider, setTooltipRoot, TooltipRootState } from './tooltip.svelte.js';
 
 	interface Props {
@@ -66,7 +67,7 @@ Renders no element.
 		if (!open) return;
 		const off = [
 			on(document, 'keydown', (event) => {
-				if (event.key !== 'Escape' || event.defaultPrevented) return;
+				if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event)) return;
 				// Prevented, so a popover or dialog around the tooltip stays open.
 				event.preventDefault();
 				root.close();

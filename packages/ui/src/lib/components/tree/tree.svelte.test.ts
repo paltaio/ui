@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { resolve } from '../style.test.utils.js';
 import TreeHarness from './TreeHarness.test.svelte';
 
@@ -225,6 +226,27 @@ test('typeahead matches labels with diacritics folded, and the row text where no
 	await userEvent.keyboard('d ');
 	await expectFocus('docs');
 	expect(onSelectedChange).not.toHaveBeenCalled();
+});
+
+test('the keys of an input method composition neither move, open, nor select', async () => {
+	const onSelectedChange = vi.fn();
+	const onExpandedChange = vi.fn();
+	await render(TreeHarness, { onSelectedChange, onExpandedChange });
+	await tabIn();
+	await expectFocus('docs');
+
+	for (const as of ['safari', 'composing'] as const) {
+		for (const key of ['Enter', ' ', 'ArrowDown', 'ArrowRight', 'e']) {
+			const event = composingKeydown(item('docs').element(), key, as);
+			expect.soft(event.defaultPrevented, `${as} ${key}`).toBe(false);
+		}
+	}
+	await new Promise((done) => requestAnimationFrame(done));
+	await expectFocus('docs');
+	await expect.element(item('docs')).toHaveAttribute('aria-expanded', 'false');
+	await expect.element(item('docs')).toHaveAttribute('aria-selected', 'false');
+	expect(onSelectedChange).not.toHaveBeenCalled();
+	expect(onExpandedChange).not.toHaveBeenCalled();
 });
 
 test('* opens every closed parent on the level of the focused row', async () => {

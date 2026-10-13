@@ -1,6 +1,7 @@
 import { createContext, untrack } from 'svelte';
 import { on } from 'svelte/events';
 import { SvelteMap } from 'svelte/reactivity';
+import { isComposing } from '../../keys/composition.js';
 import { Typeahead } from '../../overlay/list.js';
 
 export interface TreeOptions {
@@ -167,7 +168,7 @@ export class TreeState extends Branch {
 
 	#keydown(event: KeyboardEvent) {
 		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-		if (event.isComposing) return;
+		if (isComposing(event)) return;
 		const item = event.target instanceof HTMLElement ? this.#nodes.get(event.target) : undefined;
 		if (!item?.node) return;
 		const rows = this.#rows();

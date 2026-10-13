@@ -2,6 +2,7 @@ import { createContext } from 'svelte';
 import { on } from 'svelte/events';
 import { SvelteMap } from 'svelte/reactivity';
 import type { Direction } from '../../config/context.js';
+import { isComposing } from '../../keys/composition.js';
 import { swallowClick } from '../../overlay/floating.svelte.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
 import { isTouch, reveal, Typeahead } from '../../overlay/list.js';
@@ -182,7 +183,7 @@ export class SelectState {
 	}
 
 	#keydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || this.disabled || event.isComposing) return;
+		if (event.defaultPrevented || this.disabled || isComposing(event)) return;
 		const { key } = event;
 		const printable = key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
 
