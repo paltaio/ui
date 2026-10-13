@@ -13,7 +13,11 @@ export type { BadgeTone } from './components/badge/types.js';
 export { default as Kbd } from './components/kbd/Kbd.svelte';
 export { default as Input } from './components/input/Input.svelte';
 export { default as Textarea } from './components/textarea/Textarea.svelte';
-export { default as EditableText } from './components/editable-text/EditableText.svelte';
+export * as EditableText from './components/editable-text/index.js';
+export type {
+	EditableTextCancelChildProps,
+	EditableTextTriggerChildProps
+} from './components/editable-text/types.js';
 export { default as Field } from './components/field/Field.svelte';
 export { default as Checkbox } from './components/checkbox/Checkbox.svelte';
 export { default as Switch } from './components/switch/Switch.svelte';

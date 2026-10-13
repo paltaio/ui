@@ -1,12 +1,9 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 /*
- * The box of an Input, a Textarea, which is its own box, a native select in a palta-select box,
- * a native checkbox or radio with the palta-checkbox or palta-radio class, and the track of a
- * Switch: the fill and raised edge of a soft Button. The 1px border is transparent and the edge is
- * a shadow outside the border box. --palta-input-edge colors a 1px ring over that edge for hover,
- * invalid, and checked. The checkbox and radio marks and the switch thumb are in checkbox.css,
- * radio-group.css, and switch.css.
+ * The box shared by the form controls listed in the first rule: the fill and raised edge of a soft
+ * Button. The 1px border is transparent and the edge is a shadow outside the border box.
+ * --palta-input-edge colors a 1px ring over that edge for hover, invalid, and checked.
  */
 @layer palta.components {
 	.palta-input,
@@ -14,7 +11,8 @@
 	.palta-select,
 	.palta-checkbox,
 	.palta-radio,
-	.palta-switch-input {
+	.palta-switch-input,
+	.palta-editable-text {
 		--palta-input-edge: transparent;
 
 		margin: 0;
@@ -139,7 +137,8 @@
 	}
 
 	.palta-input-control::placeholder,
-	.palta-textarea::placeholder {
+	.palta-textarea::placeholder,
+	.palta-editable-text-input::placeholder {
 		color: var(--palta-color-content-tertiary);
 		opacity: 1;
 	}
@@ -204,7 +203,8 @@
 			.palta-checkbox,
 			.palta-radio,
 			.palta-switch-input
-		):hover {
+		):hover,
+		.palta-editable-text[data-state='editing']:hover {
 			--palta-input-edge: var(--palta-color-state-hover);
 		}
 	}
@@ -216,7 +216,9 @@
 	.palta-checkbox:focus-visible,
 	.palta-radio:focus-visible,
 	.palta-switch-input:focus-visible,
-	.palta-select-trigger[data-variant='soft']:focus-visible {
+	.palta-select-trigger[data-variant='soft']:focus-visible,
+	.palta-editable-text:has(> .palta-editable-text-input:focus-visible),
+	.palta-editable-text:has(> .palta-editable-text-preview:focus-visible) {
 		outline: 2px solid color-mix(in oklab, var(--palta-color-accent) 45%, transparent);
 		outline-offset: 1px;
 	}
@@ -255,7 +257,8 @@
 	.palta-select:has(> select:disabled),
 	.palta-checkbox:disabled,
 	.palta-radio:disabled,
-	.palta-switch-input:disabled {
+	.palta-switch-input:disabled,
+	.palta-editable-text:has(> .palta-editable-text-input:disabled) {
 		background-color: var(--palta-color-control-fill);
 		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 		color: var(--palta-color-content-disabled);

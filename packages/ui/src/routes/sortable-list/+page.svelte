@@ -69,24 +69,29 @@
 					bind:ref={queueRef}
 					key={(message) => String(message.id)}
 					aria-labelledby="queue-label"
+					class="queue"
 				>
 					{#snippet item(message, { index, move })}
 						<SortableList.Handle label={short(message.text)} />
-						<EditableText
-							class="text"
+						<EditableText.Root
 							bind:value={message.text}
 							bind:editing={() => editing === message.id, (on) => setEditing(message, on)}
-							multiline
-							maxRows={6}
-							label="Message text"
-						/>
-						<Button
-							size="sm"
-							variant="ghost"
-							icon={editing === message.id ? iconCheck : iconEdit}
-							aria-label={editing === message.id ? 'Done editing' : `Edit "${short(message.text)}"`}
-							onclick={() => setEditing(message, editing !== message.id)}
-						/>
+						>
+							<EditableText.Field multiline maxRows={6} label="Message text" class="text" />
+							<EditableText.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										size="sm"
+										variant="ghost"
+										icon={editing === message.id ? iconCheck : iconEdit}
+										aria-label={editing === message.id
+											? 'Done editing'
+											: `Edit "${short(message.text)}"`}
+									/>
+								{/snippet}
+							</EditableText.Trigger>
+						</EditableText.Root>
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
@@ -219,6 +224,22 @@
 	.count {
 		color: var(--palta-color-content-secondary);
 		font-variant-numeric: tabular-nums;
+	}
+
+	/*
+	 * The handle and buttons line up with the first line of the field and keep their place as it
+	 * grows. The field's box adds a medium control less a body line to its line of small text.
+	 */
+	.column :global(.queue > li) {
+		--line-box: calc(
+			var(--palta-leading-small) + var(--palta-control-md) - var(--palta-leading-body)
+		);
+
+		align-items: flex-start;
+	}
+
+	.column :global(.queue > li > :is(.palta-sortable-list-handle, .palta-button)) {
+		margin-block-start: calc((var(--line-box) - var(--palta-control-sm)) / 2);
 	}
 
 	.column :global(.text) {

@@ -1,14 +1,22 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
+/*
+ * The box has the look of an Input from input.css while editing, and none in view. The text and the
+ * field share its one grid cell, padding and font, so the field's text lands on the text. The text
+ * stays in the cell while editing, hidden and following the value, and sizes the cell; the field
+ * stretches over it. A multiline text grows by a line while editing, which is the room to type on.
+ */
 @layer palta.components {
-	/*
-	 * The height and the field's look animate over this. Reduced motion makes it 0, also where the
-	 * panel duration is set on an element the zeroed tokens do not reach.
-	 */
 	.palta-editable-text {
 		--palta-editable-text-time: var(--palta-duration-panel);
+		--palta-editable-text-inset-inline: calc(var(--palta-space-3) + 1px);
+		--palta-editable-text-inset-block: calc(
+			(var(--palta-control-md) - var(--palta-leading-body)) / 2
+		);
+		--palta-editable-text-pad-block: calc(var(--palta-editable-text-inset-block) - 1px);
+		--palta-editable-text-pad-inline: calc(var(--palta-editable-text-inset-inline) - 1px);
 
-		position: relative;
+		display: grid;
 		min-inline-size: 0;
 	}
 
@@ -23,93 +31,130 @@
 	}
 
 	/*
-	 * The text in view mode has the metrics of a medium Input, and of a Textarea when multiline,
-	 * with a transparent 1px border, so its text sits where the field's text will be.
+	 * The focus ring only changes the color of an outline the box always has, so it fades with the
+	 * fill and edge. An outline that appears with the ring cannot fade in: its style is not animatable.
 	 */
-	.palta-editable-text-view {
-		display: flex;
-		align-items: center;
-		block-size: var(--palta-control-md);
-		padding-inline: var(--palta-space-3);
-		border: 1px solid transparent;
-		border-radius: var(--palta-radius-md);
-		color: var(--palta-color-content-primary);
-		font-size: var(--palta-text-body);
-		line-height: var(--palta-leading-body);
-	}
-
-	.palta-editable-text[data-multiline] > .palta-editable-text-view {
-		--palta-editable-text-padding: calc((var(--palta-control-md) - 1lh) / 2 - 1px);
-
-		display: block;
-		block-size: auto;
-		min-block-size: calc(1lh + 2 * var(--palta-editable-text-padding) + 2px);
-		padding-block: var(--palta-editable-text-padding);
-		white-space: pre-wrap;
-		overflow-wrap: break-word;
-	}
-
-	/* On touch screens the fields have 16px text, at the heading leading when multiline. */
-	@media (pointer: coarse) {
-		.palta-editable-text-view {
-			font-size: 16px;
-		}
-
-		.palta-editable-text[data-multiline] > .palta-editable-text-view {
-			line-height: var(--palta-leading-heading);
-		}
-	}
-
-	.palta-editable-text-view:focus-visible {
+	.palta-editable-text[data-state] {
+		outline: 2px solid transparent;
 		outline-offset: 1px;
+		transition-property: color, background-color, box-shadow, outline-color;
+		transition-duration: var(--palta-editable-text-time);
 	}
 
-	.palta-editable-text[data-edit-on] > .palta-editable-text-view {
-		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	/* Forced colors paint a transparent outline, so there the box has one only with the ring. */
+	@media (forced-colors: active) {
+		.palta-editable-text[data-state] {
+			outline-style: none;
+		}
+	}
+
+	.palta-editable-text[data-state='view'] {
+		background-color: transparent;
+		box-shadow: none;
+		color: inherit;
 	}
 
 	/* Touch screens keep :hover after a tap, so hover needs a hovering pointer. */
 	@media (hover: hover) {
-		.palta-editable-text[data-edit-on] > .palta-editable-text-view:hover {
+		.palta-editable-text[data-state='view'][data-edit-on]:hover {
 			background-color: var(--palta-color-state-hover);
-			cursor: text;
 		}
 	}
 
-	.palta-editable-text-value {
-		flex: 1 1 0;
+	.palta-editable-text-preview,
+	.palta-editable-text-input {
+		grid-area: 1 / 1;
+		padding: var(--palta-editable-text-pad-block) var(--palta-editable-text-pad-inline);
+	}
+
+	.palta-editable-text-preview {
+		min-block-size: calc(1lh + 2 * var(--palta-editable-text-pad-block));
 		min-inline-size: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: pre;
+		transition: padding-block-end var(--palta-editable-text-time) var(--palta-ease-standard);
 	}
 
-	.palta-editable-text-view[data-placeholder] {
+	/* The box draws the focus ring. */
+	.palta-editable-text-preview:focus-visible {
+		outline: none;
+	}
+
+	.palta-editable-text[data-edit-on] > .palta-editable-text-preview {
+		cursor: text;
+	}
+
+	.palta-editable-text-preview[data-placeholder] {
 		color: var(--palta-color-content-tertiary);
 	}
 
-	.palta-editable-text[data-disabled] > .palta-editable-text-view {
+	.palta-editable-text[data-disabled] > .palta-editable-text-preview {
 		color: var(--palta-color-content-disabled);
 	}
 
 	/*
-	 * While the height animates, the field fills the container, whose height is animated, and the
-	 * text under it holds the height it ends at.
+	 * The cap holds in both states, so the text and the field end at `maxRows` lines; the line clamp
+	 * adds the ellipsis in view.
 	 */
-	.palta-editable-text[data-animating] > .palta-editable-text-view {
-		opacity: 0;
+	.palta-editable-text[data-multiline] > .palta-editable-text-preview {
+		max-block-size: calc(
+			var(--palta-editable-text-max-rows, infinity) * 1lh + 2 * var(--palta-editable-text-pad-block)
+		);
+		white-space: pre-wrap;
+		overflow-wrap: break-word;
 	}
 
-	.palta-editable-text[data-animating] > .palta-editable-text-field {
-		position: absolute;
-		inset-block-start: 0;
-		inset-inline: 0;
+	.palta-editable-text[data-multiline][data-state='view'] > .palta-editable-text-preview {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: var(--palta-editable-text-max-rows, none);
+	}
+
+	.palta-editable-text[data-state='editing'] > .palta-editable-text-preview {
+		visibility: hidden;
+	}
+
+	.palta-editable-text[data-multiline][data-state='editing'] > .palta-editable-text-preview {
+		padding-block-end: calc(var(--palta-editable-text-pad-block) + 1lh);
+	}
+
+	/* Gives a value that ends in a line break its last, empty line. */
+	.palta-editable-text[data-multiline][data-state='editing'] > .palta-editable-text-preview::after {
+		content: '\200b';
+	}
+
+	/* A zero width keeps the field's default width out of the size of the box. */
+	.palta-editable-text-input {
+		inline-size: 0;
+		min-inline-size: 100%;
 		block-size: 100%;
 		min-block-size: 0;
-		max-block-size: none;
+		margin: 0;
+		border: 0;
+		border-radius: 0;
+		outline: none;
+		background: none;
+		color: inherit;
+		font: inherit;
+		letter-spacing: inherit;
+		word-spacing: inherit;
+		appearance: none;
 	}
 
-	.palta-editable-text[data-animating] > .palta-textarea.palta-editable-text-field {
-		overflow: hidden;
+	textarea.palta-editable-text-input {
+		overflow-y: auto;
+		resize: none;
+		white-space: pre-wrap;
+		overflow-wrap: break-word;
+		scrollbar-width: thin;
+		scrollbar-color: var(--palta-color-border-strong) transparent;
+	}
+
+	/* iOS zooms into a focused field whose text is smaller than 16px. */
+	@media (pointer: coarse) {
+		.palta-editable-text {
+			font-size: max(16px, 1em);
+		}
 	}
 }
