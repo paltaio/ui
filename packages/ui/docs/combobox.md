@@ -284,6 +284,7 @@ With `filter={false}` the combobox shows every item it has, for a list you build
 - A disabled root never opens.
 - On a coarse pointer, items are as tall as `--palta-row-h`, and the field text is 16px.
 - Opening fades the list in and grows it a little out of the field's side; closing reverses it, faster. While closing the list takes no presses. Under reduced motion both are instant, also with `duration` set.
+- In Firefox, only the first blocked submit moves focus to the field; a second one leaves focus where it is.
 
 ## Forms
 

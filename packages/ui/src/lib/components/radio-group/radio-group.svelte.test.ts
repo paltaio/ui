@@ -58,6 +58,42 @@ test('Tab goes to the checked radio, and the arrow keys move and check, past a d
 	await expect.element(radio('Default engine')).toHaveFocus();
 });
 
+test('the arrows go round from the last radio to the first and back, past a disabled one', async () => {
+	await render(RadioGroupHarness, { value: 'high' });
+
+	input('High').focus();
+	await userEvent.keyboard('{ArrowRight}');
+	await expect.element(radio('Low')).toHaveFocus();
+	await expect.element(value()).toHaveTextContent('low');
+	await userEvent.keyboard('{ArrowLeft}');
+	await expect.element(radio('High')).toHaveFocus();
+	await expect.element(value()).toHaveTextContent('high');
+	await userEvent.keyboard('{ArrowUp}');
+	await expect.element(radio('Medium')).toBeChecked();
+	await expect.element(radio('Max')).not.toBeChecked();
+});
+
+test('with none checked, Shift+Tab goes to the last radio, and Shift+Tab again leaves the group', async () => {
+	await render(RadioGroupHarness);
+
+	input('Default engine').focus();
+	await userEvent.tab({ shift: true });
+	await expect.element(radio('High')).toHaveFocus();
+	await expect.element(radio('High')).not.toBeChecked();
+	await userEvent.tab({ shift: true });
+	await expect.element(page.getByRole('textbox', { name: 'Start' })).toHaveFocus();
+	await expect.element(value()).toHaveTextContent('');
+});
+
+test('with none checked, Shift+Tab goes to the last radio when Shift goes up before Tab', async () => {
+	await render(RadioGroupHarness);
+
+	input('Default engine').focus();
+	await userEvent.keyboard('{Shift>}{Tab>}{/Shift}{/Tab}');
+	await expect.element(radio('High')).toHaveFocus();
+	await expect.element(radio('High')).not.toBeChecked();
+});
+
 test('Space checks the focused radio when none is checked', async () => {
 	await render(RadioGroupHarness);
 

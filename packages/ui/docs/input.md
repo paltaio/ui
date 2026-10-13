@@ -74,6 +74,11 @@ A read-only value to copy, such as a key or an ID in a form: a mono font on the 
 ```svelte
 <script>
 	const selectAll = (event) => event.currentTarget.select();
+	// Safari puts the caret at the press after the click; a cancelled mouseup keeps the selection.
+	const selectOnRelease = (event) => {
+		event.preventDefault();
+		event.currentTarget.select();
+	};
 </script>
 
 <Field label="Access token" description="Sends events from your build server.">
@@ -84,7 +89,7 @@ A read-only value to copy, such as a key or an ID in a form: a mono font on the 
 			readonly
 			class="token-field"
 			onfocus={selectAll}
-			onclick={selectAll}
+			onmouseup={selectOnRelease}
 		>
 			{#snippet end()}
 				<CopyButton value={token} label="Copy token" />

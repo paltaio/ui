@@ -208,6 +208,7 @@ Opening from the keyboard highlights the selected item, or else the first enable
 - Inside a `Dialog`, Escape closes the list and leaves the dialog open, and a press on the backdrop closes only the list.
 - A disabled root never opens.
 - Opening fades the list in and grows it a little out of the trigger's side; closing reverses it, faster. While closing the list takes no presses. Under reduced motion both are instant, also with `duration` set.
+- In Firefox, only the first blocked submit moves focus to the trigger; a second one leaves focus where it is.
 
 ## Forms
 

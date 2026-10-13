@@ -10,6 +10,11 @@
 	const token = 'tok_7c41e9b2a05f4d83';
 	const selectAll = (event: Event & { currentTarget: HTMLInputElement }) =>
 		event.currentTarget.select();
+	// Safari puts the caret at the press after the click; a cancelled mouseup keeps the selection.
+	const selectOnRelease = (event: MouseEvent & { currentTarget: HTMLInputElement }) => {
+		event.preventDefault();
+		event.currentTarget.select();
+	};
 
 	function focusSearch(event: KeyboardEvent) {
 		const target = event.target;
@@ -115,7 +120,7 @@
 						readonly
 						class="token"
 						onfocus={selectAll}
-						onclick={selectAll}
+						onmouseup={selectOnRelease}
 					>
 						{#snippet end()}
 							<CopyButton value={token} label="Copy token" />

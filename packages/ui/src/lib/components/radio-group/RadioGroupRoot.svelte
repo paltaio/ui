@@ -7,6 +7,7 @@ group takes the Field label as its name. A form reset puts back the first `value
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { on } from 'svelte/events';
 	import { setRadioGroup } from './context.js';
 	import type { RadioGroupOrientation } from './types.js';
 	import './radio-group.css';
@@ -44,6 +45,74 @@ group takes the Field label as its name. A form reset puts back the first `value
 
 	const initial = untrack(() => value);
 	const uid = $props.id();
+	const groupName = $derived(name ?? `palta-radio-group-${uid}`);
+	const steps: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+
+	/**
+	 * The arrows and Tab work the same in every browser: the arrows go round and skip disabled
+	 * radios, and Shift+Tab into a group with none checked reaches the last radio.
+	 */
+	function keyboard(node: HTMLDivElement) {
+		/** The radio focus came to from after the group, until Tab goes up. */
+		let entered: EventTarget | null = null;
+		const radioOf = (event: Event) => {
+			const target = event.target;
+			return target instanceof HTMLInputElement &&
+				target.type === 'radio' &&
+				target.name === groupName
+				? target
+				: null;
+		};
+		const enabled = () =>
+			[...node.querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter(
+				(radio) => radio.name === groupName && !radio.disabled
+			);
+		const off = [
+			on(node, 'focusin', (event) => {
+				const from = event.relatedTarget;
+				entered =
+					from instanceof Node &&
+					!node.contains(from) &&
+					node.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING
+						? event.target
+						: null;
+			}),
+			on(node, 'keydown', (event) => {
+				const radio = radioOf(event);
+				if (!radio || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
+					return;
+				}
+				const radios = enabled();
+				if (event.key === 'Tab') {
+					// With none checked, Shift+Tab leaves from the first radio, so the browser's move goes
+					// out of the group rather than to the first.
+					if (event.shiftKey && !radios.some((r) => r.checked)) radios[0]?.focus();
+					return;
+				}
+				let step = steps[event.key];
+				const index = radios.indexOf(radio);
+				if (!step || index === -1) return;
+				const across = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+				if (across && radio.matches(':dir(rtl)')) step = -step;
+				event.preventDefault();
+				const next = radios[(index + step + radios.length) % radios.length];
+				next.focus();
+				if (!next.checked) next.click();
+			}),
+			on(node, 'keyup', (event) => {
+				if (event.key !== 'Tab') return;
+				const radio = radioOf(event);
+				const fromAfter = radio !== null && entered === radio;
+				entered = null;
+				if (!fromAfter) return;
+				const radios = enabled();
+				if (!radios.some((r) => r.checked)) radios.at(-1)?.focus();
+			})
+		];
+		return () => {
+			for (const stop of off) stop();
+		};
+	}
 
 	setRadioGroup({
 		get value() {
@@ -51,7 +120,7 @@ group takes the Field label as its name. A form reset puts back the first `value
 		},
 		initial,
 		get name() {
-			return name ?? `palta-radio-group-${uid}`;
+			return groupName;
 		},
 		get required() {
 			return required;
@@ -71,6 +140,7 @@ group takes the Field label as its name. A form reset puts back the first `value
 
 <div
 	bind:this={ref}
+	{@attach keyboard}
 	{...rest}
 	role="radiogroup"
 	aria-required={required ? 'true' : undefined}

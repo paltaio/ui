@@ -296,6 +296,22 @@ test('a drag back, or one that stops short of the middle, leaves it as it was an
 	expect(onCheckedChange).not.toHaveBeenCalled();
 });
 
+test('a press that leaves the switch before a drag ends there, and its release elsewhere does not toggle', async () => {
+	const onCheckedChange = vi.fn();
+	await render(SwitchHarness, { onCheckedChange });
+
+	await mouse(0.5, 'down');
+	await expect.element(root()).toHaveAttribute('data-pressed', '');
+	await commands.mouse({ to: { selector: '[data-testid="egress"]', x: 0.5, y: -2 } });
+	await expect.element(root()).not.toHaveAttribute('data-pressed');
+	await commands.mouse({ button: 'up' });
+	await settle(root());
+	await frame();
+	await expect.element(egress()).not.toBeChecked();
+	expect(edges()).toEqual([0, 12]);
+	expect(onCheckedChange).not.toHaveBeenCalled();
+});
+
 test('a toggle mid-travel turns the thumb back from where it is, with no jump', async () => {
 	await render(SwitchHarness);
 	const samples: { time: number; edges: number[] }[] = [];

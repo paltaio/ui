@@ -154,11 +154,6 @@ export class SwitchMotion {
 		const style = getComputedStyle(root);
 		const travel = parseFloat(style.getPropertyValue('--palta-switch-travel'));
 		const stretch = parseFloat(style.getPropertyValue('--palta-switch-stretch'));
-		try {
-			node.setPointerCapture(event.pointerId);
-		} catch {
-			// Only an active pointer can be captured, which the one of a dispatched event may not be.
-		}
 		this.#gesture = {
 			pointerId: event.pointerId,
 			origin: event.clientX,
@@ -172,12 +167,23 @@ export class SwitchMotion {
 		this.pressed = true;
 	};
 
-	/** Once the pointer moves past the slop, the thumb follows it. */
+	/**
+	 * Once the pointer moves past the slop, the thumb follows it, and the switch captures the pointer
+	 * so the drag goes on outside it. Until then a press that leaves the switch ends there, and its
+	 * release elsewhere does not click it.
+	 */
 	#move = (event: PointerEvent) => {
 		const gesture = this.#gesture;
 		if (!gesture || event.pointerId !== gesture.pointerId) return;
 		const offset = (event.clientX - gesture.origin) * gesture.sign;
-		if (this.drag === null && Math.abs(offset) < slop) return;
+		if (this.drag === null) {
+			if (Math.abs(offset) < slop) return;
+			try {
+				(event.currentTarget as HTMLInputElement).setPointerCapture(event.pointerId);
+			} catch {
+				// Only an active pointer can be captured, which the one of a dispatched event may not be.
+			}
+		}
 		const elapsed = event.timeStamp - gesture.time;
 		if (elapsed > 0) {
 			const speed = ((event.clientX - gesture.x) * gesture.sign) / elapsed;
@@ -233,6 +239,9 @@ export class SwitchMotion {
 			on(node, 'pointermove', this.#move),
 			on(node, 'pointerup', this.#up),
 			on(node, 'pointercancel', this.#cancel),
+			on(node, 'pointerleave', () => {
+				if (this.drag === null) this.#cancel();
+			}),
 			on(node, 'blur', this.#cancel),
 			on(node, 'click', (event) => {
 				if (!this.#swallow) return;
