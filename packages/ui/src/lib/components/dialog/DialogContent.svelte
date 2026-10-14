@@ -7,7 +7,7 @@ the theme, font, and direction of its ancestors.
 -->
 <script lang="ts">
 	import { DEV } from 'esm-env';
-	import { tick, untrack, type Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLDialogAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
 	import { setOverlayHost } from '../../overlay/host.js';
@@ -78,67 +78,17 @@ the theme, font, and direction of its ancestors.
 	let opener: HTMLElement | null = null;
 	/** The element inside that had focus when the dialog started closing. */
 	let held: HTMLElement | null = null;
-	let generation = 0;
 
 	const sheet = new SheetSwipe({
 		get side() {
 			return swipe ? side : undefined;
 		},
-		ready: (node, event) => phase === 'open' && own(node).length === 0 && !onBackdrop(node, event),
+		ready: (node, event) => phase === 'open' && !onBackdrop(node, event),
 		close: () => {
 			root.setOpen(false);
 			return !root.open;
 		}
 	});
-
-	type OwnAnimation = Animation & { effect: KeyframeEffect };
-
-	/**
-	 * The animations of the dialog and its backdrop. Not those of elements inside it: one there,
-	 * such as a spinner, may never end.
-	 */
-	function own(node: HTMLDialogElement) {
-		return node
-			.getAnimations({ subtree: true })
-			.filter(
-				(animation): animation is OwnAnimation =>
-					animation.effect instanceof KeyframeEffect && animation.effect.target === node
-			);
-	}
-
-	/** How far each running animation got, as a fraction, by pseudo-element: `null` is the dialog. */
-	let reached = new Map<string | null, number>();
-
-	// Before the state on the element changes, while the animations of the old state still run.
-	$effect.pre(() => {
-		const open = root.open;
-		untrack(() => {
-			reached = new Map(
-				ref && open !== (phase === 'open')
-					? own(ref).map(({ currentTime, effect }) => {
-							const duration = Number(effect.getComputedTiming().duration);
-							return [effect.pseudoElement, duration > 0 ? Number(currentTime) / duration : 1];
-						})
-					: []
-			);
-		});
-	});
-
-	/**
-	 * Starts the animations of the new state as far along as those of the old one got, so a dialog
-	 * closed while it opens, or opened while it closes, turns around where it is. Opening and
-	 * closing take different times, so this goes by fraction.
-	 */
-	function resume(node: HTMLDialogElement) {
-		if (reached.size === 0) return;
-		for (const animation of own(node)) {
-			const fraction = reached.get(animation.effect.pseudoElement);
-			if (fraction === undefined) continue;
-			const duration = Number(animation.effect.getComputedTiming().duration);
-			animation.currentTime = (1 - fraction) * duration;
-		}
-		reached = new Map();
-	}
 
 	function show(node: HTMLDialogElement) {
 		if (node.open) return;
@@ -160,21 +110,27 @@ the theme, font, and direction of its ancestors.
 		(opener?.isConnected ? opener : root.triggerNode)?.focus();
 	}
 
+	/** Ends the exit: the dialog leaves the top layer, and the page takes input again. */
+	function exited(node: HTMLDialogElement) {
+		if (phase !== 'closing') return;
+		node.close();
+		closed(node);
+	}
+
 	$effect(() => {
 		const open = root.open;
 		untrack(() => {
 			const node = ref;
 			if (!node) return;
 			if (open) {
-				generation++;
+				// A swipe close the app refuses keeps the sheet's settle back.
+				if (phase !== 'open') sheet.reset();
 				phase = 'open';
-				sheet.reset();
 				// Opened again while closing: it takes input again, with focus where it was.
 				node.inert = false;
 				if (held?.isConnected) held.focus();
 				held = null;
 				show(node);
-				resume(node);
 				return;
 			}
 			if (phase === 'closed') return;
@@ -182,22 +138,15 @@ the theme, font, and direction of its ancestors.
 				closed(node);
 				return;
 			}
-			// The dialog stays modal, in the top layer, until its exit animation and the backdrop's end.
-			// It takes no input meanwhile, so a second press cannot act on it again. Firefox and Safari
-			// keep focus on an element that turns inert, and Enter still clicks it.
+			// The dialog stays modal, in the top layer, until its exit ends. It takes no input
+			// meanwhile, so a second press cannot act on it again. Firefox and Safari keep focus on an
+			// element that turns inert, and Enter still clicks it.
 			phase = 'closing';
 			const active = document.activeElement;
 			held = active instanceof HTMLElement && node.contains(active) ? active : null;
 			held?.blur();
 			node.inert = true;
-			const current = ++generation;
-			resume(node);
-			sheet.closing(own(node));
-			Promise.allSettled(own(node).map((animation) => animation.finished)).then(() => {
-				if (current !== generation) return;
-				node.close();
-				closed(node);
-			});
+			sheet.closing();
 		});
 	});
 
@@ -213,8 +162,15 @@ the theme, font, and direction of its ancestors.
 		);
 	}
 
+	// Runs once the dialog is in, after its title and description register as they mount.
+	if (DEV) {
+		$effect(() => {
+			const node = ref;
+			if (node) untrack(() => warn(node));
+		});
+	}
+
 	function warn(node: HTMLDialogElement) {
-		if (!node.isConnected) return;
 		const [name, article] = root.alert ? ['AlertDialog', 'an'] : ['Dialog', 'a'];
 		if (!root.titleMounted && !node.hasAttribute('aria-label')) {
 			console.warn(
@@ -233,7 +189,7 @@ the theme, font, and direction of its ancestors.
 		// it open.
 		let pressedBackdrop = false;
 		const off = [
-			// Escape, in the topmost modal dialog only. Closing waits for the exit animation.
+			// Escape, in the topmost modal dialog only. Closing waits for the exit.
 			on(node, 'cancel', (event) => {
 				event.preventDefault();
 				if (escapeKeydownBehavior === 'close') root.setOpen(false);
@@ -242,9 +198,12 @@ the theme, font, and direction of its ancestors.
 			// ones with no other input between, or `<form method="dialog">`.
 			on(node, 'close', () => {
 				if (node.open) return;
-				generation++;
 				if (phase !== 'closed') closed(node);
 				root.setOpen(false);
+			}),
+			// The exit ends with the empty animation the closed dialog runs for as long as its exit.
+			on(node, 'animationend', (event) => {
+				if (event.target === node && event.animationName === 'palta-dialog-exit') exited(node);
 			}),
 			// Tab from the last element goes to the first, and Shift+Tab from the first to the last.
 			// Left to the browser, focus goes out to the browser's own UI, or stays on the edge
@@ -276,7 +235,6 @@ the theme, font, and direction of its ancestors.
 			})
 		];
 		if (root.open) show(node);
-		if (DEV) tick().then(() => warn(node));
 		return () => {
 			for (const stop of off) stop();
 			unlock();
@@ -299,11 +257,12 @@ the theme, font, and direction of its ancestors.
 		data-slot={`${root.slot}-content`}
 		data-state={root.open ? 'open' : 'closed'}
 		data-side={side}
-		data-swiped={sheet.released ? '' : undefined}
+		data-dragging={root.open && sheet.dragging ? '' : undefined}
 		style:--palta-dialog-duration={duration === undefined ? undefined : `${duration}ms`}
 		style:--palta-dialog-easing={easing}
-		style:translate={sheet.translate}
-		style:--palta-dialog-fade={sheet.fade}
+		style:--palta-dialog-release={root.open ? sheet.settleEasing : sheet.exitEasing}
+		style:translate={root.open ? sheet.translate : null}
+		style:--palta-dialog-fade={root.open ? sheet.fade : null}
 	>
 		{#if handle && (side === 'top' || side === 'bottom')}
 			<div class="palta-dialog-handle" data-slot={`${root.slot}-handle`} aria-hidden="true"></div>

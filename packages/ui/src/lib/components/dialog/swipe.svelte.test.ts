@@ -1,13 +1,14 @@
 import axe from 'axe-core';
 import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { commands, page } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { wait } from '../shared.test.utils.js';
 import DialogHarness from './DialogHarness.test.svelte';
 import {
 	backdrop,
 	box,
+	close,
 	content,
 	dialog,
 	drag,
@@ -196,7 +197,8 @@ test('a swipe close that the app refuses puts the sheet back', async () => {
 	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
 	await tick();
 	expect(box()).toEqual(rest);
-	expect(dialog().hasAttribute('data-swiped')).toBe(false);
+	expect(dialog().hasAttribute('data-dragging')).toBe(false);
+	expect(dialog().style.translate).toBe('');
 	await expect.element(content()).toHaveAttribute('data-state', 'open');
 	await expect.element(state()).toHaveTextContent('Open');
 });
@@ -294,6 +296,21 @@ test('a swipe that closes the sheet returns focus to the trigger', async () => {
 	await expect.element(content()).not.toBeInTheDocument();
 	await expect.element(trigger()).toHaveFocus();
 	expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+});
+
+test('after a drag that no click follows, Enter on a button in the sheet still clicks it', async () => {
+	await render(DialogHarness, { side: 'bottom', open: true });
+	await expect.element(content()).toBeVisible();
+	const rest = box();
+
+	const finger = await drag('bottom', 30);
+	await wait(120);
+	finger.up();
+	await expect.poll(() => box().top).toBe(rest.top);
+	(close().element() as HTMLElement).focus();
+	await userEvent.keyboard('{Enter}');
+	await expect.element(content()).not.toBeInTheDocument();
+	await expect.element(state()).toHaveTextContent('Closed');
 });
 
 test('an open bottom sheet with a grab bar has no axe violations in either theme', async () => {

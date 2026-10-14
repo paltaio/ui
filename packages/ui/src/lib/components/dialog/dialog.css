@@ -5,6 +5,8 @@
 		--palta-dialog-from: 0 calc(var(--palta-space-1) * 1.5);
 		--palta-dialog-from-scale: 0.985;
 		--palta-dialog-from-opacity: 0;
+		--palta-dialog-enter-time: var(--palta-dialog-duration, var(--palta-duration-dialog));
+		--palta-dialog-exit-time: var(--palta-dialog-duration, var(--palta-duration-quick));
 
 		position: fixed;
 		inset: 0;
@@ -40,16 +42,37 @@
 	}
 
 	/*
-	 * The duration and easing props set these inline, which overrides this reset, so a nested dialog
-	 * takes its own timing, not the one of the dialog around it.
+	 * The duration and easing props, and a sheet's release, set these inline, which overrides this
+	 * reset, so a nested dialog takes its own timing, not the one of the dialog around it.
 	 */
 	.palta-dialog-content .palta-dialog-content {
 		--palta-dialog-duration: initial;
 		--palta-dialog-easing: initial;
+		--palta-dialog-release: initial;
+	}
+
+	/*
+	 * Opening and closing are transitions, so a dialog closed while it opens, or opened while it
+	 * closes, turns around from where it is. The backdrop takes the same timing. A sheet released
+	 * after a drag moves on with --palta-dialog-release, a spring that sets off at the pointer's
+	 * speed.
+	 */
+	.palta-dialog-content,
+	.palta-dialog-content::backdrop {
+		transition-duration: var(--palta-dialog-enter-time);
+		transition-timing-function: var(
+			--palta-dialog-release,
+			var(--palta-dialog-easing, var(--palta-ease-enter))
+		);
+	}
+
+	.palta-dialog-content {
+		transition-property: opacity, translate, scale;
 	}
 
 	.palta-dialog-content::backdrop {
 		background-color: var(--palta-color-backdrop);
+		transition-property: opacity;
 	}
 
 	/* A nested dialog dims the one around it lightly, so the outer dialog reads as one level back. */
@@ -57,38 +80,11 @@
 		background-color: color-mix(in oklch, var(--palta-color-backdrop) 40%, transparent);
 	}
 
-	.palta-dialog-content[data-state='open'] {
-		animation: palta-dialog-enter var(--palta-dialog-duration, var(--palta-duration-dialog))
-			var(--palta-dialog-easing, var(--palta-ease-enter));
-	}
-
-	.palta-dialog-content[data-state='open']::backdrop {
-		animation: palta-dialog-fade-in var(--palta-dialog-duration, var(--palta-duration-dialog))
-			var(--palta-dialog-easing, var(--palta-ease-enter));
-	}
-
-	/*
-	 * The exit holds its last frame until the dialog closes, so nothing flashes back. A closing
-	 * dialog takes no presses.
-	 */
-	.palta-dialog-content[data-state='closed'] {
-		pointer-events: none;
-		animation: palta-dialog-exit var(--palta-dialog-duration, var(--palta-duration-quick))
-			var(--palta-dialog-easing, var(--palta-ease-standard)) forwards;
-	}
-
-	.palta-dialog-content[data-state='closed']::backdrop {
-		animation: palta-dialog-fade-out var(--palta-dialog-duration, var(--palta-duration-quick))
-			var(--palta-dialog-easing, var(--palta-ease-standard)) forwards;
-	}
-
 	/* A sheet slides its full size in from its edge, with no fade or scale. */
 	.palta-dialog-content[data-side] {
-		--palta-dialog-from-scale: 1;
+		--palta-dialog-from-scale: none;
 		--palta-dialog-from-opacity: 1;
-
-		/* How long a sheet released short of closing takes to spring back. */
-		--palta-dialog-settle: var(--palta-dialog-duration, var(--palta-duration-panel));
+		--palta-dialog-enter-time: var(--palta-dialog-duration, var(--palta-duration-panel));
 
 		margin: 0;
 		border-radius: 0;
@@ -100,17 +96,35 @@
 	}
 
 	/*
-	 * The exit after a swipe follows the spring set as the animation's easing. A keyframe easing
-	 * would apply on top of it and throw the sheet far ahead of the pointer's speed.
+	 * A closing dialog takes no presses. It stays open until the empty animation, as long as the
+	 * exit, ends, also at 0 ms.
 	 */
-	.palta-dialog-content[data-swiped][data-state='closed'],
-	.palta-dialog-content[data-swiped][data-state='closed']::backdrop {
-		animation-timing-function: linear;
+	.palta-dialog-content[data-state='closed'] {
+		opacity: var(--palta-dialog-from-opacity);
+		translate: var(--palta-dialog-from);
+		scale: var(--palta-dialog-from-scale);
+		pointer-events: none;
+		/* A 0s animation does not reliably fire its events in Chromium. */
+		animation: palta-dialog-exit max(var(--palta-dialog-exit-time), 1ms);
 	}
 
-	.palta-dialog-content[data-side][data-state='open'],
-	.palta-dialog-content[data-side][data-state='open']::backdrop {
-		animation-duration: var(--palta-dialog-duration, var(--palta-duration-panel));
+	.palta-dialog-content[data-state='closed'],
+	.palta-dialog-content[data-state='closed']::backdrop {
+		transition-duration: var(--palta-dialog-exit-time);
+		transition-timing-function: var(
+			--palta-dialog-release,
+			var(--palta-dialog-easing, var(--palta-ease-standard))
+		);
+	}
+
+	.palta-dialog-content[data-state='closed']::backdrop {
+		opacity: 0;
+	}
+
+	/* A sheet follows a drag with no delay. */
+	.palta-dialog-content[data-dragging],
+	.palta-dialog-content[data-dragging]::backdrop {
+		transition-duration: 0s;
 	}
 
 	.palta-dialog-content:is(
@@ -227,30 +241,18 @@
 		margin-block-start: calc(var(--palta-space-2) - var(--palta-space-4));
 	}
 
-	@keyframes palta-dialog-enter {
-		from {
-			opacity: var(--palta-dialog-from-opacity);
-			translate: var(--palta-dialog-from);
-			scale: var(--palta-dialog-from-scale);
-		}
-	}
-
 	@keyframes palta-dialog-exit {
-		to {
+	}
+
+	/* Where the dialog and its backdrop start when they open. */
+	@starting-style {
+		.palta-dialog-content[open] {
 			opacity: var(--palta-dialog-from-opacity);
 			translate: var(--palta-dialog-from);
 			scale: var(--palta-dialog-from-scale);
 		}
-	}
 
-	@keyframes palta-dialog-fade-in {
-		from {
-			opacity: 0;
-		}
-	}
-
-	@keyframes palta-dialog-fade-out {
-		to {
+		.palta-dialog-content[open]::backdrop {
 			opacity: 0;
 		}
 	}

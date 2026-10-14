@@ -5,9 +5,11 @@ import AlertDialogHarness from './AlertDialogHarness.test.svelte';
 import { own } from '../dialog/dialog.test.utils.js';
 import { action, content, trigger } from './alert-dialog.test.utils.js';
 
-/** Ends the animations of the dialog and its backdrop, once the dialog started them. */
+/** Ends the animations of the dialog and its backdrop, once the dialog started its transitions. */
 async function finish(node: HTMLDialogElement) {
-	await expect.poll(() => own(node).length).toBe(2);
+	await expect
+		.poll(() => own(node).filter((animation) => animation instanceof CSSTransition).length)
+		.toBeGreaterThan(0);
 	for (const animation of own(node)) animation.finish();
 }
 

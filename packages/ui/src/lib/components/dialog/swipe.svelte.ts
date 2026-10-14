@@ -1,9 +1,12 @@
 import { on } from 'svelte/events';
-import { seedVelocity, springEasing, springOffset, type SpringShape } from '../../motion/spring.js';
+import { seedVelocity, springEasing, type SpringShape } from '../../motion/spring.js';
 import { milliseconds } from '../../motion/time.js';
 import type { DialogSide } from './types.js';
 
-/** The spring of the settle back and of the close. Critically damped, so neither passes its goal. */
+/**
+ * The spring of the settle back and of the close. Critically damped, so from a start velocity up
+ * to its frequency neither passes its goal.
+ */
 const shape: SpringShape = { damping: 1, frequency: 9 };
 /** Pixels the pointer moves before a press counts as a drag rather than a tap or a scroll. */
 const slop = 8;
@@ -88,7 +91,7 @@ function scrolls(target: Element, node: Element, vertical: boolean, along: numbe
 export interface SheetSwipeOptions {
 	/** The edge the sheet closes toward, or undefined when it does not swipe. */
 	readonly side: DialogSide | undefined;
-	/** Whether a press can start a drag: the sheet is open and still, and the press is on it. */
+	/** Whether a press can start a drag: the sheet is open and the press is on it. */
 	ready(node: HTMLDialogElement, event: PointerEvent): boolean;
 	/** Asks the dialog to close, and returns whether it closed. */
 	close(): boolean;
@@ -117,9 +120,8 @@ interface Gesture {
 }
 
 interface Drag {
-	/** The pointer's coordinate along the axis when the drag started, and the offset then. */
+	/** The pointer's coordinate along the axis when the drag started, with the sheet at rest. */
 	origin: number;
-	base: number;
 	/** The pointer's coordinate when it last moved, and the time stamp of that move. */
 	at: number;
 	time: number;
@@ -130,29 +132,31 @@ interface Drag {
 /**
  * Swipe to close for a sheet. A drag moves the sheet toward its edge with the pointer, and away
  * from it a few pixels at most, with the backdrop fading as it goes. A release past a share of its
- * size, or a flick toward the edge, closes it; any other release springs it back. The close
- * continues from where the sheet is, at the pointer's speed: its exit animation starts from the
- * offset, and `closing` gives it a spring.
+ * size, or a flick toward the edge, closes it; any other release springs it back. Either way the
+ * sheet's transition starts from where the drag left it, with an easing that springs off at the
+ * pointer's speed: `settleEasing` while the sheet stays open, `exitEasing` once it closes.
  */
 export class SheetSwipe {
 	readonly #options: SheetSwipeOptions;
-	/** The sheet's `translate`, while a drag or the settle after it moves the sheet. */
+	/** The sheet's `translate` while a drag moves it. */
 	translate: string | null = $state(null);
-	/** The backdrop's opacity, from 1 with the sheet open to 0 at the edge. */
+	/** The backdrop's opacity while a drag moves the sheet, from 1 at rest to 0 at the edge. */
 	fade: number | null = $state(null);
-	/**
-	 * Whether a release closed the sheet. Its exit then follows the spring set on its animations
-	 * alone, so the keyframes have to run linear.
-	 */
-	released = $state(false);
+	/** Whether a drag moves the sheet, which then follows the pointer with no transition. */
+	dragging = $state(false);
+	/** The easing of the settle after a release that keeps the sheet open, until the next drag. */
+	settleEasing: string | null = $state(null);
+	/** The easing of the exit after a release that closes the sheet, until it opens again. */
+	exitEasing: string | null = $state(null);
 	#node: HTMLDialogElement | null = null;
 	#gesture: Gesture | null = null;
 	#axis: Axis = { vertical: true, sign: 1, size: 1 };
 	/** Pixels the sheet is moved toward its edge. */
 	#offset = 0;
-	#frame = 0;
-	/** The pointer's speed at a release that closes the sheet, which its exit starts at. */
-	#thrown: number | null = null;
+	/** Translate transitions of the sheet that run, such as its entry or a settle. */
+	#moving = 0;
+	/** Set by a release after a drag, until the click that follows it, if any, is stopped. */
+	#swallow = false;
 
 	constructor(options: SheetSwipeOptions) {
 		this.#options = options;
@@ -166,47 +170,43 @@ export class SheetSwipe {
 		this.fade = 1 - clamp(offset / size, 0, 1);
 	}
 
-	#stop() {
-		cancelAnimationFrame(this.#frame);
-		this.#frame = 0;
-	}
-
-	/** Puts the sheet back in its place at once. */
-	reset() {
-		this.#stop();
-		this.#thrown = null;
-		this.released = false;
+	/** Lets go of the sheet, which transitions from where it is to where its state puts it. */
+	#letGo() {
+		this.dragging = false;
 		this.#offset = 0;
 		this.translate = null;
 		this.fade = null;
 	}
 
-	/** Springs the sheet back open from where it is, starting at `speed` pixels per millisecond. */
-	#settle(speed: number) {
-		const node = this.#node;
+	/** Puts the sheet back in its place, as the dialog opens. */
+	reset() {
+		this.#letGo();
+		this.settleEasing = null;
+		this.exitEasing = null;
+	}
+
+	/**
+	 * Milliseconds of the sheet's transition to open or to close, 0 under reduced motion: the
+	 * spring of a release is a `linear()` easing over that time.
+	 */
+	#time(node: HTMLDialogElement, closing: boolean) {
+		const name = closing ? '--palta-dialog-exit-time' : '--palta-dialog-enter-time';
+		return milliseconds(getComputedStyle(node).getPropertyValue(name)) || 0;
+	}
+
+	/**
+	 * Springs the sheet back open from where it is, setting off at `speed` pixels per millisecond
+	 * toward the edge. It stops at its place, and one pulled away from its edge moves no further
+	 * away.
+	 */
+	#settle(node: HTMLDialogElement, speed: number) {
 		const from = this.#offset;
-		const duration = node
-			? milliseconds(getComputedStyle(node).getPropertyValue('--palta-dialog-settle'))
-			: 0;
-		if (!(duration > 0) || Math.abs(from) < 0.5) {
-			this.reset();
-			return;
-		}
-		// The sheet stops at its place, and one pulled away from its edge moves no further away.
-		const low = Math.min(from, 0);
-		const velocity = speed * duration;
-		const start = performance.now();
-		const step = (now: number) => {
-			const t = Math.max(now - start, 0) / duration;
-			if (t >= 1) {
-				this.reset();
-				return;
-			}
-			this.#show(Math.max(springOffset(shape, from, velocity, t).offset, low));
-			this.#frame = requestAnimationFrame(step);
-		};
-		this.#stop();
-		this.#frame = requestAnimationFrame(step);
+		const velocity = seedVelocity(speed, this.#time(node, false), -from);
+		this.settleEasing = springEasing(
+			shape,
+			clamp(velocity, from < 0 ? 0 : -Infinity, shape.frequency)
+		);
+		this.#letGo();
 	}
 
 	/** Ends the press, leaving the sheet where it is. */
@@ -219,32 +219,22 @@ export class SheetSwipe {
 	}
 
 	/**
-	 * Called as the dialog starts closing, with its exit animations. A drag or a settle stops where
-	 * the sheet is, which the exit starts from; after a release that closed the sheet, the exit
-	 * follows the spring at the pointer's speed.
+	 * Called as the dialog starts closing. A drag stops, and the exit starts from where the sheet
+	 * is.
 	 */
-	closing(animations: Animation[]) {
-		this.#stop();
+	closing() {
 		this.#release();
-		const speed = this.#thrown;
-		this.#thrown = null;
-		if (speed === null) return;
-		const distance = this.#axis.size - this.#offset;
-		for (const animation of animations) {
-			const duration = Number(animation.effect?.getComputedTiming().duration);
-			if (!(duration > 0)) continue;
-			const velocity = seedVelocity(speed, duration, distance);
-			animation.effect?.updateTiming({ easing: springEasing(shape, velocity) });
-		}
+		this.#letGo();
 	}
 
 	#down = (event: PointerEvent) => {
 		const node = event.currentTarget as HTMLDialogElement;
+		this.#swallow = false;
 		if (this.#gesture) {
 			// A second pointer ends the drag. The same pointer pressing again lost its release, which
 			// a descendant can stop before a drag captures the pointer, so this press starts afresh.
 			const same = event.pointerId === this.#gesture.pointerId;
-			this.#cancel();
+			this.#cancel(node);
 			if (!same) return;
 		}
 		const target = event.target;
@@ -253,6 +243,7 @@ export class SheetSwipe {
 			!event.isPrimary ||
 			event.button !== 0 ||
 			!(target instanceof Element) ||
+			this.#moving > 0 ||
 			!this.#options.ready(node, event)
 		) {
 			return;
@@ -292,17 +283,18 @@ export class SheetSwipe {
 			this.#gesture = null;
 			return null;
 		}
-		const ltr = getComputedStyle(node).direction !== 'rtl';
+		const ltr = !node.matches(':dir(rtl)');
 		const sign = side === 'bottom' || side === 'right' || (side === 'end') === ltr ? 1 : -1;
 		this.#axis = { vertical, sign, size: vertical ? node.offsetHeight : node.offsetWidth };
-		this.#stop();
+		this.settleEasing = null;
+		this.dragging = true;
 		try {
 			node.setPointerCapture(event.pointerId);
 		} catch {
 			// Only an active pointer can be captured, which the one of a dispatched event may not be.
 		}
 		const at = vertical ? event.clientY : event.clientX;
-		gesture.drag = { origin: at, base: this.#offset, at, time: event.timeStamp, speed: 0 };
+		gesture.drag = { origin: at, at, time: event.timeStamp, speed: 0 };
 		return gesture.drag;
 	}
 
@@ -321,56 +313,77 @@ export class SheetSwipe {
 		}
 		drag.at = at;
 		drag.time = event.timeStamp;
-		const offset = drag.base + (at - drag.origin) * sign;
+		const offset = (at - drag.origin) * sign;
 		this.#show(offset >= 0 ? offset : offset / (1 - offset / give));
 	};
 
 	#up = (event: PointerEvent) => {
 		const gesture = this.#gesture;
+		const node = event.currentTarget as HTMLDialogElement;
 		if (!gesture || event.pointerId !== gesture.pointerId) return;
 		this.#release();
 		const drag = gesture.drag;
 		if (!drag) return;
 		// The click that follows the release would land on whatever is under the pointer.
-		const swallow = on(
-			window,
-			'click',
-			(click) => {
-				click.preventDefault();
-				click.stopPropagation();
-			},
-			{ capture: true }
-		);
-		setTimeout(swallow);
+		this.#swallow = true;
 		const speed = event.timeStamp - drag.time > rest ? 0 : drag.speed;
 		if (this.#offset <= this.#axis.size * share && speed <= flick) {
-			this.#settle(speed);
+			this.#settle(node, speed);
 			return;
 		}
-		this.#thrown = Math.max(speed, 0);
-		this.released = true;
+		const distance = this.#axis.size - this.#offset;
+		this.exitEasing = springEasing(
+			shape,
+			Math.max(seedVelocity(Math.max(speed, 0), this.#time(node, true), distance), 0)
+		);
 		if (this.#options.close()) return;
 		// The dialog is held open from outside, so the sheet goes back.
-		this.#thrown = null;
-		this.released = false;
-		this.#settle(0);
+		this.exitEasing = null;
+		this.#settle(node, 0);
 	};
 
-	#cancel = () => {
+	#cancel = (node: HTMLDialogElement) => {
 		const dragged = this.#gesture?.drag;
 		this.#release();
-		if (dragged) this.#settle(0);
+		if (dragged) this.#settle(node, 0);
+	};
+
+	/** Counts the sheet's own `translate` transitions, which a drag waits for. */
+	#transition = (event: TransitionEvent) => {
+		if (event.target !== event.currentTarget || event.pseudoElement) return;
+		if (event.propertyName !== 'translate') return;
+		this.#moving = Math.max(this.#moving + (event.type === 'transitionrun' ? 1 : -1), 0);
 	};
 
 	attach = (node: HTMLDialogElement) => {
 		this.#node = node;
+		this.#moving = 0;
 		const off = [
 			on(node, 'pointerdown', this.#down),
 			on(node, 'pointermove', this.#move),
 			on(node, 'pointerup', this.#up),
 			on(node, 'pointercancel', (event) => {
-				if (event.pointerId === this.#gesture?.pointerId) this.#cancel();
+				if (event.pointerId === this.#gesture?.pointerId) this.#cancel(node);
 			}),
+			// With the page inert, every click lands in the dialog or on its backdrop. A key press
+			// starts no drag, so the click it makes goes through.
+			on(
+				node,
+				'click',
+				(event) => {
+					if (!this.#swallow) return;
+					this.#swallow = false;
+					event.preventDefault();
+					event.stopImmediatePropagation();
+				},
+				{ capture: true }
+			),
+			on(node, 'keydown', () => {
+				this.#swallow = false;
+			}),
+			on(node, 'transitionrun', this.#transition),
+			on(node, 'transitionend', this.#transition),
+			on(node, 'transitioncancel', this.#transition),
 			// A touch that drags the sheet does not also scroll.
 			on(
 				node,
@@ -387,8 +400,8 @@ export class SheetSwipe {
 		];
 		return () => {
 			for (const stop of off) stop();
-			this.#stop();
 			this.#gesture = null;
+			this.#swallow = false;
 			if (this.#node === node) this.#node = null;
 		};
 	};
