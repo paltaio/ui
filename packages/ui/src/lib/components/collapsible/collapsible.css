@@ -18,6 +18,15 @@
 		transition-timing-function: var(--palta-collapsible-easing, var(--palta-ease-standard));
 	}
 
+	/* With `fade` the content also fades in and out as its height animates. */
+	.palta-collapsible-content.palta-collapsible-fade {
+		transition-property: grid-template-rows, visibility, opacity;
+	}
+
+	.palta-collapsible-fade[data-state='closed'] {
+		opacity: 0;
+	}
+
 	.palta-collapsible-content:not([hidden]) {
 		display: grid;
 	}

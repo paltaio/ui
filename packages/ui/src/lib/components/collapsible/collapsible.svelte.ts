@@ -31,11 +31,9 @@ export class CollapsibleRootState {
 		this.#options.setOpen(!this.open);
 	}
 
-	/** Opens for page search. Returns whether it opened. */
+	/** Opens for page search. */
 	reveal() {
-		if (this.open || this.disabled) return false;
-		this.#options.setOpen(true);
-		return true;
+		if (!this.disabled) this.#options.setOpen(true);
 	}
 }
 

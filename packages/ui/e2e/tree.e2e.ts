@@ -11,7 +11,7 @@ const rowOf = (it: Locator) => it.locator(':scope > [data-slot="tree-row"]');
 const chevronOf = (it: Locator) => rowOf(it).locator('[data-slot="tree-chevron"]');
 const contentOf = (it: Locator) => rowOf(it).locator('[data-slot="tree-content"]');
 /** The element that holds a parent's nested rows and animates open and closed. */
-const collapseOf = (it: Locator) => it.locator(':scope > [data-slot="collapsible"]');
+const collapseOf = (it: Locator) => it.locator(':scope > [data-slot="collapsible-content"]');
 
 const runs = (page: Page) => tree(page, 'Runs of release 2.4.0');
 const teams = (page: Page) => tree(page, 'Teams');

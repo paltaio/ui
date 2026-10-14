@@ -10,7 +10,7 @@ renders itself for each child.
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { iconDown } from '../../icons/index.js';
-	import * as Collapsible from '../collapsible/index.js';
+	import CollapsiblePanel from '../collapsible/CollapsiblePanel.svelte';
 	import Icon from '../icon/Icon.svelte';
 	import Spinner from '../spinner/Spinner.svelte';
 	import { getTree, getTreeParent, setTreeParent, TreeItemState } from './tree.svelte.js';
@@ -150,25 +150,23 @@ renders itself for each child.
 		</span>
 	</div>
 	{#if items || hasChildren || loading || empty || error}
-		<Collapsible.Root open={showsChildren} onOpenChange={(open) => tree.setOpen(item, open)}>
-			<Collapsible.Content class="palta-tree-collapse">
-				<div role="group" class="palta-tree-group" data-slot="tree-group">
-					{#if !loading}
-						{@render items?.()}
-					{/if}
-					{#if message}
-						<div
-							{@attach item.holdControls}
-							id={messageId}
-							role="status"
-							class="palta-tree-message"
-							data-slot={message === error ? 'tree-error' : 'tree-empty'}
-						>
-							{@render message()}
-						</div>
-					{/if}
-				</div>
-			</Collapsible.Content>
-		</Collapsible.Root>
+		<CollapsiblePanel open={showsChildren} onFound={() => tree.setOpen(item, true)} fade>
+			<div role="group" class="palta-tree-group" data-slot="tree-group">
+				{#if !loading}
+					{@render items?.()}
+				{/if}
+				{#if message}
+					<div
+						{@attach item.holdControls}
+						id={messageId}
+						role="status"
+						class="palta-tree-message"
+						data-slot={message === error ? 'tree-error' : 'tree-empty'}
+					>
+						{@render message()}
+					</div>
+				{/if}
+			</div>
+		</CollapsiblePanel>
 	{/if}
 </div>

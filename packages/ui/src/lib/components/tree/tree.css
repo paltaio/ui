@@ -164,15 +164,6 @@
 		padding-block-start: 0;
 	}
 
-	/* Children fade as their height animates. */
-	.palta-tree-collapse.palta-collapsible-content {
-		transition-property: grid-template-rows, visibility, opacity;
-	}
-
-	.palta-tree-collapse[data-state='closed'] {
-		opacity: 0;
-	}
-
 	/* A line down from the chevron of an open parent, along its children. */
 	.palta-tree[data-guides] .palta-tree-group {
 		position: relative;
