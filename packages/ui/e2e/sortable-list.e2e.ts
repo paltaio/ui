@@ -1,7 +1,17 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { waitForAnimations } from './animation.js';
 import { example, open } from './gallery.js';
 import { boxesIn, center, line, rect } from './geometry.js';
-import { outerScroll, press, record } from './motion.js';
+import {
+	between,
+	click,
+	Drag,
+	expectFalling,
+	expectRising,
+	outerScroll,
+	press,
+	record
+} from './motion.js';
 import { Finger, mouseThrough } from './pointer.js';
 import { pixels, tokenColor } from './tokens.js';
 
@@ -11,6 +21,7 @@ const SECTIONS = ['Pinned', 'Inbox', 'Recent', 'Files', 'Activity', 'Archive'];
 
 const settingsOrder = (page: Page) => example(page, 'Settings order');
 const sectionsList = (page: Page) => page.getByRole('list', { name: 'Sidebar sections' });
+const releaseList = (page: Page) => page.getByRole('list', { name: 'Release steps' });
 const handle = (scope: Locator, label: string) =>
 	scope.getByRole('button', { name: `Reorder ${label}`, exact: true });
 const itemOf = (list: Locator, label: string) =>
@@ -60,6 +71,46 @@ const scrollToMiddle = (list: Locator) =>
 
 /** Waits until no row is lifted, so every row sits in its slot. */
 const atRest = (list: Locator) => expect(list.locator('[data-lifted]')).toHaveCount(0);
+
+/** Makes the list's rows take a second to move into place, more than a dropped frame can hide. */
+const slow = (list: Locator) =>
+	list.evaluate((el) => (el as HTMLElement).style.setProperty('--palta-sortable-list-time', '1s'));
+
+/**
+ * The pixels per millisecond a recorded value moves between frames. A frame the engine draws late
+ * shows as a longer step, but not as a faster one, as a jump does. A step shorter than a frame
+ * counts as one: the first value is measured when the recording starts, not at a frame.
+ */
+const speeds = (frames: { t: number; value: number }[]) =>
+	frames
+		.slice(1)
+		.map((f, i) => Math.abs(f.value - frames[i].value) / Math.max(f.t - frames[i].t, 16));
+
+/** Makes the rows a drag passes take two seconds to slide out of its way. */
+const slowSlides = (list: Locator) =>
+	list.evaluate((el) => (el as HTMLElement).style.setProperty('--palta-sortable-list-slide', '2s'));
+
+/**
+ * Presses the handle of a row and drags it by `distance` pixels, down when positive, rounded to
+ * whole pixels as some engines round the mouse position, then waits for the row to show there.
+ * Leaves the mouse button down.
+ */
+async function dragBy(page: Page, list: Locator, label: string, distance: number) {
+	const row = itemOf(list, label);
+	const top = (await boxesIn(row, list))[0].y;
+	const c = center(await rect(handle(list, label)));
+	const x = Math.round(c.x);
+	const y = Math.round(c.y);
+	const by = Math.round(distance);
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x, y + 10);
+	await mouseThrough(page, line({ x, y: y + 10 }, { x, y: y + by }, 12), 2);
+	await expect
+		.poll(async () => (await boxesIn(row, list))[0].y, 'the row follows the pointer')
+		.toBeCloseTo(top + by, 0);
+	return row;
+}
 
 async function pickUp(page: Page, label: string, key = 'Space') {
 	const h = handle(settingsOrder(page), label);
@@ -219,6 +270,7 @@ test.describe('keyboard', () => {
 
 	test('a key move slides the rows', { tag: '@motion' }, async ({ page }) => {
 		const list = sectionsList(page);
+		await slow(list);
 		await pickUp(page, 'Inbox');
 		const recent = itemOf(list, 'Recent');
 		const start = (await rect(recent)).y;
@@ -226,7 +278,7 @@ test.describe('keyboard', () => {
 			recent,
 			(el) => el.getBoundingClientRect().top,
 			() => press(page, 'ArrowDown'),
-			600
+			1300
 		);
 		const end = frames.at(-1)!.value;
 		expect(end).toBeLessThan(start - 10);
@@ -338,6 +390,7 @@ test.describe('pointer', () => {
 			2
 		);
 		await expect(statusOf(settingsOrder(page))).toHaveText('Files moved to position 2 of 6.');
+		await expect(handle(list, 'Files'), 'the press focuses the handle').toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(statusOf(settingsOrder(page))).toHaveText(
 			'Move canceled. Files is back at position 4 of 6.'
@@ -347,6 +400,33 @@ test.describe('pointer', () => {
 		expect(await domOrder(list)).toEqual(SECTIONS);
 		await expect(changeLine(page)).toHaveText('');
 		await expect.poll(() => boxesIn(list.locator(':scope > li'), list)).toEqual(rest);
+	});
+
+	test('in a dialog, Escape during a drag puts the row back and the dialog stays open', async ({
+		page
+	}) => {
+		await example(page, 'In a dialog').getByRole('button', { name: 'Arrange columns' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Table columns' });
+		await expect(dialog).toBeVisible();
+		await waitForAnimations(dialog);
+		const list = dialog.getByRole('list', { name: 'Columns' });
+		const order = await domOrder(list);
+		const rest = await boxesIn(list.locator(':scope > li'), list);
+		await dragBy(page, list, 'Status', (rest[1].y - rest[0].y) * 2);
+		await expect(statusOf(dialog)).toHaveText('Status moved to position 4 of 5.');
+
+		await page.keyboard.press('Escape');
+		await expect(statusOf(dialog)).toHaveText('Move canceled. Status is back at position 2 of 5.');
+		await expect(dialog).toHaveAttribute('data-state', 'open');
+		await page.mouse.up();
+		await atRest(list);
+		expect(await domOrder(list)).toEqual(order);
+		await expect.poll(() => boxesIn(list.locator(':scope > li'), list)).toEqual(rest);
+		await expect(dialog).toHaveAttribute('data-state', 'open');
+		await expect(dialog).toBeVisible();
+
+		await page.keyboard.press('Escape');
+		await expect(dialog, 'Escape with no drag closes the dialog').toBeHidden();
 	});
 
 	test('a click on the handle without moving changes nothing', async ({ page }) => {
@@ -388,8 +468,196 @@ test.describe('pointer', () => {
 			expect(
 				frames.filter((f) => Math.abs(f.value - before) > 0.5 && Math.abs(f.value - end) > 0.5)
 			).toEqual([]);
+			await atRest(list);
 		}
 	);
+
+	for (const [title, label] of [
+		['Settings order', 'Pinned'],
+		['Spaced rows', 'Run the test suite']
+	] as const) {
+		test(
+			`a dropped row eases from where it was released into its slot (${title})`,
+			{ tag: '@motion' },
+			async ({ page }) => {
+				const scope = example(page, title);
+				const list = scope.getByRole('list');
+				await scrollToMiddle(list);
+				await slow(list);
+				const rest = await boxesIn(list.locator(':scope > li'), list);
+				const pitch = rest[1].y - rest[0].y;
+				// Released 0.4 of a row past the slot two places down, which it drops into.
+				const row = await dragBy(page, list, label, pitch * 2.4);
+				const released = (await boxesIn(row, list))[0].y;
+				const slot = rest[2].y;
+				const frames = await record(
+					row,
+					(el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top,
+					() => new Drag(handle(list, label)).up(),
+					1300
+				);
+				await page.mouse.up();
+				const tops = frames.map((f) => f.value);
+				await expect(statusOf(scope)).toHaveText(
+					`${label} dropped at position 3 of ${rest.length}.`
+				);
+				expect(tops[0], 'starts where it was released').toBeCloseTo(released, 0);
+				expect(tops.at(-1), 'ends in its slot').toBeCloseTo(slot, 0);
+				expectFalling(tops, released);
+				expect(Math.min(...tops), 'stops at its slot').toBeGreaterThanOrEqual(slot - 0.5);
+				expect(
+					between(tops, slot, released).length,
+					`frames on the way: ${tops.map((t) => t.toFixed(1)).join(', ')}`
+				).toBeGreaterThan(5);
+			}
+		);
+	}
+
+	test(
+		'a row the drag passed slides on to its slot after a drop before it got there',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const list = sectionsList(page);
+			await scrollToMiddle(list);
+			await slow(list);
+			await slowSlides(list);
+			const rest = await boxesIn(list.locator(':scope > li'), list);
+			const pitch = rest[1].y - rest[0].y;
+			// Inbox starts to slide up once Pinned passes its middle.
+			await dragBy(page, list, 'Pinned', pitch * 0.8);
+			const frames = await record(
+				itemOf(list, 'Inbox'),
+				(el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top,
+				() => new Drag(handle(list, 'Pinned')).up(),
+				2300
+			);
+			await page.mouse.up();
+			await expect(statusOf(settingsOrder(page))).toHaveText('Pinned dropped at position 2 of 6.');
+			const tops = frames.map((f) => f.value);
+			const trace = frames.map((f) => `${f.t.toFixed(0)}: ${f.value.toFixed(1)}`).join(', ');
+			expect(between(tops.slice(0, 1), rest[0].y, rest[1].y), `on its way: ${trace}`).toHaveLength(
+				1
+			);
+			expect(tops.at(-1), 'ends in its slot').toBeCloseTo(rest[0].y, 0);
+			expectFalling(tops, rest[1].y);
+			expect(Math.max(...speeds(frames)), `no jump: ${trace}`).toBeLessThan(0.3);
+		}
+	);
+
+	test(
+		'the row a drag up by one passed slides on to its slot after a drop before it got there',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const list = sectionsList(page);
+			await scrollToMiddle(list);
+			await slow(list);
+			await slowSlides(list);
+			const rest = await boxesIn(list.locator(':scope > li'), list);
+			const pitch = rest[1].y - rest[0].y;
+			// Pinned starts to slide down once Inbox passes its middle.
+			await dragBy(page, list, 'Inbox', -pitch * 0.8);
+			const frames = await record(
+				itemOf(list, 'Pinned'),
+				(el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top,
+				() => new Drag(handle(list, 'Inbox')).up(),
+				2300
+			);
+			await page.mouse.up();
+			await expect(statusOf(settingsOrder(page))).toHaveText('Inbox dropped at position 1 of 6.');
+			const tops = frames.map((f) => f.value);
+			const trace = frames.map((f) => `${f.t.toFixed(0)}: ${f.value.toFixed(1)}`).join(', ');
+			expect(between(tops.slice(0, 1), rest[0].y, rest[1].y), `on its way: ${trace}`).toHaveLength(
+				1
+			);
+			expect(tops.at(-1), 'ends in its slot').toBeCloseTo(rest[1].y, 0);
+			expectRising(tops, rest[0].y);
+			expect(Math.max(...speeds(frames)), `no jump: ${trace}`).toBeLessThan(0.3);
+		}
+	);
+
+	test(
+		'a drag that starts while a row settles back measures the rows in their places',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const list = sectionsList(page);
+			const status = statusOf(settingsOrder(page));
+			await scrollToMiddle(list);
+			await slow(list);
+			const rows = list.locator(':scope > li');
+			const rest = await boxesIn(rows, list);
+			const pitch = rest[1].y - rest[0].y;
+			const grip = center(await rect(handle(list, 'Archive')));
+			const x = Math.round(grip.x);
+			const y = Math.round(grip.y);
+			// Pinned goes back from three rows down, and takes a second to settle there.
+			await dragBy(page, list, 'Pinned', pitch * 3);
+			await page.keyboard.press('Escape');
+			await page.mouse.up();
+			await expect(itemOf(list, 'Pinned')).toHaveAttribute('data-lifted', '');
+
+			await page.mouse.move(x, y);
+			await page.mouse.down();
+			await page.mouse.move(x, y - 10);
+			await mouseThrough(
+				page,
+				line({ x, y: y - 10 }, { x, y: y - Math.round(pitch * 5) - 4 }, 12),
+				2
+			);
+			await expect(status).toHaveText('Archive moved to position 1 of 6.');
+			for (const [label, slot] of [
+				['Archive', 0],
+				['Pinned', 1],
+				['Inbox', 2],
+				['Activity', 5]
+			] as const) {
+				await expect
+					.poll(async () => (await boxesIn(itemOf(list, label), list))[0].y, label)
+					.toBeCloseTo(rest[slot].y, 0);
+			}
+
+			await page.mouse.up();
+			await expect(status).toHaveText('Archive dropped at position 1 of 6.');
+			expect(await domOrder(list)).toEqual(['Archive', ...SECTIONS.slice(0, 5)]);
+			await atRest(list);
+			await expect.poll(() => boxesIn(rows, list), 'every row in its slot').toEqual(rest);
+		}
+	);
+
+	test('rows spaced by a gap make room by a row and a gap; the dropped row takes its slot', async ({
+		page
+	}) => {
+		const list = releaseList(page);
+		const status = statusOf(example(page, 'Spaced rows'));
+		await scrollToMiddle(list);
+		const rows = list.locator(':scope > li');
+		const rest = await boxesIn(rows, list);
+		expect(rest[1].y - rest[0].y - rest[0].height, 'the gap of the example').toBeCloseTo(
+			await pixels(page, '--palta-space-4'),
+			0
+		);
+		await dragBy(page, list, 'Run the test suite', (rest[1].y - rest[0].y) * 2.4);
+		await expect(status).toHaveText('Run the test suite moved to position 3 of 4.');
+		for (const [label, slot] of [
+			['Build the images', 0],
+			['Tag the release', 1],
+			['Publish the notes', 3]
+		] as const) {
+			await expect
+				.poll(async () => (await boxesIn(itemOf(list, label), list))[0].y, label)
+				.toBeCloseTo(rest[slot].y, 0);
+		}
+
+		await page.mouse.up();
+		await expect(status).toHaveText('Run the test suite dropped at position 3 of 4.');
+		expect(await domOrder(list)).toEqual([
+			'Build the images',
+			'Tag the release',
+			'Run the test suite',
+			'Publish the notes'
+		]);
+		await atRest(list);
+		await expect.poll(() => boxesIn(rows, list), 'every row in its slot').toEqual(rest);
+	});
 
 	test('a drag near the edge of the scroll container scrolls it', async ({ page }) => {
 		const scroller = page.getByRole('region', { name: 'Migration steps' });
@@ -446,6 +714,25 @@ test.describe('moving from the app', () => {
 		await expect(button, 'the control keeps focus as its row moves').toBeFocused();
 		await atRest(list);
 		await expect.poll(() => shownOrder(list)).toEqual(moved(SECTIONS, 1, 2));
+	});
+
+	test('Move down slides the rows', { tag: '@motion' }, async ({ page }) => {
+		const list = sectionsList(page);
+		await scrollToMiddle(list);
+		await slow(list);
+		const inbox = itemOf(list, 'Inbox');
+		const start = (await boxesIn(inbox, list))[0].y;
+		const frames = await record(
+			inbox,
+			(el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top,
+			() => click(settingsOrder(page).getByRole('button', { name: 'Move Inbox down' })),
+			1300
+		);
+		const tops = frames.map((f) => f.value);
+		const end = tops.at(-1)!;
+		expect(end).toBeGreaterThan(start + 10);
+		expectRising(tops, start);
+		expect(between(tops, start, end).length).toBeGreaterThan(5);
 	});
 
 	test('rows keep their DOM nodes across reorders', async ({ page }) => {

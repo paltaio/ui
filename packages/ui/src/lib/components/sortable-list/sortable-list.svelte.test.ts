@@ -420,6 +420,28 @@ test('prefers-reduced-motion moves rows at once, and a drop settles at once', as
 	expect(row('Alpha').hasAttribute('data-lifted')).toBe(false);
 });
 
+test('a list hidden while a dropped row settles leaves no row lifted', async () => {
+	await render(SortableListHarness, { time: '1s' });
+	const ul = list().element() as HTMLElement;
+	const all = rows();
+	const alpha = row('Alpha');
+
+	await press('Alpha');
+	await mouse(row('Charlie'), 0.5, 0.9);
+	await expect.poll(() => status()).toBe('Alpha moved to position 3 of 5.');
+	await commands.mouse({ button: 'up' });
+	const settle = () =>
+		alpha.getAnimations().find((animation) => !(animation instanceof CSSTransition));
+	await expect
+		.poll(() => Number(settle()?.currentTime ?? 0), { message: 'the settle plays' })
+		.toBeGreaterThan(0);
+	expect(alpha.hasAttribute('data-lifted')).toBe(true);
+	ul.style.display = 'none';
+	await expect.poll(() => alpha.hasAttribute('data-lifted'), { timeout: 3000 }).toBe(false);
+	ul.style.display = '';
+	expect(all.some((node) => node.hasAttribute('data-lifted'))).toBe(false);
+});
+
 test('a held row is raised without growing, and the grip is tertiary until its row has focus', async () => {
 	await render(SortableListHarness);
 	// The mouse rests away from the rows, so none is hovered.

@@ -61,3 +61,12 @@ export const steps: Step[] = [
 ].map((label, index) => ({ id: `step-${index + 1}`, label }));
 
 export const rules = ['Deny by default', 'Allow the office network', 'Allow health checks'];
+
+export const release = [
+	'Run the test suite',
+	'Build the images',
+	'Tag the release',
+	'Publish the notes'
+];
+
+export const columns = ['Name', 'Status', 'Address', 'Owner', 'Last seen'];

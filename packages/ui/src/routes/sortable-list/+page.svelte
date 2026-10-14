@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { Button, DropdownMenu, EditableText, Icon, ScrollArea, SortableList } from '#lib';
+	import { Button, Dialog, DropdownMenu, EditableText, Icon, ScrollArea, SortableList } from '#lib';
 	import type { SortableListMove } from '#lib';
 	import {
 		iconCheck,
@@ -13,7 +13,15 @@
 	} from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
-	import { messages, rules, sections, steps as initialSteps, type Message } from './data.js';
+	import {
+		columns as initialColumns,
+		messages,
+		release as initialRelease,
+		rules,
+		sections,
+		steps as initialSteps,
+		type Message
+	} from './data.js';
 
 	/** The first words of a message, to name its row. */
 	const short = (text: string) => {
@@ -55,6 +63,8 @@
 	}
 
 	let steps = $state.raw(initialSteps);
+	let release = $state.raw(initialRelease);
+	let columns = $state.raw(initialColumns);
 </script>
 
 <ComponentPage name="SortableList" doc="sortable-list" imports={['DropdownMenu', 'SortableList']}>
@@ -191,6 +201,52 @@
 		</div>
 	</Example>
 
+	<Example title="Spaced rows">
+		<div class="column narrow">
+			<SortableList.Root
+				bind:items={release}
+				key={(step) => step}
+				label="Release steps"
+				class="spaced"
+			>
+				{#snippet item(step, { index })}
+					<SortableList.Handle label={step} />
+					<span class="number">{index + 1}</span>
+					<span class="label">{step}</span>
+				{/snippet}
+			</SortableList.Root>
+		</div>
+	</Example>
+
+	<Example title="In a dialog">
+		<Dialog.Root>
+			<Dialog.Trigger>
+				{#snippet child({ props })}
+					<Button {...props}>Arrange columns</Button>
+				{/snippet}
+			</Dialog.Trigger>
+			<Dialog.Content>
+				<div class="heading">
+					<Dialog.Title>Table columns</Dialog.Title>
+					<Dialog.Description>The table shows its columns in this order.</Dialog.Description>
+				</div>
+				<SortableList.Root bind:items={columns} key={(column) => column} label="Columns">
+					{#snippet item(column)}
+						<SortableList.Handle label={column} />
+						<span class="label">{column}</span>
+					{/snippet}
+				</SortableList.Root>
+				<div class="actions">
+					<Dialog.Close>
+						{#snippet child({ props })}
+							<Button {...props}>Done</Button>
+						{/snippet}
+					</Dialog.Close>
+				</div>
+			</Dialog.Content>
+		</Dialog.Root>
+	</Example>
+
 	<Example title="Disabled">
 		<div class="column narrow">
 			<p class="count" id="rules-label">Firewall rules, set by the group owner</p>
@@ -268,6 +324,20 @@
 
 	.column :global(.steps) {
 		block-size: 15rem;
+	}
+
+	.column :global(.spaced) {
+		gap: var(--palta-space-4);
+	}
+
+	.heading {
+		display: grid;
+		gap: var(--palta-space-1);
+	}
+
+	.actions {
+		display: flex;
+		justify-content: flex-end;
 	}
 
 	.empty {
