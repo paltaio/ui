@@ -6,7 +6,7 @@ One panel of a `Resizable.Group`. With `defaultSize` it keeps a size of its own,
 -->
 <script lang="ts">
 	import { DEV } from 'esm-env';
-	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
+	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
 	import * as Dialog from '../dialog/index.js';
@@ -181,23 +181,10 @@ One panel of a `Resizable.Group`. With `defaultSize` it keeps a size of its own,
 		if (!sheet) untrack(() => setSheetOpen(false));
 	});
 
-	// Collapsing and expanding animate, from any cause but a drag, and a new size set while the
-	// panel animates turns the animation toward it. The length before the change is read here,
-	// before the DOM updates, and the animation starts once it has. A drag reports its own states;
-	// any other change that does not animate leaves the panel at rest.
-	let wasCollapsed = untrack(() => panel.collapsed);
-	let wasSize = untrack(() => panel.size);
+	// Before the DOM updates, so the transition is on in the same update as the new size.
 	$effect.pre(() => {
-		const collapsedNow = panel.collapsed;
-		const sizeNow = panel.size;
-		untrack(() => {
-			const turned = collapsedNow !== wasCollapsed || (sizeNow !== wasSize && panel.animating);
-			wasCollapsed = collapsedNow;
-			wasSize = sizeNow;
-			const from = turned ? panel.measure() : null;
-			if (from !== null) tick().then(() => panel.animate(from));
-			else if (!panel.dragging && !panel.animating) panel.rest();
-		});
+		const now = panel.snapshot();
+		untrack(() => panel.update(now));
 	});
 
 	if (DEV) {
@@ -220,14 +207,6 @@ One panel of a `Resizable.Group`. With `defaultSize` it keeps a size of its own,
 		});
 	}
 
-	function attach(node: HTMLElement) {
-		panel.element = node;
-		group.order();
-		return () => {
-			if (panel.element === node) panel.element = null;
-		};
-	}
-
 	// A drag shows its own pixels, and neither shrinks nor holds to the minimum while it does.
 	const basis = $derived(
 		panel.override !== null
@@ -248,15 +227,18 @@ One panel of a `Resizable.Group`. With `defaultSize` it keeps a size of its own,
 	 * at the panel's start throughout, so the strip shows the start of the content.
 	 */
 	const strip = $derived(panel.collapsedSize > 0);
+	/** Pixels the content keeps while a drag or a collapse or expand moves the panel. */
+	const held = $derived(panel.frozen ?? (panel.moving === null ? null : panel.open));
 	const contentFlex = $derived(
 		sheet
 			? undefined
-			: panel.frozen !== null
-				? `0 0 ${panel.frozen}px`
+			: held !== null
+				? `0 0 ${held}px`
 				: strip && panel.shownCollapsed
 					? 'none'
 					: undefined
 	);
+	const motion = $derived(panel.motion);
 </script>
 
 {#snippet content()}
@@ -288,18 +270,20 @@ One panel of a `Resizable.Group`. With `defaultSize` it keeps a size of its own,
 	<div
 		bind:this={ref}
 		{...rest}
-		{@attach attach}
+		{@attach panel.attach}
 		id={panelId}
 		class={['palta-resizable-panel', className]}
 		data-slot="resizable-panel"
 		data-state={panel.state}
 		data-sized={panel.sized ? '' : undefined}
+		data-moving={panel.moving ?? undefined}
 		style:flex={basis}
 		style:--palta-resizable-min={minimum}
 		style:--palta-resizable-duration={duration === undefined ? undefined : `${duration}ms`}
-		style:justify-content={panel.frozen !== null && panel.beforeHandle && !strip
-			? 'flex-end'
-			: undefined}
+		style:--palta-resizable-easing={motion?.easing}
+		style:--palta-resizable-share={motion?.share}
+		style:--palta-resizable-pace={motion?.pace}
+		style:justify-content={held !== null && panel.beforeHandle && !strip ? 'flex-end' : undefined}
 	>
 		{@render content()}
 	</div>

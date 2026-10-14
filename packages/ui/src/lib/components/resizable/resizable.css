@@ -61,6 +61,35 @@
 		min-block-size: var(--palta-resizable-min, 0px);
 	}
 
+	/*
+	 * Collapsing and expanding, from anything but a drag, move the flex basis on the easing the
+	 * panel sets, over its share of the panel time, or over the time its travel takes at the pace
+	 * when that is longer. The pace is capped at a thousand times the panel time, so a time of 0,
+	 * as under reduced motion, runs no transition. The empty animation lasts as long, and its end
+	 * ends a motion that runs no transition.
+	 */
+	.palta-resizable-panel[data-moving] {
+		--palta-resizable-span: max(
+			calc(var(--palta-resizable-time) * var(--palta-resizable-share)),
+			min(var(--palta-resizable-pace), calc(var(--palta-resizable-time) * 1000))
+		);
+
+		transition: flex-basis var(--palta-resizable-span) var(--palta-resizable-easing);
+		/* A 0s animation does not reliably fire its events in Chromium. */
+		animation: palta-resizable-motion-a max(var(--palta-resizable-span), 1ms);
+	}
+
+	.palta-resizable-panel[data-moving='b'] {
+		animation-name: palta-resizable-motion-b;
+	}
+
+	/* The marker restarts with each move by switching names. */
+	@keyframes palta-resizable-motion-a {
+	}
+
+	@keyframes palta-resizable-motion-b {
+	}
+
 	/* A group where every panel has a size: the last one takes what is left, so nothing gaps. */
 	.palta-resizable-group:not(:has(> .palta-resizable-panel:not([data-sized])))
 		> .palta-resizable-panel:not(:has(~ .palta-resizable-panel)) {

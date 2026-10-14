@@ -1,4 +1,4 @@
-import { createContext, tick, untrack } from 'svelte';
+import { createContext, untrack } from 'svelte';
 import { on } from 'svelte/events';
 import { springEasing, springOffset, type SpringShape } from '../../motion/spring.js';
 import { milliseconds } from '../../motion/time.js';
@@ -10,6 +10,10 @@ const steps: Record<ResizableUnit, number> = { px: 16, '%': 2 };
 /** Collapsing settles without overshoot; expanding passes its size by well under 1%. */
 const collapseSpring: SpringShape = { damping: 1, frequency: 8.5 };
 const expandSpring: SpringShape = { damping: 0.9, frequency: 9 };
+const collapseEasing = springEasing(collapseSpring, 0);
+const expandEasing = springEasing(expandSpring, 0);
+/** The empty animations that time a collapse or an expand, one for each value of `data-moving`. */
+const markers = ['palta-resizable-motion-a', 'palta-resizable-motion-b'];
 /**
  * A collapse takes this share of the panel duration, which an expand takes in full. Opened by a
  * drag, the panel catches up with the pointer in the second share.
@@ -237,14 +241,28 @@ export class ResizablePanelState {
 	dragCollapsed: boolean | null = $state(null);
 	/** The content's opacity while a drag pulls the panel toward collapsing. */
 	opacity: number | null = $state(null);
-	/** Pixels the content keeps along the group while the panel's size animates. */
+	/** Pixels the content keeps along the group while a drag moves the panel. */
 	frozen: number | null = $state(null);
-	#animation: Animation | null = null;
+	/**
+	 * Set while the size moves to collapse or expand, from any cause but a drag, until it ends. Each
+	 * move switches it between `a` and `b`, which restarts the empty animation that times the move.
+	 */
+	moving: 'a' | 'b' | null = $state(null);
+	#marker: 'a' | 'b' = 'b';
+	/** Pixels the motion covers at most, and the lowest and highest it may have reached. */
+	#travel = $state(0);
+	#reach = { low: 0, high: 0 };
+	/**
+	 * The size and collapsed state `update` last saw, or that the panel last came to rest at or
+	 * started to move to, so a drag's own commit does not count as a change.
+	 */
+	#was: PanelSnapshot;
 	#state: ResizableState = $state('expanded');
 
 	constructor(group: ResizableGroupState, options: ResizablePanelOptions) {
 		this.#group = group;
 		this.#options = options;
+		this.#was = this.snapshot();
 		this.#state = this.collapsed ? 'collapsed' : 'expanded';
 	}
 
@@ -262,6 +280,7 @@ export class ResizablePanelState {
 
 	/** Puts the panel at rest, collapsed or expanded. */
 	rest() {
+		this.#was = this.snapshot();
 		this.enter(this.collapsed ? 'collapsed' : 'expanded');
 	}
 
@@ -364,71 +383,113 @@ export class ResizablePanelState {
 		return written;
 	}
 
-	get animating() {
-		return this.#animation !== null;
+	/** Pixels of the open size, or null for a size in percent before the group renders. */
+	get open() {
+		const total = this.#group.length;
+		return this.unit === '%' && total === 0 ? null : this.px(this.size, total);
 	}
 
-	/** Stops the size animation where it is. Says whether one was running. */
-	halt() {
-		const running = this.#animation;
-		if (!running) return false;
-		this.#animation = null;
-		this.frozen = null;
-		running.cancel();
-		return true;
-	}
-
-	/** Pixels along the group, or null while the panel is out of the group or a drag moves it. */
-	measure() {
-		return this.element && !this.dragging ? length(this.element, this.#group.vertical) : null;
+	/** Pixels while collapsed. */
+	get shut() {
+		return this.px(this.collapsedSize, this.#group.length);
 	}
 
 	/**
-	 * Springs the size from `from` pixels to the size the panel has now: without overshoot to
-	 * collapse, and with a trace of it to expand. The panel's box changes size, so the panels beside
-	 * it take or give the space on every frame, while its content keeps the larger of the two
-	 * lengths and moves with the edge at the handle, clipped by the panel, so it does not wrap again
-	 * on every frame. A new change starts from where the panel is.
+	 * The CSS that moves the size while it collapses or expands, as custom properties: the easing,
+	 * the share of the panel duration it takes, and the least time for its travel at the pace.
 	 */
-	animate(from: number) {
-		const node = this.element;
-		if (!node) {
-			this.rest();
-			return;
-		}
-		this.#animation?.cancel();
-		const vertical = this.#group.vertical;
-		const to = length(node, vertical);
-		const time = panelTime(node);
-		if (time === 0 || Math.abs(to - from) < 0.5) {
-			this.#animation = null;
-			this.frozen = null;
-			this.rest();
-			return;
-		}
-		const expanding = to > from;
-		this.frozen = Math.max(from, to);
-		// The minimum would hold the panel at its full size while it collapses.
-		const animation = node.animate(
-			{
-				flexBasis: [`${from}px`, `${to}px`],
-				[vertical ? 'minBlockSize' : 'minInlineSize']: ['0px', '0px']
-			},
-			{
-				duration: Math.max(expanding ? time : time * collapseShare, pace * Math.abs(to - from)),
-				easing: this.#options.easing ?? springEasing(expanding ? expandSpring : collapseSpring, 0)
-			}
-		);
-		this.#animation = animation;
-		this.enter(this.collapsed ? 'collapsing' : 'expanding');
-		const done = () => {
-			if (this.#animation !== animation) return;
-			this.#animation = null;
-			this.frozen = null;
-			this.rest();
+	get motion() {
+		if (this.moving === null) return null;
+		const collapsing = this.collapsed;
+		return {
+			easing: this.#options.easing ?? (collapsing ? collapseEasing : expandEasing),
+			share: collapsing ? collapseShare : 1,
+			pace: `${pace * this.#travel}ms`
 		};
-		animation.finished.then(done, done);
 	}
+
+	/**
+	 * Follows a change of `size` or `collapsed`. Collapsing and expanding move the size, from any
+	 * cause but a drag, and a new size while it moves turns the motion toward it. Any other change
+	 * leaves the panel at rest.
+	 */
+	update(now: PanelSnapshot) {
+		const was = this.#was;
+		this.#was = now;
+		if (this.dragging) return;
+		if (now.collapsed !== was.collapsed || (now.size !== was.size && this.moving !== null)) {
+			this.move(was.collapsed ? this.shut : this.px(was.size, this.#group.length));
+		} else if (this.moving === null) this.rest();
+	}
+
+	/**
+	 * Moves the size from `from` pixels, or from where a motion under way has it, to the size the
+	 * panel has now: without overshoot to collapse, and with a trace of it to expand. The panel's
+	 * box changes size, so the panels beside it take or give the space on every frame, while its
+	 * content keeps the open size and moves with the edge at the handle, clipped by the panel, so it
+	 * does not wrap again on every frame.
+	 */
+	move(from: number) {
+		if (!this.element) {
+			this.halt();
+			this.rest();
+			return;
+		}
+		const to = this.collapsed ? this.shut : (this.open ?? 0);
+		// A motion under way is somewhere between the ends of the motions before it.
+		const reach = this.moving === null ? { low: from, high: from } : this.#reach;
+		this.#reach = { low: Math.min(reach.low, to), high: Math.max(reach.high, to) };
+		this.#travel = Math.max(to - this.#reach.low, this.#reach.high - to);
+		this.#marker = this.#marker === 'a' ? 'b' : 'a';
+		this.moving = this.#marker;
+		this.#was = this.snapshot();
+	}
+
+	/** Stops the size motion where it is. Says whether one was running. */
+	halt() {
+		if (this.moving === null) return false;
+		this.moving = null;
+		return true;
+	}
+
+	/** Ends the motion and puts the panel at rest. */
+	#end() {
+		if (this.halt()) this.rest();
+	}
+
+	/**
+	 * Listens for the end of the size motion. The motion ends with the panel's own `flex-basis`
+	 * transition, which a reversal shortens. Where none runs, at 0 ms, with no length to cover, or
+	 * cancelled with none in its place, the empty animation as long as the motion ends it.
+	 */
+	attach = (node: HTMLElement) => {
+		this.element = node;
+		this.#group.order();
+		const basis = (event: TransitionEvent) =>
+			event.target === node && event.propertyName === 'flex-basis';
+		const off = [
+			on(node, 'transitionrun', (event) => {
+				if (basis(event) && this.moving !== null) {
+					this.enter(this.collapsed ? 'collapsing' : 'expanding');
+				}
+			}),
+			on(node, 'transitionend', (event) => {
+				if (basis(event)) this.#end();
+			}),
+			on(node, 'animationend', (event) => {
+				if (event.target === node && markers.includes(event.animationName)) {
+					this.#end();
+				}
+			})
+		];
+		return () => {
+			for (const remove of off) remove();
+			if (this.element !== node) return;
+			this.element = null;
+			// A panel that leaves the group, as it does for a sheet, ends its motion at rest.
+			this.#end();
+		};
+	};
 }
 
 /**
@@ -862,7 +923,7 @@ export class ResizableHandleState {
 			gesture.spring = null;
 			this.#settle(gesture, panel);
 			if (click && gesture.start.collapsed) panel.change({ collapsed: false });
-			else if (gesture.interrupted) tick().then(() => panel.animate(held));
+			else if (gesture.interrupted) panel.move(held);
 			return;
 		}
 		const spring = gesture.spring;
@@ -886,7 +947,7 @@ export class ResizableHandleState {
 	/**
 	 * Hands the panel back to its size once the drag's motion has settled, and puts it at rest after
 	 * a drag that moved it. A size or collapsed state the app set since the release, as a callback
-	 * may, animates from where the drag left the panel.
+	 * may, moves from where the drag left the panel.
 	 */
 	#settle(gesture: Gesture, panel: ResizablePanelState) {
 		if (gesture.committed === null) return;
@@ -903,10 +964,7 @@ export class ResizableHandleState {
 		const { written, shown } = gesture;
 		const now = panel.snapshot();
 		if (written && (now.collapsed !== written.collapsed || now.size !== written.size)) {
-			// A press between here and the next update starts a drag, which the animation would undo.
-			tick().then(() => {
-				if (!panel.dragging) panel.animate(shown);
-			});
+			panel.move(shown);
 		} else panel.rest();
 	}
 

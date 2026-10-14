@@ -9,10 +9,10 @@ test('keys pressed during the animation turn it, and it ends where the last key 
 	const node = panel().element();
 	focusHandle();
 	await userEvent.keyboard('{Enter}');
-	await expect.poll(() => node.getAnimations().length).toBe(1);
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsing');
 	await userEvent.keyboard('{Enter}');
 	await expect.element(handle()).toHaveAttribute('aria-valuenow', '150');
 	await userEvent.keyboard('{ArrowLeft}');
-	await expect.poll(() => node.getAnimations().length).toBe(0);
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
 	expect(width(node)).toBe(166);
 });

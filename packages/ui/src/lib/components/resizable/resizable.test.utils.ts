@@ -169,6 +169,68 @@ export function recorder(
 	};
 }
 
+/**
+ * Runs `act` at the start of a frame, so a motion it starts begins in that frame. Resolves to the
+ * frame's time.
+ */
+export function inFrame(act: () => unknown) {
+	return new Promise<number>((resolve) =>
+		requestAnimationFrame((now) => {
+			act();
+			resolve(now);
+		})
+	);
+}
+
+/** Sends a key to a handle at the start of a frame, as the keyboard would. */
+export function keyInFrame(key: string, node: Element = handle().element()) {
+	return inFrame(() =>
+		node.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+	);
+}
+
+/** A value read in a frame, and the milliseconds from a start time to that frame. */
+export interface Sample<T> {
+	elapsed: number;
+	value: T;
+}
+
+/** Reads `read` once a frame, from the next frame until `done` holds, for at most 5 seconds. */
+export async function sample<T>(start: number, read: () => T, done: (value: T) => boolean) {
+	const seen: Sample<T>[] = [];
+	for (;;) {
+		const now = await new Promise<number>(requestAnimationFrame);
+		const value = read();
+		seen.push({ elapsed: now - start, value });
+		if (done(value) || now - start > 5000) return seen;
+	}
+}
+
+/**
+ * The state of the sized panel stays `moving` until `duration` milliseconds into the motion and
+ * turns to `rest` then, give or take a frame or two, and the motion is seen at least halfway.
+ */
+export function expectTimed(
+	seen: Sample<{ state?: string }>[],
+	moving: ResizableState,
+	rest: ResizableState,
+	duration: number
+) {
+	const at = (state: ResizableState) =>
+		seen.filter(({ value }) => value.state === state).map(({ elapsed }) => Math.round(elapsed));
+	const during = at(moving);
+	const after = at(rest);
+	expect(Math.max(...during), `${moving} until ${duration}ms: ${during}`).toBeLessThanOrEqual(
+		duration + 40
+	);
+	expect(Math.max(...during), `${moving} past half: ${during}`).toBeGreaterThanOrEqual(
+		duration / 2
+	);
+	expect(Math.min(...after), `${rest} from ${duration}ms: ${after}`).toBeGreaterThanOrEqual(
+		duration - 20
+	);
+}
+
 /** The points from `from` to `to`, `step` apart. */
 export function path(from: number, to: number, step = 4) {
 	const points: number[] = [];

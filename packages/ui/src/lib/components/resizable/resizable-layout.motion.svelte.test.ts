@@ -40,13 +40,13 @@ for (const direction of ['horizontal', 'vertical'] as const) {
 
 		(inner().element() as HTMLElement).focus();
 		await userEvent.keyboard('{End}');
-		await expect.poll(() => terminal.getAnimations().length).toBe(0);
 		await expect.element(inner()).toHaveAttribute('aria-valuenow', '80');
+		await expect.element(page.getByTestId('terminal')).toHaveAttribute('data-state', 'expanded');
 		for (const size of await outerDrag()) expect(size).toBeCloseTo(across(innerGroup) * 0.8, 0);
 
 		(inner().element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(() => terminal.getAnimations().length).toBe(0);
+		await expect.element(page.getByTestId('terminal')).toHaveAttribute('data-state', 'collapsed');
 		for (const size of await outerDrag()) expect(size).toBe(0);
 		await expect.element(page.getByTestId('terminal')).toHaveAttribute('data-state', 'collapsed');
 	});
@@ -93,8 +93,8 @@ for (const [direction, nested] of [
 		// Collapsed and expanded from the keyboard, it reaches 0 and comes back.
 		(node as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(() => panelNode.getAnimations().length).toBe(0);
-		await expect.poll(along).toBe(0);
+		await expect.poll(() => panelNode.dataset.state).toBe('collapsed');
+		expect(along()).toBe(0);
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => Math.abs(along() - from)).toBeLessThanOrEqual(0.5);
 	});

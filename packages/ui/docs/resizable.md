@@ -221,7 +221,7 @@ With `sheet` the panel renders inside a `Dialog.Content` with `side="end"` while
 | `collapsing` | The spring settles                                                               | `collapsed`  |
 | `expanding`  | The spring settles                                                               | `expanded`   |
 
-Where the panel is already within half a pixel of where a change leaves it, it goes straight to `expanded` or `collapsed`. Under reduced motion it is never `expanding` or `collapsing`: those steps go straight to `expanded` or `collapsed`, and a drag goes from `peeking` to `resizing` at the expand point and from `resizing` to `peeking` at the collapse point. A press during the spring holds the panel in its state until the pointer moves, which starts a drag from the collapsed or expanded state the spring was heading for.
+Where a change leaves the panel's length as it is, it goes straight to `expanded` or `collapsed`. Under reduced motion it is never `expanding` or `collapsing`: those steps go straight to `expanded` or `collapsed`, and a drag goes from `peeking` to `resizing` at the expand point and from `resizing` to `peeking` at the collapse point. A press during the spring holds the panel in its state until the pointer moves, which starts a drag from the collapsed or expanded state the spring was heading for.
 
 ## Resizable.Handle
 

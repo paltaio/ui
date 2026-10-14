@@ -13,7 +13,9 @@ import {
 	type Frame,
 	recorder,
 	path,
-	largestStep
+	largestStep,
+	sample,
+	expectTimed
 } from './resizable.test.utils.js';
 
 /** Pixels between a handle and the panel it resizes; 0 while the handle sits on the panel's edge. */
@@ -145,14 +147,18 @@ test('a click on the handle of a collapsed panel expands it on the expand spring
 	const node = handle().element();
 	const panelNode = panel().element();
 
-	await handle().click();
-	await expect.element(panel()).toHaveAttribute('data-state', 'expanding');
-	await expect.poll(() => panelNode.getAnimations().length).toBe(1);
-	// The expand spring: the panel duration, or longer for a long travel.
-	expect(panelNode.getAnimations()[0].effect?.getComputedTiming().duration).toBeGreaterThanOrEqual(
-		220
-	);
-	await expect.poll(() => width(panelNode)).toBe(150);
+	const click = recorder(node, panelNode as HTMLElement);
+	await click.down();
+	const start = performance.now();
+	click.send('pointerup');
+	const read = () => ({ width: width(panelNode), state: (panelNode as HTMLElement).dataset.state });
+	const seen = await sample(start, read, (now) => now.state === 'expanded');
+	// The expand spring: the panel duration, or 1.6ms a pixel for a long travel, as here.
+	expectTimed(seen, 'expanding', 'expanded', 1.6 * 150);
+	const widest = Math.max(...seen.map(({ value }) => value.width));
+	expect(widest).toBeGreaterThanOrEqual(150);
+	expect(widest).toBeLessThan(151.5);
+	expect(width(panelNode)).toBe(150);
 	expect(onCollapsedChange).toHaveBeenCalledExactlyOnceWith(false);
 
 	// On an open panel a click does nothing.

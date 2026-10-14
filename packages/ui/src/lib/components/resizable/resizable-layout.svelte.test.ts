@@ -138,11 +138,10 @@ test('without registered properties a nested panel and its handle keep their own
 	(inner().element() as HTMLElement).focus();
 	await userEvent.keyboard('{Enter}');
 	await expect.element(inner()).toHaveAttribute('data-collapsed', '');
-	const collapse = () =>
-		terminal.getAnimations().find((animation) => !(animation instanceof CSSTransition));
-	await expect.poll(collapse).toBeDefined();
 	// A collapse takes 180/220 of the panel duration, and the pill fades in over its end.
-	expect(collapse()?.effect?.getComputedTiming().duration).toBeCloseTo((2000 * 180) / 220, 0);
+	await expect.poll(() => terminal.dataset.state).toBe('collapsing');
+	const collapse = getComputedStyle(terminal).transitionDuration;
+	expect(milliseconds(collapse)).toBeCloseTo((2000 * 180) / 220, 0);
 	const fade = getComputedStyle(inner().element(), '::after').transitionDuration.split(',')[0];
 	expect(milliseconds(fade)).toBeCloseTo(2000 * collapseFade.length, 0);
 });
