@@ -387,6 +387,14 @@ test.describe('DropZone, dragged for real', () => {
 });
 
 test.describe('FileTrigger', () => {
+	// Playwright intercepts file choosers only while the page has a filechooser listener, and turns
+	// interception on and off in the browser without waiting for it. Each waitForEvent below would
+	// turn it on again just before its pick, and a key press can reach the page first, where
+	// Chromium opens a real chooser that the test never sees. This listener keeps it on throughout.
+	test.beforeEach(({ page }) => {
+		page.on('filechooser', () => {});
+	});
+
 	test('the button opens the picker, and picking the same file twice attaches it twice', async ({
 		page
 	}) => {
