@@ -75,6 +75,8 @@ Open state you control:
 <Collapsible.Root bind:open onOpenChange={remember}>...</Collapsible.Root>
 ```
 
+To refuse a change, such as a close while the section has unsaved edits, bind `open` to a getter and a setter: see [Open state](setup.md#open-state).
+
 ## Collapsible.Root
 
 Renders a `<div>`, which gets the attributes it does not name.

@@ -57,3 +57,27 @@ On a theme change `applyAppearance` adds the `palta-theme-swap` class to the roo
 - `ref` is bindable and holds the rendered element.
 - Attributes a component does not name go to its root element.
 - Icons come from `@palta/ui/icons` as `icon<Name>` exports.
+
+### Open state
+
+`open` works as any Svelte prop does. With `bind:open`, your state and the component change together. Passed without `bind:`, `open` sets the state each time your value changes, and in between the component opens and closes on its own. `onOpenChange` is called when the component changes `open`, not when your code does.
+
+To refuse or adjust a change, bind `open` to a getter and a setter. The component hands each change to the setter and shows what the getter returns, so a setter that leaves your state as it is refuses the change:
+
+```svelte
+<script>
+	let open = $state(true);
+	let saved = $state(true);
+</script>
+
+<Collapsible.Root
+	bind:open={
+		() => open,
+		(value) => {
+			if (saved) open = value;
+		}
+	}
+>
+	...
+</Collapsible.Root>
+```

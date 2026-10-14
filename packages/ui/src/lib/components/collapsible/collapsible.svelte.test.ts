@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import CollapsibleGuarded from './CollapsibleGuarded.test.svelte';
 import CollapsibleHarness from './CollapsibleHarness.test.svelte';
 import { content, height, trigger } from './collapsible.test.utils.js';
 
@@ -85,6 +86,28 @@ test('open is bindable both ways, and a change from outside reports nothing', as
 	await rerender({ open: true });
 	await expect.element(content()).toBeVisible();
 	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+});
+
+test('a function binding on open can refuse a change, and the content stays as the parent has it', async () => {
+	const { rerender } = await render(CollapsibleGuarded);
+
+	await trigger().click();
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+	await expect.element(page.getByTestId('root')).toHaveAttribute('data-state', 'closed');
+	await expect.element(content()).not.toBeVisible();
+	await expect.element(state()).toHaveTextContent('Closed');
+
+	await rerender({ accept: true });
+	await trigger().click();
+	await expect.element(state()).toHaveTextContent('Open');
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
+	await expect.element(content()).toBeVisible();
+
+	await rerender({ accept: false });
+	await trigger().click();
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
+	await expect.element(content()).toBeVisible();
+	await expect.element(state()).toHaveTextContent('Open');
 });
 
 test('closed content is out of the tab order, open content is in it', async () => {
