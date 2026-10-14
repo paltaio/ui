@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames } from './animation.js';
 import { open } from './gallery.js';
 import { boxes, boxesIn, center, rect, sameBox, type Box } from './geometry.js';
-import { click, outerScroll, press, record, ring } from './motion.js';
+import { click, outerScroll, press, record, ring, type Frame } from './motion.js';
 import { Finger } from './pointer.js';
 import { tokenColor, tokenDuration } from './tokens.js';
 
@@ -89,6 +89,62 @@ const lineBeside = (line: Box, t: Box) =>
 	Math.abs(line.height - t.height) <= 1;
 
 const covers = (pill: Box, t: Box) => sameBox(pill, t, 1);
+
+interface GlideFrame {
+	start: number;
+	end: number;
+	row: number;
+}
+
+/**
+ * Fails unless the row and the pill's leading edge start moving together, are both under way when
+ * the edge is halfway, and come to rest together.
+ */
+function expectInStep(frames: Frame<GlideFrame>[], lead: 'start' | 'end', label: string) {
+	// The row's offset is written in an animation frame callback that runs after the recorder's, so
+	// each frame reads the row where the frame before drew it. Pairing that with the pill read in the
+	// frame before compares what was on screen together, even after a long frame.
+	const recorded = frames
+		.slice(0, -1)
+		.map((f, i) => ({ t: f.t, value: { ...f.value, row: frames[i + 1].value.row } }));
+	const first = recorded[0].value;
+	const last = recorded.at(-1)!.value;
+	const edge = (f: GlideFrame) => f[lead];
+	const row = (f: GlideFrame) => f.row;
+	expect(Math.abs(last.row - first.row), `${label}: the row slides`).toBeGreaterThan(50);
+	expect(Math.abs(edge(last) - edge(first)), `${label}: the pill moves`).toBeGreaterThan(50);
+	// The index of the first frame that has moved, so a long frame counts as one.
+	const starts = (pick: (f: GlideFrame) => number) =>
+		recorded.findIndex((f) => Math.abs(pick(f.value) - pick(first)) > 0.5);
+	// The first frame from which the value stays within a pixel of where it ends.
+	const arrives = (pick: (f: GlideFrame) => number) => {
+		let i = recorded.length - 1;
+		while (i > 0 && Math.abs(pick(recorded[i - 1].value) - pick(last)) <= 1) i--;
+		return recorded[i].t;
+	};
+	const edgeStarts = starts(edge);
+	const rowStarts = starts(row);
+	const edgeArrives = arrives(edge);
+	const rowArrives = arrives(row);
+	const halfway = recorded.find(
+		(f) => Math.abs(edge(f.value) - edge(first)) >= Math.abs(edge(last) - edge(first)) / 2
+	)!;
+	const progress = (halfway.value.row - first.row) / (last.row - first.row);
+	const span = edgeArrives - recorded[edgeStarts].t;
+	expect(
+		Math.abs(rowStarts - edgeStarts),
+		`${label}: they start within a frame of each other`
+	).toBeLessThanOrEqual(1);
+	expect(progress, `${label}: the row is under way when the edge is halfway`).toBeGreaterThan(0.1);
+	expect(progress, `${label}: the row is not there yet`).toBeLessThan(0.9);
+	expect(
+		rowArrives - edgeArrives,
+		`${label}: the row arrives with the edge`
+	).toBeGreaterThanOrEqual(-0.1 * span);
+	expect(rowArrives - edgeArrives, `${label}: the row arrives with the edge`).toBeLessThanOrEqual(
+		0.35 * span
+	);
+}
 
 async function keyboardFocus(page: Page, target: Locator) {
 	await target.focus();
@@ -348,6 +404,72 @@ test.describe('right to left', () => {
 		await settled(panel, lineUnder, tab(panel, 'Terminal running'));
 		await page.keyboard.press('ArrowRight');
 		await expect(tab(panel, 'Files')).toBeFocused();
+	});
+
+	test('in a glide row the arrows move the pill the way they point; the row brings the tab to the middle', async ({
+		page
+	}) => {
+		const deployment = tablist(page, 'Deployment');
+		await deployment.scrollIntoViewIfNeeded();
+		const track = await rect(viewportOf(deployment));
+		const overview = tab(deployment, 'Overview');
+		await keyboardFocus(page, overview);
+		await settled(deployment, covers, overview);
+		const atStart = async () => {
+			const list = await rect(deployment);
+			return Math.abs(list.x + list.width - (track.x + track.width));
+		};
+		expect(await atStart(), 'the row starts at the right').toBeLessThanOrEqual(1);
+		expect((await rect(tab(deployment, 'Deployments'))).x).toBeLessThan((await rect(overview)).x);
+
+		const steps: [string, string][] = [
+			['ArrowLeft', 'Deployments'],
+			['ArrowRight', 'Overview'],
+			['ArrowLeft', 'Deployments'],
+			['ArrowLeft', 'Logs'],
+			['ArrowLeft', 'Snapshots']
+		];
+		for (const [key, name] of steps) {
+			await page.keyboard.press(key);
+			await expect(tab(deployment, name), key).toBeFocused();
+			await expect(tab(deployment, name), key).toHaveAttribute('aria-selected', 'true');
+			await settled(deployment, covers, tab(deployment, name));
+		}
+		const snapshots = await rect(tab(deployment, 'Snapshots'));
+		expect(
+			Math.abs(center(snapshots).x - center(track).x),
+			'Snapshots in the middle'
+		).toBeLessThanOrEqual(2);
+
+		await page.keyboard.press('End');
+		await settled(deployment, covers, tab(deployment, 'Usage'));
+		const end = await rect(deployment);
+		expect(Math.abs(end.x - track.x), 'held at the left end').toBeLessThanOrEqual(1);
+		await page.keyboard.press('Home');
+		await settled(deployment, covers, overview);
+		expect(await atStart(), 'back at the right end').toBeLessThanOrEqual(1);
+	});
+
+	test('in a glide column Up and Down keep their way and the column brings the tab to the middle', async ({
+		page
+	}) => {
+		const column = tablist(page, 'Project settings');
+		await keyboardFocus(page, tab(column, 'General'));
+		await settled(column, covers, tab(column, 'General'));
+		const track = await rect(viewportOf(column));
+		for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
+		const snapshots = tab(column, 'Snapshots');
+		await expect(snapshots).toBeFocused();
+		await expect(snapshots).toHaveAttribute('aria-selected', 'true');
+		await settled(column, covers, snapshots);
+		expect(Math.abs(center(await rect(snapshots)).y - center(track).y)).toBeLessThanOrEqual(2);
+
+		await page.keyboard.press('End');
+		await settled(column, covers, tab(column, 'Billing'));
+		const list = await rect(column);
+		expect(Math.abs(list.y + list.height - (track.y + track.height))).toBeLessThanOrEqual(1);
+		await page.keyboard.press('ArrowUp');
+		await expect(tab(column, 'Access')).toHaveAttribute('aria-selected', 'true');
 	});
 });
 
@@ -782,6 +904,152 @@ test.describe('glide', () => {
 		await settled(deployment, covers, tab(deployment, 'Logs'));
 		await expect(tab(deployment, 'Logs')).toHaveAttribute('aria-selected', 'true');
 	});
+
+	test('a press reaches the pill 5% of the way to the tab, at most 6px', async ({ page }) => {
+		const deployment = tablist(page, 'Deployment');
+		await deployment.scrollIntoViewIfNeeded();
+		const overview = tab(deployment, 'Overview');
+		await settled(deployment, covers, overview);
+		const rest = await indicatorBox(deployment);
+		const from = center(await rect(overview)).x;
+		// The reach once the pill holds still, or NaN while it moves.
+		const reach = async () => {
+			const a = await indicatorBox(deployment);
+			await frames(page, 2);
+			const b = await indicatorBox(deployment);
+			return sameBox(a, b, 0.1) ? b.x + b.width - (rest.x + rest.width) : NaN;
+		};
+		for (const [name, capped] of [
+			['Deployments', false],
+			['Logs', true]
+		] as const) {
+			const pressed = center(await rect(tab(deployment, name)));
+			const share = (pressed.x - from) * 0.05;
+			expect(share > 6.5, `${name} is ${capped ? 'past' : 'within'} the limit`).toBe(capped);
+			expect(share).toBeGreaterThan(2);
+			await page.mouse.move(pressed.x, pressed.y);
+			await page.mouse.down();
+			await expect.poll(reach, name).toBeCloseTo(Math.min(share, 6), 0);
+			expect(
+				Math.abs((await indicatorBox(deployment)).x - rest.x),
+				'the far edge holds'
+			).toBeLessThanOrEqual(0.5);
+			await page.mouse.move(pressed.x, pressed.y + 200);
+			await page.mouse.up();
+			await settled(deployment, covers, overview);
+			await expect(overview).toHaveAttribute('aria-selected', 'true');
+		}
+	});
+
+	test('after Escape the pill stays back while the press holds, and a release on the tab selects it', async ({
+		page
+	}) => {
+		const deployment = tablist(page, 'Deployment');
+		await deployment.scrollIntoViewIfNeeded();
+		const overview = tab(deployment, 'Overview');
+		await settled(deployment, covers, overview);
+		const rest = await indicatorBox(deployment);
+		const logs = center(await rect(tab(deployment, 'Logs')));
+
+		await page.mouse.move(logs.x, logs.y);
+		await page.mouse.down();
+		await expect
+			.poll(async () => {
+				const b = await indicatorBox(deployment);
+				return b.x + b.width - (rest.x + rest.width);
+			})
+			.toBeGreaterThan(0.5);
+		await page.keyboard.press('Escape');
+		await settled(deployment, covers, overview);
+		await frames(page, 4);
+		expect(sameBox(await indicatorBox(deployment), rest, 0.5), 'still back').toBe(true);
+		await expect(overview).toHaveAttribute('aria-selected', 'true');
+
+		await page.mouse.up();
+		await expect(tab(deployment, 'Logs')).toHaveAttribute('aria-selected', 'true');
+		await settled(deployment, covers, tab(deployment, 'Logs'));
+	});
+
+	test('with manual activation the keys move focus and the row; Enter and Space select', async ({
+		page
+	}) => {
+		await page.getByRole('checkbox', { name: 'Manual activation' }).check();
+		const deployment = tablist(page, 'Deployment');
+		await deployment.scrollIntoViewIfNeeded();
+		const track = await rect(viewportOf(deployment));
+		const overview = tab(deployment, 'Overview');
+		const usage = tab(deployment, 'Usage');
+		await keyboardFocus(page, overview);
+		await settled(deployment, covers, overview);
+
+		await page.keyboard.press('ArrowRight');
+		await expect(tab(deployment, 'Deployments')).toBeFocused();
+		await page.keyboard.press('End');
+		await expect(usage).toBeFocused();
+		await expect(overview).toHaveAttribute('aria-selected', 'true');
+		await expect(page.getByText('Overview for storefront')).toBeVisible();
+		await expect
+			.poll(async () => {
+				const list = await rect(deployment);
+				return Math.abs(list.x + list.width - (track.x + track.width));
+			}, 'the row slides the focused tab into view')
+			.toBeLessThanOrEqual(1);
+		await settled(deployment, covers, overview);
+
+		await page.keyboard.press('Enter');
+		await expect(usage).toHaveAttribute('aria-selected', 'true');
+		await settled(deployment, covers, usage);
+		await page.keyboard.press('Home');
+		await expect(overview).toBeFocused();
+		await expect(usage).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Space');
+		await expect(overview).toHaveAttribute('aria-selected', 'true');
+		await settled(deployment, covers, overview);
+		await expect(page.getByText('Overview for storefront')).toBeVisible();
+	});
+
+	test(
+		'the row slides in step with the pill: they start together and arrive together',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const deployment = tablist(page, 'Deployment');
+			// Slow motion stretches the glide, so a frame is a small share of it.
+			await page.getByRole('checkbox', { name: 'Slow motion' }).check();
+			await deployment.scrollIntoViewIfNeeded();
+			const overview = tab(deployment, 'Overview');
+			await keyboardFocus(page, overview);
+			await settled(deployment, covers, overview);
+			await page.evaluate((src) => {
+				(window as Window & { __drawn?: typeof drawn }).__drawn = new Function(`return (${src})`)();
+			}, drawn.toString());
+
+			for (const [key, lead, name] of [
+				['End', 'end', 'Usage'],
+				['Home', 'start', 'Overview']
+			] as const) {
+				// The pill's edges and the row's scroll offset, in pixels from the start of the list.
+				const recorded = await record(
+					deployment,
+					(el) => {
+						const draw = (window as Window & { __drawn?: (el: Element) => Box }).__drawn!;
+						const list = el.getBoundingClientRect();
+						const track = el.closest('[data-slot="scroll-area-viewport"]')!.getBoundingClientRect();
+						const pill = draw(el.querySelector('[data-slot="tabs-indicator"]')!);
+						return {
+							start: pill.x - list.x,
+							end: pill.x + pill.width - list.x,
+							row: track.x - list.x
+						};
+					},
+					() => press(page, key),
+					2600
+				);
+				await expect(tab(deployment, name)).toHaveAttribute('aria-selected', 'true');
+				expectInStep(recorded, lead, key);
+				await settled(deployment, covers, tab(deployment, name));
+			}
+		}
+	);
 
 	test('keys select without the reach and slide the tab to the middle', async ({ page }) => {
 		const column = tablist(page, 'Project settings');
