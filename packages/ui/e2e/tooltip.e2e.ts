@@ -1,15 +1,18 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { frames, pass, running, waitForStillPage } from './animation.js';
+import { frames, pass, running, stretchDurations, waitForStillPage } from './animation.js';
 import { countChanges } from './dom.js';
 import { open } from './gallery.js';
 import { center, line, visibleBox, type Box, type Point } from './geometry.js';
+import { click, expectFadeOut, expectTurnaround, record, shown } from './motion.js';
 import {
 	bringNear,
 	expectInViewport,
 	expectPlaced,
+	expectPressThrough,
 	expectStill,
 	inset,
 	sideWithRoom,
+	spin,
 	type Side
 } from './overlay.js';
 import { mouseThrough } from './pointer.js';
@@ -445,5 +448,72 @@ test.describe('placement', () => {
 		await expect(shown).toBeVisible();
 		expect(await running(shown)).toBe(0);
 		expect(await shown.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+	});
+});
+
+test.describe('exit', () => {
+	const controlled = (page: Page) => page.getByRole('region', { name: 'Controlled' });
+	const toggle = (page: Page) =>
+		controlled(page).getByRole('button', { name: /^(Show|Hide) tooltip$/ });
+	const content = (page: Page) => page.locator('[data-slot="tooltip-content"]');
+
+	async function show(page: Page) {
+		await reveal(controlled(page));
+		await toggle(page).click();
+		const shownTip = tip(page, 'Edit the snapshot name');
+		await expect(shownTip).toBeVisible();
+		await waitForStillPage(page);
+		return shownTip;
+	}
+
+	test('closing fades it out over several frames', { tag: '@motion' }, async ({ page }) => {
+		const shownTip = await show(page);
+		const recorded = await record(shownTip, shown, () => click(toggle(page)), 400);
+		expectFadeOut(recorded.map((frame) => frame.value));
+	});
+
+	test(
+		'opening it again while it closes turns the same tooltip around from where it got',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await stretchDurations(page, 1500);
+			await show(page);
+			await expectTurnaround(
+				content(page),
+				() => click(toggle(page)),
+				() => click(toggle(page))
+			);
+			await expect(tip(page, 'Edit the snapshot name')).toBeVisible();
+		}
+	);
+
+	test(
+		'while it closes, a press on it reaches the page under it',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await stretchDurations(page, 1500);
+			const shownTip = await show(page);
+			const at = center(await visibleBox(shownTip));
+			await expectPressThrough(shownTip, at, () => click(toggle(page)));
+		}
+	);
+
+	test('an endless animation inside does not keep it open', async ({ page }) => {
+		const shownTip = await show(page);
+		await spin(shownTip);
+		await toggle(page).click();
+		await expect(content(page)).toBeHidden();
+	});
+
+	test.describe('reduced motion', () => {
+		test.use({ reducedMotion: 'reduce' });
+
+		test('it hides at once', { tag: '@motion' }, async ({ page }) => {
+			const shownTip = await show(page);
+			const node = await shownTip.elementHandle();
+			await click(toggle(page));
+			await frames(page, 2);
+			expect(await node.evaluate(shown), 'hidden two frames after the close').toBe(0);
+		});
 	});
 });

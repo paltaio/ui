@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { running, waitForAnimations } from './animation.js';
+import { running, stretchDurations, waitForAnimations } from './animation.js';
 import { highlighted } from './controls.js';
 import { example, open } from './gallery.js';
 import { box, center, within } from './geometry.js';
+import { expectFadeOut, expectTurnaround, press, record, shown } from './motion.js';
+import { expectPressThrough, spin } from './overlay.js';
 import { pixels } from './tokens.js';
 
 const trigger = (page: Page, section: string, name: string) =>
@@ -606,6 +608,57 @@ test.describe('motion', () => {
 		await page.mouse.click(at.x, at.y);
 		await expect(listbox).toBeHidden();
 		await expect(select).toHaveText('Pick a region');
+	});
+
+	test('closing fades the list out over several frames', { tag: '@motion' }, async ({ page }) => {
+		await region(page).click();
+		const listbox = list(page, 'Region');
+		await waitForAnimations(listbox);
+		const recorded = await record(listbox, shown, () => press(page, 'Escape'), 400);
+		expectFadeOut(recorded.map((frame) => frame.value));
+	});
+
+	test(
+		'opening it again while it closes turns the same list around from where it got',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await stretchDurations(page, 1500);
+			const select = region(page);
+			await select.click();
+			await waitForAnimations(list(page, 'Region'));
+			await expectTurnaround(
+				page.locator('[data-slot="select-content"]'),
+				() => press(page, 'Escape'),
+				() => press(page, 'ArrowDown')
+			);
+			await expect(select).toHaveAttribute('aria-expanded', 'true');
+			await expect.poll(() => highlighted(select)).toBe('eu-west');
+		}
+	);
+
+	test(
+		'while it closes, a press on an option chooses nothing and reaches the page under it',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await stretchDurations(page, 1500);
+			const select = region(page);
+			await select.click();
+			const listbox = list(page, 'Region');
+			await waitForAnimations(listbox);
+			const at = center(await box(option(listbox, 'us-east')));
+			await expectPressThrough(listbox, at, () => press(page, 'Escape'));
+			await expect(select).toHaveText('Pick a region');
+		}
+	);
+
+	test('an endless animation inside does not keep the list open', async ({ page }) => {
+		await region(page).click();
+		const listbox = list(page, 'Region');
+		await waitForAnimations(listbox);
+		await spin(listbox);
+		await page.keyboard.press('Escape');
+		await expect(page.locator('[data-slot="select-content"]')).toBeHidden();
+		await expect(region(page)).toBeFocused();
 	});
 
 	test.describe('reduced motion', () => {

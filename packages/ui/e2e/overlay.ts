@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { visibleBox, type Box } from './geometry.js';
+import { visibleBox, type Box, type Point } from './geometry.js';
 
 /** The element's box on each of the next `count` frames; `null` once it has left the page. */
 export function track(locator: Locator, count: number) {
@@ -18,6 +18,68 @@ export function track(locator: Locator, count: number) {
 		count
 	);
 }
+
+interface Press {
+	under: boolean;
+	inside: boolean;
+	closing: boolean;
+	shown: number;
+}
+
+/**
+ * Starts the exit of `content` with `close`, then presses at `point`, a spot inside it. Fails
+ * unless the press comes while the content closes and still shows, and lands on the page element
+ * that is under the content at that spot.
+ */
+export async function expectPressThrough(
+	content: Locator,
+	point: Point,
+	close: () => Promise<unknown>
+) {
+	const page = content.page();
+	const node = await content.elementHandle();
+	await node.evaluate((el, { x, y }) => {
+		const under = document.elementsFromPoint(x, y).find((other) => !el.contains(other));
+		if (!under) throw new Error('nothing under the content');
+		under.setAttribute('data-e2e-under', '');
+	}, point);
+	await close();
+	await node.evaluate((el) => {
+		addEventListener(
+			'click',
+			(event) => {
+				const target = event.target as Element;
+				const visible = el.isConnected && el.checkVisibility({ visibilityProperty: true });
+				(window as Window & { pressed?: Press }).pressed = {
+					under: target.hasAttribute('data-e2e-under'),
+					inside: el.contains(target),
+					closing: el.getAttribute('data-state') === 'closed',
+					shown: visible ? Number(getComputedStyle(el).opacity) * 100 : 0
+				};
+			},
+			{ capture: true, once: true }
+		);
+	});
+	await page.mouse.click(point.x, point.y);
+	const pressed = await page.evaluate(() => (window as Window & { pressed?: Press }).pressed);
+	if (!pressed) throw new Error('no click reached the page');
+	expect(pressed.closing, 'the press came while it closed').toBe(true);
+	expect(pressed.shown, 'the press came while it still showed').toBeGreaterThan(0);
+	expect(pressed.inside, 'the closing content took the press').toBe(false);
+	expect(pressed.under, 'the press reached the page under the content').toBe(true);
+}
+
+/** Starts an endless animation inside `content`, as a spinner in it runs. */
+export const spin = (content: Locator) =>
+	content.evaluate((el) => {
+		const dot = document.createElement('span');
+		dot.style.display = 'inline-block';
+		el.append(dot);
+		dot.animate([{ rotate: '0deg' }, { rotate: '360deg' }], {
+			duration: 840,
+			iterations: Infinity
+		});
+	});
 
 /** The box of the element stays the same over `count` frames. */
 export async function expectStill(locator: Locator, count = 10) {

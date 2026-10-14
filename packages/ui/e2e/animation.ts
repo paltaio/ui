@@ -19,6 +19,15 @@ export async function pass(page: Page, ms: number, since?: number) {
 	await page.waitForFunction((end) => performance.now() >= end, from + ms);
 }
 
+/**
+ * Sets the fast and quick durations to `ms` milliseconds, which slows the overlays opening and
+ * closing enough for a test to act in the middle.
+ */
+export const stretchDurations = (page: Page, ms: number) =>
+	page.addStyleTag({
+		content: `:root { --palta-duration-fast: ${ms}ms; --palta-duration-quick: ${ms}ms; }`
+	});
+
 /** Waits for the animations and transitions on the element and its descendants to end. */
 export const waitForAnimations = (el: Locator) =>
 	el.evaluate((node) =>

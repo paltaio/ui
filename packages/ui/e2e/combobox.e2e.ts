@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { running, waitForAnimations } from './animation.js';
+import { running, stretchDurations, waitForAnimations } from './animation.js';
 import { highlighted, selection } from './controls.js';
 import { example, open } from './gallery.js';
-import { box, within } from './geometry.js';
+import { box, center, within } from './geometry.js';
+import { expectFadeOut, expectTurnaround, press, record, shown } from './motion.js';
+import { expectPressThrough, spin } from './overlay.js';
 import { pixels } from './tokens.js';
 
 const field = (page: Page, section: string, name: string) =>
@@ -267,6 +269,25 @@ test.describe('pointer', () => {
 		await expect(said(page, 'Basic')).toHaveText('Invoices go to Japan.');
 	});
 
+	test('a press outside closes the list, and focus goes where the press put it', async ({
+		page
+	}) => {
+		const input = field(page, 'Groups', 'Time zone');
+		const listbox = list(page, 'Time zone');
+		await input.click();
+		await expect(listbox).toBeVisible();
+		await page.locator('h1').click();
+		await expect(listbox).toBeHidden();
+		await expect(input).not.toBeFocused();
+
+		await input.click();
+		await expect(listbox).toBeVisible();
+		// The field above, clear of the list.
+		await country(page).click();
+		await expect(listbox).toBeHidden();
+		await expect(country(page)).toBeFocused();
+	});
+
 	test('a click on the field label focuses the field without opening the list', async ({
 		page
 	}) => {
@@ -528,6 +549,57 @@ test.describe('motion', () => {
 		const listbox = list(page, 'Country');
 		await expect(listbox).toBeVisible();
 		expect(await running(listbox)).toBeGreaterThan(0);
+	});
+
+	test('closing fades the list out over several frames', { tag: '@motion' }, async ({ page }) => {
+		await country(page).click();
+		const listbox = list(page, 'Country');
+		await waitForAnimations(listbox);
+		const recorded = await record(listbox, shown, () => press(page, 'Escape'), 400);
+		expectFadeOut(recorded.map((frame) => frame.value));
+	});
+
+	test(
+		'opening it again while it closes turns the same list around from where it got',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await stretchDurations(page, 1500);
+			const input = country(page);
+			await input.click();
+			await waitForAnimations(list(page, 'Country'));
+			await expectTurnaround(
+				content(page),
+				() => press(page, 'Escape'),
+				() => press(page, 'ArrowDown')
+			);
+			await expect(input).toHaveAttribute('aria-expanded', 'true');
+			await expect.poll(() => highlighted(input)).not.toBe(null);
+		}
+	);
+
+	test(
+		'while it closes, a press on an option chooses nothing and reaches the page under it',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await stretchDurations(page, 1500);
+			await country(page).click();
+			const listbox = list(page, 'Country');
+			await waitForAnimations(listbox);
+			const at = center(await box(listbox.getByRole('option').nth(2)));
+			await expectPressThrough(listbox, at, () => press(page, 'Escape'));
+			await expect(country(page)).toHaveValue('');
+			await expect(said(page, 'Basic')).toHaveText('No country yet.');
+		}
+	);
+
+	test('an endless animation inside does not keep the list open', async ({ page }) => {
+		await country(page).click();
+		const listbox = list(page, 'Country');
+		await waitForAnimations(listbox);
+		await spin(listbox);
+		await page.keyboard.press('Escape');
+		await expect(content(page)).toBeHidden();
+		await expect(country(page)).toBeFocused();
 	});
 
 	test.describe('reduced motion', () => {

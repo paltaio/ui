@@ -1,8 +1,17 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { running, waitForStillPage } from './animation.js';
+import { running, stretchDurations, waitForStillPage } from './animation.js';
 import { open } from './gallery.js';
-import { visibleBox } from './geometry.js';
-import { bringNear, expectInViewport, expectPlaced, expectStill, sideWithRoom } from './overlay.js';
+import { center, visibleBox } from './geometry.js';
+import { click, expectFadeOut, expectTurnaround, press, record, shown } from './motion.js';
+import {
+	bringNear,
+	expectInViewport,
+	expectPlaced,
+	expectPressThrough,
+	expectStill,
+	sideWithRoom,
+	spin
+} from './overlay.js';
 
 /** Page buttons are found while a dialog makes the page inert. */
 const button = (page: Page, name: string) =>
@@ -191,6 +200,83 @@ test.describe('filter panel', () => {
 		);
 		expect(left).toBe(0);
 		await expect(panel).toHaveCount(0);
+	});
+
+	test('closing fades the panel out over several frames', { tag: '@motion' }, async ({ page }) => {
+		const panel = await openFilters(page);
+		await waitForStillPage(page);
+		const recorded = await record(panel, shown, () => press(page, 'Escape'), 400);
+		expectFadeOut(recorded.map((frame) => frame.value));
+	});
+
+	test(
+		'opening it again while it closes turns the same panel around from where it got',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await stretchDurations(page, 1500);
+			const panel = await openFilters(page);
+			await waitForStillPage(page);
+			await expectTurnaround(
+				page.locator('[data-slot="popover-content"]'),
+				() => press(page, 'Escape'),
+				() => click(button(page, 'Filters'))
+			);
+			await expect(panel.getByRole('checkbox', { name: 'Running' })).toBeFocused();
+		}
+	);
+
+	test(
+		'while it closes, a press on it reaches the page under it',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await stretchDurations(page, 1500);
+			const panel = await openFilters(page);
+			await waitForStillPage(page);
+			const at = center(await visibleBox(panel.getByRole('checkbox', { name: 'Stopped' })));
+			await expectPressThrough(panel, at, () => press(page, 'Escape'));
+		}
+	);
+
+	test('once closed, nothing in it is in the accessibility tree or reached by Tab', async ({
+		page
+	}) => {
+		await openFilters(page);
+		await page.keyboard.press('Escape');
+		await waitForStillPage(page);
+		const content = page.locator('[data-slot="popover-content"]');
+		await expect(content.getByRole('checkbox')).toHaveCount(0);
+		await expect(content.getByRole('button')).toHaveCount(0);
+		// The panel renders at the end of the page, after its last tabbable element.
+		await page.evaluate(() => {
+			const all = document.querySelectorAll<HTMLElement>(
+				'a[href], button, input, select, textarea, [tabindex]'
+			);
+			const last = [...all]
+				.filter(
+					(el) =>
+						el.tabIndex >= 0 &&
+						!el.matches(':disabled') &&
+						!el.closest('[inert], [data-slot="popover-content"]') &&
+						el.checkVisibility({ visibilityProperty: true })
+				)
+				.at(-1);
+			if (!last) throw new Error('nothing to focus on the page');
+			last.focus();
+		});
+		await page.keyboard.press('Tab');
+		expect(
+			await page.evaluate(() => !!document.activeElement?.closest('[data-slot="popover-content"]')),
+			'Tab reached into the closed panel'
+		).toBe(false);
+	});
+
+	test('an endless animation inside does not keep it open', async ({ page }) => {
+		const panel = await openFilters(page);
+		await waitForStillPage(page);
+		await spin(panel);
+		await page.keyboard.press('Escape');
+		await expect(page.locator('[data-slot="popover-content"]')).toBeHidden();
+		await expect(button(page, 'Filters')).toBeFocused();
 	});
 });
 

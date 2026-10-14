@@ -64,6 +64,62 @@ export function expectFalling(values: number[], from = Infinity) {
 	});
 }
 
+/**
+ * How much of the element shows, in percent: its opacity, or 0 once it is out of the page or
+ * hidden. A `measure` for `record`.
+ */
+export const shown = (el: Element) =>
+	el.isConnected && el.checkVisibility({ visibilityProperty: true })
+		? Number(getComputedStyle(el).opacity) * 100
+		: 0;
+
+/** Fails unless the values, from `shown`, fall from shown to hidden through more than two frames. */
+export function expectFadeOut(values: number[]) {
+	expect(values[0], 'shown when it starts to close').toBeGreaterThan(99);
+	expectFalling(values);
+	expect(between(values, 0, 100).length, 'frames between shown and hidden').toBeGreaterThan(2);
+	expect(values.at(-1), 'hidden at the end').toBe(0);
+}
+
+/**
+ * Records `content` with `shown` while `close` starts its exit and `reopen` opens it again once it
+ * shows less than `at` percent. Fails unless the same element turns around where it got to: it
+ * falls, then rises from above 0 back to shown.
+ */
+export async function expectTurnaround(
+	content: Locator,
+	close: () => Promise<unknown>,
+	reopen: () => Promise<unknown>,
+	{ at = 60, settleMs = 2000 } = {}
+) {
+	const page = content.page();
+	const node = await content.elementHandle();
+	const values = (
+		await record(
+			content,
+			shown,
+			async () => {
+				await close();
+				await page.waitForFunction(
+					([el, at]) => Number(getComputedStyle(el as Element).opacity) * 100 < (at as number),
+					[node, at] as const
+				);
+				await reopen();
+			},
+			settleMs
+		)
+	).map((frame) => frame.value);
+	expect(await content.evaluate((el, old) => el === old, node), 'the same element').toBe(true);
+	const low = Math.min(...values);
+	const turn = values.indexOf(low);
+	expect(low, 'turned around before it hid').toBeGreaterThan(5);
+	expect(low, 'turned around after it started to close').toBeLessThan(at);
+	expectFalling(values.slice(0, turn + 1));
+	expectRising(values.slice(turn), low);
+	expect(between(values.slice(turn), low, 100).length, 'frames on the way back').toBeGreaterThan(1);
+	expect(values.at(-1), 'shown at the end').toBeGreaterThan(99);
+}
+
 // Headless WebKit can draw no animation frames for a few hundred milliseconds while Playwright
 // delivers a click or a key press, so a recording would see the motion jump. In WebKit the
 // actions that start a recorded motion come from page script.

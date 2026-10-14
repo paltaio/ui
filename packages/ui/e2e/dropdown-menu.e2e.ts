@@ -1,15 +1,18 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { frames, pass, running, waitForStillPage } from './animation.js';
+import { frames, pass, running, stretchDurations, waitForStillPage } from './animation.js';
 import { scrollTop } from './dom.js';
 import { open } from './gallery.js';
 import { center, line, visibleBox, type Box } from './geometry.js';
+import { expectFadeOut, expectTurnaround, press, record, shown } from './motion.js';
 import {
 	bringNear,
 	expectInViewport,
 	expectPlaced,
+	expectPressThrough,
 	expectStill,
 	inset,
-	sideWithRoom
+	sideWithRoom,
+	spin
 } from './overlay.js';
 import { mouseThrough } from './pointer.js';
 import { pixels } from './tokens.js';
@@ -122,7 +125,7 @@ test.describe('keyboard', () => {
 
 	test('typing moves to the next item that starts with the letters', async ({ page }) => {
 		const menu = await openByKey(page, 'Actions for web-02');
-		await expect(item(menu, 'Pin')).toBeFocused();
+		await expect(menu.getByRole('menuitem').first()).toBeFocused();
 		await page.keyboard.press('a');
 		await expect(item(menu, 'Archive')).toBeFocused();
 		await pass(page, 600);
@@ -610,6 +613,54 @@ test.describe('placement', () => {
 		);
 		expect(left).toBe(0);
 		await expect(menu).toHaveCount(0);
+	});
+});
+
+test.describe('closing', () => {
+	test('it fades the menu out over several frames', { tag: '@motion' }, async ({ page }) => {
+		const menu = await openByClick(page, 'Actions for web-01');
+		await waitForStillPage(page);
+		const recorded = await record(menu, shown, () => press(page, 'Escape'), 400);
+		expectFadeOut(recorded.map((frame) => frame.value));
+	});
+
+	test(
+		'opening it again while it closes turns the same menu around from where it got',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await stretchDurations(page, 1500);
+			const menu = await openByClick(page, 'Actions for web-01');
+			await waitForStillPage(page);
+			await expectTurnaround(
+				page.locator('[data-slot="dropdown-menu-content"]'),
+				() => press(page, 'Escape'),
+				() => press(page, 'ArrowDown')
+			);
+			await expect(menu.getByRole('menuitem').first()).toBeFocused();
+		}
+	);
+
+	test(
+		'while it closes, a press on an item chooses nothing and reaches the page under it',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await stretchDurations(page, 1500);
+			const menu = await openByClick(page, 'Actions for web-01');
+			await waitForStillPage(page);
+			const at = center(await visibleBox(item(menu, 'Archive')));
+			await expectPressThrough(menu, at, () => press(page, 'Escape'));
+			await expect(menu).toHaveCount(0);
+			await expect(row(page, 'web-01')).not.toContainText('Archived');
+		}
+	);
+
+	test('an endless animation inside does not keep it open', async ({ page }) => {
+		const menu = await openByClick(page, 'Actions for web-01');
+		await waitForStillPage(page);
+		await spin(menu);
+		await page.keyboard.press('Escape');
+		await expect(page.locator('[data-slot="dropdown-menu-content"]')).toBeHidden();
+		await expect(button(page, 'Actions for web-01')).toBeFocused();
 	});
 });
 
