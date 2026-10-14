@@ -4,6 +4,7 @@ import { scrollTop } from './dom.js';
 import { open } from './gallery.js';
 import { center, line, visibleBox, type Box, type Point } from './geometry.js';
 import { expectInViewport, expectStill, inset, track, viewport, type Side } from './overlay.js';
+import { Drag, record, type Frame } from './motion.js';
 import { Finger, mouseThrough } from './pointer.js';
 import { pixels } from './tokens.js';
 
@@ -48,6 +49,249 @@ async function backAtRest(dialog: Locator, rest: Box) {
 	await expect.poll(async () => (await visibleBox(dialog)).x).toBeCloseTo(rest.x, 0);
 	await expect.poll(async () => (await visibleBox(dialog)).y).toBeCloseTo(rest.y, 0);
 }
+
+/** What one frame shows of a dialog. */
+interface Look {
+	/** Milliseconds from the first click. */
+	t: number;
+	/** Whether the dialog is in the page and shown. */
+	shown: boolean;
+	opacity: number;
+	/** The alpha the backdrop is drawn with. */
+	backdrop: number;
+	box: Box;
+	modal: boolean;
+	/** Where focus is: on nothing, inside an open dialog, or on the page behind. */
+	focus: 'none' | 'dialog' | 'page';
+}
+
+interface Cue {
+	/** The button to click, by name: one of the dialog's own when it has one, else one on the page. */
+	press: string;
+	/** Clicks on the first frame where a value of the shown dialog passes a number; without it, at once. */
+	when?: { key: 'opacity' | 'x'; above?: number; below?: number };
+}
+
+/**
+ * Clicks a button for each cue, in order, and reads the dialog named `name` on every animation
+ * frame until it has held still for 10 frames after the last click. The clicks come from page
+ * script, on the frame their cue names, which input from Playwright cannot hit. `cuedAt` holds the
+ * index of the first frame after each click.
+ */
+function film(page: Page, name: string, cues: Cue[]) {
+	return page.evaluate(
+		({ name, cues }) =>
+			new Promise<{ looks: Look[]; cuedAt: number[] }>((resolve, reject) => {
+				const find = () =>
+					[...document.querySelectorAll('dialog')].find((d) => {
+						const id = d.getAttribute('aria-labelledby');
+						return !!id && document.getElementById(id)?.textContent?.trim() === name;
+					});
+				const label = (b: Element) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim();
+				const button = (n: string) => {
+					const d = find();
+					const own = d?.open
+						? [...d.querySelectorAll('button')].find(
+								(b) => label(b) === n && b.closest('dialog') === d
+							)
+						: undefined;
+					const any = own ?? [...document.querySelectorAll('button')].find((b) => label(b) === n);
+					if (!any) throw new Error(`no button named ${n}`);
+					return any;
+				};
+				const alpha = (d: Element) => {
+					const style = getComputedStyle(d, '::backdrop');
+					const color = style.backgroundColor;
+					const slash = color.match(/\/\s*([\d.]+)(%?)\s*\)$/);
+					const rgba = color.match(/^rgba\(([^)]+)\)$/);
+					let a = 1;
+					if (color === 'transparent') a = 0;
+					else if (slash) a = parseFloat(slash[1]) / (slash[2] ? 100 : 1);
+					else if (rgba) a = parseFloat(rgba[1].split(',')[3]);
+					return a * Number(style.opacity);
+				};
+				const looks: Look[] = [];
+				const cuedAt: number[] = [];
+				let next = 0;
+				let still = 0;
+				let start = 0;
+				const fire = () => {
+					button(cues[next].press).click();
+					next++;
+					cuedAt.push(looks.length);
+				};
+				const read = (t: number): Look => {
+					const d = find();
+					const shown = !!d?.open;
+					const r = d?.getBoundingClientRect();
+					const active = document.activeElement;
+					return {
+						t,
+						shown,
+						opacity: d && shown ? Number(getComputedStyle(d).opacity) : 0,
+						backdrop: d && shown ? alpha(d) : 0,
+						box:
+							r && shown
+								? { x: r.x, y: r.y, width: r.width, height: r.height }
+								: { x: 0, y: 0, width: 0, height: 0 },
+						modal: !!d?.matches(':modal'),
+						focus:
+							!active || active === document.body || active === document.documentElement
+								? 'none'
+								: active.closest('dialog[open]')
+									? 'dialog'
+									: 'page'
+					};
+				};
+				const step = (now: number) => {
+					try {
+						const look = read(now - start);
+						const last = looks.at(-1);
+						looks.push(look);
+						const when = cues[next]?.when;
+						if (when && look.shown) {
+							const value = when.key === 'x' ? look.box.x : look.opacity;
+							if (when.above !== undefined ? value > when.above : value < (when.below ?? -Infinity))
+								fire();
+						}
+						const same =
+							!!last &&
+							last.shown === look.shown &&
+							Math.abs(last.opacity - look.opacity) < 0.001 &&
+							Math.abs(last.backdrop - look.backdrop) < 0.001 &&
+							Math.abs(last.box.x - look.box.x) < 0.01 &&
+							Math.abs(last.box.y - look.box.y) < 0.01;
+						still = next >= cues.length && same ? still + 1 : 0;
+						if (still >= 10 || looks.length >= 600) resolve({ looks, cuedAt });
+						else requestAnimationFrame(step);
+					} catch (error) {
+						reject(error);
+					}
+				};
+				start = performance.now();
+				if (!cues[0].when) fire();
+				requestAnimationFrame(step);
+			}),
+		{ name, cues }
+	);
+}
+
+/**
+ * Gives an open dialog a duration, and an easing, through the custom properties its `duration`
+ * and `easing` props set, so a gallery example moves slowly enough to measure. Then waits for the
+ * page to hold still.
+ */
+async function retime(dialog: Locator, ms: number, easing?: string) {
+	await dialog.evaluate(
+		(el, [ms, easing]) => {
+			const style = (el as HTMLElement).style;
+			style.setProperty('--palta-dialog-duration', `${ms}ms`);
+			if (easing) style.setProperty('--palta-dialog-easing', easing);
+		},
+		[ms, easing] as const
+	);
+	await waitForStillPage(dialog.page());
+}
+
+/**
+ * Fails on a step between two frames larger than a linear motion over all of `span` in `ms`
+ * covers in the time between them, with room for one dropped frame: a jump.
+ */
+function expectNoJump(looks: Look[], value: (look: Look) => number, span: number, ms: number) {
+	for (let i = 1; i < looks.length; i++) {
+		const [a, b] = [looks[i - 1], looks[i]];
+		if (!a.shown || !b.shown) continue;
+		const reach = (Math.abs(span) * 1.5 * (b.t - a.t)) / ms + Math.abs(span) * 0.03;
+		expect(Math.abs(value(b) - value(a)), `frame ${i} steps`).toBeLessThanOrEqual(reach);
+	}
+}
+
+/** One value of each look: its opacity, its backdrop's alpha, or its top. */
+const series = (looks: Look[], key: 'opacity' | 'backdrop' | 'y') =>
+	looks.map((look) => (key === 'y' ? look.box.y : look[key]));
+
+/** Fails on a value that moves against `direction`, 1 for up and -1 for down, by more than `slack`. */
+function expectHeading(values: number[], direction: 1 | -1, slack: number, what: string) {
+	for (let i = 1; i < values.length; i++)
+		expect((values[i] - values[i - 1]) * direction, `${what}, frame ${i}`).toBeGreaterThanOrEqual(
+			-slack
+		);
+}
+
+interface Spot {
+	connected: boolean;
+	state: string | null;
+	x: number;
+	y: number;
+}
+
+/** Where a dialog is and its state, for `record`. */
+const spot = (el: Element): Spot => {
+	const r = el.getBoundingClientRect();
+	return { connected: el.isConnected, state: el.getAttribute('data-state'), x: r.x, y: r.y };
+};
+
+/**
+ * Fails unless a sheet released while moving fast toward its edge goes on from the release point
+ * at no less than the speed it had over its last frames, `offset` being its distance from rest
+ * toward the edge. Up to two frames held at the release point, while the browser starts the exit,
+ * are allowed.
+ */
+function expectThrown(frames: Frame<Spot>[], offset: (s: Spot) => number, size: number) {
+	const open = frames.findLastIndex((f) => f.value.state === 'open');
+	const at = (f: Frame<Spot>) => offset(f.value);
+	// The last frame the drag moved the sheet, and its speed over the six frames before.
+	const moved = frames.findLastIndex((f, i) => i <= open && i > 0 && at(f) !== at(frames[i - 1]));
+	expect(moved, 'frames of the drag').toBeGreaterThan(6);
+	const [a, b] = [frames[moved - 6], frames[moved]];
+	const speed = (at(b) - at(a)) / (b.t - a.t);
+	expect(speed, 'pixels per millisecond at the release').toBeGreaterThan(0.4);
+
+	const exit = frames
+		.slice(open)
+		.filter((f) => f.value.connected)
+		.map((f) => ({ t: f.t, at: at(f) }));
+	let held = 0;
+	while (held + 1 < exit.length && exit[held + 1].at <= exit[0].at + 0.5) held++;
+	expect(held, 'frames held at the release point').toBeLessThanOrEqual(2);
+	for (let i = held + 1; i <= held + 2 && i < exit.length && exit[i].at < size - 1; i++) {
+		const pace = (exit[i].at - exit[held].at) / (exit[i].t - exit[held].t);
+		expect(pace, `pixels per millisecond ${i - held} frames into the exit`).toBeGreaterThanOrEqual(
+			speed * 0.75
+		);
+	}
+	expectHeading(
+		exit.map((f) => f.at),
+		1,
+		0.5,
+		'the exit'
+	);
+}
+
+/**
+ * Takes out the `@starting-style` rules and `transition-behavior` declarations of the page's
+ * style sheets, and any `transition` that names `allow-discrete`, as a browser without them
+ * drops them.
+ */
+const dropNewTransitions = (page: Page) =>
+	page.evaluate(() => {
+		const walk = (owner: CSSStyleSheet | CSSGroupingRule | CSSStyleRule) => {
+			for (let i = owner.cssRules.length - 1; i >= 0; i--) {
+				const rule = owner.cssRules[i];
+				if (rule.constructor.name === 'CSSStartingStyleRule') {
+					owner.deleteRule(i);
+					continue;
+				}
+				if (rule instanceof CSSStyleRule) {
+					if (rule.style.getPropertyValue('transition').includes('allow-discrete'))
+						rule.style.removeProperty('transition');
+					rule.style.removeProperty('transition-behavior');
+				}
+				if ('cssRules' in rule) walk(rule as CSSGroupingRule);
+			}
+		};
+		for (const sheet of document.styleSheets) walk(sheet);
+	});
 
 test.beforeEach(async ({ page }) => {
 	await open(page, '/dialog');
@@ -241,6 +485,200 @@ test.describe('dialog', () => {
 		await expect(button(page, '600 ms, linear')).toBeFocused();
 	});
 
+	test(
+		'it fades and lifts in while the backdrop fades in, over several frames',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const { looks } = await film(page, '600 ms, linear', [{ press: '600 ms, linear' }]);
+			const shown = looks.filter((look) => look.shown);
+			const rest = shown.at(-1)!;
+			expect(rest.opacity).toBe(1);
+			expect(rest.backdrop).toBeGreaterThan(0);
+			expect(rest.focus, 'focus moves into the dialog').toBe('dialog');
+
+			const first = shown[0];
+			expect(first.opacity, 'the first frame').toBeLessThan(0.2);
+			expect(first.backdrop, 'the first frame').toBeLessThan(rest.backdrop * 0.2);
+			expect(first.box.y - rest.box.y, 'the first frame sits lower').toBeGreaterThan(3);
+
+			expectHeading(series(shown, 'opacity'), 1, 0.005, 'opacity');
+			expectHeading(series(shown, 'backdrop'), 1, 0.005, 'backdrop');
+			expectHeading(series(shown, 'y'), -1, 0.25, 'top');
+			const between = shown.filter((look) => look.opacity > 0.05 && look.opacity < 0.95);
+			expect(between.length, 'frames between').toBeGreaterThan(5);
+			for (const look of between) {
+				expect(look.backdrop).toBeGreaterThan(0);
+				expect(look.backdrop).toBeLessThan(rest.backdrop);
+				expect(look.box.y).toBeGreaterThan(rest.box.y);
+			}
+		}
+	);
+
+	test(
+		'closing fades it out over several frames, and it stays modal, with focus off the page, until the exit ends',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await openDialog(page, '600 ms, linear');
+			await waitForStillPage(page);
+			const { looks } = await film(page, '600 ms, linear', [{ press: 'Close' }]);
+			const shown = looks.filter((look) => look.shown);
+
+			expectHeading(series(shown, 'opacity'), -1, 0.005, 'opacity');
+			expectHeading(series(shown, 'backdrop'), -1, 0.005, 'backdrop');
+			expect(
+				shown.filter((look) => look.opacity > 0.05 && look.opacity < 0.95).length,
+				'frames between'
+			).toBeGreaterThan(5);
+			expect(shown.at(-1)!.opacity, 'the last frame shown').toBeLessThan(0.2);
+			shown.forEach((look, i) => {
+				expect(look.modal, `frame ${i} is modal`).toBe(true);
+				expect(look.focus, `frame ${i}: focus`).not.toBe('page');
+			});
+			expect(looks.at(-1)!.shown).toBe(false);
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+			await expect(button(page, '600 ms, linear')).toBeFocused();
+		}
+	);
+
+	test(
+		'while it closes, a press on the page behind and keys do nothing',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const behind = button(page, 'Default');
+			await behind.scrollIntoViewIfNeeded();
+			const point = center(await visibleBox(behind));
+			const dialog = await openDialog(page, '600 ms, linear');
+			await retime(dialog, 3000, 'linear');
+			await dialog.getByRole('button', { name: 'Close' }).click();
+			await expect(dialog).toHaveAttribute('data-state', 'closed');
+
+			await page.mouse.click(point.x, point.y);
+			for (const key of ['Tab', 'Enter', 'Space']) {
+				await page.keyboard.press(key);
+				expect(await focusPlace(page), key).not.toMatch(/^page/);
+			}
+			expect(await dialog.count(), 'the input came while it closed').toBe(1);
+			await expect(dialog).toHaveCount(0, { timeout: 8000 });
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+			await expect(button(page, '600 ms, linear')).toBeFocused();
+
+			// Once it has closed, the same press reaches the page.
+			await page.mouse.click(point.x, point.y);
+			await expect(page.getByRole('dialog', { name: 'Default' })).toBeVisible();
+		}
+	);
+
+	test(
+		'closing while it opens, and opening while it closes, turn around from where it is',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const trigger = '600 ms, linear';
+			const { looks, cuedAt } = await film(page, trigger, [
+				{ press: trigger },
+				{ press: 'Close', when: { key: 'opacity', above: 0.5 } },
+				{ press: trigger, when: { key: 'opacity', below: 0.25 } }
+			]);
+			expect(cuedAt, 'both turns happened').toHaveLength(3);
+			const [, closing, reopening] = cuedAt;
+			expect(looks.slice(0, reopening).every((look) => look.shown)).toBe(true);
+			const rest = looks.at(-1)!;
+			expect(rest.opacity).toBe(1);
+			const lift = looks[0].box.y - rest.box.y;
+			expect(lift).toBeGreaterThan(3);
+
+			// Each part heads one way from where the one before it stopped, with no step larger than
+			// the motion makes in the time between frames.
+			const parts = [
+				looks.slice(0, closing),
+				looks.slice(closing - 1, reopening),
+				looks.slice(reopening - 1)
+			];
+			parts.forEach((part, i) => {
+				const way = i === 1 ? -1 : 1;
+				expectHeading(series(part, 'opacity'), way, 0.005, `part ${i + 1} opacity`);
+				expectHeading(series(part, 'backdrop'), way, 0.005, `part ${i + 1} backdrop`);
+				expectHeading(series(part, 'y'), -way as 1 | -1, 0.25, `part ${i + 1} top`);
+			});
+			expectNoJump(looks, (look) => look.opacity, 1, 600);
+			expectNoJump(looks, (look) => look.backdrop, rest.backdrop, 600);
+			expectNoJump(looks, (look) => look.box.y, lift, 600);
+
+			expect(rest.modal).toBe(true);
+			expect(rest.focus, 'focus is back in the dialog').toBe('dialog');
+			await page.keyboard.press('Escape');
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+			await expect(button(page, trigger)).toBeFocused();
+		}
+	);
+
+	test(
+		'under reduced motion every frame shows it at rest or gone, also with a duration',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'reduce' });
+			const vp = await viewport(page);
+			/** Whether a frame draws nothing of the dialog: it is transparent or out of the viewport. */
+			const unseen = ({ opacity, box }: Look) =>
+				opacity < 0.001 ||
+				box.x >= vp.width - 0.5 ||
+				box.y >= vp.height - 0.5 ||
+				box.x + box.width <= 0.5 ||
+				box.y + box.height <= 0.5;
+			for (const [trigger, name] of [
+				['600 ms, linear', '600 ms, linear'],
+				['Right', 'Navigation']
+			]) {
+				// As a click does, which page script leaves out.
+				await button(page, trigger).focus();
+				const opening = (await film(page, name, [{ press: trigger }])).looks;
+				const rest = opening.at(-1)!;
+				expect(rest.opacity, trigger).toBe(1);
+				expect(opening[0].shown, `${trigger}: shown on the first frame`).toBe(true);
+				for (const look of opening) {
+					expect(look.opacity, trigger).toBe(1);
+					expect(look.backdrop, trigger).toBeCloseTo(rest.backdrop, 3);
+					expect(look.box, trigger).toEqual(rest.box);
+				}
+
+				const closing = (await film(page, name, [{ press: 'Close' }])).looks;
+				const gone = closing.findIndex((look) => !look.shown);
+				expect(gone, `${trigger}: gone`).toBeGreaterThanOrEqual(0);
+				expect(closing[gone].t, `${trigger}: gone well before the duration`).toBeLessThan(200);
+				for (const look of closing.slice(0, gone))
+					if (!unseen(look)) {
+						expect(look.opacity, `${trigger}: at rest or unseen`).toBe(1);
+						expect(look.box, `${trigger}: at rest or unseen`).toEqual(rest.box);
+						expect(look.backdrop, `${trigger}: at rest or unseen`).toBeCloseTo(rest.backdrop, 3);
+					}
+				await expect(button(page, trigger)).toBeFocused();
+			}
+		}
+	);
+
+	test('without @starting-style or discrete transitions it opens at rest, and closes and gives focus back', async ({
+		page
+	}) => {
+		await dropNewTransitions(page);
+		const dialog = await openDialog(page, 'Group settings');
+		await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
+		await waitForStillPage(page);
+		expect(await dialog.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+		const box = await visibleBox(dialog);
+		const vp = await viewport(page);
+		expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThanOrEqual(1);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(button(page, 'Group settings')).toBeFocused();
+
+		const sheet = await openDialog(page, 'Right', 'Navigation');
+		await waitForStillPage(page);
+		const edge = await visibleBox(sheet);
+		expect(edge.x + edge.width).toBeCloseTo(vp.width, 0);
+		await sheet.getByRole('button', { name: 'Close' }).click();
+		await expect(sheet).toHaveCount(0);
+		await expect(button(page, 'Right')).toBeFocused();
+	});
+
 	test('a dialog opened by a click closes with one Escape, every time', async ({ page }) => {
 		const dialog = page.getByRole('dialog', { name: '600 ms, linear' });
 		for (let round = 1; round <= 3; round++) {
@@ -302,6 +740,30 @@ test.describe('nested dialogs', () => {
 		await waitForStillPage(page);
 		expect(await backdropAlpha(inner)).toBeCloseTo(outerAlpha * 0.4, 2);
 	});
+
+	test(
+		'the nested dialog keeps its own timing when the outer one has a slow one',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const outer = await openDialog(page, 'Snapshot schedules');
+			await waitForStillPage(page);
+			await retime(outer, 1500, 'linear');
+
+			/** Milliseconds from the click to the last frame that moved. */
+			const takes = (looks: Look[]) => looks.at(-11)!.t;
+			const opening = (await film(page, 'Add schedule', [{ press: 'Add schedule' }])).looks;
+			expect(opening.at(-1)!.opacity).toBe(1);
+			expect(opening.filter((look) => look.shown).length).toBeGreaterThan(3);
+			expect(takes(opening), 'the nested dialog opens in its own time').toBeLessThan(900);
+			const closing = (await film(page, 'Add schedule', [{ press: 'Close' }])).looks;
+			expect(closing.at(-1)!.shown).toBe(false);
+			expect(takes(closing), 'the nested dialog closes in its own time').toBeLessThan(900);
+
+			const outerClosing = (await film(page, 'Snapshot schedules', [{ press: 'Done' }])).looks;
+			expect(outerClosing.at(-1)!.shown).toBe(false);
+			expect(takes(outerClosing), 'the outer dialog closes in its slow time').toBeGreaterThan(1200);
+		}
+	);
 });
 
 test.describe('sheets', () => {
@@ -458,11 +920,163 @@ test.describe('sheets', () => {
 						Math.abs(offsets[i] - offsets[i - 1]),
 						`frame ${i} after release: ${offsets.join(', ')}`
 					).toBeLessThan(previous * 0.6);
+				for (const [i, moved] of offsets.entries())
+					expect(moved, `frame ${i} after release does not pass rest`).toBeGreaterThanOrEqual(-0.5);
 				await backAtRest(dialog, rest);
 				await expect(dialog).toHaveAttribute('data-state', 'open');
 			}
 		);
 	}
+
+	test(
+		'each sheet slides in from its edge, and out through it',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			// The timing the `duration` and `easing` props set. Headless WebKit can draw no frames for a
+			// few hundred milliseconds after a click, longer than a sheet takes by default.
+			await page.addStyleTag({
+				content:
+					'.palta-dialog-content[data-side] { --palta-dialog-duration: 600ms; --palta-dialog-easing: linear; }'
+			});
+			for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+				await button(page, capital(side)).focus();
+				const opening = (await film(page, 'Navigation', [{ press: capital(side) }])).looks.filter(
+					(look) => look.shown
+				);
+				const rest = opening.at(-1)!.box;
+				const full = size(side, rest);
+				const vertical = side === 'top' || side === 'bottom';
+				const offsets = opening.map((look) => along(side, look.box, rest));
+				expect(offsets[0], `${side}: the first frame is near the edge`).toBeGreaterThan(full * 0.6);
+				expectHeading(offsets, -1, 0.5, `${side} opening`);
+				expect(
+					offsets.filter((o) => o > 1 && o < full - 1).length,
+					`${side}: frames between`
+				).toBeGreaterThan(2);
+				for (const look of opening)
+					expect(vertical ? look.box.x : look.box.y, `${side}: across the axis`).toBeCloseTo(
+						vertical ? rest.x : rest.y,
+						0
+					);
+
+				const closing = (await film(page, 'Navigation', [{ press: 'Close' }])).looks.filter(
+					(look) => look.shown
+				);
+				const out = closing.map((look) => along(side, look.box, rest));
+				expectHeading(out, 1, 0.5, `${side} closing`);
+				expect(Math.max(...out), `${side}: it leaves at the edge`).toBeGreaterThan(full * 0.9);
+				await expect(page.getByRole('dialog')).toHaveCount(0);
+				await expect(button(page, capital(side))).toBeFocused();
+			}
+		}
+	);
+
+	test(
+		'a sheet closed while it opens, or opened while it closes, turns around from where it is',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const { dialog, rest } = await openSheet(page, 'right');
+			await retime(dialog, 600, 'linear');
+			const { looks, cuedAt } = await film(page, 'Navigation', [
+				{ press: 'Close' },
+				{ press: 'Right', when: { key: 'x', above: rest.x + rest.width * 0.5 } },
+				{ press: 'Close', when: { key: 'x', below: rest.x + rest.width * 0.25 } }
+			]);
+			expect(cuedAt, 'both turns happened').toHaveLength(3);
+			const [, reopening, closing] = cuedAt;
+			expect(looks[reopening].t, 'the close runs at the set timing').toBeGreaterThan(150);
+			const shown = looks.filter((look) => look.shown);
+			expect(shown.length).toBe(looks.findIndex((look) => !look.shown));
+			const x = (look: Look) => look.box.x - rest.x;
+			expectHeading(looks.slice(0, reopening).map(x), 1, 0.5, 'closing');
+			expectHeading(looks.slice(reopening - 1, closing).map(x), -1, 0.5, 'opening again');
+			expectHeading(shown.slice(closing - 1).map(x), 1, 0.5, 'closing again');
+			expectNoJump(looks, x, rest.width, 600);
+			await expect(dialog).toHaveCount(0);
+			await expect(button(page, 'Right')).toBeFocused();
+		}
+	);
+
+	test('a press on the backdrop beside the right sheet closes it and returns focus', async ({
+		page
+	}) => {
+		const { dialog, rest } = await openSheet(page, 'right');
+		await page.mouse.click(rest.x / 2, rest.y + rest.height / 2);
+		await expect(dialog).toHaveCount(0);
+		await expect(button(page, 'Right')).toBeFocused();
+	});
+
+	test(
+		'a fast swipe closes the right sheet going on at the release speed, with no slowdown first',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const { dialog, rest } = await openSheet(page, 'right');
+			// A slow exit shows a slowdown that a quick one hides.
+			await retime(dialog, 600);
+			const start = await grabPoint(dialog, 'right', rest);
+			const frames = await record(
+				dialog,
+				spot,
+				() => new Drag(dialog).run(start, line(start, toward('right', start, 168), 7)),
+				900
+			);
+			expectThrown(frames, (s) => s.x - rest.x, rest.width);
+			await expect(dialog).toHaveCount(0);
+			await expect(button(page, 'Right')).toBeFocused();
+		}
+	);
+
+	test(
+		'a slow swipe of the right sheet past a quarter, held before the release, closes it from where it is',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const { dialog, rest } = await openSheet(page, 'right');
+			// Long enough to see frames between the release and the edge on a loaded machine.
+			await retime(dialog, 600);
+			const start = await grabPoint(dialog, 'right', rest);
+			const points = line(start, toward('right', start, rest.width / 4 + 40), 30);
+			const frames = await record(
+				dialog,
+				spot,
+				() => new Drag(dialog).run(start, points, { rest: 150 }),
+				600
+			);
+			const open = frames.findLastIndex((f) => f.value.state === 'open');
+			const released = frames[open].value.x - rest.x;
+			expect(released, 'released past a quarter').toBeGreaterThan(rest.width / 4);
+			const exit = frames
+				.slice(open)
+				.filter((f) => f.value.connected)
+				.map((f) => f.value.x - rest.x);
+			expectHeading(exit, 1, 0.5, 'the exit');
+			expect(
+				exit.filter((o) => o > released + 1 && o < rest.width - 1).length,
+				'frames between the release and the edge'
+			).toBeGreaterThan(1);
+			await expect(dialog).toHaveCount(0);
+			await expect(button(page, 'Right')).toBeFocused();
+		}
+	);
+
+	test(
+		'a short swipe pulled back fast toward rest settles there without passing it',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const { dialog, rest } = await openSheet(page, 'right');
+			const start = await grabPoint(dialog, 'right', rest);
+			const out = toward('right', start, rest.width / 4);
+			const points = [...line(start, out, 16), toward('right', start, 20)];
+			const frames = await record(dialog, spot, () => new Drag(dialog).run(start, points), 600);
+			const offsets = frames.map((f) => f.value.x - rest.x);
+			expect(Math.max(...offsets), 'the sheet followed the pointer').toBeGreaterThan(
+				rest.width / 4 - 16
+			);
+			for (const [i, moved] of offsets.entries())
+				expect(moved, `frame ${i} does not pass rest`).toBeGreaterThanOrEqual(-0.5);
+			await backAtRest(dialog, rest);
+			await expect(dialog).toHaveAttribute('data-state', 'open');
+		}
+	);
 
 	test('a quick flick of the right sheet toward its edge closes it', async ({ page }) => {
 		const { dialog, rest } = await openSheet(page, 'right');
@@ -606,6 +1220,29 @@ test.describe('sheets', () => {
 			await expect(dialog).toHaveCount(0);
 			await expect(button(page, 'Deploy details')).toBeFocused();
 		});
+
+		test(
+			'a fast swipe down closes the sheet going on at the release speed, with no slowdown first',
+			{ tag: '@motion' },
+			async ({ page }) => {
+				const { dialog, rest } = await openDetails(page);
+				await retime(dialog, 600);
+				const finger = await Finger.on(page);
+				const start = center(await visibleBox(dialog.locator('[data-slot="dialog-handle"]')));
+				const frames = await record(
+					dialog,
+					spot,
+					async () => {
+						await finger.down(start);
+						await finger.through(line(start, { x: start.x, y: start.y + 288 }, 8));
+						await finger.up();
+					},
+					900
+				);
+				expectThrown(frames, (s) => s.y - rest.y, rest.height);
+				await expect(dialog).toHaveCount(0);
+			}
+		);
 
 		test('a short swipe springs back and the sheet stays open', async ({ page }) => {
 			const { dialog, rest } = await openDetails(page);

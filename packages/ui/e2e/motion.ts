@@ -1,4 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { pass } from './animation.js';
+import type { Point } from './geometry.js';
+import { mouseThrough } from './pointer.js';
 
 export interface Frame<T> {
 	t: number;
@@ -143,6 +146,102 @@ export async function press(page: Page, key: string) {
 			el.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
 		}
 	}, key);
+}
+
+interface Step {
+	type: 'pointerdown' | 'pointermove' | 'pointerup';
+	at: Point;
+}
+
+const moves = (points: Point[]) => points.map((at): Step => ({ type: 'pointermove', at }));
+
+/**
+ * The main mouse button, to drive a recorded drag on `target`. Each move is followed by an
+ * animation frame. In WebKit the pointer events go to `target` from page script, as to an element
+ * that captured the pointer, so only for components whose pointer handlers act on dispatched
+ * events.
+ */
+export class Drag {
+	private at: Point = { x: 0, y: 0 };
+
+	constructor(private target: Locator) {}
+
+	private get page() {
+		return this.target.page();
+	}
+
+	/**
+	 * Sends `steps` from page script. A frame follows each move, and a release waits until `rest`
+	 * milliseconds after the step before it.
+	 */
+	private send(steps: Step[], rest = 0) {
+		return this.target.evaluate(
+			async (el, { steps, rest }) => {
+				const frame = () => new Promise(requestAnimationFrame);
+				for (const { type, at } of steps) {
+					if (type === 'pointerup') {
+						const end = performance.now() + rest;
+						while (performance.now() < end) await frame();
+					}
+					el.dispatchEvent(
+						new PointerEvent(type, {
+							bubbles: true,
+							cancelable: true,
+							composed: true,
+							pointerId: 1,
+							pointerType: 'mouse',
+							isPrimary: true,
+							button: type === 'pointermove' ? -1 : 0,
+							buttons: type === 'pointerup' ? 0 : 1,
+							clientX: at.x,
+							clientY: at.y
+						})
+					);
+					if (type === 'pointermove') await frame();
+				}
+			},
+			{ steps, rest }
+		);
+	}
+
+	/**
+	 * Presses at `from`, moves through `points`, and releases `rest` milliseconds after the frame
+	 * of the last move. In WebKit the whole drag runs in one page script, so no round trip to the
+	 * test comes between its events.
+	 */
+	async run(from: Point, points: Point[], { rest = 0 } = {}) {
+		if (!webkit(this.page)) {
+			await this.down(from);
+			await this.through(points);
+			if (rest > 0) await pass(this.page, rest);
+			return this.up();
+		}
+		this.at = points.at(-1) ?? from;
+		const release: Step = { type: 'pointerup', at: this.at };
+		await this.send([{ type: 'pointerdown', at: from }, ...moves(points), release], rest);
+	}
+
+	async down(at: Point) {
+		this.at = at;
+		if (webkit(this.page)) return this.send([{ type: 'pointerdown', at }]);
+		await this.page.mouse.move(at.x, at.y);
+		await this.page.mouse.down();
+	}
+
+	async through(points: Point[]) {
+		if (points.length > 0) this.at = points.at(-1)!;
+		if (webkit(this.page)) return this.send(moves(points));
+		await mouseThrough(this.page, points);
+	}
+
+	/**
+	 * Releases the button. In WebKit the release comes from page script, and a press made with
+	 * `page.mouse` stays down: release it with `page.mouse.up()` once the recording ends.
+	 */
+	async up() {
+		if (webkit(this.page)) return this.send([{ type: 'pointerup', at: this.at }]);
+		await this.page.mouse.up();
+	}
 }
 
 /**
