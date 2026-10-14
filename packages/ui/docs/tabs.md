@@ -162,7 +162,7 @@ Attributes it does not name go to the panel `<div>`, except `id`, `role`, `tabin
 - A click selects a tab. Enter and Space click the focused tab, so they select it too.
 - The list is one stop in the tab order: Tab moves to the selected tab, and Tab again moves into its panel. When the selected tab is disabled or missing, the first enabled tab takes the stop.
 - Arrow Right and Arrow Left move to the next and previous tab, Arrow Down and Arrow Up in a vertical list, and both wrap around at the ends. Home and End move to the first and last tab. Disabled tabs are skipped. With Alt, Control, or Meta held, the keys are left to the browser.
-- In right-to-left text Arrow Left moves to the next tab, which is laid out to the left. The direction comes from the list's computed style, so `dir` on any ancestor sets it.
+- In right-to-left text Arrow Left moves to the next tab, which is laid out to the left. The direction comes from the `dir` attribute on the list or an ancestor.
 - With `automatic` activation, the tab the arrow keys reach is selected. With `manual`, it only takes focus.
 - `onValueChange` is called when a click or a key selects another tab. Setting `value` from outside does not call it.
 - Only the selected tab's panel is in the DOM, so state inside a panel, such as a typed value or a scroll position, resets each time it shows. A panel with `keepMounted` stays in the DOM with `hidden` and keeps its state.

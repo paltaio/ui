@@ -171,7 +171,7 @@ export class Glide {
 			? viewport.scrollHeight - viewport.clientHeight
 			: viewport.scrollWidth - viewport.clientWidth;
 		// A right-to-left row scrolls from 0 at its start to `-max`.
-		const reversed = !vertical && getComputedStyle(viewport).direction === 'rtl';
+		const reversed = !vertical && viewport.matches(':dir(rtl)');
 		const scroll = (position: number) => {
 			if (vertical) viewport.scrollTop = position;
 			else viewport.scrollLeft = position;

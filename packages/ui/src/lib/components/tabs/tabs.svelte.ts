@@ -117,7 +117,7 @@ export class TabsState {
 		const index = tabs.indexOf(node);
 		const vertical = this.orientation === 'vertical';
 		// The arrows follow the tabs as laid out: in right-to-left text the next tab is on the left.
-		const rtl = !vertical && getComputedStyle(list).direction === 'rtl';
+		const rtl = !vertical && list.matches(':dir(rtl)');
 		let target: HTMLElement | undefined;
 		switch (event.key) {
 			case vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight':
