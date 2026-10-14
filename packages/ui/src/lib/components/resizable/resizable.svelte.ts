@@ -623,10 +623,7 @@ export class ResizableHandleState {
 	 */
 	#sign() {
 		const group = this.#group;
-		const rtl =
-			!group.vertical &&
-			group.element !== null &&
-			getComputedStyle(group.element).direction === 'rtl';
+		const rtl = !group.vertical && group.element !== null && group.element.matches(':dir(rtl)');
 		return (this.before ? 1 : -1) * (rtl ? -1 : 1);
 	}
 
