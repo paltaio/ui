@@ -1,7 +1,7 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 @layer palta.components {
-	/* Registered so the glide pill's edges and the slide of its row animate. */
+	/* Registered so the glide pill's edges animate. */
 	@property --palta-tabs-pill-start {
 		syntax: '<number>';
 		inherits: false;
@@ -25,12 +25,6 @@
 		syntax: '<time>';
 		inherits: false;
 		initial-value: 0ms;
-	}
-
-	@property --palta-tabs-row {
-		syntax: '<number>';
-		inherits: false;
-		initial-value: 0;
 	}
 
 	.palta-tabs {

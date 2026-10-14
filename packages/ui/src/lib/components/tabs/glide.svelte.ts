@@ -3,12 +3,22 @@ import { runningRate, seedVelocity, springEasing, type SpringMotion } from '../.
 import { milliseconds } from '../../motion/time.js';
 import type { TabsState } from './tabs.svelte.js';
 
-/** The layout box of a trigger in its list. */
+/** The layout box of a trigger in its list. Layout leaves transforms out. */
 export interface Box {
 	x: number;
 	y: number;
 	width: number;
 	height: number;
+}
+
+/** Reads the box of a trigger from layout. */
+export function boxOf(node: HTMLElement): Box {
+	return {
+		x: node.offsetLeft,
+		y: node.offsetTop,
+		width: node.offsetWidth,
+		height: node.offsetHeight
+	};
 }
 
 /** Where a box starts and how long it is on the axis the list runs along. */
@@ -137,7 +147,7 @@ export class Glide {
 					animation instanceof CSSTransition &&
 					animation.transitionProperty === `--palta-tabs-pill-${edge}`
 			);
-		if (!motion || !running || running.playState === 'finished') return 0;
+		if (!motion || !running) return 0;
 		return runningRate(motion, Number(running.currentTime));
 	}
 
@@ -154,10 +164,10 @@ export class Glide {
 	/**
 	 * Scrolls the row, or the column of a vertical list, so the tab sits in the middle of the
 	 * track, or as near as the ends allow. The scroll position stays the only offset of the row,
-	 * so touch, trackpad, and the scrollbar keep working; a press, a touch, or the wheel stops the
-	 * slide where it is. The slide animates a registered property on the indicator, read into the
-	 * scroll position on each frame, so it shares a timeline with the pill and lasts as long as the
-	 * leading edge.
+	 * so touch, a trackpad, and the wheel keep working; a press, a touch, or the wheel stops the
+	 * slide where it is. The slide's timing is an animation on the indicator with no keyframes,
+	 * which starts with the pill's transitions and lasts as long as the leading edge; each frame
+	 * writes its eased progress into the scroll position.
 	 */
 	center = (node: HTMLElement, slide: boolean) => {
 		const viewport = this.#root.viewport;
@@ -186,20 +196,13 @@ export class Glide {
 			scroll(to);
 			return;
 		}
-		const animation = indicator.animate(
-			{ '--palta-tabs-row': [from, to] },
-			{ duration, easing: rowEasing, fill: 'both' }
-		);
+		const animation = indicator.animate(null, { duration, easing: rowEasing, fill: 'both' });
 		this.#row = animation;
 		const follow = () => {
 			if (this.#row !== animation) return;
-			if (animation.playState === 'finished') {
-				scroll(to);
-				this.#stopRow();
-				return;
-			}
-			scroll(parseFloat(getComputedStyle(indicator).getPropertyValue('--palta-tabs-row')));
-			requestAnimationFrame(follow);
+			scroll(from + (to - from) * (animation.effect?.getComputedTiming().progress ?? 0));
+			if (animation.playState === 'finished') this.#stopRow();
+			else requestAnimationFrame(follow);
 		};
 		requestAnimationFrame(follow);
 	};
@@ -216,10 +219,7 @@ export class Glide {
 		if (tab.getAttribute('aria-selected') === 'true' || tab.matches(':disabled')) return;
 		// Under reduced motion, or where the glide moves at once, the pill does not reach.
 		if (!durations(getComputedStyle(indicator))?.lead) return;
-		const pressed = span(
-			{ x: tab.offsetLeft, y: tab.offsetTop, width: tab.offsetWidth, height: tab.offsetHeight },
-			this.#vertical
-		);
+		const pressed = span(boxOf(tab), this.#vertical);
 		const current = span(box, this.#vertical);
 		const distance = pressed.at + pressed.size / 2 - (current.at + current.size / 2);
 		const reach = Math.min(Math.abs(distance) * pressShare, pressReach);
@@ -228,15 +228,15 @@ export class Glide {
 		this.aim(box, true);
 		const release = () => {
 			for (const stop of off) stop();
-			if (this.#release === release) this.#release = null;
+			this.#release = null;
 			this.#press = null;
 			this.aim(this.#box, true);
 		};
 		const off = [
 			on(window, 'pointerup', release),
 			on(window, 'pointercancel', release),
-			on(window, 'keydown', (key) => {
-				if (key.key === 'Escape') release();
+			on(window, 'keydown', (event) => {
+				if (event.key === 'Escape') release();
 			})
 		];
 		this.#release = release;

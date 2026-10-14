@@ -291,8 +291,15 @@ for (const { axis, props, next } of axes) {
 		const last = await paused(animations);
 		// The slide aims at the end of its range, not past it, so it does not stop short of its curve.
 		const toEnd = last.find((animation) => !(animation instanceof CSSTransition));
-		const frames = (toEnd?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? [];
-		expect(Number(frames.at(-1)?.['--palta-tabs-row'])).toBeCloseTo(range(node), 0);
+		await at(last, 0);
+		const from = scrolled(node);
+		await at(last, Number(toEnd?.effect?.getComputedTiming().duration) / 4);
+		const progress = Number(toEnd?.effect?.getComputedTiming().progress);
+		expect(progress).toBeGreaterThan(0.1);
+		expect(progress).toBeLessThan(0.9);
+		const goal = from + (range(node) - from) * progress;
+		// Some engines' scroll positions are whole pixels.
+		expect(Math.abs(scrolled(node) - goal)).toBeLessThanOrEqual(1);
 		for (const animation of last) animation.finish();
 		await expect.poll(() => area.hasAttribute(`data-overflow-${letter}-end`)).toBe(false);
 		await expect.poll(() => fade('end')).toBe(0);

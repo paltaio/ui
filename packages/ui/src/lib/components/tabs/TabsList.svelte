@@ -7,7 +7,7 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import ScrollArea from '../scroll-area/ScrollArea.svelte';
-	import { Glide, type Box } from './glide.svelte.js';
+	import { boxOf, Glide, type Box } from './glide.svelte.js';
 	import { getTabs } from './tabs.svelte.js';
 	import type { TabsVariant } from './types.js';
 	import './tabs.css';
@@ -44,7 +44,7 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 		variant === 'glide' || (variant === 'line' && root.orientation === 'horizontal')
 	);
 
-	/** The layout box of the selected trigger in the list. Layout leaves transforms out. */
+	/** The layout box of the selected trigger in the list. */
 	let box: Box | null = $state(null);
 	/** Set when the indicator jumps to `box` instead of sliding there. */
 	let instant = $state(true);
@@ -53,12 +53,7 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 	function place(slide: boolean) {
 		const node = root.selectedTrigger;
 		instant = !slide;
-		box = node && {
-			x: node.offsetLeft,
-			y: node.offsetTop,
-			width: node.offsetWidth,
-			height: node.offsetHeight
-		};
+		box = node && boxOf(node);
 		if (variant === 'glide') glide.aim(box, slide);
 	}
 
@@ -76,24 +71,26 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 	 * Moves the indicator at once when the list, a trigger, or the glide's track changes size: a
 	 * resized container, a font that loads, or a label that changes. Bindings measure size only; the
 	 * indicator also needs each trigger's offset in the list, so one observer watches all of them.
-	 * The observer also reports each element once as it starts; a report that changes nothing is
-	 * left alone, so it does not cut short a slide that has begun.
+	 * The observer also reports each element once as it starts, and after that only an element whose
+	 * size changed. A report that leaves the selected trigger's box and the track's size as they
+	 * were is left alone, so it does not cut short a slide that has begun.
 	 */
 	function observe(list: HTMLElement) {
 		const viewport = root.viewport;
-		const size = () => viewport && `${viewport.clientWidth} ${viewport.clientHeight}`;
-		let track = size();
-		const observer = new ResizeObserver(() => {
+		let first = true;
+		const observer = new ResizeObserver((entries) => {
+			const resized = !first && entries.some((entry) => entry.target === viewport);
+			first = false;
 			const node = root.selectedTrigger;
+			const now = node && boxOf(node);
 			const held =
-				node !== null &&
+				now !== null &&
 				box !== null &&
-				node.offsetLeft === box.x &&
-				node.offsetTop === box.y &&
-				node.offsetWidth === box.width &&
-				node.offsetHeight === box.height;
-			if (held && size() === track) return;
-			track = size();
+				now.x === box.x &&
+				now.y === box.y &&
+				now.width === box.width &&
+				now.height === box.height;
+			if (held && !resized) return;
 			place(false);
 			// A slide under way goes on to the new middle; otherwise the track moves at once.
 			if (variant === 'glide' && node) glide.center(node, glide.sliding);
@@ -122,7 +119,7 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 		style:--palta-tabs-easing={easing}
 	>
 		<span
-			{@attach glide.attachIndicator}
+			{@attach variant === 'glide' && glide.attachIndicator}
 			class="palta-tabs-indicator"
 			data-slot="tabs-indicator"
 			data-instant={instant ? '' : undefined}
