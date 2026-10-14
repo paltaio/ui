@@ -89,13 +89,21 @@
 		width: var(--palta-tooltip-offset);
 	}
 
-	/* A closing tooltip, gap and all, takes no presses. */
+	/*
+	 * A closing tooltip, gap and all, takes no presses. The end of the empty animation, as long as
+	 * the fade, takes it out of the DOM.
+	 */
 	.palta-tooltip-content[data-state='closed'] {
 		opacity: 0;
 		scale: 0.98;
 		pointer-events: none;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-exit);
+		/* A 0s animation does not reliably fire its events in Chromium. */
+		animation: palta-tooltip-exit max(var(--palta-duration-hover), 1ms);
+	}
+
+	@keyframes palta-tooltip-exit {
 	}
 
 	.palta-tooltip-content .palta-kbd {

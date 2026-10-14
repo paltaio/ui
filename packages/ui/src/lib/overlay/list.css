@@ -45,13 +45,21 @@
 		}
 	}
 
-	/* A closing panel shrinks back faster than it opened, and takes no presses. */
+	/*
+	 * A closing panel shrinks back faster than it opened, and takes no presses. The end of the empty
+	 * animation, as long as the fade, takes it out of the DOM.
+	 */
 	.palta-list[data-state='closed'] {
 		opacity: 0;
 		scale: 0.96;
 		pointer-events: none;
 		transition-duration: var(--palta-floating-duration, var(--palta-duration-fast));
 		transition-timing-function: var(--palta-floating-easing, var(--palta-ease-standard));
+		/* A 0s animation does not reliably fire its events in Chromium. */
+		animation: palta-list-exit max(var(--palta-floating-duration, var(--palta-duration-fast)), 1ms);
+	}
+
+	@keyframes palta-list-exit {
 	}
 
 	/*

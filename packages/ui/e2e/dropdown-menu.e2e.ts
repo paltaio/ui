@@ -608,7 +608,11 @@ test.describe('placement', () => {
 		const left = await page.evaluate(
 			() =>
 				[...document.querySelectorAll('[data-slot="dropdown-menu-content"]')].filter((el) =>
-					el.getAnimations().some((a) => a.playState === 'running')
+					el
+						.getAnimations()
+						.some(
+							(a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 1
+						)
 				).length
 		);
 		expect(left).toBe(0);

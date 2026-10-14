@@ -73,10 +73,7 @@ is in, or `document.body`, placed next to the trigger, at least as wide as it, a
 		if (select.open && sized) untrack(() => select.revealHighlighted());
 	});
 
-	const content = presence(
-		() => select.open,
-		() => ref
-	);
+	const content = presence(() => select.open, 'palta-list-exit');
 
 	// The list takes its name from what names the trigger, read each time the list mounts.
 	const naming = $derived(
@@ -110,6 +107,7 @@ is in, or `document.body`, placed next to the trigger, at least as wide as it, a
 		{...rest}
 		{@attach portal(to, () => host?.())}
 		{@attach position}
+		{@attach content.attach}
 		{@attach select.attachContent}
 		id={select.contentId}
 		role="listbox"

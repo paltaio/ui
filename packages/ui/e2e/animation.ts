@@ -51,24 +51,27 @@ export async function waitForStillPage(page: Page) {
 		.toBe(0);
 }
 
-/** The animations of the element, its pseudo-elements and its subtree that run and take time. */
+/**
+ * The animations of the element, its pseudo-elements and its subtree that run and take time. The
+ * 1ms of an empty end marker does not count.
+ */
 export const running = (locator: Locator) =>
 	locator.evaluate(
 		(el) =>
 			el
 				.getAnimations({ subtree: true })
 				.filter(
-					(a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 0
+					(a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 1
 				).length
 	);
 
-/** The animations anywhere on the page that run and take time. */
+/** The animations anywhere on the page that run and take time, past the 1ms of an empty end marker. */
 export const pageRunning = (page: Page) =>
 	page.evaluate(
 		() =>
 			document
 				.getAnimations()
 				.filter(
-					(a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 0
+					(a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 1
 				).length
 	);

@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { tab, wait } from '../shared.test.utils.js';
-import { transitions } from '../style.test.utils.js';
+import { finish, transitions } from '../style.test.utils.js';
 import SelectHarness from './SelectHarness.test.svelte';
 import { content, highlighted, listbox, trigger, value } from './select.test.utils.js';
 
@@ -60,7 +60,7 @@ test('a closing list stays in the DOM until its exit animation ends, and takes n
 	expect((node as HTMLElement).inert).toBe(true);
 	await expect.element(trigger()).not.toHaveAttribute('aria-activedescendant');
 
-	for (const transition of transitions(node)) transition.finish();
+	finish(node.getAnimations());
 	await expect.element(content()).not.toBeInTheDocument();
 	await expect.element(value()).toHaveTextContent('none');
 });

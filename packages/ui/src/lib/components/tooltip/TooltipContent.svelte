@@ -46,10 +46,7 @@ in, or `document.body`, placed next to the trigger and kept in view.
 	const host = getOverlayHost();
 
 	let placed: { side: TooltipSide; align: TooltipAlign } | null = $state(null);
-	const content = presence(
-		() => root.open,
-		() => ref
-	);
+	const content = presence(() => root.open, 'palta-tooltip-exit');
 
 	function describe(node: HTMLElement) {
 		const trigger = root.triggerNode;
@@ -84,6 +81,7 @@ in, or `document.body`, placed next to the trigger and kept in view.
 		{...rest}
 		{@attach portal(to, () => host?.())}
 		{@attach position}
+		{@attach content.attach}
 		{@attach describe}
 		{@attach root.attachContent}
 		{@attach root.layer.attach}

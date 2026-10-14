@@ -128,47 +128,57 @@ export function place(node: HTMLElement, trigger: HTMLElement, options: PlaceOpt
 
 /**
  * Whether content that animates out should be in the DOM: from the first open after mount, and
- * after closing until its exit animations end. The phase is still `open` when `open` turns false,
- * so the content is in the DOM when its closed state starts the exit. Call during component
- * initialization. `onexit` runs with the content when the exit starts.
+ * after closing until its exit ends. The phase is still `open` when `open` turns false, so the
+ * content is in the DOM when its closed state starts the exit. Call during component
+ * initialization and attach `attach` to the content. `onexit` runs with the content when the exit
+ * starts.
+ *
+ * The closed content runs `exit`, an empty CSS animation as long as its exit, and the
+ * `animationend` of that animation on the content's own element ends the exit, also at 0 ms.
  */
 export function presence(
 	open: () => boolean,
-	node: () => HTMLElement | null,
+	exit: string,
 	onexit?: (node: HTMLElement) => void
-): { readonly present: boolean } {
+): { readonly present: boolean; readonly attach: Attachment<HTMLElement> } {
 	let mounted = $state(false);
 	let phase: 'open' | 'closing' | 'closed' = $state('closed');
+	let content: HTMLElement | null = null;
 
 	onMount(() => {
 		mounted = true;
 	});
 
-	let exit = 0;
 	$effect(() => {
 		const isOpen = open();
 		untrack(() => {
-			exit++;
-			const current = node();
-			if (isOpen || phase !== 'open' || !current) {
+			if (isOpen || phase !== 'open' || !content) {
 				phase = isOpen ? 'open' : 'closed';
 				return;
 			}
-			onexit?.(current);
+			onexit?.(content);
 			phase = 'closing';
-			const id = exit;
-			Promise.allSettled(current.getAnimations().map((animation) => animation.finished)).then(
-				() => {
-					if (id === exit) phase = 'closed';
-				}
-			);
 		});
 	});
+
+	const attach: Attachment<HTMLElement> = (node) => {
+		content = node;
+		const off = on(node, 'animationend', (event) => {
+			if (event.target === node && event.animationName === exit && phase === 'closing') {
+				phase = 'closed';
+			}
+		});
+		return () => {
+			off();
+			if (content === node) content = null;
+		};
+	};
 
 	return {
 		get present() {
 			return mounted && (open() || phase !== 'closed');
-		}
+		},
+		attach
 	};
 }
 

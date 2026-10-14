@@ -232,7 +232,7 @@ test('duration and easing set the transitions of the menu and the submenu, openi
 	await expect.element(content()).toHaveAttribute('data-state', 'closed');
 	const closing = await running(node);
 	expect(timing(closing)).toEqual(expected);
-	finish(closing);
+	finish(node.getAnimations());
 	await expect.element(content()).not.toBeInTheDocument();
 });
 

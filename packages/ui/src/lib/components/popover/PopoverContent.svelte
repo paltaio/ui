@@ -71,7 +71,7 @@ in, or `document.body`, placed next to the trigger and kept in view. It is named
 
 	const content = presence(
 		() => popover.open,
-		() => ref,
+		'palta-list-exit',
 		(node) => {
 			// Closed from outside, through `open`: focus inside goes back to the trigger.
 			if (node.contains(document.activeElement)) popover.triggerNode?.focus();
@@ -103,6 +103,7 @@ in, or `document.body`, placed next to the trigger and kept in view. It is named
 		{...rest}
 		{@attach portal(to, () => host?.())}
 		{@attach position}
+		{@attach content.attach}
 		{@attach popover.attachContent}
 		id={popover.contentId}
 		role="dialog"

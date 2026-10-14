@@ -77,10 +77,7 @@ and kept in view.
 		if (combobox.open && sized) untrack(() => combobox.revealHighlighted());
 	});
 
-	const content = presence(
-		() => combobox.open,
-		() => ref
-	);
+	const content = presence(() => combobox.open, 'palta-list-exit');
 
 	// The list takes its name from what names the field, read each time the list mounts.
 	const naming = $derived(
@@ -117,6 +114,7 @@ and kept in view.
 		{...rest}
 		{@attach portal(to, () => host?.())}
 		{@attach position}
+		{@attach content.attach}
 		{@attach combobox.attachContent}
 		id={combobox.contentId}
 		role={listed ? 'listbox' : undefined}

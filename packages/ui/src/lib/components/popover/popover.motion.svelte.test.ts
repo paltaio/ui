@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { transitions } from '../style.test.utils.js';
+import { finish, transitions } from '../style.test.utils.js';
 import PopoverHarness from './PopoverHarness.test.svelte';
 import { content, open } from './popover.test.utils.js';
 
@@ -24,6 +24,6 @@ test('the content stays in the DOM until its exit animation ends, and takes no p
 	expect(getComputedStyle(node).pointerEvents).toBe('none');
 	expect(content().element()).toBe(node);
 
-	for (const transition of closing) transition.finish();
+	finish(node.getAnimations());
 	await expect.element(content()).not.toBeInTheDocument();
 });

@@ -164,7 +164,7 @@ Renders a `<div role="listbox">` while the list is open or closing. Without `to`
 
 The list stays 8px inside the viewport: it flips to the opposite side when its own side has no room and shifts along its side. It is at least as wide as the trigger, never wider or taller than the room it has, at most 20rem tall, and scrolls inside when its items do not fit.
 
-Without `duration` and `easing` the list opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing.
+Without `duration` and `easing` the list opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing. Closing content runs the empty `palta-list-exit` animation for as long as it closes, and leaves the DOM when it ends. An `animation` set on the content replaces it, and closed content then stays in the DOM: on `[data-state='closed']`, add `palta-list-exit` to your list with the closing duration, as in `animation: my-exit 150ms, palta-list-exit 150ms`.
 
 ## Select.Item
 

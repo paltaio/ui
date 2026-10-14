@@ -255,17 +255,26 @@ test('long text wraps at the maximum width', async () => {
 	expect(content.getBoundingClientRect().height).toBeGreaterThan(line * 2);
 });
 
-test('under reduced motion the content leaves the DOM at once on close', async () => {
+test('under reduced motion a close hides the content at once, and it leaves the DOM within two frames', async () => {
 	const html = document.documentElement;
 	html.toggleAttribute('data-rm', true);
 	onTestFinished(() => html.removeAttribute('data-rm'));
 	await render(TooltipHarness);
 	await tab();
 	await expect.element(tooltip()).toBeVisible();
-	expect(tooltip().element().getAnimations()).toEqual([]);
+	const content = tooltip().element() as HTMLElement;
+	expect(content.getAnimations()).toEqual([]);
 
 	await userEvent.keyboard('{Escape}');
-	expect(tooltip().query()).toBeNull();
+	expect(content.getAttribute('data-state')).toBe('closed');
+	// A frame can pass before the key press returns, and the content can be gone already.
+	if (content.isConnected) {
+		expect(getComputedStyle(content).opacity).toBe('0');
+		expect(getComputedStyle(content).pointerEvents).toBe('none');
+	}
+	await frame();
+	await frame();
+	expect(content.isConnected).toBe(false);
 });
 
 test('a key cap in the content keeps the height of a line', async () => {

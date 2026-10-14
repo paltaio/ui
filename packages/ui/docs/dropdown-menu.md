@@ -165,7 +165,7 @@ Renders a `<div role="menu">` while the menu is open or closing, and nothing whi
 
 The content stays 8px inside the viewport and never covers its trigger: it flips to the opposite side when its own side has no room, shifts along its side, and scrolls inside when it is taller than the room it has. It is at least 160px wide, or as wide as the trigger, and at most 336px.
 
-Without `duration` and `easing` the menu opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing.
+Without `duration` and `easing` the menu opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing. Closing content runs the empty `palta-list-exit` animation for as long as it closes, and leaves the DOM when it ends. An `animation` set on the content replaces it, and closed content then stays in the DOM: on `[data-state='closed']`, add `palta-list-exit` to your list with the closing duration, as in `animation: my-exit 150ms, palta-list-exit 150ms`.
 
 ## DropdownMenu.Item
 

@@ -53,7 +53,7 @@ rendered into an overlay host, placed next to its trigger, that animates in and 
 
 	const content = presence(
 		() => menu.open,
-		() => ref,
+		'palta-list-exit',
 		(node) => {
 			// Closed from outside, through `open`: focus inside goes back to the trigger.
 			if (node.contains(document.activeElement)) menu.triggerNode?.focus();
@@ -87,6 +87,7 @@ rendered into an overlay host, placed next to its trigger, that animates in and 
 		{...rest}
 		{@attach portal(to, () => menu.parent?.contentNode?.parentElement ?? host?.())}
 		{@attach position}
+		{@attach content.attach}
 		{@attach menu.attachContent}
 		id={menu.contentId}
 		role="menu"

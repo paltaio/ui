@@ -154,7 +154,7 @@ The content stays 8px inside the viewport: it flips to the opposite side when it
 
 The content is a flex column with `--palta-space-3` between its children. Fields, forms, and other blocks fill its width; a `Button` placed straight in it keeps the width of its label.
 
-Without `duration` and `easing` the popover opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing. Opening fades the content in and grows it a little out of the trigger's side; closing reverses it, faster, and the closing content takes no presses. Under reduced motion both are instant, also with `duration` set.
+Without `duration` and `easing` the popover opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing. Opening fades the content in and grows it a little out of the trigger's side; closing reverses it, faster, and the closing content takes no presses. Under reduced motion both are instant, also with `duration` set. Closing content runs the empty `palta-list-exit` animation for as long as it closes, and leaves the DOM when it ends. An `animation` set on the content replaces it, and closed content then stays in the DOM: on `[data-state='closed']`, add `palta-list-exit` to your list with the closing duration, as in `animation: my-exit 150ms, palta-list-exit 150ms`.
 
 ## Popover.Title and Popover.Description
 
