@@ -1,6 +1,6 @@
 <!--
 @component
-A glide row and a glide column, with a switch that slows both down.
+A glide row and a glide column, with checkboxes that turn on slow motion and manual activation for both.
 -->
 <script lang="ts">
 	import { Tabs } from '#lib';
@@ -10,6 +10,7 @@ A glide row and a glide column, with a switch that slows both down.
 	let column = $state('general');
 	/** The slide duration in milliseconds while slow motion is on: five times the default. */
 	let slowDuration: number | undefined = $state();
+	let activation: 'automatic' | 'manual' = $state('automatic');
 
 	function toggleSlow(event: Event & { currentTarget: HTMLInputElement }) {
 		const base = getComputedStyle(event.currentTarget).getPropertyValue(
@@ -42,7 +43,7 @@ A glide row and a glide column, with a switch that slows both down.
 </script>
 
 <div class="glide">
-	<Tabs.Root bind:value={stage}>
+	<Tabs.Root bind:value={stage} {activation}>
 		<Tabs.List variant="glide" size="sm" duration={slowDuration} aria-label="Deployment">
 			{#each stages as { value, label } (value)}
 				<Tabs.Trigger {value}>{label}</Tabs.Trigger>
@@ -54,7 +55,7 @@ A glide row and a glide column, with a switch that slows both down.
 			</Tabs.Content>
 		{/each}
 	</Tabs.Root>
-	<Tabs.Root bind:value={column} orientation="vertical" class="glide-column">
+	<Tabs.Root bind:value={column} orientation="vertical" {activation} class="glide-column">
 		<Tabs.List variant="glide" size="sm" duration={slowDuration} aria-label="Project settings">
 			{#each columns as { value, label } (value)}
 				<Tabs.Trigger {value}>{label}</Tabs.Trigger>
@@ -66,9 +67,16 @@ A glide row and a glide column, with a switch that slows both down.
 			</Tabs.Content>
 		{/each}
 	</Tabs.Root>
-	<label class="slow">
+	<label class="option">
 		<input type="checkbox" onchange={toggleSlow} />
 		Slow motion
+	</label>
+	<label class="option">
+		<input
+			type="checkbox"
+			onchange={(event) => (activation = event.currentTarget.checked ? 'manual' : 'automatic')}
+		/>
+		Manual activation
 	</label>
 </div>
 
@@ -84,7 +92,7 @@ A glide row and a glide column, with a switch that slows both down.
 		block-size: calc(var(--palta-space-12) * 3.5);
 	}
 
-	.slow {
+	.option {
 		display: flex;
 		align-items: center;
 		gap: var(--palta-space-2);
