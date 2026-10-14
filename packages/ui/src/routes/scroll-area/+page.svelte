@@ -355,6 +355,7 @@
 	.areas :global(.snap) {
 		scroll-snap-type: x mandatory;
 		scroll-padding-inline: var(--palta-space-3);
+		scroll-behavior: smooth;
 	}
 
 	.snap-card {
