@@ -1,6 +1,17 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { frames } from './animation.js';
 import { example, open } from './gallery.js';
-import { center, rect } from './geometry.js';
+import { center, line, rect, type Point } from './geometry.js';
+import {
+	between,
+	click,
+	Drag,
+	expectFalling,
+	expectRising,
+	press as key,
+	record,
+	type Frame
+} from './motion.js';
 import { Finger } from './pointer.js';
 
 const detailsHandle = (page: Page) =>
@@ -60,6 +71,100 @@ async function recordStates(page: Page) {
 		}).observe(el, { characterData: true, childList: true, subtree: true });
 	});
 	return () => note.evaluate((el: HTMLElement & { states?: string[] }) => el.states ?? []);
+}
+
+/** Lengths along a group of a panel that fills, a handle, and the sized panel after it. */
+interface Split {
+	panel: number;
+	other: number;
+	line: number;
+	group: number;
+	/** From the end of the panel that fills to the line, and from the line to the sized panel. */
+	seams: number[];
+	/** The sized panel's content, and how far its start lies from the panel's start. */
+	content: number;
+	offset: number;
+}
+
+/** Measures a group of a panel that fills, a handle, and a sized panel. Runs in the page. */
+const split = (group: Element): Split => {
+	const vertical = group.getAttribute('data-direction') === 'vertical';
+	const span = (el: Element) => {
+		const r = el.getBoundingClientRect();
+		return vertical ? [r.top, r.bottom] : [r.left, r.right];
+	};
+	const parts = group.querySelectorAll(
+		':scope > [data-slot="resizable-panel"], :scope > [data-slot="resizable-handle"]'
+	);
+	const [other, line, panel] = [...parts].map(span);
+	const content = span(parts[2].querySelector('[data-slot="resizable-panel-content"]')!);
+	const [start, end] = span(group);
+	return {
+		panel: panel[1] - panel[0],
+		other: other[1] - other[0],
+		line: line[1] - line[0],
+		group: end - start,
+		seams: [line[0] - other[1], panel[0] - line[1]],
+		content: content[1] - content[0],
+		offset: content[0] - panel[0]
+	};
+};
+
+const lengths = (seen: Frame<Split>[]) => seen.map((frame) => frame.value.panel);
+
+/**
+ * The largest change of the panel's length from one frame to the next. A change after a frame
+ * longer than 1/60 s counts as the change over 1/60 s at the same speed, so a browser that draws
+ * fewer frames under load still passes. A frame measures what a motion driven from frame callbacks
+ * drew in the frame before, so the longer of the two frames counts.
+ */
+const largestStep = (seen: Frame<Split>[]) =>
+	Math.max(
+		...seen.slice(1).map((frame, i) => {
+			const last = frame.t - seen[i].t;
+			const before = i > 0 ? seen[i].t - seen[i - 1].t : 0;
+			const scale = Math.min(1, 1000 / 60 / Math.max(last, before));
+			return Math.abs(frame.value.panel - seen[i].value.panel) * scale;
+		})
+	);
+
+/** The panel's lengths, rounded, with the milliseconds between frames, for a failure message. */
+const trace = (seen: Frame<Split>[]) =>
+	seen
+		.map(
+			(frame, i) =>
+				`${Math.round(frame.value.panel)}+${Math.round(frame.t - (seen[i - 1]?.t ?? frame.t))}ms`
+		)
+		.join(' ');
+
+/**
+ * Fails unless the panel moves from `from` to `to` through frames between the two, at most 40px a
+ * frame, and ends there: falling all the way to collapse, and rising to expand, past `to` by at
+ * most 1%. At 60 frames a second the 40px cap spreads the motion over several frames; a browser
+ * that draws fewer under load shows fewer.
+ */
+function expectSpring(seen: Frame<Split>[], from: number, to: number, label: string) {
+	const values = lengths(seen);
+	expect(Math.abs(values.at(-1)! - to), `${label}: ends at ${to}`).toBeLessThan(0.5);
+	expect(
+		between(values, Math.min(from, to), Math.max(from, to)).length,
+		`${label}: frames in motion, ${trace(seen)}`
+	).toBeGreaterThan(0);
+	expect(largestStep(seen), `${label}: largest step, ${trace(seen)}`).toBeLessThanOrEqual(40);
+	if (to < from) {
+		expectFalling(values, from + 0.5);
+	} else {
+		const peak = values.indexOf(Math.max(...values));
+		expectRising(values.slice(0, peak + 1), from - 0.5);
+		expect(values[peak], `${label}: overshoot`).toBeLessThanOrEqual(to + Math.max(0.5, to / 100));
+	}
+}
+
+/** Where a press lands on the line of a panel collapsed at the outer edge: inside the group. */
+async function collapsedLine(handle: Locator): Promise<Point> {
+	await handle.scrollIntoViewIfNeeded();
+	const { x, y } = center(await rect(handle));
+	return { x: x - 4, y };
 }
 
 test.describe('mouse', () => {
@@ -273,6 +378,40 @@ test.describe('group size', () => {
 		await expect.poll(share).toBeCloseTo(0.38, 2);
 		await expect(details).toHaveAttribute('aria-valuenow', '320');
 		await expect(hosts).toHaveAttribute('aria-valuenow', '38');
+	});
+});
+
+test.describe('saved size', () => {
+	test('a drag saves the size once, on release, and the page shows it again after a reload', async ({
+		page
+	}) => {
+		await open(page, '/resizable');
+		const region = example(page, 'Persisted size');
+		const handle = region.getByRole('separator', { name: 'Resize host details' });
+		const note = region.getByText(/^Saved width:/);
+		await expect(note).toHaveText('Saved width: none');
+		await note.evaluate((el: HTMLElement & { texts?: string[] }) => {
+			const texts: string[] = [];
+			el.texts = texts;
+			new MutationObserver(() => {
+				const text = el.textContent ?? '';
+				if (texts.at(-1) !== text) texts.push(text);
+			}).observe(el, { characterData: true, childList: true, subtree: true });
+		});
+
+		await drag(page, handle, -60, 0);
+		await expect.poll(() => value(handle)).toBeGreaterThan(38);
+		const size = await value(handle);
+		await expect(note).toHaveText(`Saved width: ${size}%`);
+		expect(await note.evaluate((el: HTMLElement & { texts?: string[] }) => el.texts)).toEqual([
+			`Saved width: ${size}%`
+		]);
+
+		await open(page, '/resizable');
+		await expect(handle).toHaveAttribute('aria-valuenow', String(size));
+		const panel = await panelOf(handle);
+		const width = (await rect(groupOf(panel))).width;
+		expect(Math.abs((await rect(panel)).width - (width * size) / 100)).toBeLessThanOrEqual(1);
 	});
 });
 
@@ -579,6 +718,383 @@ test.describe('motion', () => {
 			expect((await rect(panel)).width).toBeCloseTo(440, 0);
 			await page.mouse.up();
 			await expect(handle).toHaveAttribute('aria-valuenow', '440');
+		});
+	});
+});
+
+test.describe('collapse and expand', { tag: '@motion' }, () => {
+	test.beforeEach(async ({ page }) => {
+		await open(page, '/resizable');
+	});
+
+	/** The App shell group, whose details panel is 320px wide and collapses to 0 at the end. */
+	const shell = async (page: Page) => groupOf(await panelOf(detailsHandle(page)));
+
+	/**
+	 * Takes the terminal of the editor example to its largest size, so its collapse is long
+	 * enough for a browser that draws few frames under load to show it.
+	 */
+	async function tallTerminal(page: Page) {
+		const handle = terminalHandle(page);
+		await handle.focus();
+		await page.keyboard.press('End');
+		await expect.poll(() => value(handle)).toBeGreaterThan(79);
+		await expect(stateNote(page)).toHaveText('Terminal state: expanded');
+	}
+
+	test('Enter, Home and an arrow key spring the panel, at most 40px a frame', async ({ page }) => {
+		const handle = detailsHandle(page);
+		const group = await shell(page);
+		await handle.focus();
+		for (const [name, from, to] of [
+			['Enter', 320, 0],
+			['Enter', 0, 320],
+			['Home', 320, 0],
+			['ArrowLeft', 0, 288]
+		] as const) {
+			const seen = await record(group, split, () => key(page, name), 1000);
+			expectSpring(seen, from, to, `${name} to ${to}`);
+		}
+		await expect(handle).toHaveAttribute('aria-valuenow', '288');
+	});
+
+	test('Enter springs a percent panel down to its strip and back, at most 40px a frame', async ({
+		page
+	}) => {
+		const handle = terminalHandle(page);
+		const group = groupOf(await panelOf(handle));
+		await tallTerminal(page);
+		const open = (await rect(await panelOf(handle))).height;
+		const length = (await rect(group)).height;
+		const strip = (length * Number(await handle.getAttribute('aria-valuemin'))) / 100;
+
+		const shut = await record(group, split, () => key(page, 'Enter'), 1000);
+		expectSpring(shut, open, strip, 'collapse');
+		await expect(stateNote(page)).toHaveText('Terminal state: collapsed');
+		const opened = await record(group, split, () => key(page, 'Enter'), 1000);
+		expectSpring(opened, strip, open, 'expand');
+		await expect(stateNote(page)).toHaveText('Terminal state: expanded');
+	});
+
+	test('a click on the collapsed handle, a double-click, and the app toggle spring the panel, at most 40px a frame', async ({
+		page
+	}) => {
+		const handle = detailsHandle(page);
+		const panel = await panelOf(handle);
+		const group = await shell(page);
+		const toggle = example(page, 'App shell').getByRole('button', { name: 'Toggle details' });
+		const drag = new Drag(handle);
+		await handle.focus();
+		await page.keyboard.press('Home');
+		await expect(panel).toHaveAttribute('data-state', 'collapsed');
+
+		const at = await collapsedLine(handle);
+		const clicked = await record(
+			group,
+			split,
+			async () => {
+				await drag.down(at);
+				await drag.up();
+			},
+			1000
+		);
+		expectSpring(clicked, 0, 320, 'click');
+
+		const closed = await record(group, split, () => click(toggle), 1000);
+		expectSpring(closed, 320, 0, 'toggle to close');
+		const reopened = await record(group, split, () => click(toggle), 1000);
+		expectSpring(reopened, 0, 320, 'toggle to open');
+
+		// Opened from collapsed toward its last size, a double-click turns it to defaultSize.
+		await handle.focus();
+		await page.keyboard.press('End');
+		await expect(handle).toHaveAttribute('aria-valuenow', '440');
+		await page.keyboard.press('Enter');
+		await expect(panel).toHaveAttribute('data-state', 'collapsed');
+		const twice = await collapsedLine(handle);
+		const reset = await record(group, split, () => drag.dblclick(twice), 1000);
+		const values = lengths(reset);
+		expect(values.at(-1)).toBeCloseTo(320, 0);
+		expect(between(values, 0, 320).length, trace(reset)).toBeGreaterThan(0);
+		expect(largestStep(reset), trace(reset)).toBeLessThanOrEqual(40);
+		await expect(handle).toHaveAttribute('aria-valuenow', '320');
+	});
+
+	test('collapsing and expanding keep the content at its open size, moving with the edge, so its text does not wrap again', async ({
+		page
+	}) => {
+		await tallTerminal(page);
+		for (const handle of [detailsHandle(page), terminalHandle(page)]) {
+			const panel = await panelOf(handle);
+			const group = groupOf(panel);
+			await handle.focus();
+			const vertical = (await handle.getAttribute('aria-orientation')) === 'horizontal';
+			const box = await rect(panel);
+			const full = vertical ? box.height : box.width;
+			for (const way of ['collapse', 'expand']) {
+				const seen = await record(group, split, () => key(page, 'Enter'), 1000);
+				const values = lengths(seen);
+				const [low, high] = [Math.min(...values), Math.max(...values)];
+				const moving = seen.filter(({ value }) => between([value.panel], low, high).length > 0);
+				expect(moving.length, `${way}: frames in motion`).toBeGreaterThan(0);
+				for (const { value } of moving) {
+					expect(Math.abs(value.content - full), `${way}: content length`).toBeLessThanOrEqual(0.5);
+					expect(Math.abs(value.offset), `${way}: content start`).toBeLessThanOrEqual(0.5);
+				}
+			}
+		}
+	});
+
+	test('the panel that fills grows and shrinks with the panel on every frame, with no gap or overlap', async ({
+		page
+	}) => {
+		await tallTerminal(page);
+		for (const handle of [detailsHandle(page), terminalHandle(page)]) {
+			const group = groupOf(await panelOf(handle));
+			await handle.focus();
+			for (const way of ['collapse', 'expand']) {
+				const seen = await record(group, split, () => key(page, 'Enter'), 1000);
+				const values = lengths(seen);
+				const [low, high] = [Math.min(...values), Math.max(...values)];
+				expect(between(values, low, high).length, `${way}: frames in motion`).toBeGreaterThan(0);
+				for (const { value } of seen) {
+					expect(
+						Math.abs(value.other + value.line + value.panel - value.group),
+						`${way}: lengths add up to the group`
+					).toBeLessThanOrEqual(1);
+					for (const seam of value.seams) {
+						expect(Math.abs(seam), `${way}: seams`).toBeLessThanOrEqual(0.5);
+					}
+				}
+			}
+		}
+	});
+
+	test('a drag past the collapse point springs shut, and back past the expand point springs open, at most 40px a frame', async ({
+		page
+	}) => {
+		const handle = detailsHandle(page);
+		const group = await shell(page);
+		await handle.scrollIntoViewIfNeeded();
+		const start = center(await rect(handle));
+		// Past where the pointer asks for 0px, so the collapsed panel shows no peek.
+		const far = { x: start.x + 324, y: start.y };
+		const drag = new Drag(handle);
+
+		const seen = await record(
+			group,
+			split,
+			async () => {
+				await drag.down(start);
+				await drag.through(line(start, far, 27));
+				await frames(page, 30);
+				await drag.through(line(far, start, 27));
+				await frames(page, 30);
+				await drag.up();
+			},
+			300
+		);
+		const values = lengths(seen);
+		const shut = values.indexOf(Math.min(...values));
+		expect(values[shut], 'collapsed while held').toBeLessThan(0.5);
+		// When the pointer passes the collapse point, at 144px, the edge resists at 288 - 0.3 * 144
+		// and the collapsed panel peeks at 0.3 * 144. When it passes the expand point, at 216px, the
+		// panel peeks at 0.3 * 216 and opens to 288.
+		const shown = trace(seen);
+		expect(between(values.slice(0, shut), 44, 245).length, `shut, ${shown}`).toBeGreaterThan(0);
+		expect(between(values.slice(shut), 65, 288).length, `open, ${shown}`).toBeGreaterThan(0);
+		expect(largestStep(seen), shown).toBeLessThanOrEqual(40);
+		expect(values.at(-1)).toBeCloseTo(320, 0);
+		await expect(handle).toHaveAttribute('aria-valuenow', '320');
+	});
+
+	test('released short of the collapse point, the edge springs back to the minimum without a jump', async ({
+		page
+	}) => {
+		const handle = detailsHandle(page);
+		const panel = await panelOf(handle);
+		const group = await shell(page);
+		await handle.scrollIntoViewIfNeeded();
+		const start = center(await rect(handle));
+		const drag = new Drag(handle);
+		await drag.down(start);
+		await drag.through(line(start, { x: start.x + 150, y: start.y }, 19));
+		// The pointer asks for 170px: the edge resists at 0.3 of the way under 288.
+		const held = 288 - 0.3 * (288 - 170);
+		await expect.poll(async () => (await rect(panel)).width).toBeCloseTo(held, 0);
+
+		const seen = await record(group, split, () => drag.up(), 800);
+		expectSpring(seen, held, 288, 'release');
+		await expect(handle).toHaveAttribute('aria-valuenow', '288');
+	});
+
+	test('released while it springs shut, the panel goes on to collapsed without a jump', async ({
+		page
+	}) => {
+		const handle = detailsHandle(page);
+		const group = await shell(page);
+		await handle.scrollIntoViewIfNeeded();
+		const start = center(await rect(handle));
+		const near = { x: start.x + 136, y: start.y };
+		const drag = new Drag(handle);
+		await drag.down(start);
+		await drag.through(line(start, near, 17));
+
+		const seen = await record(
+			group,
+			split,
+			async () => {
+				// The collapse point is 176px along.
+				await drag.through(line(near, { x: start.x + 192, y: start.y }, 7));
+				await drag.up();
+			},
+			1000
+		);
+		expectSpring(seen, lengths(seen)[0], 0, 'release');
+		await expect(handle).toHaveAttribute('aria-valuetext', 'Collapsed');
+	});
+
+	test('Enter during a collapse turns it around from where the edge is', async ({ page }) => {
+		const handle = detailsHandle(page);
+		const panel = await panelOf(handle);
+		const group = await shell(page);
+		await handle.focus();
+
+		const seen = await record(
+			group,
+			split,
+			async () => {
+				await key(page, 'Enter');
+				await page.waitForFunction(
+					() => document.getElementById('shell-details')!.getBoundingClientRect().width < 200,
+					null,
+					{ polling: 'raf' }
+				);
+				await key(page, 'Enter');
+			},
+			1000
+		);
+		const values = lengths(seen);
+		const turn = values.indexOf(Math.min(...values));
+		expect(values[turn], 'turned before it collapsed').toBeGreaterThan(40);
+		expect(values[turn]).toBeLessThan(200);
+		expectFalling(values.slice(0, turn + 1), 320.5);
+		expectSpring(seen.slice(turn), values[turn], 320, 'turned');
+		await expect(panel).toHaveAttribute('data-state', 'expanded');
+		await expect(handle).toHaveAttribute('aria-valuenow', '320');
+	});
+
+	/**
+	 * Presses 4px inside the line of the details panel once its width is past `width`, near an end
+	 * of a motion, where the edge moves slowly enough for the press to land on the line. Returns the
+	 * width the press holds.
+	 */
+	async function pressWhen(page: Page, drag: Drag, width: number, shrinking: boolean) {
+		const at = await page
+			.waitForFunction(
+				({ width, shrinking }) => {
+					const details = document.getElementById('shell-details')!;
+					const line = details.previousElementSibling!.getBoundingClientRect();
+					const now = details.getBoundingClientRect().width;
+					return (shrinking ? now <= width : now >= width)
+						? { x: line.left + line.width / 2 - 4, y: line.top + line.height / 2 }
+						: null;
+				},
+				{ width, shrinking },
+				{ polling: 'raf' }
+			)
+			.then((found) => found.jsonValue());
+		await drag.down(at!);
+		const panel = page.locator('#shell-details');
+		const held = (await rect(panel)).width;
+		await frames(page, 10);
+		expect((await rect(panel)).width, 'the press holds the edge').toBeCloseTo(held, 0);
+		return held;
+	}
+
+	test('a press during an expand holds the edge, and released without moving it lets the expand go on', async ({
+		page,
+		browserName
+	}) => {
+		const handle = detailsHandle(page);
+		const panel = await panelOf(handle);
+		const group = await shell(page);
+		const drag = new Drag(handle);
+		await handle.focus();
+		await page.keyboard.press('Enter');
+		await expect(panel).toHaveAttribute('data-state', 'collapsed');
+		await key(page, 'Enter');
+		// A mouse lands on the line only near the end of the expand. In WebKit the press goes to the
+		// handle from page script, so it comes early and leaves more of the expand for the few frames
+		// WebKit draws after the release.
+		const held = await pressWhen(page, drag, browserName === 'webkit' ? 4 : 296, false);
+		expect(held).toBeLessThan(318);
+
+		const seen = await record(group, split, () => drag.up(), 800);
+		expectSpring(seen, held, 320, 'release');
+		await expect(panel).toHaveAttribute('data-state', 'expanded');
+	});
+
+	test('a click during a collapse holds the edge, and opens the panel from there', async ({
+		page
+	}) => {
+		const handle = detailsHandle(page);
+		const panel = await panelOf(handle);
+		const group = await shell(page);
+		const drag = new Drag(handle);
+		await handle.focus();
+		await key(page, 'Enter');
+		const held = await pressWhen(page, drag, 24, true);
+		expect(held).toBeGreaterThan(2);
+
+		const seen = await record(group, split, () => drag.up(), 1000);
+		expectSpring(seen, held, 320, 'release');
+		await expect(panel).toHaveAttribute('data-state', 'expanded');
+	});
+
+	test.describe('reduced motion', () => {
+		test.use({ reducedMotion: 'reduce' });
+
+		test('Enter, a click and a drag past the collapse point collapse and expand in one frame', async ({
+			page
+		}) => {
+			const handle = detailsHandle(page);
+			const group = await shell(page);
+			await handle.focus();
+			const shut = await record(group, split, () => key(page, 'Enter'), 400);
+			expect(between(lengths(shut), 0, 320), 'Enter').toEqual([]);
+			expect(lengths(shut).at(-1)).toBeLessThan(0.5);
+
+			const drag = new Drag(handle);
+			const opened = await record(
+				group,
+				split,
+				async () => {
+					await drag.down(await collapsedLine(handle));
+					await drag.up();
+				},
+				400
+			);
+			expect(between(lengths(opened), 0, 320), 'click').toEqual([]);
+			expect(lengths(opened).at(-1)).toBeCloseTo(320, 0);
+
+			await handle.scrollIntoViewIfNeeded();
+			const start = center(await rect(handle));
+			const dragged = await record(
+				group,
+				split,
+				async () => {
+					await drag.down(start);
+					await drag.through(line(start, { x: start.x + 324, y: start.y }, 27));
+					await drag.up();
+				},
+				400
+			);
+			// The edge follows the pointer down to the minimum and holds there. Past the collapse point,
+			// at 144px, the collapsed panel peeks at 0.3 of the pointer's 144px and less.
+			expect(between(lengths(dragged), 44, 288), 'drag').toEqual([]);
+			expect(lengths(dragged).at(-1)).toBeLessThan(0.5);
+			await expect(handle).toHaveAttribute('aria-valuetext', 'Collapsed');
 		});
 	});
 });

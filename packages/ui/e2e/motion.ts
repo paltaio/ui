@@ -242,6 +242,15 @@ export class Drag {
 		if (webkit(this.page)) return this.send([{ type: 'pointerup', at: this.at }]);
 		await this.page.mouse.up();
 	}
+
+	async dblclick(at: Point) {
+		if (!webkit(this.page)) return this.page.mouse.dblclick(at.x, at.y);
+		for (let i = 0; i < 2; i++) {
+			await this.down(at);
+			await this.up();
+		}
+		await this.target.dispatchEvent('dblclick');
+	}
 }
 
 /**
