@@ -222,5 +222,5 @@ The list is a native list, so screen readers announce its name, its length, and 
 - `data-slot` on each part: `sortable-list`, `sortable-list-item` (each `<li>`), `sortable-list-handle`, `sortable-list-instructions`, and `sortable-list-status`.
 - Root: `data-dragging` while a pointer drags a row, and `data-disabled`.
 - Items: `data-lifted` while held, dragged, or settling after a drop, and `data-dragging` while a pointer drags it.
-- Handles: `data-state="dragging"` while held or dragged, and `data-disabled`.
+- Handles: `data-state="dragging"` while held or dragged, `data-disabled`, and `data-sortable-list-handle` on every handle, a `child` element too, which sets `touch-action: none`.
 - `--palta-sortable-list-time` sets how long a moved row takes to settle, `--palta-duration-moderate` by default, and `--palta-sortable-list-slide` how long the rows a drag passes take to slide, `--palta-duration-quick` by default. Set them on the root.

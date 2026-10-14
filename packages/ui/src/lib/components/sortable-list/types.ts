@@ -26,5 +26,6 @@ export interface SortableListHandleChildProps {
 	disabled: boolean;
 	'data-state': 'dragging' | undefined;
 	'data-disabled': '' | undefined;
+	'data-sortable-list-handle': '';
 	[key: symbol]: Attachment<HTMLElement>;
 }

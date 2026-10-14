@@ -96,6 +96,11 @@
 		transition: color var(--palta-duration-hover) var(--palta-ease-standard);
 	}
 
+	/* A touch on a handle, the library's or the app's own, drags the row rather than scrolling. */
+	[data-sortable-list-handle] {
+		touch-action: none;
+	}
+
 	.palta-sortable-list-handle > .palta-icon {
 		inline-size: var(--palta-icon-md);
 		block-size: var(--palta-icon-md);

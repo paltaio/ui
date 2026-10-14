@@ -267,7 +267,16 @@ export class SortableListState {
 
 	#keydown(event: KeyboardEvent, key: string) {
 		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-		if (this.disabled || this.#gesture?.moved) return;
+		if (this.#gesture?.moved) {
+			// A press focuses the handle, so Escape during a drag reaches it, and goes no further: an
+			// enclosing dialog stays open.
+			if (event.key !== 'Escape') return;
+			event.preventDefault();
+			event.stopPropagation();
+			this.#end(false);
+			return;
+		}
+		if (this.disabled) return;
 		const { keys, messages } = this.#options;
 		const preview = this.picked === key ? this.preview : null;
 		const press = event.key === ' ' || event.key === 'Enter';
@@ -368,8 +377,10 @@ export class SortableListState {
 		});
 		gesture.moved = true;
 		gesture.scroller = scroller(list);
-		const own = gesture.layout[from];
+		const { layout } = gesture;
+		const own = layout[from];
 		const size = own.bottom - own.top;
+		const gap = layout.length > 1 ? layout[1].top - layout[0].bottom : 0;
 		this.drag = {
 			key: gesture.key,
 			keys: keys.slice(),
@@ -378,23 +389,10 @@ export class SortableListState {
 			offset: 0,
 			slot: own.top,
 			size,
-			step: size + (parseFloat(getComputedStyle(list).rowGap) || 0)
+			step: size + gap
 		};
-		gesture.off = [
-			on(
-				window,
-				'keydown',
-				(event) => {
-					if (event.key !== 'Escape') return;
-					event.preventDefault();
-					event.stopPropagation();
-					this.#end(false);
-				},
-				{ capture: true }
-			),
-			// Switching to another window ends the drag with the row back in its place.
-			on(window, 'blur', () => this.#end(false))
-		];
+		// Switching to another window ends the drag with the row back in its place.
+		gesture.off = [on(window, 'blur', () => this.#end(false))];
 		const frame = () => {
 			const drag = this.drag;
 			if (!drag) return;
@@ -509,8 +507,6 @@ export class SortableListState {
 	attachHandle(row: SortableRow, node: HTMLElement, label: () => string) {
 		const { key } = row;
 		row.label = label;
-		// A touch on the handle drags the row rather than scrolling the page.
-		node.style.touchAction = 'none';
 		const off = [
 			on(node, 'pointerdown', (event) => this.#down(event, key, node)),
 			on(node, 'pointermove', (event) => this.#move(event)),
@@ -525,7 +521,6 @@ export class SortableListState {
 		];
 		return () => {
 			for (const stop of off) stop();
-			node.style.touchAction = '';
 			if (row.label === label) row.label = null;
 			if (this.#gesture?.node === node) this.#end(false);
 			if (this.picked === key) this.picked = null;

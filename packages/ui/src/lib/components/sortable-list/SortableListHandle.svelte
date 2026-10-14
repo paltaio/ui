@@ -59,6 +59,7 @@ a `Button`, and put that element's attributes on it directly.
 		disabled: list.disabled,
 		'data-state': list.dragging(item.key) ? 'dragging' : undefined,
 		'data-disabled': list.disabled ? '' : undefined,
+		'data-sortable-list-handle': '',
 		[attachmentKey]: attach
 	});
 </script>
