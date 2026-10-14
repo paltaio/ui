@@ -4,7 +4,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { frame, hoverStart, wait } from '../shared.test.utils.js';
-import { resolve } from '../style.test.utils.js';
+import { lasting, resolve } from '../style.test.utils.js';
 import { chevron, collapse, item, part, row } from './tree.test.utils.js';
 import TreeHarness from './TreeHarness.test.svelte';
 
@@ -593,7 +593,7 @@ test('reduced motion opens at once, even with a duration set', async () => {
 
 	await expect.element(item('guide.md')).toBeVisible();
 	expect(collapse('docs').hasAttribute('data-animating')).toBe(false);
-	expect(collapse('docs').getAnimations({ subtree: true })).toEqual([]);
+	expect(lasting(collapse('docs'), { subtree: true })).toEqual([]);
 });
 
 test('prefers-reduced-motion opens at once', async () => {
@@ -604,7 +604,7 @@ test('prefers-reduced-motion opens at once', async () => {
 
 	await expect.element(item('guide.md')).toBeVisible();
 	expect(collapse('docs').hasAttribute('data-animating')).toBe(false);
-	expect(collapse('docs').getAnimations({ subtree: true })).toEqual([]);
+	expect(lasting(collapse('docs'), { subtree: true })).toEqual([]);
 });
 
 test('has no axe violations in both themes, loading and with each message', async () => {

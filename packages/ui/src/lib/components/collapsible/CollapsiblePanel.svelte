@@ -45,21 +45,21 @@ The part of a collapsible that opens and closes with `open`, animating its heigh
 		...rest
 	}: Props = $props();
 
-	/** Set from a close until its animation ends, while the closed content still shows. */
+	/** Set from a close until it ends, while the closed content still shows. */
 	let closing = $state(false);
 	/**
 	 * Set while the content is open and done opening: open on the first render, opened by page
-	 * search, or at the end of the open animation. A close clears it.
+	 * search, or at the end of an open. A close clears it.
 	 */
 	let settled = $state(untrack(() => open));
-	/** Set while the open or close animation runs. */
+	/** Set while the height transition runs. */
 	let animating = $state(false);
 
 	const shown = $derived(open || closing);
 	const present = $derived(hiddenUntilFound || shown);
 	const hidden = $derived(shown ? undefined : hiddenUntilFound && !disabled ? 'until-found' : true);
 
-	// A close keeps the content showing until its animation ends, and the next open animates.
+	// A close keeps the content showing until it ends, and the next open animates.
 	let wasOpen = untrack(() => open);
 	$effect.pre(() => {
 		const now = open;
@@ -69,11 +69,18 @@ The part of a collapsible that opens and closes with `open`, animating its heigh
 		if (!now) settled = false;
 	});
 
+	/** Ends the open or close in progress: settles an open, hides a close. */
+	function end() {
+		animating = false;
+		if (open) settled = true;
+		else closing = false;
+	}
+
 	const phases = ['palta-collapsible-open', 'palta-collapsible-close'];
+	const height = (event: TransitionEvent, node: HTMLElement) =>
+		event.target === node && event.propertyName === 'grid-template-rows';
 
 	function attach(node: HTMLElement) {
-		const ours = (event: AnimationEvent) =>
-			event.target === node && phases.includes(event.animationName);
 		const stop = [
 			// Fired by page search on a match inside `hidden="until-found"`, before it shows the content
 			// and scrolls to the match. An animated height would move the match during that scroll, so
@@ -83,15 +90,17 @@ The part of a collapsible that opens and closes with `open`, animating its heigh
 				onFound?.();
 				settled = open;
 			}),
-			on(node, 'animationstart', (event) => {
-				if (ours(event)) animating = true;
+			on(node, 'transitionrun', (event) => {
+				if (height(event, node)) animating = true;
 			}),
-			// Settles an open, or ends a close, when its animation ends.
+			// A change ends with its height transition, which a reversal shortens.
+			on(node, 'transitionend', (event) => {
+				if (height(event, node)) end();
+			}),
+			// Where no height transition runs, at 0 ms or when the content shows from `display: none`
+			// without `@starting-style`, the empty animation ends the change after the full duration.
 			on(node, 'animationend', (event) => {
-				if (!ours(event)) return;
-				animating = false;
-				if (event.animationName === 'palta-collapsible-open') settled = open;
-				else closing = false;
+				if (event.target === node && phases.includes(event.animationName)) end();
 			})
 		];
 		return () => {

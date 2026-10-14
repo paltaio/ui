@@ -114,6 +114,57 @@ test('closing during the opening animation continues from the current height', a
 	await expect.element(content()).toHaveAttribute('hidden');
 });
 
+/** Moves paused animations `time` ms past their start, finishing the ones that end by then. */
+function advance(animations: Animation[], time: number) {
+	for (const animation of animations) {
+		if (Number(animation.effect?.getComputedTiming().endTime) <= time) animation.finish();
+		else animation.currentTime = time;
+	}
+}
+
+test('a close that turns an open around ends with its shorter height animation', async () => {
+	await render(CollapsibleHarness, { panelDuration: '10s' });
+	const node = content().element();
+	const button = trigger().element() as HTMLElement;
+	button.click();
+
+	const opening = await transition(node);
+	seek([opening.height], 0.3);
+	button.click();
+	const closing = await transition(node, opening.height);
+	const time = Number(closing.height.effect?.getComputedTiming().duration);
+	expect(time).toBeLessThan(10000);
+	await expect.element(content()).toHaveAttribute('data-animating');
+
+	advance(closing.all, time);
+	expect(height(node)).toBe(0);
+	await expect.element(content()).not.toHaveAttribute('data-animating');
+	await expect.element(content()).toHaveAttribute('hidden');
+});
+
+test('an open that turns a close around settles, unclipped, with its shorter height animation', async () => {
+	await render(CollapsibleHarness, { open: true, panelDuration: '10s' });
+	const node = content().element();
+	const full = height(node);
+	const button = trigger().element() as HTMLElement;
+	button.click();
+
+	const closing = await transition(node);
+	seek([closing.height], 0.3);
+	button.click();
+	const opening = await transition(node, closing.height);
+	const time = Number(opening.height.effect?.getComputedTiming().duration);
+	expect(time).toBeLessThan(10000);
+	await expect.element(content()).toHaveAttribute('data-animating');
+	expect(getComputedStyle(node).overflowY).toBe('hidden');
+
+	advance(opening.all, time);
+	expect(height(node)).toBeCloseTo(full, 1);
+	await expect.element(content()).not.toHaveAttribute('data-animating');
+	await expect.element(content()).toHaveAttribute('data-settled');
+	expect(getComputedStyle(node).overflowY).toBe('visible');
+});
+
 test('duration and easing set the height animation in both directions', async () => {
 	await render(CollapsibleHarness, { duration: 5000, easing: 'linear' });
 	const node = content().element();

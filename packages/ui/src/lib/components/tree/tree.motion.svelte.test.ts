@@ -2,7 +2,7 @@ import { afterEach, expect, onTestFinished, test } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frame, hoverStart, wait } from '../shared.test.utils.js';
-import { transitions } from '../style.test.utils.js';
+import { lasting, transitions } from '../style.test.utils.js';
 import { chevron, collapse, item, part, row } from './tree.test.utils.js';
 import TreeHarness from './TreeHarness.test.svelte';
 
@@ -145,7 +145,7 @@ test('under reduced motion children that arrive in an open parent show at once',
 		await rerender({ ...props, remote });
 		await expect.element(item('c.txt')).toBeVisible();
 		await frame();
-		expect(collapse('remote').getAnimations({ subtree: true })).toEqual([]);
+		expect(lasting(collapse('remote'), { subtree: true })).toEqual([]);
 		await unmount();
 	}
 });

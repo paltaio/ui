@@ -55,4 +55,8 @@ export const finish = (animations: Animation[]) => {
 	for (const animation of animations) animation.finish();
 };
 
+/** The animations of `node` that take time. The 1ms of an empty end marker does not count. */
+export const lasting = (node: Element, options?: GetAnimationsOptions) =>
+	node.getAnimations(options).filter((a) => Number(a.effect?.getComputedTiming().duration) > 1);
+
 export const opacity = (element: Element) => Number(getComputedStyle(element).opacity);

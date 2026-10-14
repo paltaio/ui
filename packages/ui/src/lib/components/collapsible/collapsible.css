@@ -46,7 +46,8 @@
 	 */
 	.palta-collapsible-content[data-state='closed']:not([hidden]) {
 		visibility: hidden;
-		animation: palta-collapsible-close var(--palta-collapsible-time);
+		/* A 0s animation does not reliably fire its events in Chromium. */
+		animation: palta-collapsible-close max(var(--palta-collapsible-time), 1ms);
 	}
 
 	/* Content open at rest does not clip, so focus rings and shadows at its edges show. */
@@ -60,12 +61,14 @@
 	}
 
 	.palta-collapsible-content[data-state='open']:not([data-settled]) {
-		animation: palta-collapsible-open var(--palta-collapsible-time);
+		/* A 0s animation does not reliably fire its events in Chromium. */
+		animation: palta-collapsible-open max(var(--palta-collapsible-time), 1ms);
 	}
 
 	/*
-	 * These animations are empty and last as long as the height transition only so that
-	 * `animationend` marks the end of an open or a close, which a transition cannot do at 0 ms.
+	 * Empty animations as long as an unreversed height transition. Their `animationend` ends an
+	 * open or a close where no transition runs and so none fires `transitionend`: at 0 ms, or when
+	 * the content shows from `display: none` without `@starting-style`.
 	 */
 	@keyframes palta-collapsible-open {
 	}

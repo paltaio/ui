@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { lasting } from '../style.test.utils.js';
 import CollapsibleGuarded from './CollapsibleGuarded.test.svelte';
 import CollapsibleHarness from './CollapsibleHarness.test.svelte';
 import { content, height, trigger } from './collapsible.test.utils.js';
@@ -201,7 +202,23 @@ test('reduced motion opens at once even with a duration set', async () => {
 	(trigger().element() as HTMLElement).click();
 	await expect.element(content()).toBeVisible();
 	await expect.element(content()).not.toHaveAttribute('data-animating');
-	expect(node.getAnimations()).toEqual([]);
+	expect(lasting(node)).toEqual([]);
+});
+
+test('at 0 ms every open settles and every close hides the content or removes it', async () => {
+	for (const timing of [{ reducedMotion: true }, { panelDuration: '10s', duration: 0 }]) {
+		for (const hiddenUntilFound of [true, false]) {
+			const { unmount } = await render(CollapsibleHarness, { ...timing, hiddenUntilFound });
+			for (let cycle = 0; cycle < 3; cycle++) {
+				await trigger().click();
+				await expect.element(content()).toHaveAttribute('data-settled');
+				await trigger().click();
+				if (hiddenUntilFound) await expect.element(content()).toHaveAttribute('hidden');
+				else await expect.element(content()).not.toBeInTheDocument();
+			}
+			await unmount();
+		}
+	}
 });
 
 test('a Button from the child snippet is the trigger', async () => {
