@@ -121,12 +121,12 @@ Attributes the component does not name, such as `style` and `id`, go to the root
 ## Behavior
 
 - The viewport is a native scroll container with its scrollbars hidden. Wheel, trackpad, touch with momentum, keyboard, scroll anchoring, `scrollIntoView`, and `scrollTo` work as on any element that scrolls; the component never sets the scroll position on its own.
-- The scrollbars lie over the content at the end edge and the bottom edge, so they take no space and the content never shifts when they appear. They follow the direction set by `dir` on the page: in right-to-left text the vertical scrollbar is on the left and the horizontal thumb starts at the right.
+- The scrollbars lie over the content at the end edge and the bottom edge, so they take no space and the content never shifts when they appear. In right-to-left text the vertical scrollbar is on the left and the horizontal thumb starts at the right. The direction comes from the `dir` attribute on the area or its nearest ancestor that has one, not from `Config` or the CSS `direction` property.
 - `type` sets when they show:
   - `hover`: while a mouse or pen pointer is over the area, and while it scrolls, so touch and keyboard scrolling show them too.
   - `scroll`: while it scrolls, and while the pointer is on a scrollbar.
   - `auto`: always, when the content overflows.
-- A scrollbar shows only on an axis where the content overflows. Once hidden it lets clicks through to the content under it.
+- A scrollbar shows only on an axis where the content overflows. Once the pointer leaves or scrolling stops, it stays for `scrollHideDelay` milliseconds, then fades out. Once faded out it lets clicks through to the content under it.
 - The thumb length is the visible share of the content, at least 24px, and it updates when the viewport or the content resizes. Dragging the thumb scrolls; pressing the track moves the thumb under the pointer and keeps dragging. The wheel over a scrollbar scrolls the viewport.
 - Over the horizontal scrollbar, a mouse wheel that turns only vertically scrolls the viewport sideways: turned down, toward the end, which is to the left in right-to-left text. At the limit in that direction, the wheel scrolls the page. Over the content, the wheel scrolls as the browser does.
 - Scrolling past either end moves the page, as on any element that scrolls. Set `overscroll-behavior: contain` through `viewportClass` to stop it there.
@@ -143,10 +143,10 @@ The scrollbars are empty elements with no role, so assistive technology skips th
 
 ## Styling hooks
 
-- Root: `data-slot="scroll-area"`, `data-orientation`, `data-fade` when `fade` is set.
+- Root: `data-slot="scroll-area"`, `data-orientation`, `data-fade` when `fade` is set, `data-dragging` while a thumb drags.
 - Root: `data-overflow-x-start`, `data-overflow-x-end`, `data-overflow-y-start`, and `data-overflow-y-end`, each present while that edge has more content beyond it. `x-start` is the inline start, the right edge in right-to-left text. They are set without `fade` too, for an app's own edge styles, such as a shadow.
 - Viewport: `data-slot="scroll-area-viewport"`. Content wrapper: `data-slot="scroll-area-content"`.
-- Scrollbar: `data-slot="scroll-area-scrollbar"`, `data-orientation` (`vertical` or `horizontal`), `data-state` (`visible` or `hidden`). Thumb: `data-slot="scroll-area-thumb"`.
+- Scrollbar: `data-slot="scroll-area-scrollbar"`, `data-orientation` (`vertical` or `horizontal`), `data-state` (`visible` or `hidden`). A `hidden` scrollbar stays on screen for `scrollHideDelay`, then fades out. Thumb: `data-slot="scroll-area-thumb"`.
 - `--palta-scroll-area-size` on the root sets the scrollbar thickness, 12px by default; the thumb is half of it.
 - `--palta-scroll-area-fade` on the root sets the length of the edge fade, `--palta-fade` by default.
 - The scrollbars fade in and out, and an edge fade eases in and out as the edge reaches its limit. Under reduced motion both change at once.

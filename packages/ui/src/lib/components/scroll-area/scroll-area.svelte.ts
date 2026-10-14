@@ -18,8 +18,6 @@ export type ScrollAreaAxis = 'x' | 'y';
 
 export interface ScrollAreaOptions {
 	readonly type: ScrollAreaType;
-	/** Milliseconds the scrollbars stay after the pointer leaves or scrolling stops. */
-	readonly scrollHideDelay: number;
 }
 
 /** Milliseconds without a scroll event after which scrolling counts as stopped. */
@@ -172,7 +170,7 @@ class ScrollbarState {
 		} else {
 			this.#grab = metrics.thumb / 2;
 		}
-		this.#area.startDrag(viewport);
+		this.#area.startDrag();
 		this.#drag(event);
 	};
 
@@ -207,7 +205,7 @@ class ScrollbarState {
 		if (!viewport || event.ctrlKey) return;
 		const { scrollLeft, scrollTop } = viewport;
 		if (this.axis === 'x' && event.deltaX === 0) {
-			const forward = getComputedStyle(viewport).direction === 'rtl' ? -1 : 1;
+			const forward = viewport.matches(':dir(rtl)') ? -1 : 1;
 			viewport.scrollBy({
 				left: event.deltaY * wheelScale(event, viewport, false) * forward,
 				behavior: 'instant'
@@ -270,10 +268,10 @@ export class ScrollAreaState {
 		y: new ScrollbarState('y', this)
 	};
 	viewport: HTMLElement | null = null;
+	#root: HTMLElement | null = null;
 	#hovered = $state(false);
 	#scrolling = $state(false);
 	#dragging = $state(false);
-	#shown = $state(false);
 	#scrollEnd: ReturnType<typeof setTimeout> | undefined;
 	#observer: ResizeObserver | null = null;
 	#observed = 0;
@@ -288,20 +286,11 @@ export class ScrollAreaState {
 
 	constructor(options: ScrollAreaOptions) {
 		this.#options = options;
-		this.#shown = options.type === 'auto';
-
-		$effect(() => {
-			if (this.#active) {
-				this.#shown = true;
-				return;
-			}
-			const timer = setTimeout(() => (this.#shown = false), this.#options.scrollHideDelay);
-			return () => clearTimeout(timer);
-		});
 	}
 
+	/** Whether the scrollbar of `axis` shows. A hidden one stays on screen for the hide delay. */
 	visible(axis: ScrollAreaAxis) {
-		return this.#shown && this.scrollbars[axis].overflows;
+		return this.#active && this.scrollbars[axis].overflows;
 	}
 
 	/** Observes the size of `node` until the returned function runs. */
@@ -322,29 +311,26 @@ export class ScrollAreaState {
 	measure = () => {
 		const viewport = this.viewport;
 		if (!viewport) return;
-		const rtl = getComputedStyle(viewport).direction === 'rtl';
+		const rtl = viewport.matches(':dir(rtl)');
 		const { x, y } = this.scrollbars;
 		const metrics = [x.read(viewport, rtl), y.read(viewport, rtl)] as const;
 		x.apply(metrics[0]);
 		y.apply(metrics[1]);
 	};
 
-	startDrag(viewport: HTMLElement) {
+	startDrag() {
 		this.#dragging = true;
+		// Set at once, not on the next render: the press scrolls the viewport right after this.
+		this.#root?.toggleAttribute('data-dragging', true);
 		// Pointer capture does not stop text selection in Safari.
 		this.#userSelect = document.body.style.webkitUserSelect;
 		document.body.style.webkitUserSelect = 'none';
-		// A smooth scroll-behavior would make the thumb trail the pointer, and scroll snapping would
-		// pull the content to a snap position on every move. Snapping resumes on release.
-		viewport.style.scrollBehavior = 'auto';
-		viewport.style.scrollSnapType = 'none';
 	}
 
 	endDrag() {
 		this.#dragging = false;
+		this.#root?.toggleAttribute('data-dragging', false);
 		document.body.style.webkitUserSelect = this.#userSelect;
-		this.viewport?.style.removeProperty('scroll-behavior');
-		this.viewport?.style.removeProperty('scroll-snap-type');
 	}
 
 	#scroll = () => {
@@ -358,6 +344,7 @@ export class ScrollAreaState {
 	};
 
 	attachRoot = (node: HTMLElement) => {
+		this.#root = node;
 		const stop = [
 			on(node, 'pointerenter', (event) => {
 				if (event.pointerType !== 'touch') this.#hovered = true;
@@ -367,6 +354,7 @@ export class ScrollAreaState {
 		return () => {
 			for (const fn of stop) fn();
 			this.#hovered = false;
+			if (this.#root === node) this.#root = null;
 		};
 	};
 

@@ -57,6 +57,16 @@
 		scrollbar-width: none;
 	}
 
+	/*
+	 * While the thumb drags, smooth scrolling would make the content trail the pointer, and snapping
+	 * would pull it to a snap position on every move. Important, so it wins over the app's scroll
+	 * styles on the viewport, which sit outside this layer. Snapping resumes on release.
+	 */
+	.palta-scroll-area[data-dragging] > .palta-scroll-area-viewport {
+		scroll-behavior: auto !important;
+		scroll-snap-type: none !important;
+	}
+
 	.palta-scroll-area-viewport::-webkit-scrollbar {
 		display: none;
 	}
@@ -153,18 +163,26 @@
 		z-index: 1;
 		box-sizing: border-box;
 		padding: calc(var(--palta-scroll-area-size) / 4);
+		visibility: hidden;
 		opacity: 0;
-		pointer-events: none;
 		touch-action: none;
 		user-select: none;
-		transition: opacity var(--palta-duration-moderate) var(--palta-ease-exit);
+		/*
+		 * A hidden scrollbar stays for the hide delay, then fades out. It takes presses until the fade
+		 * ends, since visibility turns hidden only at the end of its transition.
+		 */
+		transition-property: opacity, visibility;
+		transition-duration: var(--palta-duration-moderate);
+		transition-timing-function: var(--palta-ease-exit);
+		transition-delay: var(--palta-scroll-area-hide-delay);
 	}
 
 	.palta-scroll-area-scrollbar[data-state='visible'] {
+		visibility: visible;
 		opacity: 1;
-		pointer-events: auto;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-enter);
+		transition-delay: 0s;
 	}
 
 	.palta-scroll-area-scrollbar[data-orientation='vertical'] {

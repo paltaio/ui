@@ -53,9 +53,6 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 	const area = new ScrollAreaState({
 		get type() {
 			return type;
-		},
-		get scrollHideDelay() {
-			return scrollHideDelay;
 		}
 	});
 
@@ -113,6 +110,7 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 			data-slot="scroll-area-scrollbar"
 			data-orientation={axis === 'y' ? 'vertical' : 'horizontal'}
 			data-state={area.visible(axis) ? 'visible' : 'hidden'}
+			style:--palta-scroll-area-hide-delay="{scrollHideDelay}ms"
 		>
 			<div
 				{@attach scrollbar.attachThumb}
