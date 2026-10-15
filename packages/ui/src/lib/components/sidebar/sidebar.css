@@ -44,7 +44,7 @@
 		padding: 0;
 	}
 
-	.palta-sidebar-panel[data-sheet] {
+	.palta-sidebar-sheet > .palta-sidebar-panel {
 		flex: 1 1 auto;
 		inline-size: auto;
 		transition: none;
@@ -89,12 +89,7 @@
 		box-shadow: var(--palta-shadow-canvas);
 	}
 
-	/* With the panel in a sheet the page takes the whole width. */
-	.palta-sidebar-root[data-sheet] > .palta-sidebar-inset {
-		margin: 0;
-		border-radius: 0;
-		box-shadow: none;
-	}
+	/* Below the breakpoint, rules from `Sidebar.Root` hide the panel and fill the root with the page. */
 
 	.palta-sidebar-trigger > .palta-icon:dir(rtl) {
 		scale: -1 1;

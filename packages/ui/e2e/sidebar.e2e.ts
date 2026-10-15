@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { focusedName, shownAmount } from './dom.js';
-import { example, open } from './gallery.js';
-import { boxesIn, center, rect } from './geometry.js';
+import { example, open, serverRendered } from './gallery.js';
+import { boxes, boxesIn, center, rect } from './geometry.js';
 import { click, record, ring } from './motion.js';
 import { pixels, tokenDuration } from './tokens.js';
 
@@ -546,6 +546,80 @@ test.describe('breakpoint', () => {
 		await expectSheet(page);
 		await page.setViewportSize({ width: px, height: 720 });
 		await expectPanel(page);
+	});
+});
+
+test.describe('server render', () => {
+	// The gallery's own sidebar. Its bar, with a trigger for the sheet, shows through a rule in the
+	// `palta-sidebar-narrow` container query.
+	const galleryRoot = (page: Page) => page.locator('[data-slot="sidebar-root"]').first();
+	const galleryInset = (page: Page) => page.locator('[data-slot="sidebar-inset"]').first();
+	const pages = (page: Page) => page.getByRole('navigation', { name: 'Pages' });
+	const barTrigger = (page: Page) =>
+		page.getByRole('banner').getByRole('button', { name: 'Toggle sidebar' });
+
+	for (const hydrated of [false, true]) {
+		const when = hydrated ? 'once the page hydrates' : 'before the page hydrates';
+
+		test(`${when}, below the breakpoint the page fills the window and the bar shows its trigger`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width: 390, height: 844 });
+			if (hydrated) {
+				await open(page, '/sidebar');
+				await expect(galleryRoot(page)).toHaveAttribute('data-sheet', /.*/);
+			} else {
+				await serverRendered(page, '/sidebar');
+				await expect(galleryRoot(page)).not.toHaveAttribute('data-sheet', /.*/);
+			}
+			await expect(pages(page)).toBeHidden();
+			expect(await rect(galleryInset(page))).toEqual(await rect(galleryRoot(page)));
+			await expect(barTrigger(page)).toBeVisible();
+			const scope = shell(page);
+			await expect(navOf(scope)).toBeHidden();
+			expect(await rect(insetOf(scope))).toEqual(await rect(rootOf(scope)));
+		});
+
+		test(`${when}, above the breakpoint the panel is beside the page and the bar is hidden`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width: 1280, height: 844 });
+			if (hydrated) await open(page, '/sidebar');
+			else await serverRendered(page, '/sidebar');
+			await expect(pages(page)).toBeVisible();
+			await expect(barTrigger(page)).toBeHidden();
+			const panel = await rect(pages(page));
+			expect((await rect(galleryInset(page))).x).toBe(panel.x + panel.width);
+			await expect(navOf(shell(page))).toBeVisible();
+			await panelWidth(shell(page), 256);
+		});
+	}
+
+	test('before the page hydrates, the breakpoint prop decides the layout', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 844 });
+		await serverRendered(page, '/sidebar');
+		const scope = sheetExample(page);
+		await expect(navOf(scope)).toBeHidden();
+		expect(await rect(insetOf(scope))).toEqual(await rect(rootOf(scope)));
+	});
+
+	test('hydrating below the breakpoint moves nothing on screen', async ({ page, browserName }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		const release = await serverRendered(page, '/sidebar');
+		const parts = galleryInset(page).locator('header, main, h1, h2, section');
+		const layout = await boxes(parts);
+		// A screenshot waits for an animation frame, which WebKit holds until the load event here.
+		const screenshots = browserName !== 'webkit';
+		const before = screenshots ? await page.screenshot() : null;
+		release();
+		await expect(galleryRoot(page)).toHaveAttribute('data-sheet', /.*/);
+		await page.waitForLoadState('networkidle');
+		await page.evaluate(() => document.fonts.ready.then(() => undefined));
+		expect(await boxes(parts)).toEqual(layout);
+		if (before) {
+			const after = await page.screenshot();
+			expect(after.equals(before), 'the screenshots before and after hydration match').toBe(true);
+		}
 	});
 });
 

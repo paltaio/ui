@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * Opens a gallery page once it is hydrated and its fonts are in. Hydration leaves no mark in the
@@ -7,6 +7,34 @@ import type { Page } from '@playwright/test';
 export async function open(page: Page, path: string) {
 	await page.goto(path, { waitUntil: 'networkidle' });
 	await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
+/**
+ * The page as the server rendered it, before it hydrates: the app's scripts are held until
+ * `release` is called, or for good.
+ */
+export async function serverRendered(page: Page, path: string) {
+	let release = () => {};
+	const held = new Promise<void>((resolve) => (release = resolve));
+	let scripts = 0;
+	await page.route('**/_app/**/*.js', async (route) => {
+		scripts++;
+		await held;
+		await route.continue();
+	});
+	await page.goto(path, { waitUntil: 'domcontentloaded' });
+	// WebKit can hold `document.fonts.ready` and animation frames until the load event, which the
+	// held scripts keep back, so this polls on a timer.
+	await page.waitForFunction(
+		() =>
+			[...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].every(
+				(link) => link.sheet
+			) && [...document.fonts].every((font) => font.status !== 'loading'),
+		undefined,
+		{ polling: 100 }
+	);
+	expect(scripts).toBeGreaterThan(0);
+	return release;
 }
 
 /** The example section of a gallery page with this title. */

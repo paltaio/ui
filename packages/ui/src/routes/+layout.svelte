@@ -186,15 +186,17 @@
 		background-color: var(--palta-color-surface-canvas);
 	}
 
-	:global([data-sheet]) > :global(.palta-sidebar-inset) > .bar {
-		display: flex;
-	}
-
 	main {
 		padding: var(--palta-space-8);
 	}
 
-	:global([data-sheet]) > :global(.palta-sidebar-inset) > main {
-		padding: var(--palta-space-2) var(--palta-space-4) var(--palta-space-8);
+	@container palta-sidebar-narrow (width >= 0) {
+		.bar {
+			display: flex;
+		}
+
+		main {
+			padding: var(--palta-space-2) var(--palta-space-4) var(--palta-space-8);
+		}
 	}
 </style>

@@ -116,13 +116,28 @@ the page.
 		});
 	});
 
-	// The server and hydration render the panel beside the page; the viewport decides once mounted.
+	// The server and hydration render the panel in place, where `layout` hides it below the
+	// breakpoint; the panel moves into the sheet once mounted.
 	let mounted = $state(false);
 	onMount(() => {
 		mounted = true;
 	});
-	const narrow = $derived(new MediaQuery(`(width < ${breakpoint ?? breakpoints.sidebar})`));
+	// Written without `<`, which the server escapes in the text of the `<style>` below.
+	const below = $derived(`not all and (min-width: ${breakpoint ?? breakpoints.sidebar})`);
+	const narrow = $derived(new MediaQuery(below));
 	const sheet = $derived(mounted && narrow.current);
+
+	// The sheet layout, in CSS so it holds from the first paint: the panel in place hides, the
+	// page fills the root, and the root becomes the `palta-sidebar-narrow` query container.
+	const scope = `[data-sidebar-id="${uid}"]`;
+	const layout = $derived(`@layer palta.reset, palta.tokens, palta.base, palta.components;
+@layer palta.components {
+	@media ${below} {
+		${scope} { container: palta-sidebar-narrow / inline-size; }
+		${scope} > .palta-sidebar-panel { display: none; }
+		${scope} > .palta-sidebar-inset { margin: 0; border-radius: 0; box-shadow: none; }
+	}
+}`);
 
 	// Leaving the sheet layout closes the sheet. The parent owns `sheetOpen` and hears about the
 	// close through `onSheetOpenChange`, which a value derived here would not reach.
@@ -131,11 +146,17 @@ the page.
 	});
 </script>
 
+<svelte:head>
+	<!-- Svelte inserts a nested <style> as is, with `{layout}` as literal text. -->
+	<svelte:element this={"style"}>{layout}</svelte:element>
+</svelte:head>
+
 <div
 	bind:this={ref}
 	{...rest}
 	class={['palta-sidebar-root', className]}
 	data-slot="sidebar-root"
+	data-sidebar-id={uid}
 	data-state={root.collapsed ? 'collapsed' : 'expanded'}
 	data-sheet={root.sheet ? '' : undefined}
 >

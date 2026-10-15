@@ -138,7 +138,7 @@ Renders a `<div>` that lays out the panel and the page in a row, as tall as the 
 
 `shortcut` is modifiers, then one key, joined by `+`: `mod`, `ctrl`, `meta`, `alt`, and `shift`, then a character or a key name such as `ArrowLeft`, `Enter`, `Escape`, or `F2`, in any case: `mod+b`, `alt+shift+s`, `mod+arrowleft`. `mod` is Control or Meta, so `mod+b` is Ctrl+B and Cmd+B. In development, a shortcut with a part it does not know logs a warning and does nothing.
 
-`breakpoint` defaults to the `breakpoint.sidebar` token (768px) from `@palta/tokens/breakpoints`. Setting `--palta-breakpoint-sidebar` in CSS does not move it; pass `breakpoint` instead.
+`breakpoint` defaults to the `breakpoint.sidebar` token (768px) from `@palta/tokens/breakpoints`. Setting `--palta-breakpoint-sidebar` in CSS does not move it; pass `breakpoint` instead. The root adds a `<style>` to the page head with a media query on the breakpoint.
 
 ## Sidebar.Panel
 
@@ -149,7 +149,7 @@ Renders a `<div>` that lays out the panel and the page in a row, as tall as the 
 | `easing`   | `string`      |             | CSS easing function of the same animations                    |
 | `ref`      | `HTMLElement` |             | Bindable                                                      |
 
-Renders a `<nav>`, which gets the attributes it does not name. Beside the page it is `--palta-measure-sidebar` (256px) wide, and `--palta-measure-sidebar-collapsed` (48px) collapsed. Below the breakpoint it renders inside a `Dialog.Content` with `side="start"` while the sheet is open, and nothing while it is closed. `label` defaults to the `sidebar` message of `Config`.
+Renders a `<nav>`, which gets the attributes it does not name. Beside the page it is `--palta-measure-sidebar` (256px) wide, and `--palta-measure-sidebar-collapsed` (48px) collapsed. Below the breakpoint it renders inside a `Dialog.Content` with `side="start"` while the sheet is open, and nothing while it is closed. On a page rendered on the server it stays in place, hidden, until the page hydrates. `label` defaults to the `sidebar` message of `Config`.
 
 Without `duration` and `easing` the width animates over `--palta-duration-panel` with `--palta-ease-standard`, and the sheet slides as a `Dialog` sheet does.
 
@@ -204,7 +204,7 @@ Renders a small ghost icon button named by the `toggleSidebar` message of `Confi
 
 ## Sidebar.Inset
 
-Renders a `<div>` for the page beside the panel, after `Sidebar.Panel` in `Sidebar.Root`. It takes the width left, scrolls, and sits on `--palta-color-surface-canvas` with `--palta-shadow-canvas`, `--palta-gap-canvas` from the window edges. Put a `<main>` inside it. While the panel is a sheet it fills the root, with no gap, radius, or shadow.
+Renders a `<div>` for the page beside the panel, after `Sidebar.Panel` in `Sidebar.Root`. It takes the width left, scrolls, and sits on `--palta-color-surface-canvas` with `--palta-shadow-canvas`, `--palta-gap-canvas` from the window edges. Put a `<main>` inside it. Below the breakpoint it fills the root, with no gap, radius, or shadow.
 
 ## Behavior
 
@@ -212,7 +212,7 @@ Renders a `<div>` for the page beside the panel, after `Sidebar.Panel` in `Sideb
 - The shortcut works anywhere on the page except in a text field: an `<input>` that takes text, a `<textarea>`, or a `contenteditable` element. It ignores held keys and keys pressed during text composition.
 - Collapsed, each row shows its icon on the same line as when expanded. Its label stays in the DOM as its accessible name, and a tooltip with the label opens on hover and on keyboard focus. Badges and actions give way, and so does everything in the header, the footer, the content, and a group other than menus, groups, and `Sidebar.Trigger`: it fades out and leaves the tab order. A group label turns into a hairline.
 - Below the breakpoint the panel is a sheet: a modal `Dialog.Content` that slides in from the start edge, with the full panel whatever `open` is. Focus moves into it on open. Escape, a press on the backdrop, the shortcut, a trigger inside the panel, and following a link inside it close it; the rest of the page, with a trigger outside the panel, is inert while it is open. Focus then goes back to the element that had it before, such as the trigger. A link opened in a new tab or window leaves it open. Growing past the breakpoint closes the sheet and puts the panel back beside the page.
-- A server-rendered page shows the panel beside the page until it hydrates.
+- A page rendered on the server lays out for the window's width from the first paint. Below the breakpoint the panel is hidden and the page fills the root; the trigger opens the sheet once the page hydrates.
 - Tab moves through the rows in page order. Arrow keys do nothing.
 
 ## Accessibility
@@ -223,7 +223,30 @@ A row's accessible name is its label, then its badge, such as "Migrate the invoi
 
 ## Styling hooks
 
-- Root: `data-slot="sidebar-root"`, `data-state` (`expanded` or `collapsed`), and `data-sheet` below the breakpoint.
-- Panel: `data-slot="sidebar-panel"`, `data-state`, and `data-sheet` in the sheet. In the sheet the `Dialog.Content` has the class `palta-sidebar-sheet`.
+- Root: `data-slot="sidebar-root"` and `data-state` (`expanded` or `collapsed`).
+- Panel: `data-slot="sidebar-panel"` and `data-state`. In the sheet the `Dialog.Content` has the class `palta-sidebar-sheet`.
+- `data-sheet` is on the root and the panel while the panel is a sheet, from hydration on. To style the sheet layout, use the container query below, which also applies before hydration.
 - `data-slot` on the other parts: `sidebar-header`, `sidebar-content`, `sidebar-footer`, `sidebar-group` (with `data-collapsible`), `sidebar-group-label`, `sidebar-group-action`, `sidebar-menu`, `sidebar-item`, `sidebar-button` (with `data-active` and `data-disabled`), `sidebar-badge`, `sidebar-action`, `sidebar-trigger` (with `data-state`), and `sidebar-inset`.
 - The panel sits on `--palta-color-surface-base`. Rows are `--palta-control-md` tall, and `--palta-row-h` on a coarse pointer (40px, or 34px with `data-density="compact"`), with `--palta-text-small` labels in `--palta-color-content-secondary`; the active row takes `--palta-color-state-selected` and a lit top edge, and hover `--palta-color-state-hover` on devices with hover. Group labels are `--palta-text-caption` in `--palta-color-content-tertiary`.
+
+### The sheet layout
+
+Below the breakpoint the root is a query container named `palta-sidebar-narrow`. Rules for the sheet layout go in a container query on it, and apply from the first paint, also on a page rendered on the server. A top bar in the page that only shows while the panel is a sheet:
+
+```css
+.top-bar {
+	display: none;
+}
+
+@container palta-sidebar-narrow (width >= 0) {
+	.top-bar {
+		display: flex;
+	}
+}
+```
+
+`(width >= 0)` always holds. Keep it: a named container query with no condition does not work in every browser.
+
+In the sheet layout the root has inline-size containment: its width comes from where it sits, such as a block or a stretched flex item, and not from its content. Inside it, `cqi` units and container queries without a name measure the root unless a closer container is set. Browsers that also apply layout containment with `container-type`, such as Chrome before 129 and Safari before 18.4, make the root in the sheet layout the containing block for absolutely and fixed-positioned content inside it, and a stacking context.
+
+A query matches the nearest root in the sheet layout. In a root inside another root's page, the rules also apply while the outer root is in the sheet layout and the inner one is beside its page.
