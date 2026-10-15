@@ -8,9 +8,14 @@ const desktop = motion
 	? { grep: /@motion/, grepInvert: /@touch/ }
 	: { grepInvert: /@touch|@motion/ };
 
+// Tests of Chromium's animated mouse wheel, in a project of their own: only these launch Chromium
+// with smooth scrolling and the GPU benchmarking extension, which sends animated wheel ticks.
+const wheel = '**/*.wheel.e2e.ts';
+
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '**/*.e2e.ts',
+	testIgnore: wheel,
 	reporter: 'list',
 	workers: motion ? 1 : undefined,
 	use: { baseURL: `http://localhost:${port}` },
@@ -18,6 +23,16 @@ export default defineConfig({
 		{ name: 'chromium', use: devices['Desktop Chrome'], ...desktop },
 		{ name: 'firefox', use: devices['Desktop Firefox'], ...desktop },
 		{ name: 'webkit', use: devices['Desktop Safari'], ...desktop },
+		{
+			name: 'chromium-animated-wheel',
+			testMatch: wheel,
+			testIgnore: [],
+			use: {
+				...devices['Desktop Chrome'],
+				launchOptions: { args: ['--enable-smooth-scrolling', '--enable-gpu-benchmarking'] }
+			},
+			...desktop
+		},
 		{
 			name: 'touch',
 			use: {
