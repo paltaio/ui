@@ -273,6 +273,8 @@ export class ScrollAreaState {
 	#scrolling = $state(false);
 	#dragging = $state(false);
 	#scrollEnd: ReturnType<typeof setTimeout> | undefined;
+	/** The animation frame queued to place the thumbs, 0 when none is queued. */
+	#frame = 0;
 	#observer: ResizeObserver | null = null;
 	#observed = 0;
 	#userSelect = '';
@@ -333,14 +335,24 @@ export class ScrollAreaState {
 		document.body.style.webkitUserSelect = this.#userSelect;
 	}
 
+	// The thumbs move in an animation frame, which runs in the same rendering update as the scroll
+	// event, so a thumb always shows the offset of the frame it is painted in. A style write in the
+	// scroll event, before another scroll listener reads layout, stops scroll anchoring on the
+	// viewport for good in WebKit.
 	#scroll = () => {
+		if (!this.viewport) return;
+		this.#frame ||= requestAnimationFrame(this.#placeThumbs);
+		this.#scrolling = true;
+		clearTimeout(this.#scrollEnd);
+		this.#scrollEnd = setTimeout(() => (this.#scrolling = false), scrollEndDelay);
+	};
+
+	#placeThumbs = () => {
+		this.#frame = 0;
 		const viewport = this.viewport;
 		if (!viewport) return;
 		this.scrollbars.x.follow(viewport);
 		this.scrollbars.y.follow(viewport);
-		this.#scrolling = true;
-		clearTimeout(this.#scrollEnd);
-		this.#scrollEnd = setTimeout(() => (this.#scrolling = false), scrollEndDelay);
 	};
 
 	attachRoot = (node: HTMLElement) => {
@@ -364,6 +376,8 @@ export class ScrollAreaState {
 		return () => {
 			for (const fn of stop) fn();
 			clearTimeout(this.#scrollEnd);
+			cancelAnimationFrame(this.#frame);
+			this.#frame = 0;
 			this.#scrolling = false;
 			if (this.viewport === node) this.viewport = null;
 		};
