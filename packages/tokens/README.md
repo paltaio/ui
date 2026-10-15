@@ -12,6 +12,7 @@ Design tokens: CSS custom properties, self-hosted fonts, every resolved value as
 | `@palta/tokens/tokens.json`           | Resolved and CSS values for every combination of contexts, and each modifier's contexts and default |
 | `@palta/tokens/appearance`            | `applyAppearance`, `readAppearance`, `modifiers`, and the types of an appearance and `tokens.json`  |
 | `@palta/tokens/breakpoints`           | `breakpoints`: each breakpoint token as a CSS length, for media queries                             |
+| `@palta/tokens/motion`                | `durations` and `easings`: the motion tokens as numbers, for motion driven by script                |
 | `@palta/tokens/prepaint.js`           | `paltaPrepaint`, which applies a saved appearance before first paint                                |
 
 ## CSS
@@ -62,6 +63,19 @@ const narrow = matchMedia(`(width < ${breakpoints.sidebar})`);
 ```
 
 A breakpoint has the same value in every context.
+
+## Motion
+
+`@palta/tokens/motion` exports the `duration.*` tokens in milliseconds as `durations`, and the `ease.*` tokens as the four numbers of a `cubic-bezier()` as `easings`, named by the rest of their path, for motion that script drives:
+
+```js
+import { durations, easings } from '@palta/tokens/motion';
+
+const [x1, y1, x2, y2] = easings.standard; // 0.2, 0, 0, 1
+const ms = durations.jump; // 400
+```
+
+Each has the same value in every context. These values do not follow reduced motion; check `prefers-reduced-motion` before animating.
 
 ## Appearance
 

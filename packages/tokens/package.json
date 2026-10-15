@@ -31,6 +31,10 @@
 			"types": "./dist/breakpoints.d.ts",
 			"default": "./dist/breakpoints.js"
 		},
+		"./motion": {
+			"types": "./dist/motion.d.ts",
+			"default": "./dist/motion.js"
+		},
 		"./prepaint.js": "./dist/prepaint.js"
 	},
 	"devDependencies": {

@@ -122,6 +122,10 @@
 		"quick": { "$value": { "value": 160, "unit": "ms" } },
 		"moderate": { "$value": { "value": 220, "unit": "ms" } },
 		"slow": { "$value": { "value": 280, "unit": "ms" } },
+		"jump": {
+			"$value": { "value": 400, "unit": "ms" },
+			"$description": "A scroll that glides to a far position, such as a transcript's jump to its end."
+		},
 		"hover": { "$value": "{duration.fast}" },
 		"menu": { "$value": "{duration.quick}" },
 		"dialog": { "$value": "{duration.moderate}" },

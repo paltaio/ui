@@ -80,9 +80,17 @@ test('density and font contexts', () => {
 });
 
 test('reduced motion zeroes every duration, aliases included', () => {
-	const durations = ['fast', 'quick', 'moderate', 'slow', 'hover', 'menu', 'dialog', 'panel'].map(
-		(name) => `--palta-duration-${name}: 0ms;`
-	);
+	const durations = [
+		'fast',
+		'quick',
+		'moderate',
+		'slow',
+		'jump',
+		'hover',
+		'menu',
+		'dialog',
+		'panel'
+	].map((name) => `--palta-duration-${name}: 0ms;`);
 	const media = css.indexOf('\t@media (prefers-reduced-motion: reduce) {\n\t\t:root {\n');
 	expect(media).toBeGreaterThan(css.indexOf('\t:root {\n'));
 	for (const selector of ['\t\t:root', '\t[data-rm]']) {
