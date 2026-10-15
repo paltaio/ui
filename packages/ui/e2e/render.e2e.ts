@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { open, pageFits } from './gallery.js';
+import { open, pageFits, serverRendered } from './gallery.js';
 
 /** The gallery pages, read from the route list the gallery's navigation is built from. */
 const pages = [
@@ -48,6 +48,18 @@ const simple = ['/button', '/badge', '/kbd', '/separator', '/spinner', '/icons']
 for (const width of [1280, 390]) {
 	test.describe(`at ${width}px`, () => {
 		test.use({ viewport: { width, height: 844 } });
+
+		for (const { path, label } of pages) {
+			test(`${label} fits the window's width`, async ({ page }) => {
+				await open(page, path);
+				expect(await pageFits(page)).toBe(true);
+			});
+
+			test(`${label} fits the window's width before it hydrates`, async ({ page }) => {
+				await serverRendered(page, path);
+				expect(await pageFits(page)).toBe(true);
+			});
+		}
 
 		for (const path of simple) {
 			test(`${path} shows its examples without overflow`, async ({ page }) => {

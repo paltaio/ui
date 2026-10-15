@@ -46,6 +46,16 @@ export async function blur(page: Page) {
 	await page.locator('h1').click();
 }
 
-/** Whether the page fits the window's width, with nothing to scroll sideways. */
+/**
+ * Whether the page fits the window's width, with nothing to scroll sideways: neither the document
+ * nor any box around `main` that scrolls, such as the Sidebar inset.
+ */
 export const pageFits = (page: Page) =>
-	page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+	page.evaluate(() => {
+		if (document.documentElement.scrollWidth > innerWidth) return false;
+		for (let el = document.querySelector('main')?.parentElement; el; el = el.parentElement) {
+			const scrolls = ['auto', 'scroll'].includes(getComputedStyle(el).overflowX);
+			if (scrolls && el.scrollWidth > el.clientWidth) return false;
+		}
+		return true;
+	});
