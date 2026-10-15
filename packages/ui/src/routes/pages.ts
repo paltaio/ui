@@ -10,6 +10,7 @@ import {
 	iconDock,
 	iconEdit,
 	iconEntry,
+	iconFollow,
 	iconGrip,
 	iconHome,
 	iconInbox,
@@ -42,8 +43,11 @@ import {
 /** Routes that serve markdown or text, not gallery pages. */
 type Endpoint = '/llms.txt' | '/tokens.md';
 
+/** Pages that end-to-end tests open, not gallery pages. */
+type Harness = `/harness/${string}`;
+
 /** Static routes only: `href` cannot fill in a `[param]`. */
-type PageId = Exclude<RouteId, Endpoint | `${string}[${string}`>;
+type PageId = Exclude<RouteId, Endpoint | Harness | `${string}[${string}`>;
 
 export interface GalleryPage {
 	id: PageId;
@@ -72,6 +76,7 @@ const entries: Record<PageId, Entry> = {
 	'/icons': { label: 'Icons', icon: iconShapes },
 	'/input': { label: 'Input', icon: iconRename },
 	'/kbd': { label: 'Kbd', icon: iconKeyboard },
+	'/message-scroller': { label: 'MessageScroller', icon: iconFollow },
 	'/popover': { label: 'Popover', icon: iconPip },
 	'/prose': { label: 'Prose', icon: iconMarkdown },
 	'/radio-group': { label: 'RadioGroup', icon: iconStatusSuccess },

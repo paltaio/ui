@@ -35,6 +35,11 @@ export { default as ScrollArea } from './components/scroll-area/ScrollArea.svelt
 export type { ScrollAreaOrientation, ScrollAreaType } from './components/scroll-area/types.js';
 export * as Collapsible from './components/collapsible/index.js';
 export type { CollapsibleTriggerChildProps } from './components/collapsible/types.js';
+export * as MessageScroller from './components/message-scroller/index.js';
+export type {
+	MessageScrollerAlign,
+	MessageScrollerJumpChildProps
+} from './components/message-scroller/types.js';
 export * as Tooltip from './components/tooltip/index.js';
 export type {
 	TooltipAlign,

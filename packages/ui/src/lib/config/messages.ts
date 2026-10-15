@@ -11,6 +11,7 @@ export const defaultMessages = {
 	dropFiles: 'Drop files to attach',
 	/** How to edit text that a double click turns into a field. */
 	editOnDoubleClick: 'Double-click, or press Enter or F2, to edit',
+	jumpToLatest: 'Jump to latest',
 	loading: 'Loading',
 	panel: 'Panel',
 	/** The name of a pasted image that comes without one, before its extension. */

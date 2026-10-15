@@ -1,0 +1,132 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-message-scroller {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+		min-block-size: 0;
+	}
+
+	.palta-message-scroller-viewport {
+		flex: 1 1 auto;
+	}
+
+	/* The content wrapper fills a viewport taller than the transcript, and the column fills it. */
+	.palta-message-scroller-viewport > .palta-scroll-area-viewport > .palta-scroll-area-content {
+		display: flex;
+		flex-direction: column;
+		min-block-size: 100%;
+	}
+
+	.palta-message-scroller-column {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+	}
+
+	/*
+	 * The end sentinel. Scroll anchoring picks the first fully visible box in DOM order, so first in
+	 * the DOM and last on screen it is the anchor exactly while the end is in view, and the view
+	 * follows content added above it. Anchoring also holds a partly visible box with nothing inside,
+	 * so the view follows while the end is less than its height away: 2px, the least WebKit anchors
+	 * on. It overlaps the last 2px of the messages and adds no height.
+	 */
+	.palta-message-scroller-end {
+		flex: none;
+		order: 1;
+		block-size: 2px;
+		margin-block-start: -2px;
+		overflow-anchor: auto;
+		pointer-events: none;
+	}
+
+	/*
+	 * Never a scroll anchor: a "Load older messages" control at the top would otherwise hold its
+	 * place and push the messages in view down as older ones load above them.
+	 */
+	.palta-message-scroller-start {
+		overflow-anchor: none;
+	}
+
+	.palta-message-scroller-messages {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+	}
+
+	.palta-message-scroller[data-align='end'] .palta-message-scroller-messages {
+		justify-content: flex-end;
+	}
+
+	/* Read by screen readers only. */
+	.palta-message-scroller-status {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/*
+	 * Over the bottom center of the viewport, taking no space. Hidden, it turns invisible at the end
+	 * of its fade, which takes it out of the tab order and lets presses through; shown, it is visible
+	 * from the first frame of its fade, so it can take focus at once. The attribute selector
+	 * outranks the transitions and position of a Button that renders it.
+	 */
+	.palta-message-scroller-jump[data-slot='message-scroller-jump'] {
+		position: absolute;
+		z-index: 1;
+		inset-block-end: var(--palta-space-3);
+		inset-inline: 0;
+		inline-size: max-content;
+		margin-inline: auto;
+		visibility: hidden;
+		opacity: 0;
+		translate: 0 var(--palta-space-2);
+		transition-property: opacity, translate, visibility;
+		transition-duration: var(--palta-duration-fast);
+		transition-timing-function: var(--palta-ease-exit);
+	}
+
+	.palta-message-scroller-jump[data-slot='message-scroller-jump'][data-state='visible'] {
+		visibility: visible;
+		opacity: 1;
+		translate: none;
+		transition-duration: var(--palta-duration-fast), var(--palta-duration-fast), 0s;
+		transition-timing-function: var(--palta-ease-enter);
+	}
+
+	/* The default control: the raised edge of a soft Button, on an opaque fill over the text. */
+	.palta-button.palta-message-scroller-jump {
+		background-color: var(--palta-color-surface-overlay);
+		box-shadow: var(--palta-shadow-tooltip);
+		color: var(--palta-color-content-primary);
+	}
+
+	@media (hover: hover) {
+		.palta-button.palta-message-scroller-jump:hover {
+			background-color: color-mix(
+				in oklab,
+				var(--palta-color-surface-overlay),
+				var(--palta-color-content-primary) 5%
+			);
+		}
+	}
+
+	.palta-button.palta-message-scroller-jump:active {
+		box-shadow: var(--palta-shadow-pressed);
+	}
+
+	/* A finger gets 44px of height, the look unchanged. */
+	@media (pointer: coarse) {
+		.palta-message-scroller-jump::before {
+			position: absolute;
+			inset-block: min(0px, calc((var(--palta-control-sm) - 44px) / 2));
+			inset-inline: min(0px, calc((var(--palta-control-sm) - 44px) / 2));
+			content: '';
+		}
+	}
+}
