@@ -29,9 +29,17 @@
 		initial-value: 0px;
 	}
 
+	/* Registered, so getComputedStyle reads it as a length, 24px by default, not as calc(). */
+	@property --palta-scroll-area-reveal {
+		syntax: '<length>';
+		inherits: true;
+		initial-value: 24px;
+	}
+
 	.palta-scroll-area {
 		--palta-scroll-area-size: var(--palta-space-3);
 		--palta-scroll-area-fade: var(--palta-fade);
+		--palta-scroll-area-reveal: calc(2 * var(--palta-scroll-area-size));
 
 		position: relative;
 		display: flex;
@@ -206,6 +214,78 @@
 	.palta-scroll-area[data-orientation='both']
 		> .palta-scroll-area-scrollbar[data-orientation='horizontal'] {
 		inset-inline-end: var(--palta-scroll-area-size);
+	}
+
+	/*
+	 * The reveal zone, for a mouse or a pen. It is part of the scrollbar, so the pointer in it hovers
+	 * the bar, which shows it, and the wheel over it scrolls the viewport. It stays hit-tested while
+	 * the bar is hidden. The content keeps the same strip clear, so a press there is never the
+	 * content's.
+	 */
+	@media (hover: hover) and (pointer: fine) {
+		.palta-scroll-area[data-reveal] > .palta-scroll-area-scrollbar::before {
+			position: absolute;
+			visibility: visible;
+			pointer-events: auto;
+			content: '';
+		}
+
+		.palta-scroll-area[data-reveal]
+			> .palta-scroll-area-scrollbar[data-orientation='vertical']::before {
+			inset-block: 0;
+			inset-inline-end: 0;
+			inline-size: var(--palta-scroll-area-reveal);
+		}
+
+		.palta-scroll-area[data-reveal]
+			> .palta-scroll-area-scrollbar[data-orientation='horizontal']::before {
+			inset-inline: 0;
+			inset-block-end: 0;
+			block-size: var(--palta-scroll-area-reveal);
+		}
+
+		.palta-scroll-area[data-reveal]:not([data-orientation='horizontal'])
+			> .palta-scroll-area-viewport
+			> .palta-scroll-area-content {
+			padding-inline-end: var(--palta-scroll-area-reveal);
+		}
+
+		.palta-scroll-area[data-reveal]:not([data-orientation='vertical'])
+			> .palta-scroll-area-viewport
+			> .palta-scroll-area-content {
+			padding-block-end: var(--palta-scroll-area-reveal);
+		}
+	}
+
+	/*
+	 * A host sets `data-following` while it keeps the view at the end, where every streamed chunk
+	 * scrolls the viewport. The vertical bar then stays hidden, and shows only on the pointer, a
+	 * thumb drag, or a keyboard focus ring. When the attribute appears the bar leaves as after any
+	 * scroll: the hide delay, then the fade. The pointer is `data-hovered`, from the bar's pointer
+	 * events, since WebKit keeps `:hover` on the bar after a thumb drag until the mouse moves again.
+	 */
+	.palta-scroll-area[data-following]:not([data-dragging]):not(
+			:has(> .palta-scroll-area-viewport:focus-visible)
+		)
+		> .palta-scroll-area-scrollbar[data-orientation='vertical']:not([data-hovered]) {
+		visibility: hidden;
+		opacity: 0;
+		transition-property: opacity, visibility;
+		transition-duration: var(--palta-duration-moderate);
+		transition-timing-function: var(--palta-ease-exit);
+		transition-delay: var(--palta-scroll-area-hide-delay);
+	}
+
+	/* A keyboard user's focus ring on the viewport shows the bar, wherever the pointer is. */
+	.palta-scroll-area[data-following]:is([data-overflow-y-start], [data-overflow-y-end]):has(
+			> .palta-scroll-area-viewport:focus-visible
+		)
+		> .palta-scroll-area-scrollbar[data-orientation='vertical'] {
+		visibility: visible;
+		opacity: 1;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-enter);
+		transition-delay: 0s;
 	}
 
 	/* The script sets the length along the axis and moves the thumb with `translate`. */

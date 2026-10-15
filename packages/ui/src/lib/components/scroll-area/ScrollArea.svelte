@@ -22,6 +22,11 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 		/** Fades the content at each edge that has more content beyond it. */
 		fade?: boolean;
 		/**
+		 * With a mouse, shows a scrollbar while the pointer is within `--palta-scroll-area-reveal` of
+		 * its edge, and keeps that strip of the content clear.
+		 */
+		reveal?: boolean;
+		/**
 		 * Puts the viewport in the tab order while its content overflows. Set `false` when the
 		 * controls inside scroll it to themselves as they take focus.
 		 */
@@ -41,6 +46,7 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 		scrollHideDelay = 600,
 		label,
 		fade = false,
+		reveal = false,
 		focusable = true,
 		class: className,
 		viewportClass,
@@ -77,6 +83,7 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 	data-slot="scroll-area"
 	data-orientation={orientation}
 	data-fade={flag(fade)}
+	data-reveal={flag(reveal)}
 	data-overflow-x-start={flag(area.scrollbars.x.before)}
 	data-overflow-x-end={flag(area.scrollbars.x.after)}
 	data-overflow-y-start={flag(area.scrollbars.y.before)}
@@ -110,6 +117,7 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 			data-slot="scroll-area-scrollbar"
 			data-orientation={axis === 'y' ? 'vertical' : 'horizontal'}
 			data-state={area.visible(axis) ? 'visible' : 'hidden'}
+			data-hovered={flag(scrollbar.hovered)}
 			style:--palta-scroll-area-hide-delay="{scrollHideDelay}ms"
 		>
 			<div

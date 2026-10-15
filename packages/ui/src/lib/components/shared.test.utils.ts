@@ -40,3 +40,8 @@ export async function hoverStart() {
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+
+/** Waits for `count` animation frames. */
+export async function frames(count: number) {
+	for (let i = 0; i < count; i++) await frame();
+}
