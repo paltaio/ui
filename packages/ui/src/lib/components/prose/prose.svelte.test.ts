@@ -49,6 +49,49 @@ const overflows = (el: Element) =>
 const state = (el: Element) =>
 	`${overflows(el) ? 'overflows' : 'fits'}, tabindex ${el.getAttribute('tabindex')}`;
 
+/**
+ * Counts, per element, the reads of its scroll and client sizes and of its box. `reset` sets
+ * every count to zero.
+ */
+function countMeasurements() {
+	const counts = new Map<Element, number>();
+	const count = (el: Element) => counts.set(el, (counts.get(el) ?? 0) + 1);
+	const restore: (() => void)[] = [];
+	for (const name of [
+		'scrollWidth',
+		'scrollHeight',
+		'clientWidth',
+		'clientHeight',
+		'getBoundingClientRect',
+		'getClientRects'
+	] as const) {
+		const original = Object.getOwnPropertyDescriptor(Element.prototype, name);
+		if (!original) throw new Error(`Element.prototype has no ${name}`);
+		const counted: PropertyDescriptor = original.get
+			? {
+					get(this: Element) {
+						count(this);
+						return original.get?.call(this);
+					}
+				}
+			: {
+					value(this: Element, ...args: unknown[]) {
+						count(this);
+						return (original.value as (...args: unknown[]) => unknown).apply(this, args);
+					}
+				};
+		Object.defineProperty(Element.prototype, name, { ...original, ...counted });
+		restore.push(() => Object.defineProperty(Element.prototype, name, original));
+	}
+	onTestFinished(() => {
+		for (const undo of restore) undo();
+	});
+	return {
+		of: (els: Element[]) => els.reduce((sum, el) => sum + (counts.get(el) ?? 0), 0),
+		reset: () => counts.clear()
+	};
+}
+
 test('renders its children in a div with the prose class', async () => {
 	await render(Prose, {
 		class: 'extra',
@@ -237,6 +280,27 @@ test('blocks that do not change keep their tab stops while text streams after th
 
 	expect(changes).toEqual([]);
 });
+
+test(
+	'text streaming into the last paragraph measures none of the tables, pres and CodeBlocks before it',
+	{ timeout: 30_000 },
+	async () => {
+		const measurements = countMeasurements();
+		await render(ProseStreamHarness, { sections: 8 });
+		const blocks = ['wide-table', 'narrow-table', 'long-pre', 'short-pre'].flatMap(elements);
+		const pres = codeBlockPres();
+		await document.fonts.ready;
+		await settle();
+		for (const block of [...blocks, ...pres]) expect(measurements.of([block])).toBeGreaterThan(0);
+		measurements.reset();
+
+		const last = element('last');
+		await stream(200, (index) => grow(last, index));
+
+		expect(measurements.of(blocks)).toBe(0);
+		expect(measurements.of(pres)).toBe(0);
+	}
+);
 
 test('images are capped at the column width', async () => {
 	await render(ProseHarness);

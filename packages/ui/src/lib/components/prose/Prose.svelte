@@ -48,14 +48,33 @@ tables, quotes, inline code, and code blocks. The consumer sets the column width
 				}
 			}
 		});
-		// Observing again measures again, which covers content that changed inside a scroller.
-		const observe = () => {
-			resize.disconnect();
-			for (const scroller of root.querySelectorAll(scrollers)) resize.observe(scroller);
+		// The scrollers in a node, the node included.
+		const within = (node: Node): Element[] =>
+			node instanceof Element
+				? [...(node.matches(scrollers) ? [node] : []), ...node.querySelectorAll(scrollers)]
+				: [];
+		// Observing again measures again on the next frame.
+		const remeasure = (el: Element) => {
+			resize.unobserve(el);
+			if (root.contains(el)) resize.observe(el);
 		};
-		const mutations = new MutationObserver(observe);
+		// A scroller does not resize when its content grows past its edge, so a change inside one
+		// measures it and each scroller around it again. A change outside every scroller measures
+		// nothing.
+		const mutations = new MutationObserver((records) => {
+			for (const { target, addedNodes, removedNodes } of records) {
+				for (const node of removedNodes) within(node).forEach((el) => resize.unobserve(el));
+				for (const node of addedNodes) within(node).forEach(remeasure);
+				const parent = target instanceof Element ? target : target.parentElement;
+				let el = parent?.closest(scrollers);
+				while (el && root.contains(el)) {
+					remeasure(el);
+					el = el.parentElement?.closest(scrollers);
+				}
+			}
+		});
 		mutations.observe(root, { childList: true, characterData: true, subtree: true });
-		observe();
+		for (const el of within(root)) resize.observe(el);
 		return () => {
 			mutations.disconnect();
 			resize.disconnect();
