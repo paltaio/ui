@@ -13,7 +13,9 @@ the page.
 	import { MediaQuery } from 'svelte/reactivity';
 	import { isComposing } from '../../keys/composition.js';
 	import {
+		fromEditingHost,
 		fromTextField,
+		holdsPlatformModifier,
 		keyShortcuts,
 		matchesShortcut,
 		parseShortcut,
@@ -110,7 +112,11 @@ the page.
 		if (!shortcut) return;
 		return on(window, 'keydown', (event) => {
 			if (event.defaultPrevented || event.repeat || isComposing(event)) return;
-			if (!matchesShortcut(event, shortcut) || fromTextField(event)) return;
+			if (!matchesShortcut(event, shortcut)) return;
+			// Rich-text editors keep the keys, such as Mod+B for bold.
+			if (fromEditingHost(event)) return;
+			// In a text field the other key edits text, such as Control+B moving the caret on macOS.
+			if (shortcut.mod && fromTextField(event) && !holdsPlatformModifier(event)) return;
 			event.preventDefault();
 			root.toggle();
 		});

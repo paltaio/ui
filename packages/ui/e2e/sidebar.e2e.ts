@@ -69,6 +69,37 @@ const panelWidth = (scope: Locator, px: number) =>
 const insideSheet = (page: Page) =>
 	page.evaluate(() => !!document.activeElement?.closest('[role="dialog"], dialog'));
 
+/** The page has no text field, so tests add one of each kind under its heading. */
+const addFields = (page: Page) =>
+	page.evaluate(() => {
+		const box = document.createElement('div');
+		box.innerHTML = `<input aria-label="Probe input"><input type="search" aria-label="Probe search">
+			<textarea aria-label="Probe textarea"></textarea>
+			<div contenteditable="true" role="textbox" aria-label="Probe editable"></div>
+			<div contenteditable="plaintext-only" role="textbox" aria-label="Probe plain editable"></div>`;
+		document.querySelector('h1')!.after(box);
+	});
+
+type SeenWindow = Window & { seen?: boolean[] };
+
+/** Records whether each B keydown that reaches the window was prevented, and returns a reader. */
+const recordPrevented = async (page: Page) => {
+	await page.evaluate(() => {
+		const seen: boolean[] = [];
+		(window as SeenWindow).seen = seen;
+		addEventListener('keydown', (event) => {
+			if (event.key.toLowerCase() === 'b') seen.push(event.defaultPrevented);
+		});
+	});
+	return () => page.evaluate(() => (window as SeenWindow).seen ?? []);
+};
+
+/** Makes the page report this `navigator.platform` from its next load on. */
+const emulatePlatform = (page: Page, platform: string) =>
+	page.addInitScript((platform) => {
+		Object.defineProperty(navigator, 'platform', { get: () => platform });
+	}, platform);
+
 test.describe('beside the page', () => {
 	test.beforeEach(async ({ page }) => {
 		await open(page, '/sidebar');
@@ -286,21 +317,71 @@ test.describe('beside the page', () => {
 		await panelWidth(shell(page), 48);
 	});
 
-	test('the shortcut does nothing in a text field', async ({ page }) => {
+	test('off Apple platforms, Control+B in a text input or a textarea toggles the panel; the field keeps its focus and value', async ({
+		page
+	}) => {
+		await emulatePlatform(page, 'Win32');
+		await open(page, '/sidebar');
 		const root = rootOf(shell(page));
-		// The page has no text field, so the test adds one of each kind.
-		await page.evaluate(() => {
-			const box = document.createElement('div');
-			box.innerHTML =
-				'<input aria-label="Probe input"><textarea aria-label="Probe textarea"></textarea><div contenteditable="true" aria-label="Probe editable" role="textbox"></div>';
-			document.querySelector('h1')!.after(box);
-		});
-		for (const name of ['Probe input', 'Probe textarea', 'Probe editable']) {
-			await page.getByRole('textbox', { name }).click();
-			await page.keyboard.press('Control+b');
-			await page.keyboard.press('Meta+b');
-			await expect(root, name).toHaveAttribute('data-state', 'expanded');
+		await addFields(page);
+		const fields = [
+			['textbox', 'Probe input'],
+			['searchbox', 'Probe search'],
+			['textbox', 'Probe textarea']
+		] as const;
+		for (const [role, name] of fields) {
+			const field = page.getByRole(role, { name });
+			await field.fill('deploy');
+			for (const state of ['collapsed', 'expanded']) {
+				await page.keyboard.press('Control+b');
+				await expect(root, name).toHaveAttribute('data-state', state);
+				await expect(field).toBeFocused();
+				await expect(field).toHaveValue('deploy');
+			}
 		}
+	});
+
+	test('on Apple platforms, Command+B in a text field toggles the panel and Control+B is left to the field', async ({
+		page
+	}) => {
+		await emulatePlatform(page, 'MacIntel');
+		await open(page, '/sidebar');
+		const root = rootOf(shell(page));
+		await addFields(page);
+		const seen = await recordPrevented(page);
+		const field = page.getByRole('textbox', { name: 'Probe textarea' });
+		await field.fill('deploy');
+
+		await page.keyboard.press('Control+b');
+		await expect(root).toHaveAttribute('data-state', 'expanded');
+		await page.keyboard.press('Meta+b');
+		await expect(root).toHaveAttribute('data-state', 'collapsed');
+		await expect(field).toBeFocused();
+		await expect(field).toHaveValue('deploy');
+		expect(await seen(), 'Control+B is not prevented; Command+B is').toEqual([false, true]);
+
+		// Outside a text field either key works.
+		await page.locator('h1').click();
+		await page.keyboard.press('Control+b');
+		await expect(root).toHaveAttribute('data-state', 'expanded');
+	});
+
+	test('in a contenteditable editor the shortcut is left to the editor', async ({ page }) => {
+		const root = rootOf(shell(page));
+		await addFields(page);
+		const seen = await recordPrevented(page);
+		for (const name of ['Probe editable', 'Probe plain editable']) {
+			const editor = page.getByRole('textbox', { name });
+			expect(await editor.evaluate((el) => (el as HTMLElement).isContentEditable), name).toBe(true);
+			await editor.click();
+			for (const keys of ['Control+b', 'Meta+b']) {
+				await page.keyboard.press(keys);
+				await expect(root, `${name}, ${keys}`).toHaveAttribute('data-state', 'expanded');
+				await expect(editor).toBeFocused();
+			}
+		}
+		expect(await seen(), 'no B keydown is prevented').toEqual([false, false, false, false]);
+
 		await page.locator('h1').click();
 		await page.keyboard.press('Control+b');
 		await expect(root).toHaveAttribute('data-state', 'collapsed');
@@ -491,6 +572,24 @@ test.describe('sheet', () => {
 		await expect(rootOf(scope)).not.toHaveAttribute('data-sheet', /.*/);
 		await expect(navOf(scope)).toBeVisible();
 		await panelWidth(scope, 256);
+	});
+
+	test('the shortcut opens and closes the sheet from a text field, which keeps its value', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 700, height: 720 });
+		await emulatePlatform(page, 'Win32');
+		await open(page, '/sidebar');
+		await expect(rootOf(shell(page))).toHaveAttribute('data-sheet', /.*/);
+		await addFields(page);
+		const field = page.getByRole('textbox', { name: 'Probe textarea' });
+		await field.fill('deploy');
+		await page.keyboard.press('Control+b');
+		await expect(sheet(page)).toBeVisible();
+		await page.keyboard.press('Control+b');
+		await expect(sheet(page)).toHaveCount(0);
+		await expect(field).toBeFocused();
+		await expect(field).toHaveValue('deploy');
 	});
 });
 

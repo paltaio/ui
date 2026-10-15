@@ -34,6 +34,14 @@ function prevented() {
 	return seen;
 }
 
+/** Makes the browser report this `navigator.platform` until the test ends. */
+function emulatePlatform(platform: string) {
+	Object.defineProperty(navigator, 'platform', { value: platform, configurable: true });
+	onTestFinished(() => {
+		Reflect.deleteProperty(navigator, 'platform');
+	});
+}
+
 /** Moves focus into the harness from its first field, so Tab starts from a known place. */
 async function tabFromStart() {
 	await page.getByRole('textbox', { name: 'Search' }).click();
@@ -221,26 +229,138 @@ test('shortcut={false} turns the shortcut off', async () => {
 	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
 });
 
-test('the shortcut does nothing while focus is in a text field, and works from other controls', async () => {
-	await render(SidebarHarness);
+test('off Apple platforms, Control+B in a text input or a textarea toggles the panel, and the field keeps its focus and value', async () => {
+	emulatePlatform('Win32');
+	const onOpenChange = vi.fn();
+	await render(SidebarHarness, { onOpenChange });
 	const seen = prevented();
 	const fields = [
 		page.getByRole('textbox', { name: 'Search' }),
-		page.getByRole('textbox', { name: 'Notes' }),
-		page.getByRole('textbox', { name: 'Editor' })
+		page.getByRole('textbox', { name: 'Notes' })
 	];
 	for (const field of fields) {
+		await field.fill('deploy');
 		await field.click();
 		await expect.element(field).toHaveFocus();
-		await userEvent.keyboard('{Control>}b{/Control}');
+
+		for (const state of ['collapsed', 'expanded']) {
+			await userEvent.keyboard('{Control>}b{/Control}');
+			await expect.element(panel()).toHaveAttribute('data-state', state);
+			expect(seen.at(-1)).toBe(true);
+			await expect.element(field).toHaveFocus();
+			await expect.element(field).toHaveValue('deploy');
+		}
+
+		await userEvent.keyboard('{Meta>}b{/Meta}');
 		await tick();
 		expect(seen.at(-1)).toBe(false);
-		await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
 	}
+	expect(onOpenChange.mock.calls).toEqual([[false], [true], [false], [true]]);
+});
+
+test('on Apple platforms, Command+B in a text input or a textarea toggles the panel, and Control+B is left to the field', async () => {
+	for (const platform of ['MacIntel', 'iPhone', 'iPad']) {
+		emulatePlatform(platform);
+		const onOpenChange = vi.fn();
+		const { unmount } = await render(SidebarHarness, { onOpenChange });
+		const seen = prevented();
+		const search = page.getByRole('textbox', { name: 'Search' });
+		await search.fill('deploy');
+		await search.click();
+
+		await userEvent.keyboard('{Control>}b{/Control}');
+		await tick();
+		expect(seen.at(-1), platform).toBe(false);
+		await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+
+		await userEvent.keyboard('{Meta>}b{/Meta}');
+		await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+		expect(seen.at(-1), platform).toBe(true);
+		await expect.element(search).toHaveFocus();
+		await expect.element(search).toHaveValue('deploy');
+		expect(onOpenChange.mock.calls, platform).toEqual([[false]]);
+
+		// Outside a text field either key works.
+		await page.getByRole('checkbox', { name: 'Done' }).click();
+		await userEvent.keyboard('{Control>}b{/Control}');
+		await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+		unmount();
+	}
+});
+
+test('in a text field the shortcut with another modifier held, or prevented by the field, does nothing', async () => {
+	emulatePlatform('Linux x86_64');
+	const onOpenChange = vi.fn();
+	await render(SidebarHarness, { onOpenChange });
+	const seen = prevented();
+	const search = page.getByRole('textbox', { name: 'Search' });
+	await search.click();
+
+	await userEvent.keyboard('{Control>}{Shift>}b{/Shift}{/Control}');
+	await tick();
+	expect(seen.at(-1)).toBe(false);
+
+	const block = (event: Event) => event.preventDefault();
+	search.element().addEventListener('keydown', block);
+	onTestFinished(() => search.element().removeEventListener('keydown', block));
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await tick();
+
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+	expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+test('in a contenteditable editor the shortcut is left to the editor, and works from other controls', async () => {
+	const onOpenChange = vi.fn();
+	await render(SidebarHarness, { onOpenChange });
+	const plain = document.createElement('div');
+	plain.setAttribute('contenteditable', 'plaintext-only');
+	plain.setAttribute('role', 'textbox');
+	plain.setAttribute('aria-label', 'Plain editor');
+	document.body.append(plain);
+	onTestFinished(() => plain.remove());
+	expect(plain.isContentEditable).toBe(true);
+	const seen = prevented();
+
+	for (const name of ['Editor', 'Plain editor']) {
+		const editor = page.getByRole('textbox', { name });
+		await editor.click();
+		await expect.element(editor).toHaveFocus();
+		for (const keys of ['{Control>}b{/Control}', '{Meta>}b{/Meta}']) {
+			await userEvent.keyboard(keys);
+			await tick();
+			expect(seen.at(-1), name).toBe(false);
+			await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+			await expect.element(editor).toHaveFocus();
+		}
+	}
+	expect(onOpenChange).not.toHaveBeenCalled();
 
 	await page.getByRole('checkbox', { name: 'Done' }).click();
 	await userEvent.keyboard('{Control>}b{/Control}');
 	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+});
+
+test('the shortcut keydown of an input method composition in a text field does not toggle the panel', async () => {
+	const onOpenChange = vi.fn();
+	await render(SidebarHarness, { onOpenChange });
+	const fields = [
+		page.getByRole('textbox', { name: 'Search' }),
+		page.getByRole('textbox', { name: 'Notes' })
+	];
+	for (const field of fields) {
+		await field.click();
+		for (const as of ['safari', 'composing'] as const) {
+			for (const init of [{ ctrlKey: true }, { metaKey: true }]) {
+				const event = composingKeydown(field.element(), 'b', as, init);
+				expect.soft(event.defaultPrevented, as).toBe(false);
+			}
+		}
+		await tick();
+		await expect.element(field).toHaveFocus();
+	}
+	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
+	expect(onOpenChange).not.toHaveBeenCalled();
 });
 
 test('a collapsed panel keeps each row named by its label, and keyboard focus shows the label in a tooltip', async () => {
@@ -333,6 +453,23 @@ test('the shortcut opens and closes the sheet', async () => {
 	await expect.element(sheet()).not.toBeInTheDocument();
 	await expect.element(state()).toHaveTextContent('Open');
 	await expect.element(sheetState()).toHaveTextContent('Sheet closed');
+});
+
+test('the shortcut opens the sheet from a text field, and the field keeps its value and gets focus back', async () => {
+	emulatePlatform('Linux x86_64');
+	await render(SidebarHarness, { breakpoint: '100000px' });
+	const notes = page.getByRole('textbox', { name: 'Notes' });
+	await notes.fill('deploy');
+	await notes.click();
+	await expect.element(notes).toHaveFocus();
+
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await expect.element(sheet()).toBeVisible();
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await expect.element(sheet()).not.toBeInTheDocument();
+	await expect.element(sheetState()).toHaveTextContent('Sheet closed');
+	await expect.element(notes).toHaveFocus();
+	await expect.element(notes).toHaveValue('deploy');
 });
 
 test('the breakpoint defaults to the breakpoint.sidebar token, and setting the custom property does not change it', async () => {

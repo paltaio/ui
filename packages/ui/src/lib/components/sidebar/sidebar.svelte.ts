@@ -178,10 +178,24 @@ const nonText = new Set([
 	'submit'
 ]);
 
-/** Whether a key event comes from a field that takes typed text. */
+/** Whether a key event comes from an `<input>` that takes text or a `<textarea>`. */
 export function fromTextField(event: KeyboardEvent): boolean {
 	const target = event.composedPath()[0];
-	if (!(target instanceof HTMLElement)) return false;
-	if (target.isContentEditable || target instanceof HTMLTextAreaElement) return true;
+	if (target instanceof HTMLTextAreaElement) return true;
 	return target instanceof HTMLInputElement && !nonText.has(target.type);
+}
+
+/** Whether a key event comes from an element edited in place, such as a rich-text editor. */
+export function fromEditingHost(event: KeyboardEvent): boolean {
+	const target = event.composedPath()[0];
+	return target instanceof HTMLElement && target.isContentEditable;
+}
+
+/**
+ * Whether the event holds the platform's own shortcut key and not the other one: Command on Apple
+ * platforms, where Control with a letter edits text, and Control elsewhere.
+ */
+export function holdsPlatformModifier(event: KeyboardEvent): boolean {
+	const apple = /^(Mac|iPhone|iPad|iPod)/.test(navigator.platform);
+	return apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
 }
