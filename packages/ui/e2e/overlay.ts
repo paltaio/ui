@@ -140,6 +140,101 @@ const opposites: Record<Side, Side> = {
 /** The scroll container of the gallery's page content. */
 export const inset = (page: Page) => page.locator('.palta-sidebar-inset').first();
 
+export interface Attached {
+	/** Distance from the trigger's edge to the content's facing edge, on the content's side. */
+	gap: number;
+	/** Offset of the content's start edge from the trigger's, along that side. */
+	along: number;
+	/** The gallery content's scroll offset. */
+	scrolled: number;
+}
+
+/**
+ * Scrolls the gallery's content `px` pixels a frame for `count` frames, then back, each scroll
+ * written in a task between frames, and returns where `content` sits next to `trigger` in every
+ * painted frame from just before the first scroll to a few frames after the last. Each frame is
+ * sampled after its layout, in a `ResizeObserver` callback on a probe the sampler resizes in an
+ * animation frame callback, so position updates queued for that frame have run. Scrolls toward
+ * the end of the content when it has the room, else toward the start.
+ */
+export async function attachedWhileScrolling(
+	content: Locator,
+	trigger: Locator,
+	px = 10,
+	count = 10
+) {
+	return content.evaluate(
+		(el, { trigger, px, count }) =>
+			new Promise<Attached[]>((resolve, reject) => {
+				const scroller = document.querySelector<HTMLElement>('.palta-sidebar-inset');
+				if (!scroller) return reject(new Error('no gallery scroll container'));
+				const panel = el.closest('[data-side]') ?? el;
+				const side = panel.getAttribute('data-side');
+				const room = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+				const distance = px * count;
+				const dir = room >= distance ? 1 : scroller.scrollTop >= distance ? -1 : 0;
+				if (!dir) return reject(new Error(`no room to scroll ${distance}px`));
+				const out: Attached[] = [];
+				const sample = () => {
+					const c = panel.getBoundingClientRect();
+					const t = trigger.getBoundingClientRect();
+					const gap =
+						side === 'top'
+							? t.top - c.bottom
+							: side === 'left'
+								? t.left - c.right
+								: side === 'right'
+									? c.left - t.right
+									: c.top - t.bottom;
+					const along = side === 'left' || side === 'right' ? c.top - t.top : c.left - t.left;
+					out.push({ gap, along, scrolled: scroller.scrollTop });
+				};
+				const probe = document.createElement('div');
+				probe.style.cssText = 'position: fixed; top: 0; left: -10px; width: 1px; height: 1px';
+				document.body.append(probe);
+				const observer = new ResizeObserver(sample);
+				observer.observe(probe);
+				let frame = 0;
+				const step = () => {
+					frame++;
+					probe.style.width = `${1 + (frame % 2)}px`;
+					if (frame <= 2 * count) {
+						const delta = frame <= count ? dir * px : -dir * px;
+						setTimeout(() => scroller.scrollBy({ top: delta, behavior: 'instant' }));
+					}
+					if (frame < 2 * count + 6) requestAnimationFrame(step);
+					else
+						requestAnimationFrame(() => {
+							observer.disconnect();
+							probe.remove();
+							resolve(out);
+						});
+				};
+				requestAnimationFrame(step);
+			}),
+		{ trigger: await trigger.elementHandle(), px, count }
+	);
+}
+
+/**
+ * Fails unless the content kept its resting place next to the trigger, within 1px, in every
+ * sampled frame, and the gallery content scrolled the whole way and back.
+ */
+export function expectAttached(values: Attached[], px = 10, count = 10) {
+	const [rest] = values;
+	if (!rest) throw new Error('no frames sampled');
+	const moved = values.filter(
+		(v) => Math.abs(v.gap - rest.gap) > 1 || Math.abs(v.along - rest.along) > 1
+	);
+	expect(
+		moved.map((v) => [Math.round(v.gap - rest.gap), Math.round(v.along - rest.along)]),
+		'frames with the content off its place next to the trigger'
+	).toEqual([]);
+	const offsets = values.map((v) => v.scrolled - rest.scrolled);
+	expect(Math.max(...offsets.map(Math.abs)), 'scrolled the whole way').toBeCloseTo(px * count, 0);
+	expect(offsets.at(-1), 'scrolled back').toBeCloseTo(0, 0);
+}
+
 /** Scrolls the page to bring `target` as close as it goes to `distance` pixels from an edge. */
 export async function bringNear(
 	page: Page,

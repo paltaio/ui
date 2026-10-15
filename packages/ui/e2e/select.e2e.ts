@@ -1,10 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { running, stretchDurations, waitForAnimations } from './animation.js';
+import { running, stretchDurations, waitForAnimations, waitForStillPage } from './animation.js';
 import { highlighted } from './controls.js';
 import { example, open } from './gallery.js';
 import { box, center, within } from './geometry.js';
 import { expectFadeOut, expectTurnaround, press, record, shown } from './motion.js';
-import { expectPressThrough, spin } from './overlay.js';
+import {
+	attachedWhileScrolling,
+	bringNear,
+	expectAttached,
+	expectPressThrough,
+	spin
+} from './overlay.js';
 import { pixels } from './tokens.js';
 
 const trigger = (page: Page, section: string, name: string) =>
@@ -447,6 +453,24 @@ test.describe('the list in view', () => {
 		await expect(listbox).toHaveAttribute('data-side', 'top');
 		expect(within(await box(option(listbox, '30 days')), l)).toBe(true);
 	});
+});
+
+test.describe('while the page scrolls', () => {
+	test(
+		'the open list stays on its trigger in every frame',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const select = region(page);
+			const listbox = list(page, 'Region');
+			await bringNear(page, select, 'top', 150);
+			await select.focus();
+			await page.keyboard.press('Enter');
+			await expect(listbox).toBeVisible();
+			await waitForStillPage(page);
+			expectAttached(await attachedWhileScrolling(listbox, select));
+			await expect(listbox).toBeVisible();
+		}
+	);
 });
 
 test.describe('accessibility', () => {

@@ -2,6 +2,7 @@ import {
 	autoUpdate,
 	computePosition,
 	flip,
+	getOverflowAncestors,
 	limitShift,
 	offset,
 	platform,
@@ -65,6 +66,9 @@ function origin(side: Side, align: Align, rtl: boolean) {
 	return `${side === 'right' ? '0' : '100%'} ${along}`;
 }
 
+/** The trigger of each placed node, and the update that places the node. */
+const placed: { trigger: HTMLElement; update(): void }[] = [];
+
 export interface PlaceOptions {
 	/** Preferred side of the trigger. Flips to the opposite side when there is no room. */
 	side: Side;
@@ -84,6 +88,15 @@ export interface PlaceOptions {
  * function is called. Each update sets the node's transform origin and the
  * `--palta-floating-available-width`, `--palta-floating-available-height`, and
  * `--palta-floating-trigger-width` variables on it, in pixels.
+ *
+ * A scroll of a container moves the node in an animation frame, at most once a frame, which runs
+ * in the same rendering update as the scroll event, so the node stays with its trigger in every
+ * painted frame. Positioning inside the scroll event stops scroll anchoring on that container for
+ * good in WebKit.
+ *
+ * Each time the node is placed, nodes whose trigger is inside it, such as an open submenu, are
+ * placed again right after, in the same frame. No container of their trigger scrolls, since the
+ * node they follow is fixed, so nothing else would move them.
  */
 export function place(node: HTMLElement, trigger: HTMLElement, options: PlaceOptions): () => void {
 	const { side, align, sideOffset, alignOffset = 0, dir, onplace } = options;
@@ -105,7 +118,7 @@ export function place(node: HTMLElement, trigger: HTMLElement, options: PlaceOpt
 		})
 	];
 	let active = true;
-	const stop = autoUpdate(reference, node, () => {
+	const update = () => {
 		computePosition(reference, node, {
 			placement,
 			strategy: 'fixed',
@@ -118,11 +131,33 @@ export function place(node: HTMLElement, trigger: HTMLElement, options: PlaceOpt
 			const [placedSide, placedAlign] = split(result.placement);
 			node.style.transformOrigin = origin(placedSide, placedAlign, rtl);
 			onplace(placedSide, placedAlign);
+			for (const other of placed) {
+				if (other !== entry && node.contains(other.trigger)) other.update();
+			}
 		});
-	});
+	};
+	const entry = { trigger, update };
+	placed.push(entry);
+	const stop = autoUpdate(reference, node, update, { ancestorScroll: false });
+	let frame = 0;
+	const scrolled = () => {
+		frame ||= requestAnimationFrame(() => {
+			frame = 0;
+			update();
+		});
+	};
+	// Every overflow ancestor of the trigger and of the node, each once. The lists end with `window`
+	// and `visualViewport`, since a scroll of the page moves the trigger under fixed content.
+	const ancestors = [...getOverflowAncestors(trigger), ...getOverflowAncestors(node)];
+	const scrollers = ancestors
+		.filter((ancestor, index) => ancestors.indexOf(ancestor) === index)
+		.map((ancestor) => on(ancestor, 'scroll', scrolled, { passive: true }));
 	return () => {
 		active = false;
+		placed.splice(placed.indexOf(entry), 1);
 		stop();
+		cancelAnimationFrame(frame);
+		for (const off of scrollers) off();
 	};
 }
 

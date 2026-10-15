@@ -5,7 +5,9 @@ import { open } from './gallery.js';
 import { center, line, visibleBox, type Box } from './geometry.js';
 import { expectFadeOut, expectTurnaround, press, record, shown } from './motion.js';
 import {
+	attachedWhileScrolling,
 	bringNear,
+	expectAttached,
 	expectInViewport,
 	expectPlaced,
 	expectPressThrough,
@@ -521,6 +523,35 @@ test.describe('submenu', () => {
 		);
 		await expect(remove).toBeFocused();
 		await expect(content).toHaveCount(0);
+	});
+});
+
+test.describe('while the page scrolls', () => {
+	test(
+		'the open menu stays on its trigger in every frame',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const trigger = button(page, 'Actions for web-01');
+			await bringNear(page, trigger, 'top', 150);
+			const menu = await openByKey(page, 'Actions for web-01');
+			await waitForStillPage(page);
+			expectAttached(await attachedWhileScrolling(menu, trigger));
+			await expect(menu).toBeVisible();
+		}
+	);
+
+	test('an open submenu stays on its item in every frame', { tag: '@motion' }, async ({ page }) => {
+		await bringNear(page, button(page, 'Actions for web-01'), 'top', 150);
+		const menu = await openByKey(page, 'Actions for web-01');
+		for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+		const sub = item(menu, 'Move to group');
+		await expect(sub).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		const content = subContent(page);
+		await expect(content).toBeVisible();
+		await waitForStillPage(page);
+		expectAttached(await attachedWhileScrolling(content, sub));
+		await expect(content).toBeVisible();
 	});
 });
 
