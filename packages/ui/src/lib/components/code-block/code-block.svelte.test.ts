@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { frame } from '../shared.test.utils.js';
 import CodeBlockHarness from './CodeBlockHarness.test.svelte';
 
 const longLine = `const url = 'https://example.com/${'segment/'.repeat(20)}';`;
@@ -109,6 +110,33 @@ test('the pre is a named tab stop only while the code overflows', async () => {
 
 	await rerender({ width: 2000 });
 	await expect.poll(() => parts().pre.hasAttribute('tabindex')).toBe(false);
+});
+
+test('code that streams past the edge is a named tab stop only while it overflows', async () => {
+	const { rerender } = await render(CodeBlockHarness, { code: 'curl', language: 'sh' });
+	const state = () => {
+		const { pre } = parts();
+		const overflows = pre.scrollWidth > pre.clientWidth;
+		return `${overflows ? 'overflows' : 'fits'}: ${pre.getAttribute('role')} ${pre.getAttribute('tabindex')}`;
+	};
+	const seen: string[] = [];
+	const show = async (code: string) => {
+		await rerender({ code });
+		await frame();
+		await frame();
+		seen.push(state());
+	};
+
+	// The line grows a chunk at a time, then the next chunk starts a new line and the first
+	// line is rendered again without its flags.
+	let code = 'curl';
+	for (let chunk = 0; chunk < 40; chunk++) await show((code += ' --flag'));
+	await show('curl\n--flag');
+
+	expect(seen[0]).toBe('fits: null null');
+	expect(seen[39]).toBe('overflows: region 0');
+	expect(seen.at(-1)).toBe('fits: null null');
+	for (const each of seen) expect(each).toMatch(/^(fits: null null|overflows: region 0)$/);
 });
 
 test('copy={false} drops the button, and without a language the header too', async () => {

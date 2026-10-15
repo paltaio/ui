@@ -1,14 +1,53 @@
 import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { frame } from '../shared.test.utils.js';
 import Prose from './Prose.svelte';
 import ProseHarness from './ProseHarness.test.svelte';
+import ProseStreamHarness from './ProseStreamHarness.test.svelte';
 
 const element = (id: string) => page.getByTestId(id).element() as HTMLElement;
+const elements = (id: string) => page.getByTestId(id).elements() as HTMLElement[];
 const token = (name: string) =>
 	getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/** Waits until the observers have seen the last change and acted on it. */
+const settle = async () => {
+	await frame();
+	await frame();
+};
+
+/**
+ * Makes `chunks` changes, one per frame, as the chunks of a streamed answer arrive, then waits
+ * for the observers to act on the last one.
+ */
+async function stream(chunks: number, change: (index: number) => void) {
+	for (let index = 0; index < chunks; index++) {
+		change(index);
+		await frame();
+	}
+	await settle();
+}
+
+/** Adds a chunk of text to a paragraph: a new text node, or more text in its last one. */
+const grow = (paragraph: HTMLElement, index: number) => {
+	if (index % 2 === 0) paragraph.append(' and on');
+	else (paragraph.lastChild as Text).data += ' and on';
+};
+
+const codeBlockPres = () =>
+	['long-code-block', 'short-code-block']
+		.flatMap(elements)
+		.map((block) => block.querySelector('[data-slot="code-block-pre"]') as HTMLElement);
+
+const overflows = (el: Element) =>
+	el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
+
+/** Its overflow and tabindex, as `fits, tabindex null`. */
+const state = (el: Element) =>
+	`${overflows(el) ? 'overflows' : 'fits'}, tabindex ${el.getAttribute('tabindex')}`;
 
 test('renders its children in a div with the prose class', async () => {
 	await render(Prose, {
@@ -97,6 +136,106 @@ test('a table or bare pre is a tab stop only while it overflows', async () => {
 	await rerender({ width: 1400 });
 	await expect.poll(() => table.hasAttribute('tabindex')).toBe(false);
 	expect(pre.hasAttribute('tabindex')).toBe(false);
+});
+
+test('a table and a bare pre that overflow at mount are tab stops', async () => {
+	await render(ProseHarness, { width: 200 });
+
+	await expect.poll(() => element('table').getAttribute('tabindex')).toBe('0');
+	await expect.poll(() => element('bare-pre').getAttribute('tabindex')).toBe('0');
+});
+
+test('a table that streams wider than the column is a tab stop only while it overflows', async () => {
+	await render(ProseStreamHarness);
+	const table = document.createElement('table');
+	table.innerHTML = '<tbody><tr><td>Column 1</td></tr></tbody>';
+	element('prose').append(table);
+	const row = table.querySelector('tr') as HTMLTableRowElement;
+	await settle();
+	const seen = [state(table)];
+
+	// Cells arrive one at a time, then the renderer takes them back down to one.
+	for (let cells = 1; cells < 10; cells++) {
+		row.insertCell().append(`Column ${cells + 1}`);
+		await settle();
+		seen.push(state(table));
+	}
+	for (let cells = 10; cells > 1; cells--) {
+		row.deleteCell(-1);
+		await settle();
+		seen.push(state(table));
+	}
+
+	expect(seen[0]).toBe('fits, tabindex null');
+	expect(seen[9]).toBe('overflows, tabindex 0');
+	expect(seen.at(-1)).toBe('fits, tabindex null');
+	for (const each of seen) expect(each).toMatch(/^(fits, tabindex null|overflows, tabindex 0)$/);
+});
+
+test('a bare pre whose line streams past the column is a tab stop only while it overflows', async () => {
+	await render(ProseStreamHarness);
+	const pre = document.createElement('pre');
+	const text = document.createTextNode('curl');
+	pre.append(document.createElement('code'));
+	pre.firstChild?.appendChild(text);
+	element('prose').append(pre);
+	await settle();
+	const seen = [state(pre)];
+
+	// The line grows a chunk at a time, then the renderer takes it back to its first word.
+	await stream(40, () => (text.data += ' --flag'));
+	seen.push(state(pre));
+	text.data = 'curl';
+	await settle();
+	seen.push(state(pre));
+
+	expect(seen).toEqual(['fits, tabindex null', 'overflows, tabindex 0', 'fits, tabindex null']);
+});
+
+test('a table is a tab stop while a pre in one of its cells streams past the column', async () => {
+	await render(ProseStreamHarness);
+	const table = document.createElement('table');
+	table.innerHTML = '<tbody><tr><td><pre><code>curl</code></pre></td></tr></tbody>';
+	element('prose').append(table);
+	const text = table.querySelector('code')?.firstChild as Text;
+	await settle();
+	const seen = [state(table)];
+
+	// The cell widens with the line, so the table overflows the column.
+	await stream(40, () => (text.data += ' --flag'));
+	seen.push(state(table));
+	text.data = 'curl';
+	await settle();
+	seen.push(state(table));
+
+	expect(seen).toEqual(['fits, tabindex null', 'overflows, tabindex 0', 'fits, tabindex null']);
+});
+
+test('blocks that do not change keep their tab stops while text streams after them', async () => {
+	await render(ProseStreamHarness, { sections: 2 });
+	const last = element('last');
+	const blocks = [
+		...elements('wide-table'),
+		...elements('narrow-table'),
+		...elements('long-pre'),
+		...elements('short-pre'),
+		...codeBlockPres()
+	];
+	for (const block of [...elements('wide-table'), ...elements('long-pre')]) {
+		await expect.poll(() => block.getAttribute('tabindex')).toBe('0');
+	}
+	const changes: string[] = [];
+	const watch = new MutationObserver((records) => {
+		for (const record of records) changes.push(String(record.oldValue));
+	});
+	for (const block of blocks) {
+		watch.observe(block, { attributes: true, attributeOldValue: true });
+	}
+	onTestFinished(() => watch.disconnect());
+
+	await stream(30, (index) => grow(last, index));
+
+	expect(changes).toEqual([]);
 });
 
 test('images are capped at the column width', async () => {

@@ -154,6 +154,125 @@ test.describe('scrolling blocks', () => {
 	});
 });
 
+/**
+ * Makes `chunks` changes in the page, waits two frames after each, and resolves to what `report`
+ * returns after each change. `change` and `report` run in the page, so they can only use their
+ * arguments and browser globals.
+ */
+const stream = (
+	root: Locator,
+	chunks: number,
+	change: (root: Element, index: number) => void,
+	report: (root: Element) => unknown = () => null
+) =>
+	root.evaluate(
+		async (root, { chunks, change, report }) => {
+			const changeFn = new Function(`return (${change})`)() as (
+				root: Element,
+				index: number
+			) => void;
+			const reportFn = new Function(`return (${report})`)() as (root: Element) => unknown;
+			const frame = () => new Promise(requestAnimationFrame);
+			const out = [];
+			for (let index = 0; index < chunks; index++) {
+				changeFn(root, index);
+				await frame();
+				await frame();
+				out.push(reportFn(root));
+			}
+			return out;
+		},
+		{ chunks, change: change.toString(), report: report.toString() }
+	) as Promise<unknown[]>;
+
+test.describe('streaming', () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+
+	test.beforeEach(async ({ page }) => {
+		await open(page, '/prose');
+	});
+
+	test('a table that streams wider than the column joins the tab order, and leaves it once it fits', async ({
+		page
+	}) => {
+		const prose = answer(page);
+		await prose.evaluate((root) => {
+			const table = document.createElement('table');
+			table.innerHTML = '<tbody><tr><td>Column 1</td></tr></tbody>';
+			table.dataset.streamed = '';
+			root.append(table);
+		});
+		const table = prose.locator('table[data-streamed]');
+		const state = (root: Element) => {
+			const table = root.querySelector('table[data-streamed]') as HTMLElement;
+			const overflows = table.scrollWidth > table.clientWidth;
+			return `${overflows ? 'overflows' : 'fits'}, tabindex ${table.getAttribute('tabindex')}`;
+		};
+		const grown = await stream(
+			prose,
+			9,
+			(root, index) => {
+				const row = root.querySelector('table[data-streamed] tr') as HTMLTableRowElement;
+				row.insertCell().append(`Column ${index + 2}`);
+			},
+			state
+		);
+		expect(grown[0]).toBe('fits, tabindex null');
+		expect(grown.at(-1)).toBe('overflows, tabindex 0');
+		for (const each of grown) expect(each).toMatch(/^(fits, tabindex null|overflows, tabindex 0)$/);
+
+		await answer(page).getByRole('link', { name: 'status page' }).focus();
+		await page.keyboard.press('Tab');
+		await expect(table).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect.poll(() => table.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+
+		const shrunk = await stream(
+			prose,
+			9,
+			(root) =>
+				(root.querySelector('table[data-streamed] tr') as HTMLTableRowElement).deleteCell(-1),
+			state
+		);
+		expect(shrunk.at(-1)).toBe('fits, tabindex null');
+		for (const each of shrunk)
+			expect(each).toMatch(/^(fits, tabindex null|overflows, tabindex 0)$/);
+	});
+
+	test('focus on a table or a code block stays while the answer streams on after it', async ({
+		page
+	}) => {
+		const prose = answer(page);
+		const table = prose.getByRole('table');
+		const code = prose.getByRole('region', { name: 'sh code' });
+		await prose.evaluate((root) => root.append(document.createElement('p')));
+		const more = (root: Element, index: number) => {
+			const last = root.lastElementChild as HTMLElement;
+			if (index % 2 === 0) last.append(' and on');
+			else (last.lastChild as Text).data += ' and on';
+		};
+
+		await prose.getByRole('heading', { name: 'Recent runs' }).click();
+		await page.keyboard.press('Tab');
+		await expect(table).toBeFocused();
+		await stream(prose, 20, more);
+		await expect(table).toBeFocused();
+		await expect(table).toHaveAttribute('tabindex', '0');
+		await page.keyboard.press('ArrowRight');
+		await expect.poll(() => table.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+
+		await prose.getByText(/^Check that the snapshot/).click({ position: { x: 4, y: 4 } });
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Tab');
+		await expect(code).toBeFocused();
+		await stream(prose, 20, more);
+		await expect(code).toBeFocused();
+		await expect(code).toHaveAttribute('tabindex', '0');
+		await page.keyboard.press('ArrowRight');
+		await expect.poll(() => code.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+	});
+});
+
 test('links are underlined and show a focus ring from the keyboard', async ({ page }) => {
 	await open(page, '/prose');
 	const link = answer(page).getByRole('link', { name: 'nightly backup job' });
