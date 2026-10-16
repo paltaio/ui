@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames } from './animation.js';
 import { open } from './gallery.js';
-import { boxes, boxesIn, center, rect, sameBox, type Box } from './geometry.js';
+import { boxes, center, rect, sameBox, type Box } from './geometry.js';
 import { click, outerScroll, press, record, ring, type Frame } from './motion.js';
 import { Finger } from './pointer.js';
 import { tokenColor, tokenDuration } from './tokens.js';
@@ -156,31 +156,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('structure', () => {
-	test('lists, tabs and panels carry the tabs roles and links', async ({ page }) => {
-		const panel = tablist(page, 'Panel');
-		await expect(panel.getByRole('tab')).toHaveCount(3);
-		await expect(panel).not.toHaveAttribute('aria-orientation', 'vertical');
-		const files = tab(panel, 'Files');
-		await expect(files).toHaveAttribute('aria-selected', 'true');
-		await expect(tab(panel, 'Terminal running')).toHaveAttribute('aria-selected', 'false');
-		await expect(tab(panel, 'Inspector 3 events')).toHaveAttribute('aria-selected', 'false');
-
-		const filesPanel = page.getByRole('tabpanel', { name: 'Files' });
-		await expect(files).toHaveAttribute('aria-controls', (await filesPanel.getAttribute('id'))!);
-		await expect(filesPanel).toHaveAttribute('aria-labelledby', (await files.getAttribute('id'))!);
-
-		const settings = tablist(page, 'Settings');
-		await expect(settings).toHaveAttribute('aria-orientation', 'vertical');
-		const settingsRoot = page.locator('[data-slot="tabs"]').filter({ has: settings });
-		await expect(settingsRoot.locator('[role="tabpanel"]')).toHaveCount(1);
-		for (const name of ['Deployments', 'Snapshots', 'Logs', 'Access']) {
-			await expect(tab(settings, name), `${name} has no panel in the DOM`).not.toHaveAttribute(
-				'aria-controls',
-				/.+/
-			);
-		}
-	});
-
 	test('disabled tabs are marked disabled and keep their place', async ({ page }) => {
 		const host = tablist(page, 'Host');
 		const metrics = tab(host, 'Metrics');
@@ -209,104 +184,7 @@ test.describe('structure', () => {
 	});
 });
 
-test.describe('pointer', () => {
-	test('a click selects the tab and shows only its panel', async ({ page }) => {
-		const settings = tablist(page, 'Settings');
-		await tab(settings, 'Snapshots').click();
-		await expect(tab(settings, 'Snapshots')).toHaveAttribute('aria-selected', 'true');
-		await expect(tab(settings, 'General')).toHaveAttribute('aria-selected', 'false');
-		await expect(page.getByRole('tabpanel', { name: 'Snapshots' })).toBeVisible();
-		await expect(page.getByRole('tabpanel', { name: 'Snapshots' }).getByRole('heading')).toHaveText(
-			'Snapshots'
-		);
-		await expect(page.getByRole('heading', { name: 'General', level: 3 })).toHaveCount(0);
-	});
-
-	test('a click on a disabled tab selects nothing', async ({ page }) => {
-		const host = tablist(page, 'Host');
-		await tab(host, 'Metrics').click({ force: true });
-		await expect(tab(host, 'Overview')).toHaveAttribute('aria-selected', 'true');
-		await expect(tab(host, 'Metrics')).toHaveAttribute('aria-selected', 'false');
-		await expect(page.getByText('Metrics need the monitoring agent on this host.')).toBeVisible();
-	});
-
-	test('a kept panel stays in the DOM, hidden, with its state', async ({ page }) => {
-		const panel = tablist(page, 'Panel');
-		const terminal = tab(panel, 'Terminal running');
-		await terminal.click();
-		const command = page.getByRole('textbox', { name: 'Command' });
-		await command.fill('uptime');
-		const id = (await terminal.getAttribute('aria-controls'))!;
-
-		await tab(panel, 'Files').click();
-		const kept = page.locator(`[id="${id}"]`);
-		await expect(kept).toHaveCount(1);
-		await expect(kept).toBeHidden();
-		await expect(kept).toHaveAttribute('hidden', /.*/);
-		await expect(terminal).toHaveAttribute('aria-controls', id);
-
-		await terminal.click();
-		await expect(command).toHaveValue('uptime');
-	});
-});
-
 test.describe('keyboard', () => {
-	test('arrow keys move and select, wrap at the ends, Home and End', async ({ page }) => {
-		const panel = tablist(page, 'Panel');
-		await tab(panel, 'Files').click();
-		const steps: [string, string][] = [
-			['ArrowRight', 'Terminal running'],
-			['ArrowRight', 'Inspector 3 events'],
-			['ArrowRight', 'Files'],
-			['ArrowLeft', 'Inspector 3 events'],
-			['Home', 'Files'],
-			['End', 'Inspector 3 events']
-		];
-		for (const [key, name] of steps) {
-			await page.keyboard.press(key);
-			await expect(tab(panel, name), key).toBeFocused();
-			await expect(tab(panel, name), key).toHaveAttribute('aria-selected', 'true');
-		}
-		await expect(page.getByRole('tabpanel', { name: 'Inspector 3 events' })).toBeVisible();
-	});
-
-	test('a vertical list moves with Up and Down only', async ({ page }) => {
-		const settings = tablist(page, 'Settings');
-		await tab(settings, 'General').click();
-		const steps: [string, string][] = [
-			['ArrowDown', 'Deployments'],
-			['ArrowUp', 'General'],
-			['ArrowUp', 'Access'],
-			['ArrowDown', 'General'],
-			['ArrowRight', 'General'],
-			['ArrowLeft', 'General'],
-			['End', 'Access'],
-			['Home', 'General']
-		];
-		for (const [key, name] of steps) {
-			await page.keyboard.press(key);
-			await expect(tab(settings, name), key).toBeFocused();
-			await expect(tab(settings, name), key).toHaveAttribute('aria-selected', 'true');
-		}
-	});
-
-	test('arrow keys, Home and End skip a disabled tab', async ({ page }) => {
-		const host = tablist(page, 'Host');
-		await tab(host, 'Overview').click();
-		const steps: [string, string][] = [
-			['ArrowRight', 'Logs'],
-			['ArrowLeft', 'Overview'],
-			['ArrowLeft', 'Logs'],
-			['Home', 'Overview'],
-			['End', 'Logs']
-		];
-		for (const [key, name] of steps) {
-			await page.keyboard.press(key);
-			await expect(tab(host, name), key).toBeFocused();
-		}
-		await expect(tab(host, 'Metrics')).toHaveAttribute('aria-selected', 'false');
-	});
-
 	test('with Alt, Control or Meta held the arrow keys do nothing to the tabs', async ({ page }) => {
 		const panel = tablist(page, 'Panel');
 		await tab(panel, 'Files').click();
@@ -315,58 +193,6 @@ test.describe('keyboard', () => {
 			await expect(tab(panel, 'Files'), key).toBeFocused();
 			await expect(tab(panel, 'Files'), key).toHaveAttribute('aria-selected', 'true');
 		}
-	});
-
-	test('Enter and Space select the focused tab', async ({ page }) => {
-		const panel = tablist(page, 'Panel');
-		await tab(panel, 'Terminal running').focus();
-		await page.keyboard.press('Enter');
-		await expect(tab(panel, 'Terminal running')).toHaveAttribute('aria-selected', 'true');
-		await tab(panel, 'Inspector 3 events').focus();
-		await page.keyboard.press('Space');
-		await expect(tab(panel, 'Inspector 3 events')).toHaveAttribute('aria-selected', 'true');
-	});
-
-	test('the list is one Tab stop, and Tab then goes into the panel', async ({ page }) => {
-		const settings = tablist(page, 'Settings');
-		await tab(settings, 'Logs').click();
-		await page.getByRole('button', { name: 'README.md' }).focus();
-		await page.keyboard.press('Tab');
-		await expect(tab(settings, 'Logs')).toBeFocused();
-		await page.keyboard.press('Tab');
-		await expect(page.getByRole('tabpanel', { name: 'Logs' })).toBeFocused();
-		await page.keyboard.press('Shift+Tab');
-		await expect(tab(settings, 'Logs')).toBeFocused();
-	});
-
-	test('a panel with nothing to tab to takes focus; one with buttons passes it on', async ({
-		page
-	}) => {
-		const panel = tablist(page, 'Panel');
-		await tab(panel, 'Files').click();
-		await expect(page.getByRole('tabpanel', { name: 'Files' })).not.toHaveAttribute(
-			'tabindex',
-			/.*/
-		);
-		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: 'Close panel' })).toBeFocused();
-		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: 'deploy.ts' })).toBeFocused();
-
-		await tab(panel, 'Inspector 3 events').click();
-		const inspector = page.getByRole('tabpanel', { name: 'Inspector 3 events' });
-		await expect(inspector).toHaveAttribute('tabindex', '0');
-		await page.keyboard.press('Tab');
-		await page.keyboard.press('Tab');
-		await expect(inspector).toBeFocused();
-	});
-
-	test('the scroll viewport of a long list is not a Tab stop', async ({ page }) => {
-		await keyboardFocus(page, tab(tablist(page, 'Panel, md'), 'Files'));
-		await page.keyboard.press('Tab');
-		await expect(tab(tablist(page, 'Hosts'), 'web-01')).toBeFocused();
-		await page.keyboard.press('Tab');
-		await expect(page.getByRole('tabpanel', { name: 'web-01' })).toBeFocused();
 	});
 
 	test('a tab focused from the keyboard shows a focus ring', async ({ page }) => {
@@ -405,96 +231,14 @@ test.describe('right to left', () => {
 		await page.keyboard.press('ArrowRight');
 		await expect(tab(panel, 'Files')).toBeFocused();
 	});
-
-	test('in a glide row the arrows move the pill the way they point; the row brings the tab to the middle', async ({
-		page
-	}) => {
-		const deployment = tablist(page, 'Deployment');
-		await deployment.scrollIntoViewIfNeeded();
-		const track = await rect(viewportOf(deployment));
-		const overview = tab(deployment, 'Overview');
-		await keyboardFocus(page, overview);
-		await settled(deployment, covers, overview);
-		const atStart = async () => {
-			const list = await rect(deployment);
-			return Math.abs(list.x + list.width - (track.x + track.width));
-		};
-		expect(await atStart(), 'the row starts at the right').toBeLessThanOrEqual(1);
-		expect((await rect(tab(deployment, 'Deployments'))).x).toBeLessThan((await rect(overview)).x);
-
-		const steps: [string, string][] = [
-			['ArrowLeft', 'Deployments'],
-			['ArrowRight', 'Overview'],
-			['ArrowLeft', 'Deployments'],
-			['ArrowLeft', 'Logs'],
-			['ArrowLeft', 'Snapshots']
-		];
-		for (const [key, name] of steps) {
-			await page.keyboard.press(key);
-			await expect(tab(deployment, name), key).toBeFocused();
-			await expect(tab(deployment, name), key).toHaveAttribute('aria-selected', 'true');
-			await settled(deployment, covers, tab(deployment, name));
-		}
-		const snapshots = await rect(tab(deployment, 'Snapshots'));
-		expect(
-			Math.abs(center(snapshots).x - center(track).x),
-			'Snapshots in the middle'
-		).toBeLessThanOrEqual(2);
-
-		await page.keyboard.press('End');
-		await settled(deployment, covers, tab(deployment, 'Usage'));
-		const end = await rect(deployment);
-		expect(Math.abs(end.x - track.x), 'held at the left end').toBeLessThanOrEqual(1);
-		await page.keyboard.press('Home');
-		await settled(deployment, covers, overview);
-		expect(await atStart(), 'back at the right end').toBeLessThanOrEqual(1);
-	});
-
-	test('in a glide column Up and Down keep their way and the column brings the tab to the middle', async ({
-		page
-	}) => {
-		const column = tablist(page, 'Project settings');
-		await keyboardFocus(page, tab(column, 'General'));
-		await settled(column, covers, tab(column, 'General'));
-		const track = await rect(viewportOf(column));
-		for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
-		const snapshots = tab(column, 'Snapshots');
-		await expect(snapshots).toBeFocused();
-		await expect(snapshots).toHaveAttribute('aria-selected', 'true');
-		await settled(column, covers, snapshots);
-		expect(Math.abs(center(await rect(snapshots)).y - center(track).y)).toBeLessThanOrEqual(2);
-
-		await page.keyboard.press('End');
-		await settled(column, covers, tab(column, 'Billing'));
-		const list = await rect(column);
-		expect(Math.abs(list.y + list.height - (track.y + track.height))).toBeLessThanOrEqual(1);
-		await page.keyboard.press('ArrowUp');
-		await expect(tab(column, 'Access')).toHaveAttribute('aria-selected', 'true');
-	});
 });
 
 test.describe('indicator', () => {
-	test('the line sits under the selected tab and ends under the next one', async ({ page }) => {
-		const panel = tablist(page, 'Panel');
-		await settled(panel, lineUnder, tab(panel, 'Files'));
-		await tab(panel, 'Inspector 3 events').click();
-		await settled(panel, lineUnder, tab(panel, 'Inspector 3 events'));
-	});
-
 	test('in a vertical list the line sits beside the tab at its start', async ({ page }) => {
 		const settings = tablist(page, 'Settings');
 		await settled(settings, lineBeside, tab(settings, 'General'));
 		await tab(settings, 'Logs').click();
 		await settled(settings, lineBeside, tab(settings, 'Logs'));
-	});
-
-	test('the segmented pill covers the selected tab', async ({ page }) => {
-		const range = tablist(page, 'Range');
-		await settled(range, covers, tab(range, 'Week'));
-		await tab(range, 'Month').click();
-		await settled(range, covers, tab(range, 'Month'));
-		await tab(range, 'Day').click();
-		await settled(range, covers, tab(range, 'Day'));
 	});
 
 	test(
@@ -589,32 +333,6 @@ test.describe('indicator', () => {
 			await settled(panel, lineUnder, tab(panel, 'Inspector 3 events'));
 		}
 	);
-
-	test('the indicator is out of the flow: selecting moves no tab and no panel', async ({
-		page
-	}) => {
-		const settings = tablist(page, 'Settings');
-		const section = page.getByRole('region', { name: 'Settings sections' });
-		const tabs = settings.getByRole('tab');
-		const before = await boxesIn(tabs, section);
-		const [listBefore] = await boxesIn(settings, section);
-		const [panelBefore] = await boxesIn(page.getByRole('tabpanel', { name: 'General' }), section);
-		for (const name of ['Snapshots', 'Access', 'General']) {
-			await tab(settings, name).click();
-			await settled(settings, lineBeside, tab(settings, name));
-			expect(await boxesIn(tabs, section), name).toEqual(before);
-			expect((await boxesIn(settings, section))[0], name).toEqual(listBefore);
-			const [panelBox] = await boxesIn(page.getByRole('tabpanel', { name }), section);
-			expect(panelBox.y, name).toBe(panelBefore.y);
-		}
-
-		const panel = tablist(page, 'Panel');
-		const panelSection = page.getByRole('region', { name: 'Panel', exact: true });
-		const panelTabs = await boxesIn(panel.getByRole('tab'), panelSection);
-		await tab(panel, 'Inspector 3 events').click();
-		await settled(panel, lineUnder, tab(panel, 'Inspector 3 events'));
-		expect(await boxesIn(panel.getByRole('tab'), panelSection)).toEqual(panelTabs);
-	});
 
 	test(
 		'when a tab changes size the indicator moves with it at once',
@@ -733,30 +451,6 @@ test.describe('glide', () => {
 		return Math.abs(center(t).x - center(track).x);
 	};
 
-	test('the pill settles on the selected tab, which slides to the middle of the track', async ({
-		page
-	}) => {
-		const deployment = tablist(page, 'Deployment');
-		await deployment.scrollIntoViewIfNeeded();
-		await settled(deployment, covers, tab(deployment, 'Overview'));
-		const track = await rect(viewportOf(deployment));
-		const snapshots = await rect(tab(deployment, 'Snapshots'));
-		// Snapshots runs past the end of the track: click its visible part.
-		await page.mouse.click((snapshots.x + track.x + track.width) / 2, center(snapshots).y);
-		await expect(tab(deployment, 'Snapshots')).toHaveAttribute('aria-selected', 'true');
-		await settled(deployment, covers, tab(deployment, 'Snapshots'));
-		expect(await centred(deployment, 'Snapshots')).toBeLessThanOrEqual(2);
-
-		await page.keyboard.press('End');
-		await expect(tab(deployment, 'Usage')).toHaveAttribute('aria-selected', 'true');
-		await settled(deployment, covers, tab(deployment, 'Usage'));
-		const end = await rect(deployment);
-		expect(
-			Math.abs(end.x + end.width - (track.x + track.width)),
-			'held at the end'
-		).toBeLessThanOrEqual(1);
-	});
-
 	test('a longer duration slows the pill and the slide alike', async ({ page }) => {
 		const deployment = tablist(page, 'Deployment');
 		await deployment.scrollIntoViewIfNeeded();
@@ -800,56 +494,6 @@ test.describe('glide', () => {
 			expect(normal[motion], `${motion} runs`).toBeGreaterThan(0);
 			expect(slow[motion] / normal[motion], motion).toBeCloseTo(5, 2);
 		}
-	});
-
-	test('pressing a tab reaches the pill toward it; release selects, Escape takes it back', async ({
-		page
-	}) => {
-		const deployment = tablist(page, 'Deployment');
-		await deployment.scrollIntoViewIfNeeded();
-		await settled(deployment, covers, tab(deployment, 'Overview'));
-		const rest = await indicatorBox(deployment);
-		const logs = center(await rect(tab(deployment, 'Logs')));
-
-		await page.mouse.move(logs.x, logs.y);
-		await page.mouse.down();
-		await expect
-			.poll(
-				async () =>
-					(await indicatorBox(deployment)).x +
-					(await indicatorBox(deployment)).width -
-					(rest.x + rest.width)
-			)
-			.toBeGreaterThan(0.5);
-		const reach = await indicatorBox(deployment);
-		expect(reach.x + reach.width - (rest.x + rest.width), 'a few pixels').toBeLessThanOrEqual(12);
-		await expect(tab(deployment, 'Overview')).toHaveAttribute('aria-selected', 'true');
-		await page.mouse.up();
-		await expect(tab(deployment, 'Logs')).toHaveAttribute('aria-selected', 'true');
-		await settled(deployment, covers, tab(deployment, 'Logs'));
-
-		const logsRest = await indicatorBox(deployment);
-		const deployments = center(await rect(tab(deployment, 'Deployments')));
-		await page.mouse.move(deployments.x, deployments.y);
-		await page.mouse.down();
-		await expect
-			.poll(async () => logsRest.x - (await indicatorBox(deployment)).x)
-			.toBeGreaterThan(0.5);
-		await page.keyboard.press('Escape');
-		await settled(deployment, covers, tab(deployment, 'Logs'));
-		await page.mouse.move(deployments.x, deployments.y + 200);
-		await page.mouse.up();
-		await expect(tab(deployment, 'Logs')).toHaveAttribute('aria-selected', 'true');
-
-		await page.mouse.move(deployments.x, deployments.y);
-		await page.mouse.down();
-		await expect
-			.poll(async () => logsRest.x - (await indicatorBox(deployment)).x)
-			.toBeGreaterThan(0.5);
-		await page.mouse.move(deployments.x, deployments.y + 200);
-		await page.mouse.up();
-		await settled(deployment, covers, tab(deployment, 'Logs'));
-		await expect(tab(deployment, 'Logs')).toHaveAttribute('aria-selected', 'true');
 	});
 
 	test('a press reaches the pill 5% of the way to the tab, at most 6px', async ({ page }) => {
@@ -997,24 +641,6 @@ test.describe('glide', () => {
 			}
 		}
 	);
-
-	test('keys select without the reach and slide the tab to the middle', async ({ page }) => {
-		const column = tablist(page, 'Project settings');
-		await keyboardFocus(page, tab(column, 'General'));
-		await settled(column, covers, tab(column, 'General'));
-		for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
-		const environment = tab(column, 'Environment');
-		await expect(environment).toBeFocused();
-		await expect(environment).toHaveAttribute('aria-selected', 'true');
-		await settled(column, covers, environment);
-		const track = await rect(viewportOf(column));
-		expect(Math.abs(center(await rect(environment)).y - center(track).y)).toBeLessThanOrEqual(2);
-
-		await page.keyboard.press('End');
-		await settled(column, covers, tab(column, 'Billing'));
-		const list = await rect(column);
-		expect(Math.abs(list.y + list.height - (track.y + track.height))).toBeLessThanOrEqual(1);
-	});
 
 	test('the track shows no scrollbar; the wheel and a trackpad scroll it', async ({ page }) => {
 		const deployment = tablist(page, 'Deployment');

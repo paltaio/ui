@@ -70,19 +70,6 @@ test('open is bindable both ways, and a change from outside reports nothing', as
 	expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
 });
 
-test('focus moves to the first field inside, and back to the trigger on close', async () => {
-	await render(DialogHarness);
-
-	await trigger().click();
-	await expect.element(field()).toHaveFocus();
-	await userEvent.tab();
-	await expect.element(close()).toHaveFocus();
-
-	await userEvent.keyboard('{Escape}');
-	await expect.element(content()).not.toBeInTheDocument();
-	await expect.element(trigger()).toHaveFocus();
-});
-
 test('with nothing focusable inside, the dialog itself has focus, and Tab keeps it there', async () => {
 	await render(DialogHarness, { controls: false });
 
@@ -96,19 +83,7 @@ test('with nothing focusable inside, the dialog itself has focus, and Tab keeps 
 	await expect.element(trigger()).toHaveFocus();
 });
 
-test('Escape closes the dialog and reports it', async () => {
-	const onOpenChange = vi.fn();
-	await render(DialogHarness, { onOpenChange });
-	await trigger().click();
-	await expect.element(content()).toBeVisible();
-
-	await userEvent.keyboard('{Escape}');
-	await expect.element(content()).not.toBeInTheDocument();
-	await expect.element(state()).toHaveTextContent('Closed');
-	expect(onOpenChange).toHaveBeenLastCalledWith(false);
-});
-
-test('Tab and Shift+Tab go around the elements inside, past either end', async () => {
+test('focus moves to the first field inside, Tab and Shift+Tab go around past either end, and Escape returns it to the trigger', async () => {
 	await render(DialogHarness);
 
 	await trigger().click();
@@ -183,6 +158,7 @@ test('a press on the backdrop closes the dialog, a press inside it does not', as
 	await commands.mouse({ to: { selector: content().selector, x: 0.5, y: 0.5 }, button: 'down' });
 	await commands.mouse({ to: { selector: content().selector, x: 0.5, y: -0.25 }, button: 'up' });
 	await expect.element(content()).toBeVisible();
+	expect(onOpenChange.mock.calls).toEqual([[true]]);
 
 	await press('content', 0.5, -0.25);
 	await expect.element(content()).not.toBeInTheDocument();

@@ -64,14 +64,3 @@ export const running = (locator: Locator) =>
 					(a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 1
 				).length
 	);
-
-/** The animations anywhere on the page that run and take time, past the 1ms of an empty end marker. */
-export const pageRunning = (page: Page) =>
-	page.evaluate(
-		() =>
-			document
-				.getAnimations()
-				.filter(
-					(a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 1
-				).length
-	);

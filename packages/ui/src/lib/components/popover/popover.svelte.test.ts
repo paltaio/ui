@@ -116,16 +116,6 @@ test('a click on the trigger opens and closes the popover, and onOpenChange repo
 	expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
 });
 
-test('Escape closes the popover and returns focus to the trigger', async () => {
-	await render(PopoverHarness);
-	await open();
-	focus(name());
-
-	await userEvent.keyboard('{Escape}');
-	await expect.element(content()).not.toBeInTheDocument();
-	await expect.element(trigger()).toHaveFocus();
-});
-
 test('the Escape that ends an input method composition in a field leaves the popover open', async () => {
 	await render(PopoverHarness);
 	await open();

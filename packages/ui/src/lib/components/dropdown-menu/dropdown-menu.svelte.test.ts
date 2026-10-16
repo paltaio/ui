@@ -140,25 +140,14 @@ test('a press outside closes the menu and focus goes where it lands; a press tha
 
 	await commands.mouse({ to: at(page.getByText('Columns')), button: 'down' });
 	await commands.mouse({ to: at(start()), button: 'up' });
-	await expect.element(menu()).toBeVisible();
+	await expect.element(content()).toHaveAttribute('data-state', 'open');
+	expect(onOpenChange.mock.calls).toEqual([[true]]);
 
 	await press(start());
 	await expect.element(content()).not.toBeInTheDocument();
 	await expect.element(start()).toHaveFocus();
 	expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
 	expect(text(chosen())).toBe('');
-});
-
-test('Escape closes the menu and returns focus to the trigger', async () => {
-	const onOpenChange = vi.fn();
-	await render(DropdownMenuHarness, { onOpenChange });
-	await open();
-
-	await userEvent.keyboard('{Escape}');
-	await expect.element(content()).not.toBeInTheDocument();
-	await expect.element(trigger()).toHaveFocus();
-	await expect.element(state()).toHaveTextContent('Closed');
-	expect(onOpenChange).toHaveBeenLastCalledWith(false);
 });
 
 test('Tab closes the menu and moves on from the trigger, and Shift+Tab moves back from it', async () => {

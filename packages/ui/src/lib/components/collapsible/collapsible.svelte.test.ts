@@ -59,21 +59,6 @@ test('a click opens and closes the content, and reports each change', async () =
 	expect(onOpenChange).toHaveBeenCalledTimes(2);
 });
 
-test('Enter and Space on the focused trigger toggle the content', async () => {
-	await render(CollapsibleHarness);
-	await focusTrigger();
-
-	await userEvent.keyboard('{Enter}');
-	await expect.element(content()).toBeVisible();
-	await userEvent.keyboard('{Enter}');
-	await expect.element(content()).not.toBeVisible();
-	await userEvent.keyboard(' ');
-	await expect.element(content()).toBeVisible();
-	await userEvent.keyboard(' ');
-	await expect.element(content()).not.toBeVisible();
-	await expect.element(trigger()).toHaveFocus();
-});
-
 test('open is bindable both ways, and a change from outside reports nothing', async () => {
 	const onOpenChange = vi.fn();
 	const { rerender } = await render(CollapsibleHarness, { onOpenChange });

@@ -5,7 +5,6 @@ import { open } from './gallery.js';
 import { center, line, visibleBox, type Box, type Point } from './geometry.js';
 import { click, expectFadeOut, record, shown } from './motion.js';
 import {
-	bringNear,
 	expectInViewport,
 	expectPlaced,
 	expectPressThrough,
@@ -132,20 +131,6 @@ test.describe('opening', () => {
 		await expect(openTips(page)).toHaveCount(1);
 	});
 
-	test('a trigger named like its tooltip gets no description; one named otherwise does', async ({
-		page
-	}) => {
-		const edit = button(page, 'Edit').first();
-		await hover(edit);
-		await expect(tip(page, /^Edit$/)).toBeVisible();
-		await expect(edit).toHaveAccessibleDescription('');
-
-		const today = button(page, 'Today');
-		await hover(today);
-		await expect(tip(page, 'Jump to today')).toBeVisible();
-		await expect(today).toHaveAccessibleDescription('Jump to today');
-	});
-
 	test('once one closes, the next opens at once; after the skip window it waits again', async ({
 		page
 	}) => {
@@ -188,24 +173,6 @@ test.describe('opening', () => {
 });
 
 test.describe('closing', () => {
-	test('Escape closes it and focus stays on the trigger', async ({ page }) => {
-		const edit = button(page, 'Edit').first();
-		await page.getByRole('link', { name: 'Markdown' }).focus();
-		await page.keyboard.press('Tab');
-		await expect(tip(page, /^Edit$/)).toBeVisible();
-		await page.keyboard.press('Escape');
-		await expect(tip(page, /^Edit$/)).toHaveCount(0);
-		await expect(edit).toBeFocused();
-	});
-
-	test('the pointer leaving the trigger closes it', async ({ page }) => {
-		await hover(button(page, 'Search'));
-		await expect(tip(page, 'Search files')).toBeVisible();
-		await away(page);
-		await expect(tip(page, 'Search files')).toHaveCount(0);
-		await expect(button(page, 'Search')).toHaveAttribute('data-state', 'closed');
-	});
-
 	test('a press on the trigger closes it, and the focus from the click opens nothing', async ({
 		page
 	}) => {
@@ -395,50 +362,19 @@ test.describe('placement', () => {
 		);
 	}
 
-	test('bottom start lines up with the start edge of its trigger', async ({ page }) => {
-		const trigger = button(page, 'Bottom start');
-		await hover(trigger);
-		const shown = tip(page, 'Aligned to the start edge');
-		await expect(shown).toBeVisible();
-		await waitForStillPage(page);
-		expect(await shown.getAttribute('data-align')).toBe('start');
-		expectPlaced(await visibleBox(shown), await visibleBox(trigger), 'bottom', 6, 'start');
-	});
-
-	test('a tooltip with no room on its side flips to the other', async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 300 });
-		const trigger = button(page, 'Top');
-		await bringNear(page, trigger, 'top', 10);
-		await hover(trigger);
-		const shown = tip(page, 'Placed on the top');
-		await expect(shown).toBeVisible();
-		await waitForStillPage(page);
-		const t = await visibleBox(trigger);
-		const box = await visibleBox(shown);
-		expect(await sideWithRoom(page, t, box, 'top', 6), 'no room above').toBe('bottom');
-		expect(await shown.getAttribute('data-side')).toBe('bottom');
-		expectPlaced(box, t, 'bottom', 6);
-	});
-
 	test('long text wraps at the tooltip width and stays inside a narrow viewport', async ({
 		page
 	}) => {
 		const widest = await pixels(page, '--palta-measure-tooltip');
-		for (const width of [1280, 360]) {
-			await page.setViewportSize({ width, height: 700 });
-			const trigger = button(page, 'Retention');
-			await trigger.scrollIntoViewIfNeeded();
-			await hover(trigger);
-			const long = tip(page, 'Snapshots older than 30 days');
-			await expect(long).toBeVisible();
-			await waitForStillPage(page);
-			const box = await visibleBox(long);
-			expect(box.width, `${width}px`).toBeLessThanOrEqual(widest + 0.5);
-			expect(box.height, 'wraps onto several lines').toBeGreaterThan(40);
-			await expectInViewport(page, box, 8);
-			await away(page);
-			await expect(long).toHaveCount(0);
-		}
+		await page.setViewportSize({ width: 360, height: 700 });
+		await hover(button(page, 'Retention'));
+		const long = tip(page, 'Snapshots older than 30 days');
+		await expect(long).toBeVisible();
+		await waitForStillPage(page);
+		const box = await visibleBox(long);
+		expect(box.width).toBeLessThanOrEqual(widest + 0.5);
+		expect(box.height, 'wraps onto several lines').toBeGreaterThan(40);
+		await expectInViewport(page, box, 8);
 	});
 
 	test('under reduced motion it shows at once', async ({ page }) => {

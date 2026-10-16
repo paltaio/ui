@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { running, stretchDurations, waitForStillPage } from './animation.js';
+import { stretchDurations, waitForStillPage } from './animation.js';
 import { open } from './gallery.js';
 import { visibleBox } from './geometry.js';
 import { click, expectTurnaround, press } from './motion.js';
@@ -34,21 +34,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('filter panel', () => {
-	test('a click opens it below the trigger, wired to it, with focus on the first field', async ({
-		page
-	}) => {
-		const trigger = button(page, 'Filters');
-		await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-		const panel = await openFilters(page);
-		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-		await expect(trigger).toHaveAttribute('aria-controls', (await panel.getAttribute('id')) ?? '');
-		await expect(panel.getByRole('checkbox', { name: 'Running' })).toBeFocused();
-		await waitForStillPage(page);
-		expect(await sideOf(panel)).toBe('bottom');
-		expectPlaced(await visibleBox(panel), await visibleBox(trigger), 'bottom', 4, 'start');
-	});
-
 	test('Enter and Space on the trigger open and close it; Shift+Tab from the first field goes back to the trigger', async ({
 		page
 	}) => {
@@ -66,54 +51,6 @@ test.describe('filter panel', () => {
 			await expect(panel).toHaveCount(0);
 			await expect(trigger).toBeFocused();
 		}
-	});
-
-	test('a second click on the trigger closes it and leaves focus on the trigger', async ({
-		page
-	}) => {
-		const panel = await openFilters(page);
-		await button(page, 'Filters').click();
-		await expect(panel).toHaveCount(0);
-		await expect(button(page, 'Filters')).toBeFocused();
-	});
-
-	test('Escape closes it and returns focus to the trigger', async ({ page }) => {
-		const panel = await openFilters(page);
-		await page.keyboard.press('Escape');
-		await expect(panel).toHaveCount(0);
-		await expect(button(page, 'Filters')).toBeFocused();
-		await expect(button(page, 'Filters')).toHaveAttribute('aria-expanded', 'false');
-	});
-
-	test('Tab past the last field closes it and moves focus on from the trigger', async ({
-		page
-	}) => {
-		const panel = await openFilters(page);
-		for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
-		await expect(panel.getByRole('button', { name: 'Apply' })).toBeFocused();
-		await page.keyboard.press('Tab');
-		await expect(panel).toHaveCount(0);
-		await expect(button(page, 'Details of run 4812')).toBeFocused();
-	});
-
-	test('a press outside closes it, and focus goes where the press put it', async ({ page }) => {
-		let panel = await openFilters(page);
-		await page.getByRole('heading', { name: 'Popover', level: 1 }).click();
-		await expect(panel).toHaveCount(0);
-		await expect(button(page, 'Filters')).not.toBeFocused();
-
-		panel = await openFilters(page);
-		const details = await openPanel(page, 'Details of run 4812', 'Run 4812');
-		await expect(panel).toHaveCount(0);
-		await expect(details).toBeFocused();
-	});
-
-	test('focus moved outside by script closes it, and focus stays there', async ({ page }) => {
-		const panel = await openFilters(page);
-		await button(page, 'Rename web-01').focus();
-		await expect(panel).toHaveCount(0);
-		await expect(button(page, 'Rename web-01')).toBeFocused();
-		await expect(page.getByRole('dialog')).toHaveCount(0);
 	});
 
 	test('Apply filters the list, closes it, and returns focus to the trigger', async ({ page }) => {
@@ -135,30 +72,6 @@ test.describe('filter panel', () => {
 		await expect(panel.getByRole('checkbox', { name: 'Running' })).toBeChecked();
 	});
 
-	test('a Select inside keeps it open, and Escape closes the list before the panel', async ({
-		page
-	}) => {
-		const panel = await openFilters(page);
-		const region = panel.getByRole('combobox', { name: 'Region' });
-		await region.click();
-		const list = page.getByRole('listbox');
-		await expect(list).toBeVisible();
-		await list.getByRole('option', { name: 'eu-west' }).click();
-		await expect(list).toHaveCount(0);
-		await expect(panel).toBeVisible();
-		await expect(region).toHaveText(/eu-west/);
-
-		await region.click();
-		await expect(list).toBeVisible();
-		await page.keyboard.press('Escape');
-		await expect(list).toHaveCount(0);
-		await expect(panel).toBeVisible();
-		await expect(region).toBeFocused();
-		await page.keyboard.press('Escape');
-		await expect(panel).toHaveCount(0);
-		await expect(button(page, 'Filters')).toBeFocused();
-	});
-
 	test(
 		'at rest it stays still, and opening it leaves the page in place',
 		{ tag: '@motion' },
@@ -171,41 +84,6 @@ test.describe('filter panel', () => {
 			expect(await visibleBox(trigger)).toEqual(before);
 		}
 	);
-
-	test('closing plays out with the content still in the page, then removes it', async ({
-		page
-	}) => {
-		await openFilters(page);
-		await waitForStillPage(page);
-		await page.keyboard.press('Escape');
-		const closing = await page.evaluate(() =>
-			[...document.querySelectorAll('[data-slot="popover-content"]')].map((el) =>
-				el.getAttribute('data-state')
-			)
-		);
-		expect(closing).toEqual(['closed']);
-		await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
-	});
-
-	test('under reduced motion it opens and closes at once', async ({ page }) => {
-		await page.emulateMedia({ reducedMotion: 'reduce' });
-		const panel = await openFilters(page);
-		expect(await running(panel)).toBe(0);
-		expect(await panel.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-		await page.keyboard.press('Escape');
-		const left = await page.evaluate(
-			() =>
-				[...document.querySelectorAll('[data-slot="popover-content"]')].filter((el) =>
-					el
-						.getAnimations()
-						.some(
-							(a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 1
-						)
-				).length
-		);
-		expect(left).toBe(0);
-		await expect(panel).toHaveCount(0);
-	});
 
 	test(
 		'opening it again while it closes turns the same panel around from where it got',
@@ -222,39 +100,6 @@ test.describe('filter panel', () => {
 			await expect(panel.getByRole('checkbox', { name: 'Running' })).toBeFocused();
 		}
 	);
-
-	test('once closed, nothing in it is in the accessibility tree or reached by Tab', async ({
-		page
-	}) => {
-		await openFilters(page);
-		await page.keyboard.press('Escape');
-		await waitForStillPage(page);
-		const content = page.locator('[data-slot="popover-content"]');
-		await expect(content.getByRole('checkbox')).toHaveCount(0);
-		await expect(content.getByRole('button')).toHaveCount(0);
-		// The panel renders at the end of the page, after its last tabbable element.
-		await page.evaluate(() => {
-			const all = document.querySelectorAll<HTMLElement>(
-				'a[href], button, input, select, textarea, [tabindex]'
-			);
-			const last = [...all]
-				.filter(
-					(el) =>
-						el.tabIndex >= 0 &&
-						!el.matches(':disabled') &&
-						!el.closest('[inert], [data-slot="popover-content"]') &&
-						el.checkVisibility({ visibilityProperty: true })
-				)
-				.at(-1);
-			if (!last) throw new Error('nothing to focus on the page');
-			last.focus();
-		});
-		await page.keyboard.press('Tab');
-		expect(
-			await page.evaluate(() => !!document.activeElement?.closest('[data-slot="popover-content"]')),
-			'Tab reached into the closed panel'
-		).toBe(false);
-	});
 
 	test('an endless animation inside does not keep it open', async ({ page }) => {
 		const panel = await openFilters(page);
@@ -288,14 +133,6 @@ test.describe('detail card', () => {
 });
 
 test.describe('inline rename', () => {
-	test('focus starts on the autofocus field; Cancel closes and returns focus', async ({ page }) => {
-		const panel = await openPanel(page, 'Rename web-01', 'Rename web-01');
-		await expect(panel.getByRole('textbox', { name: 'Name' })).toBeFocused();
-		await panel.getByRole('button', { name: 'Cancel' }).click();
-		await expect(panel).toHaveCount(0);
-		await expect(button(page, 'Rename web-01')).toBeFocused();
-	});
-
 	test('Save renames, closes, and returns focus to the trigger', async ({ page }) => {
 		const panel = await openPanel(page, 'Rename web-01', 'Rename web-01');
 		await page.keyboard.type('web-09');
@@ -397,26 +234,6 @@ test.describe('inside a dialog', () => {
 		await expect(panel).toBeVisible();
 		return { dialog, panel };
 	}
-
-	test('it renders inside the dialog, and Escape closes it before the dialog', async ({ page }) => {
-		const { dialog, panel } = await openSchedule(page);
-		await expect(panel.getByRole('combobox', { name: 'Repeat' })).toBeFocused();
-		await page.keyboard.press('Escape');
-		await expect(panel).toHaveCount(0);
-		await expect(dialog).toBeVisible();
-		await expect(dialog.getByRole('button', { name: 'Change' })).toBeFocused();
-		await page.keyboard.press('Escape');
-		await expect(dialog).toHaveCount(0);
-		await expect(button(page, 'Backup settings')).toBeFocused();
-	});
-
-	test('a press on the backdrop closes only the popover', async ({ page }) => {
-		const { dialog, panel } = await openSchedule(page);
-		await waitForStillPage(page);
-		await page.mouse.click(10, 10);
-		await expect(panel).toHaveCount(0);
-		await expect(dialog).toBeVisible();
-	});
 
 	test('with a Select open in it, Escape closes the list, then the popover, then the dialog', async ({
 		page

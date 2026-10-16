@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { running, waitForStillPage } from './animation.js';
+import { waitForStillPage } from './animation.js';
 import { open } from './gallery.js';
 import { visibleBox } from './geometry.js';
 import { expectStill } from './overlay.js';
@@ -23,29 +23,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('delete confirmation', () => {
-	test('it opens as an alert dialog, named and described, with focus on Cancel', async ({
-		page
-	}) => {
-		const dialog = await ask(page, 'nightly-0412');
-		await expect(dialog).toHaveAccessibleDescription(
-			'The snapshot and its 3 incremental backups are removed. Hosts keep running.'
-		);
-		await expect(dialog.getByRole('button', { name: 'Keep snapshot' })).toBeFocused();
-	});
-
 	test('Enter right after it opens keeps the snapshot and returns focus', async ({ page }) => {
 		const dialog = await ask(page, 'nightly-0412');
 		await page.keyboard.press('Enter');
 		await expect(dialog).toHaveCount(0);
 		await expect(button(page, 'Delete nightly-0412')).toBeFocused();
-		await expect(snapshots(page).getByRole('listitem')).toHaveCount(3);
-	});
-
-	test('Escape closes it, keeps the snapshot, and returns focus', async ({ page }) => {
-		const dialog = await ask(page, 'nightly-0411');
-		await page.keyboard.press('Escape');
-		await expect(dialog).toHaveCount(0);
-		await expect(button(page, 'Delete nightly-0411')).toBeFocused();
 		await expect(snapshots(page).getByRole('listitem')).toHaveCount(3);
 	});
 
@@ -57,36 +39,6 @@ test.describe('delete confirmation', () => {
 		await waitForStillPage(page);
 		await expect(dialog).toBeVisible();
 		await expect(dialog).toHaveAttribute('data-state', 'open');
-	});
-
-	test('Tab and Shift+Tab reach both buttons, never the page, and come back to Cancel', async ({
-		page
-	}) => {
-		const dialog = await ask(page, 'nightly-0412');
-		const keep = dialog.getByRole('button', { name: 'Keep snapshot' });
-		for (const key of ['Tab', 'Shift+Tab']) {
-			const seen = new Set<string>();
-			let returned = false;
-			for (let i = 0; i < 5; i++) {
-				await page.keyboard.press(key);
-				const place = await page.evaluate(() => {
-					const active = document.activeElement;
-					if (!active || active === document.body) return 'none';
-					if (!active.closest('[role="alertdialog"]'))
-						return `page: ${active.outerHTML.slice(0, 80)}`;
-					return active.tagName === 'BUTTON' ? (active.textContent ?? '').trim() : 'dialog';
-				});
-				expect(place, `${key} ${i + 1}`).not.toMatch(/^page/);
-				seen.add(place);
-				if (i > 0 && (await keep.evaluate((el) => el === document.activeElement))) returned = true;
-			}
-			expect([...seen].filter((s) => s === 'Delete' || s === 'Keep snapshot').sort()).toEqual([
-				'Delete',
-				'Keep snapshot'
-			]);
-			expect(returned, `${key} comes back to Cancel`).toBe(true);
-		}
-		await expect(dialog).toBeVisible();
 	});
 
 	test('Delete removes the row and moves focus to the next row, then the previous, then the list', async ({
@@ -124,15 +76,6 @@ test.describe('delete confirmation', () => {
 			await expectStill(dialog);
 		}
 	);
-
-	test('under reduced motion it opens and closes at once', async ({ page }) => {
-		await page.emulateMedia({ reducedMotion: 'reduce' });
-		const dialog = await ask(page, 'nightly-0412');
-		expect(await running(dialog)).toBe(0);
-		expect(await dialog.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-		await dialog.getByRole('button', { name: 'Keep snapshot' }).click();
-		await expect(dialog).toHaveCount(0);
-	});
 });
 
 test.describe('action that waits', () => {

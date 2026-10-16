@@ -249,6 +249,17 @@ test('* opens every closed parent on the level of the focused row', async () => 
 
 	await userEvent.keyboard('*');
 	expect(onExpandedChange).toHaveBeenCalledOnce();
+
+	await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+	await expectFocus('lib');
+	await userEvent.keyboard('*');
+	expect(onExpandedChange).toHaveBeenLastCalledWith([
+		'docs',
+		'src',
+		'remote',
+		'src/lib',
+		'src/assets'
+	]);
 });
 
 test('a click on a row selects and focuses it; a click on the chevron toggles without selecting', async () => {

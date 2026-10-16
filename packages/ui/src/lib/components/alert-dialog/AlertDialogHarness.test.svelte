@@ -11,6 +11,7 @@
 		description = true,
 		button = false,
 		keepOpen = false,
+		actionFirst = false,
 		escapeKeydownBehavior,
 		duration
 	}: {
@@ -23,6 +24,8 @@
 		button?: boolean;
 		/** Makes the action's click handler prevent the close. */
 		keepOpen?: boolean;
+		/** Puts the Action before Cancel. */
+		actionFirst?: boolean;
 		escapeKeydownBehavior?: DialogEscapeKeydownBehavior;
 		/** Without it motion is reduced. */
 		duration?: number;
@@ -68,8 +71,13 @@
 					{/snippet}
 				</AlertDialog.Action>
 			{:else}
+				{#if actionFirst}
+					<AlertDialog.Action onclick={act}>Delete snapshot</AlertDialog.Action>
+				{/if}
 				<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
-				<AlertDialog.Action onclick={act}>Delete snapshot</AlertDialog.Action>
+				{#if !actionFirst}
+					<AlertDialog.Action onclick={act}>Delete snapshot</AlertDialog.Action>
+				{/if}
 			{/if}
 		</AlertDialog.Content>
 	</AlertDialog.Root>

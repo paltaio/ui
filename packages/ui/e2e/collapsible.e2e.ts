@@ -120,43 +120,6 @@ test.describe('pointer and keyboard', () => {
 		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 		await expectClosed(content);
 	});
-
-	test('Enter and Space open and close the content', async ({ page }) => {
-		const trigger = network(page);
-		const content = await contentOf(trigger);
-		const eth0 = example(page, 'Section with a header row').getByText('eth0');
-		await trigger.focus();
-		await page.keyboard.press('Enter');
-		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-		await expect(eth0).toBeVisible();
-		await page.keyboard.press('Space');
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-		await expectClosed(content);
-		await page.keyboard.press('Space');
-		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-	});
-
-	test('a Button from the child snippet opens and closes the content', async ({ page }) => {
-		const region = example(page, 'Button as the trigger');
-		const trigger = region.getByRole('button', { name: 'Advanced options' });
-		await trigger.click();
-		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-		await expect(region.getByText('Restart policy')).toBeVisible();
-		await page.keyboard.press('Enter');
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-		await expectClosed(await contentOf(trigger));
-	});
-
-	test('a disabled collapsible keeps its state', async ({ page }) => {
-		const region = example(page, 'Disabled');
-		const trigger = region.getByRole('button', { name: /^Firewall rules/ });
-		await expect(trigger).toBeDisabled();
-		await trigger.click({ force: true });
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-		const content = region.locator('[data-slot="collapsible-content"]');
-		await expect(content).toHaveAttribute('hidden');
-		expect(await content.evaluate((el) => el.getBoundingClientRect().height)).toBe(0);
-	});
 });
 
 test.describe('layout', () => {

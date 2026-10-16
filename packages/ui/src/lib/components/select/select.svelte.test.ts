@@ -1,6 +1,6 @@
 import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
-import { commands, page, userEvent, type Locator } from 'vitest/browser';
+import { commands, page, server, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { at, focus, frame, parkMouse, press, start, tab } from '../shared.test.utils.js';
@@ -580,9 +580,13 @@ test('required blocks the submit while empty and the browser focuses the trigger
 	await render(SelectHarness, { name: 'region', required: true });
 	const form = page.getByTestId('form').element() as HTMLFormElement;
 
-	await start().click();
-	form.requestSubmit();
-	await expect.element(trigger()).toHaveFocus();
+	// Firefox does not focus a hidden form input it already reported as invalid.
+	const attempts = server.browser === 'firefox' ? 1 : 2;
+	for (let attempt = 0; attempt < attempts; attempt++) {
+		await start().click();
+		form.requestSubmit();
+		await expect.element(trigger()).toHaveFocus();
+	}
 	expect(text(submitted())).toBe('');
 	expect(form.checkValidity()).toBe(false);
 

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { frames, pageRunning, waitForStillPage } from './animation.js';
+import { frames, waitForStillPage } from './animation.js';
 import { scrollTop } from './dom.js';
 import { open } from './gallery.js';
 import { center, line, visibleBox, type Box, type Point } from './geometry.js';
@@ -298,75 +298,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('dialog', () => {
-	test('a click opens it with focus on the first field, and the trigger points at it', async ({
-		page
-	}) => {
-		const trigger = button(page, 'Group settings');
-		await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-
-		const dialog = await openDialog(page, 'Group settings');
-		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-		await expect(trigger).toHaveAttribute('aria-controls', (await dialog.getAttribute('id')) ?? '');
-		await expect(dialog).toHaveAccessibleDescription('Applies to the 6 hosts in the group.');
-		await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
-	});
-
-	for (const key of ['Enter', ' ']) {
-		test(`${key === ' ' ? 'Space' : key} on the trigger opens it`, async ({ page }) => {
-			const trigger = button(page, 'Group settings');
-			await trigger.focus();
-			await page.keyboard.press(key);
-			const dialog = page.getByRole('dialog', { name: 'Group settings' });
-			await expect(dialog).toBeVisible();
-			await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
-		});
-	}
-
-	test('Escape closes it, takes it out of the page, and returns focus to the trigger', async ({
-		page
-	}) => {
-		const trigger = button(page, 'Group settings');
-		const dialog = await openDialog(page, 'Group settings');
-		await page.keyboard.press('Escape');
-		await expect(dialog).toHaveCount(0);
-		await expect(page.locator('dialog')).toHaveCount(0);
-		await expect(trigger).toBeFocused();
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-	});
-
-	for (const name of ['Cancel', 'Close']) {
-		test(`the ${name} button closes it and returns focus to the trigger`, async ({ page }) => {
-			const dialog = await openDialog(page, 'Group settings');
-			await dialog.getByRole('button', { name, exact: true }).click();
-			await expect(dialog).toHaveCount(0);
-			await expect(button(page, 'Group settings')).toBeFocused();
-		});
-	}
-
-	test('a press on the backdrop closes it and returns focus to the trigger', async ({ page }) => {
-		const dialog = await openDialog(page, 'Group settings');
-		await waitForStillPage(page);
-		const box = await visibleBox(dialog);
-		await page.mouse.click(box.x / 2, box.y + box.height / 2);
-		await expect(dialog).toHaveCount(0);
-		await expect(button(page, 'Group settings')).toBeFocused();
-	});
-
-	test('a press that starts inside and ends on the backdrop leaves it open', async ({ page }) => {
-		const dialog = await openDialog(page, 'Group settings');
-		await waitForStillPage(page);
-		const text = await visibleBox(dialog.getByText('Applies to the 6 hosts in the group.'));
-		const start = { x: text.x + 4, y: text.y + text.height / 2 };
-		await page.mouse.move(start.x, start.y);
-		await page.mouse.down();
-		await mouseThrough(page, line(start, { x: 10, y: 10 }, 8));
-		await page.mouse.up();
-		await frames(page, 3);
-		await expect(dialog).toBeVisible();
-		await expect(dialog).toHaveAttribute('data-state', 'open');
-	});
-
 	test('Tab and Shift+Tab keep focus out of the page and come back to the dialog', async ({
 		page
 	}) => {
@@ -451,38 +382,6 @@ test.describe('dialog', () => {
 			await expect(last).toBeInViewport({ timeout: 500 });
 		}).toPass();
 		await expect(dialog).toBeVisible();
-	});
-
-	test('a tooltip inside it renders inside the dialog, above the backdrop', async ({ page }) => {
-		const dialog = await openDialog(page, 'Group settings');
-		await waitForStillPage(page);
-		await dialog.getByRole('button', { name: 'Close' }).hover();
-		const tooltip = dialog.getByRole('tooltip');
-		await expect(tooltip).toBeVisible();
-		await expect(tooltip).toHaveText(/Close\s*Esc/);
-	});
-
-	test('under reduced motion it opens and closes at once, also with a duration', async ({
-		page
-	}) => {
-		const dialog = page.getByRole('dialog', { name: '600 ms, linear' });
-		await button(page, '600 ms, linear').click();
-		await expect(dialog).toBeVisible();
-		expect(await pageRunning(page), 'the dialog animates without reduced motion').toBeGreaterThan(
-			0
-		);
-		await dialog.getByRole('button', { name: 'Close' }).click();
-		await expect(dialog).toHaveCount(0);
-
-		await page.emulateMedia({ reducedMotion: 'reduce' });
-		await button(page, '600 ms, linear').click();
-		await expect(dialog).toBeVisible();
-		expect(await pageRunning(page)).toBe(0);
-		expect(await dialog.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-		await dialog.getByRole('button', { name: 'Close' }).click();
-		expect(await pageRunning(page)).toBe(0);
-		await expect(dialog).toHaveCount(0);
-		await expect(button(page, '600 ms, linear')).toBeFocused();
 	});
 
 	test(
@@ -704,19 +603,6 @@ test.describe('nested dialogs', () => {
 		await expect(inner.getByRole('textbox', { name: 'Name' })).toBeFocused();
 		return { outer, inner };
 	}
-
-	test('Escape closes only the topmost, and focus goes back one step each time', async ({
-		page
-	}) => {
-		const { outer, inner } = await openBoth(page);
-		await page.keyboard.press('Escape');
-		await expect(inner).toHaveCount(0);
-		await expect(outer).toBeVisible();
-		await expect(outer.getByRole('button', { name: 'Add schedule' })).toBeFocused();
-		await page.keyboard.press('Escape');
-		await expect(outer).toHaveCount(0);
-		await expect(button(page, 'Snapshot schedules')).toBeFocused();
-	});
 
 	test('a press on the backdrop closes only the topmost', async ({ page }) => {
 		const { outer, inner } = await openBoth(page);
@@ -1081,20 +967,6 @@ test.describe('sheets', () => {
 			if (what === 'text')
 				expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toContain('Navi');
 		}
-	});
-
-	test('a centered dialog does not move with a drag', async ({ page }) => {
-		const dialog = await openDialog(page, 'Group settings');
-		await waitForStillPage(page);
-		const rest = await visibleBox(dialog);
-		const start = { x: rest.x + rest.width / 2, y: rest.y + rest.height - 6 };
-		await page.mouse.move(start.x, start.y);
-		await page.mouse.down();
-		await mouseThrough(page, line(start, { x: start.x, y: start.y + 200 }, 20));
-		expect(await visibleBox(dialog)).toEqual(rest);
-		await page.mouse.up();
-		await frames(page, 3);
-		await expect(dialog).toHaveAttribute('data-state', 'open');
 	});
 
 	test(

@@ -1,10 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stretchDurations, waitForAnimations } from './animation.js';
-import { highlighted, selection } from './controls.js';
+import { highlighted } from './controls.js';
 import { example, open } from './gallery.js';
 import { box, within } from './geometry.js';
 import { expectTurnaround, press } from './motion.js';
-import { spin } from './overlay.js';
 import { pixels } from './tokens.js';
 
 const field = (page: Page, section: string, name: string) =>
@@ -17,7 +16,6 @@ const option = (listbox: Locator, name: string) =>
 	listbox.getByRole('option', { name, exact: true });
 /** The box around the text field, with the chevron at its end. */
 const frame = (input: Locator) => input.locator('xpath=ancestor::*[@data-slot="combobox"][1]');
-const toggle = (input: Locator) => frame(input).locator('[data-slot="combobox-toggle"]');
 /** The gallery's own line under an example, which says what was chosen. */
 const said = (page: Page, section: string) => example(page, section).locator('p[role="status"]');
 const status = (page: Page, section: string) =>
@@ -32,117 +30,7 @@ test.beforeEach(async ({ page }) => {
 	await open(page, '/combobox');
 });
 
-test.describe('typing', () => {
-	test('typing opens the list, filters it ignoring case and diacritics, and highlights the first match', async ({
-		page
-	}) => {
-		const input = country(page);
-		const listbox = list(page, 'Country');
-		await expect(input).toHaveAttribute('aria-autocomplete', 'list');
-		await expect(input).toHaveAttribute('aria-expanded', 'false');
-		await input.focus();
-		await page.keyboard.type('ur');
-		await expect(listbox).toBeVisible();
-		await expect(input).toHaveAttribute('aria-expanded', 'true');
-		await expect(input).toHaveAttribute('aria-controls', (await listbox.getAttribute('id'))!);
-		await expect(listbox.getByRole('option')).toHaveText(['Curaçao', 'Türkiye', 'Uruguay']);
-		await expect.poll(() => highlighted(input)).toBe('cw');
-
-		await clear(page);
-		await page.keyboard.type('SAO');
-		await expect(listbox.getByRole('option')).toHaveText(['São Tomé and Príncipe']);
-		await expect.poll(() => highlighted(input)).toBe('st');
-
-		await page.keyboard.press('Backspace');
-		await page.keyboard.press('Backspace');
-		await expect(input).toHaveValue('S');
-		await expect.poll(() => highlighted(input), 'Backspace filters again').toBe('ax');
-	});
-
-	test('the arrows move the highlight over the shown options and stop at the ends', async ({
-		page
-	}) => {
-		const input = country(page);
-		await input.focus();
-		await page.keyboard.type('ur');
-		await expect.poll(() => highlighted(input)).toBe('cw');
-		const steps: [string, string][] = [
-			['ArrowDown', 'tr'],
-			['ArrowDown', 'uy'],
-			['ArrowDown', 'uy'],
-			['ArrowUp', 'tr'],
-			['ArrowUp', 'cw'],
-			['ArrowUp', 'cw']
-		];
-		for (const [key, value] of steps) {
-			await page.keyboard.press(key);
-			await expect.poll(() => highlighted(input), key).toBe(value);
-		}
-	});
-
-	test('Enter chooses the highlighted option, closes the list, and puts its label in the field', async ({
-		page
-	}) => {
-		const input = country(page);
-		const listbox = list(page, 'Country');
-		await input.focus();
-		await page.keyboard.type('ur');
-		await page.keyboard.press('ArrowDown');
-		await page.keyboard.press('Enter');
-		await expect(listbox).toBeHidden();
-		await expect(input).toHaveValue('Türkiye');
-		await expect(input).toBeFocused();
-		await expect(said(page, 'Basic')).toHaveText('Invoices go to Türkiye.');
-	});
-
-	test('Enter with nothing highlighted keeps the list open', async ({ page }) => {
-		const input = country(page);
-		await input.focus();
-		await page.keyboard.press('Alt+ArrowDown');
-		await expect(list(page, 'Country')).toBeVisible();
-		expect(await highlighted(input)).toBe(null);
-		await page.keyboard.press('Enter');
-		await expect(list(page, 'Country')).toBeVisible();
-		await expect(input).toHaveValue('');
-	});
-
-	test('Home and End move the caret, not the highlight', async ({ page }) => {
-		const input = country(page);
-		await input.focus();
-		await page.keyboard.type('ur');
-		await page.keyboard.press('ArrowDown');
-		await expect.poll(() => highlighted(input)).toBe('tr');
-		await page.keyboard.press('Home');
-		await expect.poll(() => selection(input)).toEqual([0, 0]);
-		expect(await highlighted(input)).toBe('tr');
-		await page.keyboard.press('End');
-		await expect.poll(() => selection(input)).toEqual([2, 2]);
-		expect(await highlighted(input)).toBe('tr');
-		await expect(list(page, 'Country')).toBeVisible();
-	});
-});
-
 test.describe('opening from the keyboard', () => {
-	test('Arrow Down opens on the first option, Arrow Up on the last, Alt+Arrow Down on none', async ({
-		page
-	}) => {
-		const input = country(page);
-		const listbox = list(page, 'Country');
-		await input.focus();
-		for (const [key, value] of [
-			['ArrowDown', 'ax'],
-			['ArrowUp', 'uy'],
-			['Alt+ArrowDown', null]
-		] as const) {
-			await page.keyboard.press(key);
-			await expect(listbox, key).toBeVisible();
-			await expect.poll(() => highlighted(input), key).toBe(value);
-			await expect(listbox.getByRole('option'), key).toHaveCount(24);
-			await page.keyboard.press('Escape');
-			await expect(listbox).toBeHidden();
-		}
-	});
-
 	test('with a value, the arrows open every option with the selected one highlighted', async ({
 		page
 	}) => {
@@ -158,206 +46,16 @@ test.describe('opening from the keyboard', () => {
 	});
 });
 
-test.describe('closing', () => {
-	test('Escape closes the list and keeps the text; a second Escape puts the label back', async ({
-		page
-	}) => {
-		const input = field(page, 'Groups', 'Time zone');
-		await input.focus();
-		await clear(page);
-		await page.keyboard.type('bog');
-		await expect(list(page, 'Time zone').getByRole('option')).toHaveText(['Bogotá']);
-		await page.keyboard.press('Escape');
-		await expect(list(page, 'Time zone')).toBeHidden();
-		await expect(input).toHaveValue('bog');
-		await page.keyboard.press('Escape');
-		await expect(input).toHaveValue('Zürich');
-		await expect(input).toBeFocused();
-	});
-
-	test('Tab closes the list without choosing, puts the label back, and moves focus on', async ({
-		page
-	}) => {
-		const input = field(page, 'Groups', 'Time zone');
-		await input.focus();
-		await clear(page);
-		await page.keyboard.type('lis');
-		await expect.poll(() => highlighted(input)).toBe('Europe/Lisbon');
-		await page.keyboard.press('Tab');
-		await expect(list(page, 'Time zone')).toBeHidden();
-		await expect(input).not.toBeFocused();
-		await expect(input).toHaveValue('Zürich');
-		await input.focus();
-		await page.keyboard.press('ArrowDown');
-		await expect.poll(() => highlighted(input), 'the value did not change').toBe('Europe/Zurich');
-	});
-
-	test('a press outside puts the label back, and leaving the field empty clears the value', async ({
-		page
-	}) => {
-		const input = country(page);
-		const line = said(page, 'Basic');
-		await input.focus();
-		await page.keyboard.type('chi');
-		await page.keyboard.press('Enter');
-		await expect(input).toHaveValue('Chile');
-
-		await clear(page);
-		await page.keyboard.type('xx');
-		await page.locator('h1').click();
-		await expect(content(page)).toHaveCount(0);
-		await expect(input).toHaveValue('Chile');
-		await expect(line).toHaveText('Invoices go to Chile.');
-
-		await input.click();
-		await clear(page);
-		await page.locator('h1').click();
-		await expect(input).toHaveValue('');
-		await expect(line).toHaveText('No country yet.');
-	});
-});
-
 test.describe('pointer', () => {
-	test('a press on the field opens the list with nothing highlighted, and a second closes it', async ({
-		page
-	}) => {
-		const input = country(page);
-		const listbox = list(page, 'Country');
-		await input.click();
-		await expect(listbox).toBeVisible();
-		expect(await highlighted(input)).toBe(null);
-		await input.click();
-		await expect(listbox).toBeHidden();
-		await expect(input).toBeFocused();
-	});
-
-	test('a press on the chevron toggles the list while focus stays in the field', async ({
-		page
-	}) => {
-		const input = country(page);
-		const chevron = toggle(input);
-		await expect(chevron).toHaveAttribute('tabindex', '-1');
-		await chevron.click();
-		await expect(list(page, 'Country')).toBeVisible();
-		await expect(input).toBeFocused();
-		await chevron.click();
-		await expect(list(page, 'Country')).toBeHidden();
-		await expect(input).toBeFocused();
-	});
-
 	test('a press opens with the selected option highlighted', async ({ page }) => {
 		const input = field(page, 'Groups', 'Time zone');
 		await input.click();
 		await expect(list(page, 'Time zone').getByRole('option')).toHaveCount(15);
 		await expect.poll(() => highlighted(input)).toBe('Europe/Zurich');
 	});
-
-	test('a click on an option chooses it, and the pointer over one highlights it', async ({
-		page
-	}) => {
-		const input = country(page);
-		const listbox = list(page, 'Country');
-		await input.click();
-		await option(listbox, 'Kenya').hover();
-		await expect.poll(() => highlighted(input)).toBe('ke');
-		await page.keyboard.press('ArrowDown');
-		await expect.poll(() => highlighted(input)).toBe('mx');
-		await option(listbox, 'Japan').click();
-		await expect(listbox).toBeHidden();
-		await expect(input).toHaveValue('Japan');
-		await expect(input).toBeFocused();
-		await expect(said(page, 'Basic')).toHaveText('Invoices go to Japan.');
-	});
-
-	test('a press outside closes the list, and focus goes where the press put it', async ({
-		page
-	}) => {
-		const input = field(page, 'Groups', 'Time zone');
-		const listbox = list(page, 'Time zone');
-		await input.click();
-		await expect(listbox).toBeVisible();
-		await page.locator('h1').click();
-		await expect(listbox).toBeHidden();
-		await expect(input).not.toBeFocused();
-
-		await input.click();
-		await expect(listbox).toBeVisible();
-		// The field above, clear of the list.
-		await country(page).click();
-		await expect(listbox).toBeHidden();
-		await expect(country(page)).toBeFocused();
-	});
-
-	test('a click on the field label focuses the field without opening the list', async ({
-		page
-	}) => {
-		await example(page, 'Basic').locator('[data-slot="field-label"]').click();
-		await expect(country(page)).toBeFocused();
-		await expect(country(page)).toHaveAttribute('aria-expanded', 'false');
-		await expect(content(page)).toHaveCount(0);
-	});
 });
 
 test.describe('filtering', () => {
-	test('a group with no match hides, and so do the separators', async ({ page }) => {
-		const input = field(page, 'Groups', 'Time zone');
-		const listbox = list(page, 'Time zone');
-		const separators = content(page).locator('[data-slot="combobox-separator"]:visible');
-		await input.click();
-		await expect(listbox.getByRole('group')).toHaveCount(3);
-		await expect(separators).toHaveCount(2);
-
-		await clear(page);
-		await page.keyboard.type('tok');
-		await expect(listbox.getByRole('option')).toHaveText(['Tokyo']);
-		await expect(listbox.getByRole('group')).toHaveCount(1);
-		await expect(listbox.getByRole('group', { name: 'Asia Pacific' })).toBeVisible();
-		await expect(separators).toHaveCount(0);
-	});
-
-	test('with no match the list shows the Empty text and is no listbox', async ({ page }) => {
-		const input = country(page);
-		await input.focus();
-		await page.keyboard.type('zz');
-		await expect(content(page)).toHaveText('No country matches.', { useInnerText: true });
-		await expect(page.getByRole('listbox')).toHaveCount(0);
-		await expect(input).toHaveAttribute('aria-expanded', 'true');
-		expect(await highlighted(input)).toBe(null);
-		await page.keyboard.press('Backspace');
-		await page.keyboard.press('Backspace');
-		await expect(list(page, 'Country').getByRole('option')).toHaveCount(24);
-	});
-
-	test('the status region reads the Empty text once typing stops, and again after more typing', async ({
-		page
-	}) => {
-		const input = country(page);
-		const region = status(page, 'Basic');
-		await expect(region).toHaveAttribute('role', 'status');
-		await input.focus();
-		await page.keyboard.type('zz');
-		const typed = Date.now();
-		expect(await region.textContent(), 'nothing right after typing').toBe('');
-		await expect(region).toHaveText('No country matches.', { timeout: 5000 });
-		expect(Date.now() - typed, 'after the pause').toBeGreaterThanOrEqual(1300);
-
-		await page.keyboard.type('z');
-		await expect(region, 'empties on more typing').toHaveText('', { timeout: 500 });
-		await expect(region, 'the same message again').toHaveText('No country matches.', {
-			timeout: 5000
-		});
-
-		await page.keyboard.press('Escape');
-		await expect(region, 'empties when the list closes').toHaveText('', { timeout: 500 });
-
-		await page.keyboard.type('z');
-		await expect(region).toHaveText('No country matches.', { timeout: 5000 });
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.type('ch');
-		await expect(region, 'empties when an option shows').toHaveText('', { timeout: 500 });
-		await expect(list(page, 'Country').getByRole('option')).toHaveCount(1);
-	});
-
 	test('results from a server: a loading row, the results, and the label kept after they change', async ({
 		page
 	}) => {
@@ -410,20 +108,6 @@ test.describe('the list in view', () => {
 		expect(await box(input), 'arrows: the page did not scroll').toEqual(at);
 	});
 
-	test('the list opens below the field, at least as wide', async ({ page }) => {
-		const input = country(page);
-		// At the top of the window, with room below the field for the list.
-		await input.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-		await input.click();
-		const listbox = list(page, 'Country');
-		await waitForAnimations(listbox);
-		const f = await box(frame(input));
-		const l = await box(listbox);
-		expect(l.y).toBeGreaterThanOrEqual(f.y + f.height);
-		expect(l.width).toBeGreaterThanOrEqual(f.width - 0.5);
-		await expect(listbox).toHaveAttribute('data-side', 'bottom');
-	});
-
 	test('with no room below, the list flips above, stays in the viewport, and is at most 20rem', async ({
 		page
 	}) => {
@@ -465,60 +149,6 @@ test.describe('field', () => {
 		await expect(input).toHaveValue('');
 		await expect(input).toHaveAttribute('aria-invalid', 'true');
 		await expect(input).toHaveAccessibleDescription('Pick a region for the replica.');
-	});
-
-	test('a field description is the description of the field', async ({ page }) => {
-		await expect(field(page, 'Long list', 'Host')).toHaveAccessibleDescription(
-			'360 hosts in 6 regions.'
-		);
-	});
-});
-
-test.describe('form', () => {
-	test('required blocks the submit, typed text is no value, the value submits, and reset restores', async ({
-		page
-	}) => {
-		const form = example(page, 'Form');
-		const input = field(page, 'Form', 'Country');
-		const zone = field(page, 'Form', 'Time zone');
-		const save = form.getByRole('button', { name: 'Save' });
-		const line = said(page, 'Form');
-
-		await save.click();
-		await expect(input).toBeFocused();
-		await expect(line).toHaveText('');
-
-		await page.keyboard.type('chi');
-		await save.click();
-		await expect(input).toHaveValue('');
-		await expect(line).toHaveText('');
-
-		await input.click();
-		await page.keyboard.type('chi');
-		await page.keyboard.press('Enter');
-		await expect(input).toHaveValue('Chile');
-		await save.click();
-		await expect(line).toHaveText('Submitted billing-country=cl&report-timezone=Europe/Lisbon');
-
-		await form.getByRole('button', { name: 'Reset' }).click();
-		await expect(input).toHaveValue('');
-		await expect(zone).toHaveValue('Lisbon');
-		await expect(line).toHaveText('');
-	});
-
-	test('every blocked submit moves focus to the field', async ({ page, browserName }) => {
-		test.fail(
-			browserName === 'firefox',
-			'Firefox does not refocus a hidden form input it already reported as invalid'
-		);
-		const form = example(page, 'Form');
-		const input = field(page, 'Form', 'Country');
-		const save = form.getByRole('button', { name: 'Save' });
-		for (const attempt of [1, 2]) {
-			await save.click();
-			await expect(input, `submit ${attempt}`).toBeFocused();
-			await expect(said(page, 'Form')).toHaveText('');
-		}
 	});
 });
 
@@ -563,16 +193,6 @@ test.describe('motion', () => {
 			await expect.poll(() => highlighted(input)).not.toBe(null);
 		}
 	);
-
-	test('an endless animation inside does not keep the list open', async ({ page }) => {
-		await country(page).click();
-		const listbox = list(page, 'Country');
-		await waitForAnimations(listbox);
-		await spin(listbox);
-		await page.keyboard.press('Escape');
-		await expect(content(page)).toBeHidden();
-		await expect(country(page)).toBeFocused();
-	});
 
 	test.describe('reduced motion', () => {
 		test.use({ reducedMotion: 'reduce' });

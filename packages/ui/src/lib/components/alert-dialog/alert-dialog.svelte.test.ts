@@ -29,6 +29,13 @@ test('the trigger opens an alertdialog named and described by its parts, with Ca
 	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
 });
 
+test('Cancel has focus on open when the Action comes first', async () => {
+	await render(AlertDialogHarness, { actionFirst: true });
+	await trigger().click();
+	await expect.element(content()).toBeVisible();
+	await expect.element(cancel()).toHaveFocus();
+});
+
 test('a press on the backdrop keeps it open, Escape closes it', async () => {
 	const onOpenChange = vi.fn();
 	await render(AlertDialogHarness, { onOpenChange });
@@ -38,7 +45,8 @@ test('a press on the backdrop keeps it open, Escape closes it', async () => {
 	onTestFinished(() => commands.mouse({ button: 'up' }));
 	await commands.mouse({ to: { selector: content().selector, x: 0.5, y: -0.25 }, button: 'down' });
 	await commands.mouse({ button: 'up' });
-	await expect.element(content()).toBeVisible();
+	await expect.element(content()).toHaveAttribute('data-state', 'open');
+	expect(onOpenChange.mock.calls).toEqual([[true]]);
 
 	await userEvent.keyboard('{Escape}');
 	await expect.element(content()).not.toBeInTheDocument();
