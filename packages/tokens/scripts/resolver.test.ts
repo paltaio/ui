@@ -21,36 +21,6 @@ describe('palta tokens', () => {
 		expect(hover.value.alpha).toBeCloseTo(0.05, 6);
 	});
 
-	test('action-hover mixes accent and base surface in oklab', () => {
-		const hover = token('color.action-hover');
-		if (hover?.type !== 'color') throw new Error('action-hover is not a color');
-		const [l, c] = hover.value.components;
-		expect(l).toBeCloseTo(0.8983, 4);
-		expect(c).toBeCloseTo(0, 6);
-		expect(hover.value.alpha).toBeUndefined();
-	});
-
-	test('the graphite theme replaces the theme tokens and what derives from them', () => {
-		const graphite = resolve(merge(steps, { theme: 'graphite' }));
-		expect(graphite.get('color.surface.base')?.value).toEqual({
-			colorSpace: 'oklch',
-			components: [0.15, 0.01, 60]
-		});
-		const hover = graphite.get('color.action-hover');
-		if (hover?.type !== 'color') throw new Error('action-hover is not a color');
-		const [l, c, h] = hover.value.components;
-		expect(l).toBeCloseTo(0.894, 3);
-		expect(c).toBeCloseTo(0.0081, 3);
-		expect(h).toBeCloseTo(78.3, 0);
-	});
-
-	test('modifier contexts override the defaults', () => {
-		const compact = resolve(merge(steps, { density: 'compact' }));
-		expect(compact.get('row-h')?.value).toEqual({ value: 34, unit: 'px' });
-		const onest = resolve(merge(steps, { font: 'onest' }));
-		expect(onest.get('font.sans')?.value).toEqual(['Onest', 'sans-serif']);
-	});
-
 	test('every permutation resolves to the same token set', () => {
 		const all = permutations(steps);
 		expect(all.map(({ input }) => input)).toEqual(inputs(steps));

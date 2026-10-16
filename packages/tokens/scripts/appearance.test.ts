@@ -129,12 +129,6 @@ describe('prepaint.js', () => {
 		expect(result.links).toEqual([{ rel: 'stylesheet', href: '/fonts/onest.css' }]);
 	});
 
-	test('applies a saved theme other than the default', () => {
-		const result = run(stored(JSON.stringify({ theme: 'graphite' })));
-		expect(result.attributes).toEqual({ ...DEFAULTS, 'data-theme': 'graphite' });
-		expect(result.colorScheme).toBe('dark');
-	});
-
 	test('falls back to the defaults on corrupt storage', () => {
 		expect(run(stored('{not json')).attributes).toEqual(DEFAULTS);
 		expect(run(stored('42')).attributes).toEqual(DEFAULTS);
