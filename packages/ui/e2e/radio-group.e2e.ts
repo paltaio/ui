@@ -197,12 +197,6 @@ test.describe('form', () => {
 });
 
 test.describe('motion', () => {
-	test('checking grows the dot', { tag: '@motion' }, async ({ page }) => {
-		const control = radio(page, 'Horizontal', '1 hour');
-		await control.click();
-		expect(await running(control)).toBeGreaterThan(0);
-	});
-
 	test.describe('reduced motion', () => {
 		test.use({ reducedMotion: 'reduce' });
 

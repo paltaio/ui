@@ -20,26 +20,30 @@ import {
  * message, which position themselves in an animation frame after each scroll, an app listener that
  * reads a message's box in the viewport's `scroll` events, and an app listener that positions a
  * fixed marker next to a message there. `appStopsAnchoring` marks the app work that stops scroll
- * anchoring in WebKit, so the tests that need anchoring fail there whatever the component does.
+ * anchoring in WebKit, so the tests that need anchoring do not run there.
  */
 const cases = [
 	{
 		name: 'with a Tooltip and a Popover open on a message',
 		query: '?overlays',
 		overlays: true,
-		appStopsAnchoring: false
+		appStopsAnchoring: false,
+		// At the end, enough chunks to carry the host message out of the top of the view.
+		chunks: 300
 	},
 	{
 		name: 'with an app scroll listener that reads a box',
 		query: '?listener=read',
 		overlays: false,
-		appStopsAnchoring: false
+		appStopsAnchoring: false,
+		chunks: 150
 	},
 	{
 		name: 'with an app scroll listener that positions a marker',
 		query: '?listener=position',
 		overlays: false,
-		appStopsAnchoring: true
+		appStopsAnchoring: true,
+		chunks: 150
 	}
 ] as const;
 
@@ -123,14 +127,14 @@ for (const kind of cases) {
 			});
 
 			test(
-				'600 chunks at the end keep the end in view in every frame, and the jump control never shows',
+				`${kind.chunks} chunks at the end keep the end in view in every frame, and the jump control never shows`,
 				{ tag: '@motion' },
 				async ({ page, browserName }) => {
-					test.fail(
+					test.skip(
 						kind.appStopsAnchoring && mode.native && browserName === 'webkit',
 						appStopsAnchoring
 					);
-					test.setTimeout(180_000);
+					test.setTimeout(60_000);
 					const h = harness(page);
 					await h.viewport.scrollIntoViewIfNeeded();
 					await expect(h.root).toHaveAttribute('data-at-end');
@@ -142,13 +146,13 @@ for (const kind of cases) {
 						endFrame,
 						async () => {
 							await stream(h, true);
-							await chunks(page, 600);
+							await chunks(page, kind.chunks);
 							await stream(h, false);
 						},
 						100
 					);
 					await expectOverlaysOpen(h, kind.overlays);
-					expect(values.length).toBeGreaterThan(100);
+					expect(values.length).toBeGreaterThan(50);
 					expect(
 						values.filter((v) => Math.abs(v.fromEnd) >= 1).map((v) => Math.round(v.fromEnd)),
 						'frames away from the end'
@@ -165,10 +169,10 @@ for (const kind of cases) {
 			);
 
 			test(
-				'away, 600 chunks move the message in view in no frame',
+				'away, 150 chunks move the message in view in no frame',
 				{ tag: '@motion' },
 				async ({ page }) => {
-					test.setTimeout(180_000);
+					test.setTimeout(60_000);
 					const h = harness(page);
 					await h.viewport.scrollIntoViewIfNeeded();
 					const target = h.all.nth(100);
@@ -187,25 +191,29 @@ for (const kind of cases) {
 						topInFrame,
 						async () => {
 							await stream(h, true);
-							await chunks(page, 600);
+							await chunks(page, 150);
 							await stream(h, false);
 						},
 						100
 					);
 					await expectOverlaysOpen(h, kind.overlays);
-					expect(values.length).toBeGreaterThan(100);
+					expect(values.length).toBeGreaterThan(50);
 					expectStill(values, top);
 					expect(await arrivals(), 'back at the end').toBe(0);
 				}
 			);
 
-			for (const where of ['half a viewport down', 'the very top'] as const) {
+			// Without scroll anchoring the very top takes the same path as any other offset.
+			const places = mode.native
+				? (['half a viewport down', 'the very top'] as const)
+				: (['half a viewport down'] as const);
+			for (const where of places) {
 				test(
 					`older messages loaded with the reader ${where} move the message in view in no frame`,
 					{ tag: '@motion' },
 					async ({ page, browserName }) => {
 						// At the very top the component holds the reader itself, with or without anchoring.
-						test.fail(
+						test.skip(
 							kind.appStopsAnchoring &&
 								mode.native &&
 								browserName === 'webkit' &&

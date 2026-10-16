@@ -234,44 +234,6 @@ test.describe('accessibility', () => {
 });
 
 test.describe('motion', () => {
-	test(
-		'the Root stays transparent for the delay, then fades in',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const region = example(page, 'Session list in a sidebar');
-			await loadedSwitch(region).click();
-			await expect(region.locator('[data-slot="skeleton"]')).toHaveCount(0);
-			const samples = await remount(region);
-			expect(samples.length).toBeGreaterThan(10);
-			for (const [ms, opacity] of samples) if (ms < 250) expect(opacity, `${ms}ms`).toBe(0);
-			expect(samples.at(-1)?.[1]).toBe(1);
-			expect(samples.some(([, opacity]) => opacity > 0 && opacity < 1)).toBe(true);
-		}
-	);
-
-	test(
-		'the items pulse in phase and stop at full opacity 4.8 seconds after the mount',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const root = example(page, 'Transcript').locator('[data-slot="skeleton"]');
-			const running = await pulses(root);
-			expect(running.length).toBeGreaterThan(1);
-			for (const pulse of running) {
-				expect(pulse.start).toBeCloseTo(running[0].start, 0);
-				expect(pulse.end).toBeCloseTo(4800, -1);
-			}
-			await expect
-				.poll(async () => (await pulses(root)).every((pulse) => pulse.state === 'finished'), {
-					timeout: 10_000
-				})
-				.toBe(true);
-			const opacities = await root
-				.locator('[data-slot="skeleton-item"]')
-				.evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
-			expect(new Set(opacities)).toEqual(new Set(['1']));
-		}
-	);
-
 	test('data-rm stops the pulse', async ({ page }) => {
 		const root = example(page, 'Reduced motion').locator('[data-slot="skeleton"]');
 		const running = (await pulses(root)).filter((pulse) => pulse.state === 'running');

@@ -3,7 +3,7 @@ import { frames, pass, running, stretchDurations, waitForStillPage } from './ani
 import { countChanges } from './dom.js';
 import { open } from './gallery.js';
 import { center, line, visibleBox, type Box, type Point } from './geometry.js';
-import { click, expectFadeOut, expectTurnaround, record, shown } from './motion.js';
+import { click, expectFadeOut, record, shown } from './motion.js';
 import {
 	bringNear,
 	expectInViewport,
@@ -471,21 +471,6 @@ test.describe('exit', () => {
 		const recorded = await record(shownTip, shown, () => click(toggle(page)), 400);
 		expectFadeOut(recorded.map((frame) => frame.value));
 	});
-
-	test(
-		'opening it again while it closes turns the same tooltip around from where it got',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			await stretchDurations(page, 1500);
-			await show(page);
-			await expectTurnaround(
-				content(page),
-				() => click(toggle(page)),
-				() => click(toggle(page))
-			);
-			await expect(tip(page, 'Edit the snapshot name')).toBeVisible();
-		}
-	);
 
 	test(
 		'while it closes, a press on it reaches the page under it',

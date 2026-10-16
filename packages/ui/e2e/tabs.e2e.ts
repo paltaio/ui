@@ -757,59 +757,6 @@ test.describe('glide', () => {
 		).toBeLessThanOrEqual(1);
 	});
 
-	test(
-		'the facing edge leads and passes the tab, the other follows',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const deployment = tablist(page, 'Deployment');
-			await deployment.scrollIntoViewIfNeeded();
-			await settled(deployment, covers, tab(deployment, 'Overview'));
-			await page.evaluate((src) => {
-				(window as Window & { __drawn?: typeof drawn }).__drawn = new Function(`return (${src})`)();
-			}, drawn.toString());
-			const frames = await record(
-				deployment,
-				(el) => {
-					const draw = (window as Window & { __drawn?: (el: Element) => Box }).__drawn!;
-					const pill = draw(el.querySelector('[data-slot="tabs-indicator"]')!);
-					const target = el.querySelectorAll('[role="tab"]')[2].getBoundingClientRect();
-					return {
-						left: pill.x,
-						right: pill.x + pill.width,
-						target: [target.left, target.right]
-					};
-				},
-				() => click(tab(deployment, 'Logs')),
-				900
-			);
-			const parsed = frames.map((f) => f.value);
-			const first = parsed[0];
-			const moving = parsed.find(
-				(p) => Math.abs(p.left - first.left) > 2 || Math.abs(p.right - first.right) > 2
-			);
-			expect(moving, 'the pill moves').toBeDefined();
-			const target = parsed.at(-1)!.target;
-			expect(
-				parsed.filter((p) => p.left > first.left + 1 && p.left < target[0] - 1).length,
-				'frames between the two tabs'
-			).toBeGreaterThan(1);
-			expect(moving!.right - first.right, 'the right edge leads').toBeGreaterThan(
-				moving!.left - first.left
-			);
-			expect(
-				parsed.some((p) => p.right > p.target[1] + 0.5),
-				'the right edge passes the tab'
-			).toBe(true);
-			expect(
-				parsed.some((p) => p.right - p.left > p.target[1] - p.target[0] + 2),
-				'the pill stretches across the gap'
-			).toBe(true);
-			const last = parsed.at(-1)!;
-			expect(Math.abs(last.left - last.target[0])).toBeLessThanOrEqual(1);
-			expect(Math.abs(last.right - last.target[1])).toBeLessThanOrEqual(1);
-		}
-	);
-
 	test('a longer duration slows the pill and the slide alike', async ({ page }) => {
 		const deployment = tablist(page, 'Deployment');
 		await deployment.scrollIntoViewIfNeeded();

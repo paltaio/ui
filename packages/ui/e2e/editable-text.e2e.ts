@@ -93,6 +93,9 @@ async function during(box: Locator, act: () => Promise<void>) {
 const drift = (samples: Sample[], ref: Sample, key: 'x' | 'y' | 'width' | 'height') =>
 	Math.max(...samples.map((s) => Math.abs(s[key] - ref[key])));
 
+/** How far the farthest button beside the field sits from the middle of its first line. */
+const offLine = (s: Sample) => Math.max(...s.buttons.map((b) => Math.abs(b - s.y)));
+
 async function clickAt(page: Page, locator: Locator) {
 	const { x, y } = center(await visibleBox(locator));
 	await page.mouse.click(x, y);
@@ -151,7 +154,7 @@ for (const c of cases) {
 		});
 
 		test(
-			'text does not move in view, on hover, while editing, and after',
+			'text, the box width and the buttons hold in view, on hover, while editing, and after',
 			{ tag: '@motion' },
 			async ({ page }) => {
 				const row = c.row(page);
@@ -160,52 +163,33 @@ for (const c of cases) {
 				const ref = await measure(box);
 				expect(ref.state).toBe('view');
 
+				expect(ref.buttons.length).toBeGreaterThan(0);
+				expect(offLine(ref), 'buttons in view').toBeLessThanOrEqual(1);
+
 				await hover(page, box);
 				const hovered = await measure(box);
 				expect(Math.abs(hovered.x - ref.x), 'x on hover').toBeLessThanOrEqual(1);
 				expect(Math.abs(hovered.y - ref.y), 'y on hover').toBeLessThanOrEqual(1);
+				expect(Math.abs(hovered.width - ref.width), 'width on hover').toBeLessThanOrEqual(1);
 
 				const opening = await during(box, () => clickAt(page, c.trigger(row)));
 				await expect(box).toHaveAttribute('data-state', 'editing');
-				const editing = [...opening, await measure(box)].filter((s) => s.state === 'editing');
+				const opened = [...opening, await measure(box)];
+				const editing = opened.filter((s) => s.state === 'editing');
 				expect(editing.length).toBeGreaterThan(0);
 				expect(drift(editing, ref, 'x'), 'x while editing').toBeLessThanOrEqual(1);
 				expect(drift(editing, ref, 'y'), 'y while editing').toBeLessThanOrEqual(1);
+				expect(drift(opened, ref, 'width'), 'width while editing').toBeLessThanOrEqual(1);
+				for (const s of opened) expect(offLine(s), `buttons ${s.state}`).toBeLessThanOrEqual(1);
 
 				const closing = await during(box, () => clickAt(page, c.trigger(row)));
 				await expect(box).toHaveAttribute('data-state', 'view');
+				const closed = [...closing, await measure(box)];
+				expect(drift(closed, ref, 'width'), 'width after editing').toBeLessThanOrEqual(1);
 				await rest(page);
 				const after = [...closing, await measure(box)].filter((s) => s.state === 'view');
 				expect(drift(after, ref, 'x'), 'x after editing').toBeLessThanOrEqual(1);
 				expect(drift(after, ref, 'y'), 'y after editing').toBeLessThanOrEqual(1);
-			}
-		);
-
-		test(
-			'the box keeps its width in view, while editing, and after',
-			{ tag: '@motion' },
-			async ({ page }) => {
-				const row = c.row(page);
-				const box = row.locator('[data-slot="editable-text"]');
-				await rest(page);
-				const ref = await measure(box);
-
-				await hover(page, box);
-				expect(Math.abs((await measure(box)).width - ref.width), 'on hover').toBeLessThanOrEqual(1);
-
-				const opening = await during(box, () => clickAt(page, c.trigger(row)));
-				await expect(box).toHaveAttribute('data-state', 'editing');
-				expect(
-					drift([...opening, await measure(box)], ref, 'width'),
-					'while editing'
-				).toBeLessThanOrEqual(1);
-
-				const closing = await during(box, () => clickAt(page, c.trigger(row)));
-				await expect(box).toHaveAttribute('data-state', 'view');
-				expect(
-					drift([...closing, await measure(box)], ref, 'width'),
-					'after editing'
-				).toBeLessThanOrEqual(1);
 			}
 		);
 
@@ -231,35 +215,31 @@ for (const c of cases) {
 				.toBeLessThanOrEqual(1);
 		});
 
-		test('the buttons stay on the first line', { tag: '@motion' }, async ({ page }) => {
-			const row = c.row(page);
-			const box = row.locator('[data-slot="editable-text"]');
-			await rest(page);
-			const ref = await measure(box);
-			const offLine = (s: Sample) => Math.max(...s.buttons.map((b) => Math.abs(b - s.y)));
-			expect(ref.buttons.length).toBeGreaterThan(0);
-			expect(offLine(ref), 'in view').toBeLessThanOrEqual(1);
-
-			const opening = await during(box, () => clickAt(page, c.trigger(row)));
-			await expect(box).toHaveAttribute('data-state', 'editing');
-			for (const s of [...opening, await measure(box)]) {
-				expect(offLine(s), `${s.state}`).toBeLessThanOrEqual(1);
-			}
-
-			if (c.name === 'Note') {
-				await page.keyboard.press('ControlOrMeta+End');
-				const typing = await during(box, async () => {
-					for (let i = 0; i < 3; i++) {
-						await page.keyboard.press('Enter');
-						await page.keyboard.type(`extra line ${i + 1}`);
+		if (c.name === 'Note') {
+			test(
+				'the buttons and the first line stay put while lines are typed',
+				{ tag: '@motion' },
+				async ({ page }) => {
+					const row = c.row(page);
+					const box = row.locator('[data-slot="editable-text"]');
+					await rest(page);
+					const ref = await measure(box);
+					await clickAt(page, c.trigger(row));
+					await expect(box).toHaveAttribute('data-state', 'editing');
+					await page.keyboard.press('ControlOrMeta+End');
+					const typing = await during(box, async () => {
+						for (let i = 0; i < 3; i++) {
+							await page.keyboard.press('Enter');
+							await page.keyboard.type(`extra line ${i + 1}`);
+						}
+					});
+					for (const s of [...typing, await measure(box)]) {
+						expect(offLine(s), 'while typing lines').toBeLessThanOrEqual(1);
+						expect(Math.abs(s.y - ref.y), 'first line while typing lines').toBeLessThanOrEqual(1);
 					}
-				});
-				for (const s of [...typing, await measure(box)]) {
-					expect(offLine(s), 'while typing lines').toBeLessThanOrEqual(1);
-					expect(Math.abs(s.y - ref.y), 'first line while typing lines').toBeLessThanOrEqual(1);
 				}
-			}
-		});
+			);
+		}
 	});
 }
 

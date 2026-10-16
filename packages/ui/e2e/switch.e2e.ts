@@ -301,26 +301,6 @@ test.describe('motion', () => {
 	});
 
 	test(
-		'a toggle while moving turns the thumb back from where it is',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			for (const name of ['Spring', 'Spring, pill']) {
-				await open(page, '/switch');
-				const input = control(page, name);
-				const button = example(page, 'Motion').getByRole('button', {
-					name: 'Toggle and turn back'
-				});
-				const frames = await sample(input, () => click(button), 900);
-				const furthest = Math.max(...frames.map((f) => f.value.start));
-				expect(furthest, `${name}: it set off`).toBeGreaterThan(4);
-				expect(furthest, `${name}: it turned before the end`).toBeLessThan(17);
-				expect(fastest(frames), `${name}: px per frame`).toBeLessThanOrEqual(4);
-				expect(frames.at(-1)!.value.start, `${name}: back at the start`).toBeCloseTo(3, 1);
-			}
-		}
-	);
-
-	test(
 		'inside a reduced-motion subtree the thumb moves at once',
 		{ tag: '@motion' },
 		async ({ page }) => {

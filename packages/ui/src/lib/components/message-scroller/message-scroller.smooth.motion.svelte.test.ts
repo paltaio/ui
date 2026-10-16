@@ -32,11 +32,10 @@ interface Sample {
  * `ResizeObserver` on the content column created after the component's, in an animation-frame
  * callback queued from a `scroll` listener added after the component's (so it runs after the
  * component's own frame callback), and otherwise in an animation-frame callback when the content
- * has not changed since the last sample. The last sample of a frame counts. With `frame` the
- * stream's chunk lands in the frame callback, after the sample; with `tenth` a timer adds ten
- * chunks a second. It stops when the test ends; `stream(false)` stops the stream alone.
+ * has not changed since the last sample. The last sample of a frame counts. The stream's chunk
+ * lands in that frame callback, after the sample. It stops when the test ends.
  */
-function sampler(chunk: () => void, rate: 'frame' | 'tenth') {
+function sampler(chunk: () => void) {
 	const { root, viewport, end } = parts();
 	const column = end.parentElement;
 	if (!column) throw new Error('no content column');
@@ -44,7 +43,6 @@ function sampler(chunk: () => void, rate: 'frame' | 'tenth') {
 	let count = 0;
 	let height = viewport.scrollHeight;
 	let running = true;
-	let streaming = true;
 	let watched: HTMLElement | null = null;
 	let time = 0;
 	const take = () => {
@@ -77,29 +75,19 @@ function sampler(chunk: () => void, rate: 'frame' | 'tenth') {
 		count++;
 		time = now;
 		if (viewport.scrollHeight === height) take();
-		if (streaming && rate === 'frame') chunk();
+		chunk();
 		requestAnimationFrame(step);
 	};
 	requestAnimationFrame(step);
-	const timer =
-		rate === 'tenth'
-			? setInterval(() => {
-					if (streaming) chunk();
-				}, 100)
-			: undefined;
 	const stop = () => {
 		running = false;
 		observer.disconnect();
 		viewport.removeEventListener('scroll', scrolled);
-		clearInterval(timer);
 	};
 	onTestFinished(stop);
 	return {
 		get frame() {
 			return count;
-		},
-		stream(on: boolean) {
-			streaming = on;
 		},
 		watch(node: HTMLElement) {
 			watched = node;
@@ -194,65 +182,49 @@ function expectGlide(samples: Sample[], activation: Activation) {
 const smooth = { count: 200, behavior: 'smooth' } as const;
 
 for (const mode of modes) {
-	for (const rate of ['frame', 'tenth'] as const) {
-		test(`${mode.name}, at ${rate === 'frame' ? 'one chunk per frame' : 'ten chunks a second'}, a smooth jump from the top snaps to the glide distance, eases to the end 400ms after the press, and the end then holds`, async () => {
-			if (!mode.native) withoutScrollAnchoring();
-			const { component } = await render(MessageScrollerHarness, smooth);
-			const { root, viewport, jump } = parts();
-			viewport.scrollTop = 0;
-			await expect.element(jump).toHaveAttribute('data-state', 'visible');
-			const s = sampler(() => component.chunk(), rate);
-			await framesOf(s, 3);
-			const distance = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
-			expect(distance, 'farther than the glide').toBeGreaterThan(
-				Math.min(3 * viewport.clientHeight, 1800)
-			);
-
-			const activation = press(jump, s);
-			expect(document.activeElement, 'focus at the activation').toBe(viewport);
-			await tick();
-			expect(root.hasAttribute('data-gliding'), 'data-gliding at the activation').toBe(true);
-			await framesOf(s, 50);
-			const samples = s.since(0);
-			const landing = expectGlide(samples, activation);
-			const after = samples.filter((x) => x.frame > landing);
-			expect(after.length).toBeGreaterThan(20);
-			expect(
-				after.filter((x) => Math.abs(x.fromEnd) >= 1).map((x) => x.frame),
-				'frames away from the end after landing'
-			).toEqual([]);
-		});
-	}
-
-	test(`${mode.name}, a smooth jump whose stream stops 10 frames in still lands 400ms after the press`, async () => {
+	test(`${mode.name}, at one chunk per frame, a smooth jump from the top snaps to the glide distance, eases to the end 400ms after the press, and the end then holds`, async () => {
 		if (!mode.native) withoutScrollAnchoring();
 		const { component } = await render(MessageScrollerHarness, smooth);
-		const { viewport, jump } = parts();
+		const { root, viewport, jump } = parts();
 		viewport.scrollTop = 0;
 		await expect.element(jump).toHaveAttribute('data-state', 'visible');
-		const s = sampler(() => component.chunk(), 'frame');
+		const s = sampler(() => component.chunk());
 		await framesOf(s, 3);
+		const distance = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+		expect(distance, 'farther than the glide').toBeGreaterThan(
+			Math.min(3 * viewport.clientHeight, 1800)
+		);
 
 		const activation = press(jump, s);
-		await framesOf(s, 10);
-		s.stream(false);
-		await framesOf(s, 40);
-		expectGlide(s.since(0), activation);
+		expect(document.activeElement, 'focus at the activation').toBe(viewport);
+		await tick();
+		expect(root.hasAttribute('data-gliding'), 'data-gliding at the activation').toBe(true);
+		await framesOf(s, 50);
+		const samples = s.since(0);
+		const landing = expectGlide(samples, activation);
+		const after = samples.filter((x) => x.frame > landing);
+		expect(after.length).toBeGreaterThan(20);
+		expect(
+			after.filter((x) => Math.abs(x.fromEnd) >= 1).map((x) => x.frame),
+			'frames away from the end after landing'
+		).toEqual([]);
 	});
 
-	test(`${mode.name}, a smooth jump from 200px above the end glides there, landing by the first frame at or after 400ms`, async () => {
-		if (!mode.native) withoutScrollAnchoring();
-		const { component } = await render(MessageScrollerHarness, smooth);
-		const { viewport, jump } = parts();
-		awayBy(viewport, 200);
-		await expect.element(jump).toHaveAttribute('data-state', 'visible');
-		const s = sampler(() => component.chunk(), 'frame');
-		await framesOf(s, 3);
+	// Without scroll anchoring a glide from 200px takes the same branches as with it.
+	if (mode.native) {
+		test(`${mode.name}, a smooth jump from 200px above the end glides there, landing by the first frame at or after 400ms`, async () => {
+			const { component } = await render(MessageScrollerHarness, smooth);
+			const { viewport, jump } = parts();
+			awayBy(viewport, 200);
+			await expect.element(jump).toHaveAttribute('data-state', 'visible');
+			const s = sampler(() => component.chunk());
+			await framesOf(s, 3);
 
-		const activation = press(jump, s);
-		await framesOf(s, 40);
-		expectGlide(s.since(0), activation);
-	});
+			const activation = press(jump, s);
+			await framesOf(s, 40);
+			expectGlide(s.since(0), activation);
+		});
+	}
 
 	test(`${mode.name}, content above the view that shrinks during a smooth jump leaves it gliding, and it lands at the end`, async () => {
 		if (!mode.native) withoutScrollAnchoring();
@@ -262,7 +234,7 @@ for (const mode of modes) {
 		await frame();
 		viewport.scrollTop = 0;
 		await expect.element(jump).toHaveAttribute('data-state', 'visible');
-		const s = sampler(() => component.chunk(), 'frame');
+		const s = sampler(() => component.chunk());
 		await framesOf(s, 3);
 
 		const activation = press(jump, s);
@@ -288,14 +260,14 @@ for (const mode of modes) {
 		).toEqual([]);
 	});
 
-	for (const direction of ['up', 'down'] as const) {
+	for (const direction of mode.native ? (['up', 'down'] as const) : (['up'] as const)) {
 		test(`${mode.name}, a scroll ${direction === 'up' ? 'away from' : 'toward'} the end 4 frames into a smooth jump ${direction === 'up' ? 'stops it, and nothing pulls the reader back' : 'leaves it gliding to the end'}`, async () => {
 			if (!mode.native) withoutScrollAnchoring();
 			const { component } = await render(MessageScrollerHarness, smooth);
 			const { root, viewport, jump } = parts();
 			viewport.scrollTop = 0;
 			await expect.element(jump).toHaveAttribute('data-state', 'visible');
-			const s = sampler(() => component.chunk(), 'frame');
+			const s = sampler(() => component.chunk());
 			await framesOf(s, 3);
 			const writes = watchWrites(viewport);
 

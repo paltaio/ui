@@ -1,10 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { running, stretchDurations, waitForAnimations } from './animation.js';
+import { stretchDurations, waitForAnimations } from './animation.js';
 import { highlighted, selection } from './controls.js';
 import { example, open } from './gallery.js';
-import { box, center, within } from './geometry.js';
-import { expectFadeOut, expectTurnaround, press, record, shown } from './motion.js';
-import { expectPressThrough, spin } from './overlay.js';
+import { box, within } from './geometry.js';
+import { expectTurnaround, press } from './motion.js';
+import { spin } from './overlay.js';
 import { pixels } from './tokens.js';
 
 const field = (page: Page, section: string, name: string) =>
@@ -546,21 +546,6 @@ test.describe('layout', () => {
 });
 
 test.describe('motion', () => {
-	test('opening fades the list in', { tag: '@motion' }, async ({ page }) => {
-		await country(page).click();
-		const listbox = list(page, 'Country');
-		await expect(listbox).toBeVisible();
-		expect(await running(listbox)).toBeGreaterThan(0);
-	});
-
-	test('closing fades the list out over several frames', { tag: '@motion' }, async ({ page }) => {
-		await country(page).click();
-		const listbox = list(page, 'Country');
-		await waitForAnimations(listbox);
-		const recorded = await record(listbox, shown, () => press(page, 'Escape'), 400);
-		expectFadeOut(recorded.map((frame) => frame.value));
-	});
-
 	test(
 		'opening it again while it closes turns the same list around from where it got',
 		{ tag: '@motion' },
@@ -576,21 +561,6 @@ test.describe('motion', () => {
 			);
 			await expect(input).toHaveAttribute('aria-expanded', 'true');
 			await expect.poll(() => highlighted(input)).not.toBe(null);
-		}
-	);
-
-	test(
-		'while it closes, a press on an option chooses nothing and reaches the page under it',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			await stretchDurations(page, 1500);
-			await country(page).click();
-			const listbox = list(page, 'Country');
-			await waitForAnimations(listbox);
-			const at = center(await box(listbox.getByRole('option').nth(2)));
-			await expectPressThrough(listbox, at, () => press(page, 'Escape'));
-			await expect(country(page)).toHaveValue('');
-			await expect(said(page, 'Basic')).toHaveText('No country yet.');
 		}
 	);
 

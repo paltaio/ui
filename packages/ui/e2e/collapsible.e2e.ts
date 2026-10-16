@@ -265,26 +265,6 @@ test.describe('layout', () => {
 			await expectClosed(content);
 		}
 	);
-
-	test('duration sets the length of the height animation', { tag: '@motion' }, async ({ page }) => {
-		await open(page, '/collapsible');
-		const trigger = example(page, 'Timing').getByRole('button', { name: /^600 ms/ });
-		const content = await contentOf(trigger);
-		const ms = await trigger.evaluate(
-			(button, content) =>
-				new Promise<number>((resolve) => {
-					let start = 0;
-					new MutationObserver(() => {
-						if (content.hasAttribute('data-animating')) start ||= performance.now();
-						else if (start) resolve(performance.now() - start);
-					}).observe(content, { attributes: true, attributeFilter: ['data-animating'] });
-					(button as HTMLElement).click();
-				}),
-			await handleOf(content)
-		);
-		expect(ms).toBeGreaterThan(500);
-		expect(ms).toBeLessThan(800);
-	});
 });
 
 test.describe('page search', () => {

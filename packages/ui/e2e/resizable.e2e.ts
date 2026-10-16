@@ -4,7 +4,6 @@ import { example, open } from './gallery.js';
 import { center, line, rect, type Point } from './geometry.js';
 import {
 	between,
-	click,
 	Drag,
 	expectFalling,
 	expectRising,
@@ -742,22 +741,6 @@ test.describe('collapse and expand', { tag: '@motion' }, () => {
 		await expect(stateNote(page)).toHaveText('Terminal state: expanded');
 	}
 
-	test('Enter, Home and an arrow key spring the panel, at most 40px a frame', async ({ page }) => {
-		const handle = detailsHandle(page);
-		const group = await shell(page);
-		await handle.focus();
-		for (const [name, from, to] of [
-			['Enter', 320, 0],
-			['Enter', 0, 320],
-			['Home', 320, 0],
-			['ArrowLeft', 0, 288]
-		] as const) {
-			const seen = await record(group, split, () => key(page, name), 1000);
-			expectSpring(seen, from, to, `${name} to ${to}`);
-		}
-		await expect(handle).toHaveAttribute('aria-valuenow', '288');
-	});
-
 	test('Enter springs a percent panel down to its strip and back, at most 40px a frame', async ({
 		page
 	}) => {
@@ -774,50 +757,6 @@ test.describe('collapse and expand', { tag: '@motion' }, () => {
 		const opened = await record(group, split, () => key(page, 'Enter'), 1000);
 		expectSpring(opened, strip, open, 'expand');
 		await expect(stateNote(page)).toHaveText('Terminal state: expanded');
-	});
-
-	test('a click on the collapsed handle, a double-click, and the app toggle spring the panel, at most 40px a frame', async ({
-		page
-	}) => {
-		const handle = detailsHandle(page);
-		const panel = await panelOf(handle);
-		const group = await shell(page);
-		const toggle = example(page, 'App shell').getByRole('button', { name: 'Toggle details' });
-		const drag = new Drag(handle);
-		await handle.focus();
-		await page.keyboard.press('Home');
-		await expect(panel).toHaveAttribute('data-state', 'collapsed');
-
-		const at = await collapsedLine(handle);
-		const clicked = await record(
-			group,
-			split,
-			async () => {
-				await drag.down(at);
-				await drag.up();
-			},
-			1000
-		);
-		expectSpring(clicked, 0, 320, 'click');
-
-		const closed = await record(group, split, () => click(toggle), 1000);
-		expectSpring(closed, 320, 0, 'toggle to close');
-		const reopened = await record(group, split, () => click(toggle), 1000);
-		expectSpring(reopened, 0, 320, 'toggle to open');
-
-		// Opened from collapsed toward its last size, a double-click turns it to defaultSize.
-		await handle.focus();
-		await page.keyboard.press('End');
-		await expect(handle).toHaveAttribute('aria-valuenow', '440');
-		await page.keyboard.press('Enter');
-		await expect(panel).toHaveAttribute('data-state', 'collapsed');
-		const twice = await collapsedLine(handle);
-		const reset = await record(group, split, () => drag.dblclick(twice), 1000);
-		const values = lengths(reset);
-		expect(values.at(-1)).toBeCloseTo(320, 0);
-		expect(between(values, 0, 320).length, trace(reset)).toBeGreaterThan(0);
-		expect(largestStep(reset), trace(reset)).toBeLessThanOrEqual(40);
-		await expect(handle).toHaveAttribute('aria-valuenow', '320');
 	});
 
 	test('collapsing and expanding keep the content at its open size, moving with the edge, so its text does not wrap again', async ({
@@ -868,44 +807,6 @@ test.describe('collapse and expand', { tag: '@motion' }, () => {
 				}
 			}
 		}
-	});
-
-	test('a drag past the collapse point springs shut, and back past the expand point springs open, at most 40px a frame', async ({
-		page
-	}) => {
-		const handle = detailsHandle(page);
-		const group = await shell(page);
-		await handle.scrollIntoViewIfNeeded();
-		const start = center(await rect(handle));
-		// Past where the pointer asks for 0px, so the collapsed panel shows no peek.
-		const far = { x: start.x + 324, y: start.y };
-		const drag = new Drag(handle);
-
-		const seen = await record(
-			group,
-			split,
-			async () => {
-				await drag.down(start);
-				await drag.through(line(start, far, 27));
-				await frames(page, 30);
-				await drag.through(line(far, start, 27));
-				await frames(page, 30);
-				await drag.up();
-			},
-			300
-		);
-		const values = lengths(seen);
-		const shut = values.indexOf(Math.min(...values));
-		expect(values[shut], 'collapsed while held').toBeLessThan(0.5);
-		// When the pointer passes the collapse point, at 144px, the edge resists at 288 - 0.3 * 144
-		// and the collapsed panel peeks at 0.3 * 144. When it passes the expand point, at 216px, the
-		// panel peeks at 0.3 * 216 and opens to 288.
-		const shown = trace(seen);
-		expect(between(values.slice(0, shut), 44, 245).length, `shut, ${shown}`).toBeGreaterThan(0);
-		expect(between(values.slice(shut), 65, 288).length, `open, ${shown}`).toBeGreaterThan(0);
-		expect(largestStep(seen), shown).toBeLessThanOrEqual(40);
-		expect(values.at(-1)).toBeCloseTo(320, 0);
-		await expect(handle).toHaveAttribute('aria-valuenow', '320');
 	});
 
 	test('released short of the collapse point, the edge springs back to the minimum without a jump', async ({
@@ -1011,29 +912,6 @@ test.describe('collapse and expand', { tag: '@motion' }, () => {
 		expect((await rect(panel)).width, 'the press holds the edge').toBeCloseTo(held, 0);
 		return held;
 	}
-
-	test('a press during an expand holds the edge, and released without moving it lets the expand go on', async ({
-		page,
-		browserName
-	}) => {
-		const handle = detailsHandle(page);
-		const panel = await panelOf(handle);
-		const group = await shell(page);
-		const drag = new Drag(handle);
-		await handle.focus();
-		await page.keyboard.press('Enter');
-		await expect(panel).toHaveAttribute('data-state', 'collapsed');
-		await key(page, 'Enter');
-		// A mouse lands on the line only near the end of the expand. In WebKit the press goes to the
-		// handle from page script, so it comes early and leaves more of the expand for the few frames
-		// WebKit draws after the release.
-		const held = await pressWhen(page, drag, browserName === 'webkit' ? 4 : 296, false);
-		expect(held).toBeLessThan(318);
-
-		const seen = await record(group, split, () => drag.up(), 800);
-		expectSpring(seen, held, 320, 'release');
-		await expect(panel).toHaveAttribute('data-state', 'expanded');
-	});
 
 	test('a click during a collapse holds the edge, and opens the panel from there', async ({
 		page

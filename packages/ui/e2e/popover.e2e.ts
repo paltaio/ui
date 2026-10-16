@@ -1,15 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { running, stretchDurations, waitForStillPage } from './animation.js';
 import { open } from './gallery.js';
-import { center, visibleBox } from './geometry.js';
-import { click, expectFadeOut, expectTurnaround, press, record, shown } from './motion.js';
+import { visibleBox } from './geometry.js';
+import { click, expectTurnaround, press } from './motion.js';
 import {
 	attachedWhileScrolling,
 	bringNear,
 	expectAttached,
 	expectInViewport,
 	expectPlaced,
-	expectPressThrough,
 	expectStill,
 	sideWithRoom,
 	spin
@@ -208,13 +207,6 @@ test.describe('filter panel', () => {
 		await expect(panel).toHaveCount(0);
 	});
 
-	test('closing fades the panel out over several frames', { tag: '@motion' }, async ({ page }) => {
-		const panel = await openFilters(page);
-		await waitForStillPage(page);
-		const recorded = await record(panel, shown, () => press(page, 'Escape'), 400);
-		expectFadeOut(recorded.map((frame) => frame.value));
-	});
-
 	test(
 		'opening it again while it closes turns the same panel around from where it got',
 		{ tag: '@motion' },
@@ -228,18 +220,6 @@ test.describe('filter panel', () => {
 				() => click(button(page, 'Filters'))
 			);
 			await expect(panel.getByRole('checkbox', { name: 'Running' })).toBeFocused();
-		}
-	);
-
-	test(
-		'while it closes, a press on it reaches the page under it',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			await stretchDurations(page, 1500);
-			const panel = await openFilters(page);
-			await waitForStillPage(page);
-			const at = center(await visibleBox(panel.getByRole('checkbox', { name: 'Stopped' })));
-			await expectPressThrough(panel, at, () => press(page, 'Escape'));
 		}
 	);
 

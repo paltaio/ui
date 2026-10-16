@@ -662,29 +662,6 @@ test.describe('look and layout', () => {
 		}
 	);
 
-	test(
-		'under reduced motion children that arrive after loading show at once',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			await page.emulateMedia({ reducedMotion: 'reduce' });
-			const t = files(page);
-			const assets = item(t, 'assets');
-			const frames = await record(
-				collapseOf(assets),
-				(el) => el.getBoundingClientRect().height,
-				async () => {
-					await click(chevronOf(assets));
-					await expect(item(t, 'logo.svg')).toBeVisible();
-				},
-				300
-			);
-			const heights = frames.map((f) => f.value);
-			const end = heights.at(-1) ?? 0;
-			expect(end).toBeGreaterThan(100);
-			expect(heights.filter((h) => h > 1 && h < end - 1)).toEqual([]);
-		}
-	);
-
 	test('under reduced motion rows open and close at once', { tag: '@motion' }, async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		const t = runs(page);

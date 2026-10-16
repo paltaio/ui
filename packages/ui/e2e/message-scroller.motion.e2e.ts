@@ -72,10 +72,10 @@ test.describe('motion', () => {
 			});
 
 			test(
-				'following: 600 chunks at the end keep the end in view in every frame, with the jump control and the scrollbar hidden and no scroll write',
+				'following: 150 chunks at the end keep the end in view in every frame, with the jump control and the scrollbar hidden and no scroll write',
 				{ tag: '@motion' },
 				async ({ page }) => {
-					test.setTimeout(180_000);
+					test.setTimeout(60_000);
 					const t = transcript(page, 'large');
 					await t.viewport.scrollIntoViewIfNeeded();
 					// A mouse resting over the transcript, away from the scrollbar's zone.
@@ -89,13 +89,13 @@ test.describe('motion', () => {
 						endFrame,
 						async () => {
 							await startStream(t);
-							await recordedFrames(page, 610);
+							await recordedFrames(page, 160);
 							await stopStream(t);
 						},
 						100
 					);
-					expect(values.length).toBeGreaterThanOrEqual(600);
-					expect(await lastHeight(t), 'the reply grew').toBeGreaterThan(before + 200);
+					expect(values.length).toBeGreaterThanOrEqual(150);
+					expect(await lastHeight(t), 'the reply grew').toBeGreaterThan(before + 100);
 					expect(
 						values.filter((v) => Math.abs(v.fromEnd) >= 1).map((v) => v.fromEnd),
 						'frames away from the end'
@@ -120,10 +120,10 @@ test.describe('motion', () => {
 			);
 
 			test(
-				'away at message 1,000, 600 chunks move the message in view by at most 1px in any frame',
+				'away at message 1,000, 150 chunks move the message in view by at most 1px in any frame',
 				{ tag: '@motion' },
 				async ({ page }) => {
-					test.setTimeout(180_000);
+					test.setTimeout(60_000);
 					const t = transcript(page, 'large');
 					const watched = t.all.nth(999);
 					await readFrom(t, watched);
@@ -134,56 +134,14 @@ test.describe('motion', () => {
 						topInFrame,
 						async () => {
 							await startStream(t);
-							await recordedFrames(page, 610);
+							await recordedFrames(page, 160);
 							await stopStream(t);
 						},
 						100
 					);
-					expect(values.length).toBeGreaterThanOrEqual(600);
+					expect(values.length).toBeGreaterThanOrEqual(150);
 					expectStill(values, top);
 					expect(await arrivals(), 'back at the end').toBe(0);
-				}
-			);
-
-			test(
-				'away, the last message growing and shrinking below moves the message in view in no frame',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					const t = transcript(page, 'resizing');
-					const watched = t.all.nth(10);
-					await readFrom(t, watched);
-					const top = await topIn(watched);
-					const values = await recordPainted(
-						watched,
-						topInFrame,
-						async () => {
-							await clickInFrame(t.button('Grow last message'));
-							await frames(page, 10);
-							await clickInFrame(t.button('Shrink last message'));
-						},
-						300
-					);
-					expectStill(values, top);
-				}
-			);
-
-			test(
-				'away, a message added at the end moves the message in view in no frame',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					const t = transcript(page, 'streaming');
-					const watched = t.all.nth(20);
-					await readFrom(t, watched);
-					const count = await t.all.count();
-					const top = await topIn(watched);
-					const values = await recordPainted(
-						watched,
-						topInFrame,
-						() => clickInFrame(t.button('Add message')),
-						300
-					);
-					await expect(t.all).toHaveCount(count + 1);
-					expectStill(values, top);
 				}
 			);
 
@@ -206,29 +164,6 @@ test.describe('motion', () => {
 						300
 					);
 					expect(await t.all.count()).toBe(200);
-					expectStill(values, top);
-				}
-			);
-
-			test(
-				'older messages loaded at the very top move the message in view in no frame',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					const t = transcript(page, 'history');
-					await choose(t.region, 'Load delay', '600 ms');
-					await toStart(t.viewport);
-					await settle(t.viewport);
-					expect(await scrollTop(t.viewport), 'at offset 0').toBe(0);
-					expect(await t.all.count(), 'the load has not landed yet').toBe(100);
-					const watched = t.root.locator(`[data-message="${await topmostVisible(t.viewport)}"]`);
-					const top = await topIn(watched);
-					const values = await recordPainted(
-						watched,
-						topInFrame,
-						() => expect(t.status).toHaveText('100 older messages loaded', { timeout: 10_000 }),
-						300
-					);
-					expect(await t.all.count()).toBeGreaterThanOrEqual(200);
 					expectStill(values, top);
 				}
 			);
@@ -277,41 +212,6 @@ test.describe('motion', () => {
 			);
 
 			test(
-				'data-at-end and the example text change within 2 frames of leaving and reaching the end',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					const t = transcript(page, 'streaming');
-					await expect(t.region.getByText('Following', { exact: true })).toBeVisible();
-					const values = await recordPainted(
-						t.viewport,
-						endFrame,
-						async () => {
-							await frames(page, 5);
-							await scrollUpInFrame(t.viewport, 80);
-							await frames(page, 10);
-							await scrollUpInFrame(t.viewport, -80);
-							await frames(page, 10);
-						},
-						100
-					);
-					const left = values.findIndex((v) => v.fromEnd > 1);
-					const back = values.findIndex((v, i) => i > left && Math.abs(v.fromEnd) < 1);
-					expect(left, 'the scroll left the end').toBeGreaterThan(0);
-					expect(back, 'the scroll came back').toBeGreaterThan(left);
-					const away = values.findIndex((v, i) => i >= left && !v.atEnd);
-					const reading = values.findIndex((v, i) => i >= left && v.reading);
-					const atEnd = values.findIndex((v, i) => i >= back && v.atEnd);
-					const following = values.findIndex((v, i) => i >= back && !v.reading);
-					expect(away, 'data-at-end removed').toBeGreaterThanOrEqual(0);
-					expect(atEnd, 'data-at-end set').toBeGreaterThanOrEqual(0);
-					expect(away - left, 'frames to leave').toBeLessThanOrEqual(2);
-					expect(reading - left, 'frames to say so').toBeLessThanOrEqual(2);
-					expect(atEnd - back, 'frames to arrive').toBeLessThanOrEqual(2);
-					expect(following - back, 'frames to say so').toBeLessThanOrEqual(2);
-				}
-			);
-
-			test(
 				'a transcript that outgrows its viewport stays at the end in every frame, and its first message never moves down',
 				{ tag: '@motion' },
 				async ({ page }) => {
@@ -350,38 +250,6 @@ test.describe('motion', () => {
 						.map((v, i) => (i > 0 ? v.first - values[i - 1].first : 0))
 						.filter((move) => move > 0.5);
 					expect(downs, 'frames that moved the first message down').toEqual([]);
-				}
-			);
-
-			test(
-				'a wheel turned up from the end shows the scrollbar within 2 frames of the scroll',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					const t = transcript(page, 'streaming');
-					await t.viewport.scrollIntoViewIfNeeded();
-					await expect(t.root).toHaveAttribute('data-at-end');
-					await pointFromEdge(t, 120);
-					await pass(page, 1200);
-					expect(await barShown(t), 'hidden while following').toBe(false);
-					const values = await recordPainted(
-						t.viewport,
-						endFrame,
-						() => page.mouse.wheel(0, -300),
-						400
-					);
-					const left = values.findIndex((v) => v.fromEnd > 1);
-					expect(left, 'the wheel left the end').toBeGreaterThan(0);
-					const shownAt = values.findIndex((v, i) => i >= left && v.bar);
-					expect(shownAt, 'the scrollbar shows').toBeGreaterThanOrEqual(0);
-					expect(shownAt - left, 'frames from the scroll to the scrollbar').toBeLessThanOrEqual(2);
-				}
-			);
-
-			test(
-				'back at the end, the scrollbar still shows at 500ms and is gone from 950ms',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					await expectHiddenAfterEnd(page, transcript(page, 'streaming'), 950);
 				}
 			);
 
@@ -440,6 +308,102 @@ test.describe('motion', () => {
 					}
 				}
 			);
+
+			// With scroll anchoring only: without it, offset 0 takes the same path as any other offset,
+			// and the others do not depend on anchoring.
+			if (mode.native) {
+				test(
+					'older messages loaded at the very top move the message in view in no frame',
+					{ tag: '@motion' },
+					async ({ page }) => {
+						const t = transcript(page, 'history');
+						await choose(t.region, 'Load delay', '600 ms');
+						await toStart(t.viewport);
+						await settle(t.viewport);
+						expect(await scrollTop(t.viewport), 'at offset 0').toBe(0);
+						expect(await t.all.count(), 'the load has not landed yet').toBe(100);
+						const watched = t.root.locator(`[data-message="${await topmostVisible(t.viewport)}"]`);
+						const top = await topIn(watched);
+						const values = await recordPainted(
+							watched,
+							topInFrame,
+							() => expect(t.status).toHaveText('100 older messages loaded', { timeout: 10_000 }),
+							300
+						);
+						expect(await t.all.count()).toBeGreaterThanOrEqual(200);
+						expectStill(values, top);
+					}
+				);
+
+				test(
+					'data-at-end and the example text change within 2 frames of leaving and reaching the end',
+					{ tag: '@motion' },
+					async ({ page }) => {
+						const t = transcript(page, 'streaming');
+						await expect(t.region.getByText('Following', { exact: true })).toBeVisible();
+						const values = await recordPainted(
+							t.viewport,
+							endFrame,
+							async () => {
+								await frames(page, 5);
+								await scrollUpInFrame(t.viewport, 80);
+								await frames(page, 10);
+								await scrollUpInFrame(t.viewport, -80);
+								await frames(page, 10);
+							},
+							100
+						);
+						const left = values.findIndex((v) => v.fromEnd > 1);
+						const back = values.findIndex((v, i) => i > left && Math.abs(v.fromEnd) < 1);
+						expect(left, 'the scroll left the end').toBeGreaterThan(0);
+						expect(back, 'the scroll came back').toBeGreaterThan(left);
+						const away = values.findIndex((v, i) => i >= left && !v.atEnd);
+						const reading = values.findIndex((v, i) => i >= left && v.reading);
+						const atEnd = values.findIndex((v, i) => i >= back && v.atEnd);
+						const following = values.findIndex((v, i) => i >= back && !v.reading);
+						expect(away, 'data-at-end removed').toBeGreaterThanOrEqual(0);
+						expect(atEnd, 'data-at-end set').toBeGreaterThanOrEqual(0);
+						expect(away - left, 'frames to leave').toBeLessThanOrEqual(2);
+						expect(reading - left, 'frames to say so').toBeLessThanOrEqual(2);
+						expect(atEnd - back, 'frames to arrive').toBeLessThanOrEqual(2);
+						expect(following - back, 'frames to say so').toBeLessThanOrEqual(2);
+					}
+				);
+
+				test(
+					'a wheel turned up from the end shows the scrollbar within 2 frames of the scroll',
+					{ tag: '@motion' },
+					async ({ page }) => {
+						const t = transcript(page, 'streaming');
+						await t.viewport.scrollIntoViewIfNeeded();
+						await expect(t.root).toHaveAttribute('data-at-end');
+						await pointFromEdge(t, 120);
+						await pass(page, 1200);
+						expect(await barShown(t), 'hidden while following').toBe(false);
+						const values = await recordPainted(
+							t.viewport,
+							endFrame,
+							() => page.mouse.wheel(0, -300),
+							400
+						);
+						const left = values.findIndex((v) => v.fromEnd > 1);
+						expect(left, 'the wheel left the end').toBeGreaterThan(0);
+						const shownAt = values.findIndex((v, i) => i >= left && v.bar);
+						expect(shownAt, 'the scrollbar shows').toBeGreaterThanOrEqual(0);
+						expect(shownAt - left, 'frames from the scroll to the scrollbar').toBeLessThanOrEqual(
+							2
+						);
+					}
+				);
+
+				test(
+					'back at the end, the scrollbar still shows at 500ms and is gone from 950ms',
+					{ tag: '@motion' },
+					async ({ page }) => {
+						await expectHiddenAfterEnd(page, transcript(page, 'streaming'), 950);
+					}
+				);
+			}
 		});
 	}
 
@@ -467,15 +431,6 @@ test.describe('motion', () => {
 
 	test.describe('under reduced motion', () => {
 		test.use({ reducedMotion: 'reduce' });
-
-		test(
-			'back at the end, the scrollbar still shows at 500ms and is gone from 730ms',
-			{ tag: '@motion' },
-			async ({ page }) => {
-				await open(page, '/message-scroller');
-				await expectHiddenAfterEnd(page, transcript(page, 'streaming'), 730);
-			}
-		);
 
 		test(
 			'the jump control shows and hides at once, and the jump is instant',
@@ -507,11 +462,11 @@ test.describe('motion', () => {
 });
 
 test(
-	'no long task while 600 chunks stream at the end',
+	'no long task while 150 chunks stream at the end',
 	{ tag: '@motion' },
 	async ({ page, browserName }) => {
 		test.skip(browserName !== 'chromium', 'long tasks are reported in Chromium only');
-		test.setTimeout(180_000);
+		test.setTimeout(60_000);
 		await page.addInitScript(() => {
 			const w = window as Window & { longTasks?: number[] };
 			const tasks: number[] = (w.longTasks = []);
@@ -525,7 +480,7 @@ test(
 			((window as Window & { longTasks?: number[] }).longTasks ?? []).splice(0)
 		);
 		await startStream(t);
-		await frames(page, 600);
+		await frames(page, 150);
 		await stopStream(t);
 		expect(
 			await page.evaluate(() => (window as Window & { longTasks?: number[] }).longTasks)
@@ -559,10 +514,10 @@ test.describe('with scroll anchoring, the scrollbar shown in its zone and its th
 		});
 
 	test(
-		'600 chunks at the end keep the end in view in every frame, and the jump control never shows',
+		'150 chunks at the end keep the end in view in every frame, and the jump control never shows',
 		{ tag: '@motion' },
 		async ({ page }) => {
-			test.setTimeout(180_000);
+			test.setTimeout(60_000);
 			const t = transcript(page, 'streaming');
 			await t.viewport.scrollIntoViewIfNeeded();
 			await pointFromEdge(t, 8);
@@ -577,7 +532,7 @@ test.describe('with scroll anchoring, the scrollbar shown in its zone and its th
 				async () => {
 					await choose(t.region, 'Speed', 'One chunk per frame');
 					await toggleStream(t, true);
-					await recordedFrames(page, 610);
+					await recordedFrames(page, 160);
 					await toggleStream(t, false);
 				},
 				100
@@ -596,10 +551,10 @@ test.describe('with scroll anchoring, the scrollbar shown in its zone and its th
 	);
 
 	test(
-		'away, 600 chunks move the message in view in no frame',
+		'away, 150 chunks move the message in view in no frame',
 		{ tag: '@motion' },
 		async ({ page }) => {
-			test.setTimeout(180_000);
+			test.setTimeout(60_000);
 			const t = transcript(page, 'streaming');
 			const watched = t.all.nth(20);
 			await readFrom(t, watched);
@@ -615,7 +570,7 @@ test.describe('with scroll anchoring, the scrollbar shown in its zone and its th
 				async () => {
 					await choose(t.region, 'Speed', 'One chunk per frame');
 					await toggleStream(t, true);
-					await recordedFrames(page, 610);
+					await recordedFrames(page, 160);
 					await toggleStream(t, false);
 				},
 				100

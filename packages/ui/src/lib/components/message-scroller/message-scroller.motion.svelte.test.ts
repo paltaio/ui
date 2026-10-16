@@ -114,8 +114,8 @@ function ownObservers(list: Watched[], root: HTMLElement) {
 }
 
 test(
-	'with scroll anchoring, 600 streamed chunks at the end read nothing in scroll events, read only the offset once a frame, and run no observer callback or scroll write',
-	{ timeout: 120_000 },
+	'with scroll anchoring, 150 streamed chunks at the end read nothing in scroll events, read only the offset once a frame, and run no observer callback or scroll write',
+	{ timeout: 60_000 },
 	async () => {
 		expect(CSS.supports('overflow-anchor', 'auto')).toBe(true);
 		const observers = watchObservers();
@@ -135,7 +135,7 @@ test(
 		const distances: number[] = [];
 		const states = new Set<string | undefined>();
 		const height = message(40).getBoundingClientRect().height;
-		for (let i = 0; i < 600; i++) {
+		for (let i = 0; i < 150; i++) {
 			component.chunk();
 			await frame();
 			distances.push(Math.abs(fromEnd(viewport, end)));

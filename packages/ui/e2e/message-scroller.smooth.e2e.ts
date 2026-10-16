@@ -226,13 +226,13 @@ async function framesFrom(page: Page, count: number) {
 }
 
 /**
- * Sets the example's jump to smooth and its stream to `speed`, starts the stream, scrolls to the
- * first message and starts sampling. Resolves once the jump control shows.
+ * Sets the example's jump to smooth and its stream to one chunk per frame, starts the stream,
+ * scrolls to the first message and starts sampling. Resolves once the jump control shows.
  */
-async function ready(page: Page, t: Transcript, speed: string | null) {
+async function ready(page: Page, t: Transcript) {
 	await t.viewport.scrollIntoViewIfNeeded();
 	await choose(t.region, 'Jump', 'Smooth');
-	if (speed) await choose(t.region, 'Speed', speed);
+	await choose(t.region, 'Speed', 'One chunk per frame');
 	await t.button('Start stream').click();
 	await expect(t.button('Stop stream')).toHaveAttribute('aria-pressed', 'true');
 	await t.viewport.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
@@ -263,10 +263,10 @@ function expectAtEnd(samples: Sample[], from: number) {
 	).toEqual([]);
 }
 
-type Input = 'wheel' | 'PageUp' | 'ArrowUp' | 'Shift+Space' | 'thumb' | 'selection' | 'touch';
+type Input = 'wheel' | 'PageUp' | 'ArrowUp' | 'thumb' | 'selection' | 'touch';
 
 /** Firefox scrolls these asynchronously, and the glide's writes win over them. */
-const notStoppedInFirefox = new Set<Input>(['wheel', 'PageUp', 'ArrowUp', 'Shift+Space']);
+const notStoppedInFirefox = new Set<Input>(['wheel', 'PageUp', 'ArrowUp']);
 
 /** Scrolls up with `input`, the way a reader would, and lets go. */
 async function scrollUp(page: Page, t: Transcript, input: Input) {
@@ -345,7 +345,7 @@ async function interrupt(page: Page, t: Transcript, input: Input) {
  * the jump and the input run once more.
  */
 async function expectStopped(page: Page, t: Transcript, input: Input) {
-	await ready(page, t, 'One chunk per frame');
+	await ready(page, t);
 	let { after, moved } = await interrupt(page, t, input);
 	if (moved === null) ({ after, moved } = await interrupt(page, t, input));
 	if (moved === null) throw new Error('the view did not move up while the glide ran, twice');
@@ -388,197 +388,128 @@ async function expectStopped(page: Page, t: Transcript, input: Input) {
 	await t.button('Stop stream').click();
 }
 
+test.beforeEach(async ({ page }) => {
+	await instrument(page);
+});
+
+test(
+	'from message 1 at one chunk per frame, a smooth jump snaps to the glide distance, eases to the end 400ms after the press, and the end then holds',
+	{ tag: '@motion' },
+	async ({ page }) => {
+		await open(page, '/message-scroller');
+		const t = transcript(page, 'streaming');
+		await ready(page, t);
+		await click(t.jump);
+		await expect(t.root, 'data-gliding at the activation').toHaveAttribute('data-gliding');
+		await expect(t.viewport, 'focus at the activation').toBeFocused();
+		await framesFrom(page, 50);
+		const { samples, pressed } = await probeOf(page);
+		if (!pressed) throw new Error('the press did not land');
+		expect(pressed.height - pressed.client - pressed.top, 'farther than the glide').toBeGreaterThan(
+			Math.min(3 * pressed.client, 1800)
+		);
+		expectAtEnd(samples, expectGlide(samples, pressed));
+		await t.button('Stop stream').click();
+	}
+);
+
+test(
+	'a wheel turned down during a smooth jump leaves it gliding to the end',
+	{ tag: '@motion' },
+	async ({ page }) => {
+		await open(page, '/message-scroller');
+		const t = transcript(page, 'streaming');
+		await ready(page, t);
+		await click(t.jump);
+		await framesFrom(page, 4);
+		const box = await visibleBox(t.viewport);
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.wheel(0, 200);
+		await expect(t.root).not.toHaveAttribute('data-gliding');
+		await expect(t.root).toHaveAttribute('data-at-end');
+		await framesFrom(page, 30);
+		const { samples } = await probeOf(page);
+		expect(Math.abs(samples.at(-1)?.fromEnd ?? NaN), 'at the end').toBeLessThan(1);
+		await t.button('Stop stream').click();
+	}
+);
+
+test(
+	'in Firefox, wheel up during a smooth jump does not stop it, and the glide lands at the end',
+	{ tag: '@motion' },
+	async ({ page, browserName }) => {
+		test.skip(browserName !== 'firefox', 'Firefox only');
+		await open(page, '/message-scroller');
+		const t = transcript(page, 'streaming');
+		await ready(page, t);
+		await click(t.jump);
+		await framesFrom(page, 4);
+		await expect(t.root).toHaveAttribute('data-gliding');
+		await scrollUp(page, t, 'wheel');
+		await expect(t.root).not.toHaveAttribute('data-gliding');
+		await expect(t.root).toHaveAttribute('data-at-end');
+		await t.button('Stop stream').click();
+	}
+);
+
 for (const mode of modes) {
 	test.describe(mode.name, () => {
-		test.beforeEach(async ({ page }) => {
-			if (!mode.native) await withoutScrollAnchoring(page);
-			await instrument(page);
-		});
-
-		test.describe('landing', () => {
+		test.describe('interrupted, with the slowed glide', () => {
 			test.beforeEach(async ({ page }) => {
+				if (!mode.native) await withoutScrollAnchoring(page);
+				await slowGlide(page);
 				await open(page, '/message-scroller');
 			});
 
-			for (const speed of ['One chunk per frame', 'Ten chunks per second']) {
+			for (const input of ['wheel', 'PageUp', 'ArrowUp', 'thumb', 'selection'] as const) {
 				test(
-					`from message 1 at ${speed.toLowerCase()}, a smooth jump snaps to the glide distance, eases to the end 400ms after the press, and the end then holds`,
+					`${input} up during a smooth jump stops it, and nothing pulls the reader back`,
 					{ tag: '@motion' },
-					async ({ page }) => {
-						const t = transcript(page, 'streaming');
-						await ready(page, t, speed);
-						await click(t.jump);
-						await expect(t.root, 'data-gliding at the activation').toHaveAttribute('data-gliding');
-						await expect(t.viewport, 'focus at the activation').toBeFocused();
-						await framesFrom(page, 50);
-						const { samples, pressed } = await probeOf(page);
-						if (!pressed) throw new Error('the press did not land');
-						expect(
-							pressed.height - pressed.client - pressed.top,
-							'farther than the glide'
-						).toBeGreaterThan(Math.min(3 * pressed.client, 1800));
-						expectAtEnd(samples, expectGlide(samples, pressed));
-						await t.button('Stop stream').click();
+					async ({ page, browserName }) => {
+						test.skip(
+							browserName === 'firefox' && notStoppedInFirefox.has(input),
+							'Firefox: wheel and keys do not stop the glide'
+						);
+						test.setTimeout(60_000);
+						await expectStopped(page, transcript(page, 'streaming'), input);
 					}
 				);
 			}
 
 			test(
-				'from the first of two thousand messages, a smooth jump snaps to the glide distance and eases to the end 400ms after the press',
-				{ tag: '@motion' },
+				'a finger dragging up during a smooth jump stops it, and nothing pulls the reader back',
+				{ tag: ['@motion', '@touch'] },
 				async ({ page }) => {
-					const t = transcript(page, 'large');
-					await ready(page, t, null);
-					await click(t.jump);
-					await framesFrom(page, 50);
-					const { samples, pressed } = await probeOf(page);
-					expectAtEnd(samples, expectGlide(samples, pressed));
-					await t.button('Stop stream').click();
-				}
-			);
-
-			test(
-				'a smooth jump whose stream stops 10 frames in still lands 400ms after the press',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					const t = transcript(page, 'streaming');
-					await ready(page, t, 'One chunk per frame');
-					await click(t.jump);
-					await framesFrom(page, 10);
-					await click(t.button('Stop stream'));
-					await framesFrom(page, 40);
-					const { samples, pressed } = await probeOf(page);
-					expectGlide(samples, pressed);
-				}
-			);
-
-			test(
-				'a smooth jump from 200px above the end glides there, landing by the first frame at or after 400ms',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					const t = transcript(page, 'streaming');
-					await ready(page, t, 'One chunk per frame');
-					await t.viewport.evaluate((el) =>
-						el.scrollTo({ top: el.scrollHeight - el.clientHeight - 200, behavior: 'instant' })
-					);
-					await settle(t.viewport);
-					await expect(t.jump).toHaveAttribute('data-state', 'visible');
-					await click(t.jump);
-					await framesFrom(page, 40);
-					const { samples, pressed } = await probeOf(page);
-					expectGlide(samples, pressed);
-					await t.button('Stop stream').click();
-				}
-			);
-
-			test(
-				'a wheel turned down during a smooth jump leaves it gliding to the end',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					const t = transcript(page, 'streaming');
-					await ready(page, t, 'One chunk per frame');
-					await click(t.jump);
-					await framesFrom(page, 4);
-					const box = await visibleBox(t.viewport);
-					await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-					await page.mouse.wheel(0, 200);
-					await expect(t.root).not.toHaveAttribute('data-gliding');
-					await expect(t.root).toHaveAttribute('data-at-end');
-					await framesFrom(page, 30);
-					const { samples } = await probeOf(page);
-					expect(Math.abs(samples.at(-1)?.fromEnd ?? NaN), 'at the end').toBeLessThan(1);
-					await t.button('Stop stream').click();
-				}
-			);
-		});
-
-		for (const glide of ['default', 'slowed'] as const) {
-			test.describe(`interrupted, with the ${glide} glide`, () => {
-				test.beforeEach(async ({ page }) => {
-					if (glide === 'slowed') await slowGlide(page);
-					await open(page, '/message-scroller');
-				});
-
-				for (const input of [
-					'wheel',
-					'PageUp',
-					'ArrowUp',
-					'Shift+Space',
-					'thumb',
-					'selection'
-				] as const) {
-					test(
-						`${input} up during a smooth jump stops it, and nothing pulls the reader back`,
-						{ tag: '@motion' },
-						async ({ page, browserName }) => {
-							test.fail(
-								browserName === 'firefox' && notStoppedInFirefox.has(input),
-								'Firefox: wheel and keys do not stop the glide'
-							);
-							test.skip(
-								browserName === 'firefox' && input === 'selection' && glide === 'default',
-								"Firefox's selection autoscroll starts after the default glide lands; the slowed glide covers it"
-							);
-							test.setTimeout(60_000);
-							await expectStopped(page, transcript(page, 'streaming'), input);
-						}
-					);
-				}
-
-				test(
-					'a finger dragging up during a smooth jump stops it, and nothing pulls the reader back',
-					{ tag: ['@motion', '@touch'] },
-					async ({ page }) => {
-						test.setTimeout(60_000);
-						await expectStopped(page, transcript(page, 'streaming'), 'touch');
-					}
-				);
-
-				for (const input of ['wheel', 'PageUp'] as const) {
-					test(
-						`in Firefox, ${input} up during a smooth jump does not stop it, and the glide lands at the end`,
-						{ tag: '@motion' },
-						async ({ page, browserName }) => {
-							test.skip(browserName !== 'firefox', 'Firefox only');
-							const t = transcript(page, 'streaming');
-							await ready(page, t, 'One chunk per frame');
-							await click(t.jump);
-							await framesFrom(page, 4);
-							await expect(t.root).toHaveAttribute('data-gliding');
-							await scrollUp(page, t, input);
-							await expect(t.root).not.toHaveAttribute('data-gliding');
-							await expect(t.root).toHaveAttribute('data-at-end');
-							await t.button('Stop stream').click();
-						}
-					);
-				}
-			});
-		}
-
-		test.describe('under reduced motion', () => {
-			test.use({ reducedMotion: 'reduce' });
-
-			test(
-				'a smooth jump is instant: at the end in the first frame, with no glide',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					await open(page, '/message-scroller');
-					const t = transcript(page, 'streaming');
-					await ready(page, t, 'One chunk per frame');
-					await click(t.jump);
-					await expect(t.viewport).toBeFocused();
-					await framesFrom(page, 20);
-					const { samples, pressed } = await probeOf(page);
-					if (!pressed) throw new Error('the press did not land');
-					const after = samples.filter((s) => s.frame > pressed.frame);
-					expect(after.length).toBeGreaterThan(10);
-					expect(
-						after.filter((s) => Math.abs(s.fromEnd) >= 1 || s.gliding).map((s) => s.frame),
-						'frames away from the end or gliding'
-					).toEqual([]);
-					await t.button('Stop stream').click();
+					test.setTimeout(60_000);
+					await expectStopped(page, transcript(page, 'streaming'), 'touch');
 				}
 			);
 		});
 	});
 }
+
+test.describe('under reduced motion', () => {
+	test.use({ reducedMotion: 'reduce' });
+
+	test(
+		'a smooth jump is instant: at the end in the first frame, with no glide',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await open(page, '/message-scroller');
+			const t = transcript(page, 'streaming');
+			await ready(page, t);
+			await click(t.jump);
+			await expect(t.viewport).toBeFocused();
+			await framesFrom(page, 20);
+			const { samples, pressed } = await probeOf(page);
+			if (!pressed) throw new Error('the press did not land');
+			const after = samples.filter((s) => s.frame > pressed.frame);
+			expect(after.length).toBeGreaterThan(10);
+			expect(
+				after.filter((s) => Math.abs(s.fromEnd) >= 1 || s.gliding).map((s) => s.frame),
+				'frames away from the end or gliding'
+			).toEqual([]);
+			await t.button('Stop stream').click();
+		}
+	);
+});

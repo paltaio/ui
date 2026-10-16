@@ -218,6 +218,8 @@ const leadCases = {
 	]
 } as const;
 
+const methods = ['pointer', 'keyboard'] as const;
+
 for (const { axis, props, next } of axes) {
 	test(`the ${axis} glide pill leads with the edge it moves toward, both ways`, async () => {
 		for (const { dir, from, to, leads, trails } of leadCases[axis]) {
@@ -306,53 +308,6 @@ for (const { axis, props, next } of axes) {
 		expect(fade('start')).toBeGreaterThan(0);
 	});
 
-	test(`a change mid-slide continues the ${axis} pill and slide from where they are`, async () => {
-		// Slow enough that the moment between reading the slide and changing it moves nothing.
-		const { rerender } = await renderGlide({ ...props, value: 'host-01', duration: 30000 });
-		const node = viewport();
-		const rest = pill();
-		const goal = on('host-05');
-
-		await rerender({ value: 'host-05' });
-		const first = indicator().getAnimations();
-		await expect.poll(() => pill().end).toBeGreaterThan(rest.end + (goal.end - rest.end) * 0.03);
-		await expect.poll(() => scrolled(node)).toBeGreaterThan(1);
-		const midway = { ...pill(), scroll: scrolled(node) };
-
-		await rerender({ value: 'host-09' });
-		const second = await paused(first);
-		await at(second, 0);
-		expect(Math.abs(pill().start - midway.start)).toBeLessThan(1);
-		expect(Math.abs(pill().end - midway.end)).toBeLessThan(1);
-		expect(Math.abs(scrolled(node) - midway.scroll)).toBeLessThan(1);
-
-		await at(second, 200);
-		expect(pill().end).toBeGreaterThan(midway.end);
-		expect(scrolled(node)).toBeGreaterThan(midway.scroll);
-	});
-
-	test(`the leading edge of the ${axis} pill passes its target, then settles exactly on it`, async () => {
-		const { rerender } = await renderGlide({ ...props, value: 'host-02', duration: 1000 });
-		const goal = on('host-04');
-
-		await rerender({ value: 'host-04' });
-		const animations = await paused();
-		const lead = animations.find(
-			(animation) =>
-				animation instanceof CSSTransition &&
-				animation.transitionProperty === '--palta-tabs-pill-end'
-		);
-		const duration = Number(lead?.effect?.getComputedTiming().duration);
-		let farthest = -Infinity;
-		for (let time = 0; time <= duration; time += 25) {
-			await at(animations, time);
-			farthest = Math.max(farthest, pill().end);
-		}
-		expect(farthest).toBeGreaterThan(goal.end + 0.5);
-		for (const animation of animations) animation.finish();
-		await expect.poll(() => pill()).toEqual(goal);
-	});
-
 	test(`a press reaches the ${axis} pill toward the pressed tab, and a release elsewhere or Escape takes it back`, async () => {
 		await renderGlide({ ...props, value: 'host-02', duration: 1000 });
 		const rest = pill();
@@ -401,29 +356,7 @@ for (const { axis, props, next } of axes) {
 		await expect.element(state()).toHaveTextContent('host-03');
 	});
 
-	test(`reduced motion moves the ${axis} glide at once, with no reach on press`, async () => {
-		const { rerender } = await renderGlide({
-			...props,
-			value: 'host-01',
-			duration: 5000,
-			reducedMotion: true
-		});
-		await rerender({ value: 'host-06' });
-		expect(indicator().getAnimations()).toEqual([]);
-		expect(pill()).toEqual(on('host-06'));
-		expect(offCenter('host-06')).toBeLessThan(1);
-
-		await commands.mouse({
-			to: { selector: `[id="${tab('host-07').element().id}"]`, x: 0.5, y: 0.5 },
-			button: 'down'
-		});
-		await frame();
-		expect(indicator().getAnimations()).toEqual([]);
-		expect(pill()).toEqual(on('host-06'));
-		await commands.mouse({ button: 'up' });
-	});
-
-	for (const method of ['script', 'pointer', 'keyboard'] as const) {
+	for (const method of axis === 'vertical' ? (['keyboard'] as const) : methods) {
 		test(`${method} switches in a row slide the ${axis} glide with no jump`, async () => {
 			await renderGlide({ ...props, value: 'host-01', duration: 220 });
 			const node = viewport();
@@ -447,18 +380,15 @@ for (const { axis, props, next } of axes) {
 				} else {
 					// The outermost tab that shows on that side, often cut by the track's edge.
 					const { target, point } = edgeTab(toward);
-					if (method === 'script') target.click();
-					else {
-						await commands.mouse({
-							to: {
-								selector: `[id="${target.id}"]`,
-								x: vertical() ? 0.5 : point,
-								y: vertical() ? point : 0.5
-							},
-							button: 'down'
-						});
-						await commands.mouse({ button: 'up' });
-					}
+					await commands.mouse({
+						to: {
+							selector: `[id="${target.id}"]`,
+							x: vertical() ? 0.5 : point,
+							y: vertical() ? point : 0.5
+						},
+						button: 'down'
+					});
+					await commands.mouse({ button: 'up' });
 					await expect.element(target).toHaveAttribute('aria-selected', 'true');
 				}
 				await expect.poll(() => indicator().getAnimations()).toEqual([]);
@@ -489,6 +419,78 @@ for (const { axis, props, next } of axes) {
 			expect(slides).toBeGreaterThanOrEqual(3);
 		});
 	}
+}
+
+// These paths do not depend on the axis, so they run on the row only.
+for (const { axis, props } of axes.slice(0, 1)) {
+	test(`a change mid-slide continues the ${axis} pill and slide from where they are`, async () => {
+		// Slow enough that the moment between reading the slide and changing it moves nothing.
+		const { rerender } = await renderGlide({ ...props, value: 'host-01', duration: 30000 });
+		const node = viewport();
+		const rest = pill();
+		const goal = on('host-05');
+
+		await rerender({ value: 'host-05' });
+		const first = indicator().getAnimations();
+		await expect.poll(() => pill().end).toBeGreaterThan(rest.end + (goal.end - rest.end) * 0.03);
+		await expect.poll(() => scrolled(node)).toBeGreaterThan(1);
+		const midway = { ...pill(), scroll: scrolled(node) };
+
+		await rerender({ value: 'host-09' });
+		const second = await paused(first);
+		await at(second, 0);
+		expect(Math.abs(pill().start - midway.start)).toBeLessThan(1);
+		expect(Math.abs(pill().end - midway.end)).toBeLessThan(1);
+		expect(Math.abs(scrolled(node) - midway.scroll)).toBeLessThan(1);
+
+		await at(second, 200);
+		expect(pill().end).toBeGreaterThan(midway.end);
+		expect(scrolled(node)).toBeGreaterThan(midway.scroll);
+	});
+
+	test(`the leading edge of the ${axis} pill passes its target, then settles exactly on it`, async () => {
+		const { rerender } = await renderGlide({ ...props, value: 'host-02', duration: 1000 });
+		const goal = on('host-04');
+
+		await rerender({ value: 'host-04' });
+		const animations = await paused();
+		const lead = animations.find(
+			(animation) =>
+				animation instanceof CSSTransition &&
+				animation.transitionProperty === '--palta-tabs-pill-end'
+		);
+		const duration = Number(lead?.effect?.getComputedTiming().duration);
+		let farthest = -Infinity;
+		for (let time = 0; time <= duration; time += 25) {
+			await at(animations, time);
+			farthest = Math.max(farthest, pill().end);
+		}
+		expect(farthest).toBeGreaterThan(goal.end + 0.5);
+		for (const animation of animations) animation.finish();
+		await expect.poll(() => pill()).toEqual(goal);
+	});
+
+	test(`reduced motion moves the ${axis} glide at once, with no reach on press`, async () => {
+		const { rerender } = await renderGlide({
+			...props,
+			value: 'host-01',
+			duration: 5000,
+			reducedMotion: true
+		});
+		await rerender({ value: 'host-06' });
+		expect(indicator().getAnimations()).toEqual([]);
+		expect(pill()).toEqual(on('host-06'));
+		expect(offCenter('host-06')).toBeLessThan(1);
+
+		await commands.mouse({
+			to: { selector: `[id="${tab('host-07').element().id}"]`, x: 0.5, y: 0.5 },
+			button: 'down'
+		});
+		await frame();
+		expect(indicator().getAnimations()).toEqual([]);
+		expect(pill()).toEqual(on('host-06'));
+		await commands.mouse({ button: 'up' });
+	});
 
 	test(`prefers-reduced-motion makes the ${axis} glide instant`, async () => {
 		onTestFinished(() => commands.emulateReducedMotion(false));

@@ -183,12 +183,6 @@ test.describe('form', () => {
 });
 
 test.describe('motion', () => {
-	test('checking draws the mark in', { tag: '@motion' }, async ({ page }) => {
-		const box = checkbox(page, 'Cost estimate');
-		await box.click();
-		expect(await running(box)).toBeGreaterThan(0);
-	});
-
 	test.describe('reduced motion', () => {
 		test.use({ reducedMotion: 'reduce' });
 

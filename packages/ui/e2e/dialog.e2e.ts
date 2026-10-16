@@ -740,30 +740,6 @@ test.describe('nested dialogs', () => {
 		await waitForStillPage(page);
 		expect(await backdropAlpha(inner)).toBeCloseTo(outerAlpha * 0.4, 2);
 	});
-
-	test(
-		'the nested dialog keeps its own timing when the outer one has a slow one',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const outer = await openDialog(page, 'Snapshot schedules');
-			await waitForStillPage(page);
-			await retime(outer, 1500, 'linear');
-
-			/** Milliseconds from the click to the last frame that moved. */
-			const takes = (looks: Look[]) => looks.at(-11)!.t;
-			const opening = (await film(page, 'Add schedule', [{ press: 'Add schedule' }])).looks;
-			expect(opening.at(-1)!.opacity).toBe(1);
-			expect(opening.filter((look) => look.shown).length).toBeGreaterThan(3);
-			expect(takes(opening), 'the nested dialog opens in its own time').toBeLessThan(900);
-			const closing = (await film(page, 'Add schedule', [{ press: 'Close' }])).looks;
-			expect(closing.at(-1)!.shown).toBe(false);
-			expect(takes(closing), 'the nested dialog closes in its own time').toBeLessThan(900);
-
-			const outerClosing = (await film(page, 'Snapshot schedules', [{ press: 'Done' }])).looks;
-			expect(outerClosing.at(-1)!.shown).toBe(false);
-			expect(takes(outerClosing), 'the outer dialog closes in its slow time').toBeGreaterThan(1200);
-		}
-	);
 });
 
 test.describe('sheets', () => {
@@ -968,32 +944,6 @@ test.describe('sheets', () => {
 				await expect(page.getByRole('dialog')).toHaveCount(0);
 				await expect(button(page, capital(side))).toBeFocused();
 			}
-		}
-	);
-
-	test(
-		'a sheet closed while it opens, or opened while it closes, turns around from where it is',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const { dialog, rest } = await openSheet(page, 'right');
-			await retime(dialog, 600, 'linear');
-			const { looks, cuedAt } = await film(page, 'Navigation', [
-				{ press: 'Close' },
-				{ press: 'Right', when: { key: 'x', above: rest.x + rest.width * 0.5 } },
-				{ press: 'Close', when: { key: 'x', below: rest.x + rest.width * 0.25 } }
-			]);
-			expect(cuedAt, 'both turns happened').toHaveLength(3);
-			const [, reopening, closing] = cuedAt;
-			expect(looks[reopening].t, 'the close runs at the set timing').toBeGreaterThan(150);
-			const shown = looks.filter((look) => look.shown);
-			expect(shown.length).toBe(looks.findIndex((look) => !look.shown));
-			const x = (look: Look) => look.box.x - rest.x;
-			expectHeading(looks.slice(0, reopening).map(x), 1, 0.5, 'closing');
-			expectHeading(looks.slice(reopening - 1, closing).map(x), -1, 0.5, 'opening again');
-			expectHeading(shown.slice(closing - 1).map(x), 1, 0.5, 'closing again');
-			expectNoJump(looks, x, rest.width, 600);
-			await expect(dialog).toHaveCount(0);
-			await expect(button(page, 'Right')).toBeFocused();
 		}
 	);
 

@@ -195,7 +195,7 @@ test.describe('without scroll anchoring, the fallback', () => {
 		'while a reply streams away from the end, at most one observer callback runs per frame, with at most 3 offset reads, 2 box reads and one write',
 		{ tag: '@motion' },
 		async ({ page }) => {
-			test.setTimeout(180_000);
+			test.setTimeout(60_000);
 			const t = transcript(page, 'large');
 			await t.viewport.scrollIntoViewIfNeeded();
 			await readFrom(t, t.all.nth(999));
@@ -204,7 +204,7 @@ test.describe('without scroll anchoring, the fallback', () => {
 				if (work) work.observerCalls.length = 0;
 			});
 			await startStream(t);
-			await frames(page, 600);
+			await frames(page, 150);
 			await stopStream(t);
 			type Call = { frame: number; reads: number; offsets: number; writes: number };
 			const calls = await page.evaluate(

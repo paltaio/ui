@@ -472,46 +472,40 @@ test.describe('pointer', () => {
 		}
 	);
 
-	for (const [title, label] of [
-		['Settings order', 'Pinned'],
-		['Spaced rows', 'Run the test suite']
-	] as const) {
-		test(
-			`a dropped row eases from where it was released into its slot (${title})`,
-			{ tag: '@motion' },
-			async ({ page }) => {
-				const scope = example(page, title);
-				const list = scope.getByRole('list');
-				await scrollToMiddle(list);
-				await slow(list);
-				const rest = await boxesIn(list.locator(':scope > li'), list);
-				const pitch = rest[1].y - rest[0].y;
-				// Released 0.4 of a row past the slot two places down, which it drops into.
-				const row = await dragBy(page, list, label, pitch * 2.4);
-				const released = (await boxesIn(row, list))[0].y;
-				const slot = rest[2].y;
-				const frames = await record(
-					row,
-					(el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top,
-					() => new Drag(handle(list, label)).up(),
-					1300
-				);
-				await page.mouse.up();
-				const tops = frames.map((f) => f.value);
-				await expect(statusOf(scope)).toHaveText(
-					`${label} dropped at position 3 of ${rest.length}.`
-				);
-				expect(tops[0], 'starts where it was released').toBeCloseTo(released, 0);
-				expect(tops.at(-1), 'ends in its slot').toBeCloseTo(slot, 0);
-				expectFalling(tops, released);
-				expect(Math.min(...tops), 'stops at its slot').toBeGreaterThanOrEqual(slot - 0.5);
-				expect(
-					between(tops, slot, released).length,
-					`frames on the way: ${tops.map((t) => t.toFixed(1)).join(', ')}`
-				).toBeGreaterThan(5);
-			}
-		);
-	}
+	test(
+		'a dropped row eases from where it was released into its slot',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			const label = 'Pinned';
+			const scope = settingsOrder(page);
+			const list = scope.getByRole('list');
+			await scrollToMiddle(list);
+			await slow(list);
+			const rest = await boxesIn(list.locator(':scope > li'), list);
+			const pitch = rest[1].y - rest[0].y;
+			// Released 0.4 of a row past the slot two places down, which it drops into.
+			const row = await dragBy(page, list, label, pitch * 2.4);
+			const released = (await boxesIn(row, list))[0].y;
+			const slot = rest[2].y;
+			const frames = await record(
+				row,
+				(el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top,
+				() => new Drag(handle(list, label)).up(),
+				1300
+			);
+			await page.mouse.up();
+			const tops = frames.map((f) => f.value);
+			await expect(statusOf(scope)).toHaveText(`${label} dropped at position 3 of ${rest.length}.`);
+			expect(tops[0], 'starts where it was released').toBeCloseTo(released, 0);
+			expect(tops.at(-1), 'ends in its slot').toBeCloseTo(slot, 0);
+			expectFalling(tops, released);
+			expect(Math.min(...tops), 'stops at its slot').toBeGreaterThanOrEqual(slot - 0.5);
+			expect(
+				between(tops, slot, released).length,
+				`frames on the way: ${tops.map((t) => t.toFixed(1)).join(', ')}`
+			).toBeGreaterThan(5);
+		}
+	);
 
 	test(
 		'a row the drag passed slides on to its slot after a drop before it got there',
