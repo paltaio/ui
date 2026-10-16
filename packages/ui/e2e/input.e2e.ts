@@ -89,6 +89,7 @@ test.describe('focus and states', () => {
 			[r, g, b].every((v, i) => Math.abs(v - [dr, dg, db][i]) <= 4),
 			'in danger'
 		).toBe(true);
+		await input.scrollIntoViewIfNeeded();
 		const rest = await box(frame(input));
 		await input.click();
 		await expectFieldRing(page, frame(input), 'danger');
@@ -297,7 +298,9 @@ test.describe('touch', () => {
 			for (const input of [filters(page).nth(0), filters(page).nth(1), search(page)]) {
 				expect(await input.evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
 			}
-			const i = await box(frame(search(page)).locator('svg').first());
+			const icon = frame(search(page)).locator('svg').first();
+			await icon.scrollIntoViewIfNeeded();
+			const i = await box(icon);
 			await page.touchscreen.tap(i.x + i.width / 2, i.y + i.height / 2);
 			await expect(search(page)).toBeFocused();
 		}

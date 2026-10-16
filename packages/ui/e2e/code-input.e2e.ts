@@ -12,6 +12,7 @@ const slotsOf = (page: Page, input: Locator) =>
 
 /** The pointer goes where the slot is drawn, whatever element is on top of it there. */
 async function pointAt(slot: Locator, fx = 0.5) {
+	await slot.scrollIntoViewIfNeeded();
 	const box = await slot.boundingBox();
 	if (!box) throw new Error('slot is not visible');
 	return { x: box.x + box.width * fx, y: box.y + box.height / 2 };

@@ -151,6 +151,7 @@ test.describe('layout', () => {
 		const field = page
 			.locator('[data-slot="input"]')
 			.filter({ has: page.getByRole('textbox', { name: 'Email' }) });
+		await signIn(page).scrollIntoViewIfNeeded();
 		const [l, c] = [await box(label(page, 'Email')), await box(field)];
 		expect(l.y + l.height).toBeLessThanOrEqual(c.y);
 		await signIn(page).click();

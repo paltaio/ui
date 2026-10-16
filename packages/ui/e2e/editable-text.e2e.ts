@@ -212,6 +212,8 @@ for (const c of cases) {
 		test('toggling quickly leaves the normal width and wrapping', async ({ page }) => {
 			const row = c.row(page);
 			const box = row.locator('[data-slot="editable-text"]');
+			// Mid-window, so focusing the field while editing does not scroll the page.
+			await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
 			await rest(page);
 			const ref = await measure(box);
 			const { x, y } = center(await visibleBox(c.trigger(row)));

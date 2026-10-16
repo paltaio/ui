@@ -412,6 +412,8 @@ test.describe('the list in view', () => {
 
 	test('the list opens below the field, at least as wide', async ({ page }) => {
 		const input = country(page);
+		// At the top of the window, with room below the field for the list.
+		await input.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 		await input.click();
 		const listbox = list(page, 'Country');
 		await waitForAnimations(listbox);
