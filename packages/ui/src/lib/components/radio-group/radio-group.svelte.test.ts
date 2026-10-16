@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { commands, page, userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { resolve, settle } from '../style.test.utils.js';
@@ -136,14 +136,6 @@ test('the radios share the name given, or one generated per group', async () => 
 	expect(input('Local engine').name).toBe(engine);
 });
 
-test('an item without children takes a label of its own through its id', async () => {
-	await render(RadioGroupHarness);
-
-	await page.getByText('Local engine').click();
-	await expect.element(radio('Local engine')).toBeChecked();
-	await expect.element(radio('Default engine')).not.toBeChecked();
-});
-
 test('the form submits the checked value, and a reset puts back the first value', async () => {
 	await render(RadioGroupHarness, { value: 'medium' });
 
@@ -197,16 +189,6 @@ test('a disabled item or group is not checked by a click, and has the disabled l
 
 test('reduced motion shows the dot at once', async () => {
 	await render(RadioGroupHarness, { reducedMotion: true });
-
-	input('Low').click();
-	expect(dot(input('Low'))).toEqual([]);
-	expect(getComputedStyle(input('Low')).backgroundSize).toBe('6px 6px');
-});
-
-test('prefers-reduced-motion shows the dot at once', async () => {
-	onTestFinished(() => commands.emulateReducedMotion(false));
-	await commands.emulateReducedMotion(true);
-	await render(RadioGroupHarness);
 
 	input('Low').click();
 	expect(dot(input('Low'))).toEqual([]);

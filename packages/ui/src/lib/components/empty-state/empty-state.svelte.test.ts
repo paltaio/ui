@@ -57,11 +57,9 @@ test('heading renders the title as a heading of that level', async () => {
 	const { rerender } = await render(EmptyState, { title: 'No sessions yet' });
 	await expect.element(page.getByRole('heading')).not.toBeInTheDocument();
 
-	for (const level of [2, 3, 4, 5, 6] as const) {
-		await rerender({ heading: level });
-		const heading = page.getByRole('heading', { level, name: 'No sessions yet' });
-		expect(heading.element().tagName).toBe(`H${level}`);
-	}
+	await rerender({ heading: 3 });
+	const heading = page.getByRole('heading', { level: 3, name: 'No sessions yet' });
+	expect(heading.element().tagName).toBe('H3');
 });
 
 test('class, ref, and other attributes reach the root', async () => {

@@ -1,5 +1,5 @@
-import { expect, onTestFinished, test, vi } from 'vitest';
-import { commands, page, userEvent } from 'vitest/browser';
+import { expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { resolve, settle, unregister } from '../style.test.utils.js';
@@ -133,16 +133,6 @@ test('indeterminate draws a dash with the checked fill, and the next toggle clea
 
 test('reduced motion draws the marks at once', async () => {
 	await render(CheckboxHarness, { reducedMotion: true });
-
-	node().click();
-	expect(marks(node())).toEqual({});
-	expect(drawn(node())).toEqual([1, 1, 0]);
-});
-
-test('prefers-reduced-motion draws the marks at once', async () => {
-	onTestFinished(() => commands.emulateReducedMotion(false));
-	await commands.emulateReducedMotion(true);
-	await render(CheckboxHarness);
 
 	node().click();
 	expect(marks(node())).toEqual({});

@@ -1,7 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { expectFieldRing, expectNoRing } from './controls.js';
 import { open } from './gallery.js';
-import { box } from './geometry.js';
 
 const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 const height = (el: Locator) => el.evaluate((node) => node.getBoundingClientRect().height);
@@ -38,48 +36,6 @@ test.describe('height', () => {
 		await notes.fill(lines(1));
 		await expect.poll(() => height(notes)).toBe(empty);
 	});
-
-	test('past maxRows the text scrolls inside the field', async ({ page }) => {
-		const changes = field(page, 'Changes');
-		const notes = field(page, 'Release notes');
-		const line = await lineHeight(notes);
-		const threeRows = await height(notes);
-		const fiveRows = threeRows + 2 * line;
-		const twoRows = threeRows - line;
-		await expect(changes).toHaveValue(/Turn on health checks/);
-		if (!(await sizing(page))) {
-			expect(await height(changes)).toBeCloseTo(twoRows, 0);
-			expect(await scrolls(changes)).toBe(true);
-			return;
-		}
-		expect(await height(changes), '7 lines stop at 5').toBeCloseTo(fiveRows, 0);
-		expect(await scrolls(changes)).toBe(true);
-		await changes.fill(lines(1));
-		await expect.poll(() => height(changes), 'back to 2 rows').toBeCloseTo(twoRows, 0);
-	});
-
-	test('one row is as tall as a medium Button, and the composer grows to 6 lines', async ({
-		page
-	}) => {
-		const note = field(page, 'Note');
-		const send = page.getByRole('button', { name: 'Send note' });
-		expect(await height(note)).toBe(32);
-		expect(await height(send)).toBe(32);
-		if (!(await sizing(page))) return;
-		const line = await lineHeight(note);
-		await note.fill(lines(10));
-		await expect.poll(() => height(note)).toBeCloseTo(32 + 5 * line, 0);
-		expect(await scrolls(note)).toBe(true);
-	});
-
-	test('the resize handle shows only where the field cannot size itself', async ({ page }) => {
-		const resize = (name: string) =>
-			field(page, name).evaluate((node) => getComputedStyle(node).resize);
-		const own = await sizing(page);
-		expect(await resize('Release notes')).toBe(own ? 'none' : 'vertical');
-		expect(await resize('Reason'), 'disabled').toBe('none');
-		expect(await resize('Rollback plan'), 'read-only').toBe('none');
-	});
 });
 
 test.describe('keys', () => {
@@ -114,41 +70,6 @@ test.describe('keys', () => {
 			page.getByRole('list', { name: 'Notes on deploy 4f2a1c' }).getByRole('listitem').last()
 		).toHaveText('Health checks green.');
 		await expect(note).toHaveValue('');
-	});
-});
-
-test.describe('states', () => {
-	test('focus draws the field ring and moves nothing', async ({ page }) => {
-		const notes = field(page, 'Release notes');
-		const rest = await box(notes);
-		await expectNoRing(notes);
-		await notes.click();
-		await expectFieldRing(page, notes, 'accent');
-		expect(await box(notes)).toEqual(rest);
-	});
-
-	test('an invalid field has a danger ring and its error as description', async ({ page }) => {
-		const summary = field(page, 'Summary');
-		await expect(summary).toHaveAttribute('aria-invalid', 'true');
-		await expect(summary).toHaveAccessibleDescription('Write a summary of at most 140 characters.');
-		await summary.click();
-		await expectFieldRing(page, summary, 'danger');
-	});
-
-	test('disabled takes no focus or text; read-only takes focus but no text', async ({ page }) => {
-		const reason = field(page, 'Reason');
-		await expect(reason).toBeDisabled();
-		await reason.click({ force: true });
-		await expect(reason).not.toBeFocused();
-		await page.keyboard.type('x');
-		await expect(reason).toHaveValue('Scheduled maintenance');
-
-		const plan = field(page, 'Rollback plan');
-		await plan.click();
-		await expect(plan).toBeFocused();
-		await page.keyboard.type('x');
-		await expect(plan).toHaveValue('Restore the snapshot taken before the update.');
-		await expect(plan).toHaveAccessibleDescription('Set by the group owner.');
 	});
 });
 

@@ -42,7 +42,3 @@ export async function expectFieldRing(page: Page, el: Locator, tone: 'accent' | 
 	).toBe(true);
 	expect(a / 255, 'ring alpha').toBeCloseTo(alpha, 1);
 }
-
-/** Asserts that the element shows no outline. */
-export const expectNoRing = async (el: Locator) =>
-	expect(await el.evaluate((node) => getComputedStyle(node).outlineStyle)).toBe('none');

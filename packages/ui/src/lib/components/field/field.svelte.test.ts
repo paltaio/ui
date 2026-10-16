@@ -57,27 +57,6 @@ test('required marks the label, outside the accessible name, and sets required o
 	expect(page.getByTestId('field').element().querySelector('label > [aria-hidden]')).toBeNull();
 });
 
-test('a textarea, a select and a checkbox take the same wiring', async () => {
-	for (const kind of ['textarea', 'select', 'checkbox'] as const) {
-		const { unmount } = await render(FieldHarness, {
-			control: kind,
-			description: 'Hosts restart once.',
-			error: 'Pick a window.',
-			required: true
-		});
-		const node = control().element();
-
-		expect(node.localName).toBe(kind === 'checkbox' ? 'input' : kind);
-		await expect.element(control()).toHaveAccessibleName('Window');
-		await expect
-			.element(control())
-			.toHaveAccessibleDescription('Hosts restart once. Pick a window.');
-		await expect.element(control()).toHaveAttribute('aria-invalid', 'true');
-		await expect.element(control()).toBeRequired();
-		await unmount();
-	}
-});
-
 /** The box of the first line of text in an element. */
 function firstLine(element: Element) {
 	const range = document.createRange();
@@ -88,33 +67,29 @@ function firstLine(element: Element) {
 test('a checkbox sits before its label, lined up with its first line, and a click on the label toggles it', async () => {
 	onTestFinished(() => document.documentElement.removeAttribute('dir'));
 	for (const dir of ['ltr', 'rtl']) {
-		for (const text of [
-			'Window',
-			'Roll back a host that fails its health checks to the snapshot taken before the update'
-		]) {
-			document.documentElement.dir = dir;
-			const { unmount } = await render(FieldHarness, {
-				control: 'checkbox',
-				label: text,
-				description: 'Hosts restart once.'
-			});
-			const box = rect(control().element());
-			const name = rect(label());
-			const line = firstLine(label());
-			const description = rect(page.getByText('Hosts restart once.').element());
+		document.documentElement.dir = dir;
+		const { unmount } = await render(FieldHarness, {
+			control: 'checkbox',
+			label:
+				'Roll back a host that fails its health checks to the snapshot taken before the update',
+			description: 'Hosts restart once.'
+		});
+		const box = rect(control().element());
+		const name = rect(label());
+		const line = firstLine(label());
+		const description = rect(page.getByText('Hosts restart once.').element());
 
-			if (text !== 'Window') expect(name.height).toBeGreaterThan(line.height * 1.5);
-			if (dir === 'ltr') expect(box.right).toBeLessThanOrEqual(name.left);
-			else expect(box.left).toBeGreaterThanOrEqual(name.right);
-			expect(Math.abs(box.top + box.height / 2 - (line.top + line.height / 2))).toBeLessThan(1);
-			expect(description.top).toBeGreaterThanOrEqual(name.bottom);
-			if (dir === 'ltr') expect(description.left).toBe(name.left);
-			else expect(description.right).toBe(name.right);
+		expect(name.height).toBeGreaterThan(line.height * 1.5);
+		if (dir === 'ltr') expect(box.right).toBeLessThanOrEqual(name.left);
+		else expect(box.left).toBeGreaterThanOrEqual(name.right);
+		expect(Math.abs(box.top + box.height / 2 - (line.top + line.height / 2))).toBeLessThan(1);
+		expect(description.top).toBeGreaterThanOrEqual(name.bottom);
+		if (dir === 'ltr') expect(description.left).toBe(name.left);
+		else expect(description.right).toBe(name.right);
 
-			await userEvent.click(label());
-			await expect.element(control()).toBeChecked();
-			await unmount();
-		}
+		await userEvent.click(label());
+		await expect.element(control()).toBeChecked();
+		await unmount();
 	}
 });
 

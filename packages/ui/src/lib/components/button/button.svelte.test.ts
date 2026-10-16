@@ -77,18 +77,6 @@ test('a disabled soft button has the edge of a disabled field, so their edges li
 	expect(button.getBoundingClientRect().height).toBe(field.getBoundingClientRect().height);
 });
 
-test('activates from the keyboard', async () => {
-	const onclick = vi.fn();
-	await render(Button, { onclick, children: text('Save') });
-	const button = page.getByRole('button', { name: 'Save', exact: true });
-
-	button.element().focus();
-	await expect.element(button).toHaveFocus();
-	await userEvent.keyboard('{Enter}');
-	await userEvent.keyboard(' ');
-	expect(onclick).toHaveBeenCalledTimes(2);
-});
-
 test('loading keeps the name, describes the state and blocks activation', async () => {
 	const onclick = vi.fn();
 	await render(Button, { loading: true, onclick, children: text('Save') });

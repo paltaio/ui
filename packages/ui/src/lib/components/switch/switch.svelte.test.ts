@@ -104,11 +104,18 @@ test('required blocks the submit while off, and the browser focuses it', async (
 	await expect.element(submitted()).toHaveTextContent('egress=yes notify=on');
 });
 
-test('a disabled switch takes no click or focus, and has the disabled look on', async () => {
+test('a disabled switch takes no click, drag or focus, and has the disabled look on', async () => {
 	await render(SwitchHarness, { disabled: true, checked: true });
 
 	await expect.element(egress()).toBeDisabled();
-	node().click();
+	await mouse(0.7, 'down');
+	await expect.element(root()).not.toHaveAttribute('data-pressed');
+	await mouse(0.05);
+	await expect.element(root()).not.toHaveAttribute('data-dragging');
+	await mouse(0.05, 'up');
+	await expect.element(egress()).toBeChecked();
+	await mouse(0.5, 'down');
+	await mouse(0.5, 'up');
 	await expect.element(egress()).toBeChecked();
 	await page.getByRole('textbox', { name: 'Start' }).click();
 	await userEvent.tab();

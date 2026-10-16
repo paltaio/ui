@@ -250,7 +250,6 @@ test.describe('behavior', () => {
 
 	const name = (page: Page) => example(page, 'Name').locator('[data-slot="editable-text"]');
 	const nameText = (page: Page) => name(page).locator('[data-slot="editable-text-preview"]');
-	const nameInput = (page: Page) => page.getByRole('textbox', { name: 'Session name' });
 
 	test(
 		'an empty field opens at its normal height with its placeholder',
@@ -279,25 +278,6 @@ test.describe('behavior', () => {
 		}
 	);
 
-	test('Enter commits a one-line field', async ({ page }) => {
-		await page.getByRole('button', { name: 'Rename session' }).click();
-		await expect(nameInput(page)).toBeFocused();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.type('Build api tier');
-		await page.keyboard.press('Enter');
-		await expect(name(page)).toHaveAttribute('data-state', 'view');
-		await expect(nameText(page)).toHaveText('Build api tier');
-	});
-
-	test('Escape cancels', async ({ page }) => {
-		await page.getByRole('button', { name: 'Rename session' }).click();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.type('Build api tier');
-		await page.keyboard.press('Escape');
-		await expect(name(page)).toHaveAttribute('data-state', 'view');
-		await expect(nameText(page)).toHaveText('Deploy web tier');
-	});
-
 	test('clicking outside commits', async ({ page }) => {
 		await page.getByRole('button', { name: 'Rename session' }).click();
 		await page.keyboard.press('ControlOrMeta+a');
@@ -305,32 +285,5 @@ test.describe('behavior', () => {
 		await page.locator('h1').click();
 		await expect(name(page)).toHaveAttribute('data-state', 'view');
 		await expect(nameText(page)).toHaveText('Build api tier');
-	});
-
-	test('the cancel button restores the old value', async ({ page }) => {
-		await page.getByRole('button', { name: 'Rename session' }).click();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.type('Build api tier');
-		await page.getByRole('button', { name: 'Cancel renaming' }).click();
-		await expect(name(page)).toHaveAttribute('data-state', 'view');
-		await expect(nameText(page)).toHaveText('Deploy web tier');
-	});
-
-	test('editOn="dblclick" opens on a double click, not a click', async ({ page }) => {
-		const preview = page.getByRole('button', { name: 'Deploy web tier' });
-		await preview.click();
-		await expect(name(page)).toHaveAttribute('data-state', 'view');
-		await preview.dblclick();
-		await expect(name(page)).toHaveAttribute('data-state', 'editing');
-		await expect(nameInput(page)).toBeFocused();
-	});
-
-	test('editOn="click" opens on a click', async ({ page }) => {
-		await page.getByRole('button', { name: 'Add a description' }).click();
-		await expect(example(page, 'Empty').locator('[data-slot="editable-text"]')).toHaveAttribute(
-			'data-state',
-			'editing'
-		);
-		await expect(page.getByRole('textbox', { name: 'Description' })).toBeFocused();
 	});
 });

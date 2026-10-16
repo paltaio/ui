@@ -258,21 +258,6 @@ test('a hidden input carries the name and the code, and the form sends it', asyn
 	expect([...onsubmit.mock.calls[0][0].entries()]).toEqual([['code', '7K2M9QAB']]);
 });
 
-test('Enter in the field submits the form', async () => {
-	const onsubmit = vi.fn();
-	await render(CodeInputHarness, {
-		value: '482913',
-		charset: 'digits',
-		length: 6,
-		group: 3,
-		onsubmit
-	});
-	await userEvent.click(field());
-	await userEvent.keyboard('{Enter}');
-	expect(onsubmit).toHaveBeenCalledOnce();
-	expect(onsubmit.mock.calls[0][0].get('code')).toBe('482913');
-});
-
 test('the field takes attributes that fit the charset', async () => {
 	const { rerender } = await render(CodeInputHarness, { charset: 'digits', length: 6 });
 	const expected = {

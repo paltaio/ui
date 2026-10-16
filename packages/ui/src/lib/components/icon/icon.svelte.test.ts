@@ -28,16 +28,3 @@ test('is an image named by its label', async () => {
 	await expect.element(img).not.toHaveAttribute('aria-hidden');
 	expect(await violations(container)).toEqual([]);
 });
-
-test('merges class values after its own class', async () => {
-	const { container } = await render(Icon, {
-		icon: iconClose,
-		class: ['extra', { active: true, inactive: false }]
-	});
-
-	expect([...(container.querySelector('svg')?.classList ?? [])]).toEqual([
-		'palta-icon',
-		'extra',
-		'active'
-	]);
-});

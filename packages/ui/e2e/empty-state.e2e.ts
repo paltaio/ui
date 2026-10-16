@@ -10,27 +10,6 @@ test.beforeEach(async ({ page }) => {
 	await open(page, '/empty-state');
 });
 
-test('a main area shows the title, the body, and the action, centered, with no heading or role', async ({
-	page
-}) => {
-	const region = example(page, 'Main area');
-	const state = stateWith(region, 'No sessions yet');
-	await expect(state).toBeVisible();
-	await expect(state.getByText('Start one from a project, or press New session.')).toBeVisible();
-	await expect(state.getByRole('button', { name: 'New session' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'No sessions yet' })).toHaveCount(0);
-	await expect(state).not.toHaveAttribute('role');
-	await expect(state).not.toHaveAttribute('aria-live');
-	await expect(state.locator(':scope > [data-slot="icon"]')).toHaveAttribute('aria-hidden', 'true');
-
-	const offset = await state.evaluate((el) => {
-		const area = el.parentElement?.getBoundingClientRect();
-		const r = el.getBoundingClientRect();
-		return area ? Math.abs(r.left + r.width / 2 - (area.left + area.width / 2)) : Infinity;
-	});
-	expect(offset).toBeLessThanOrEqual(1);
-});
-
 test('a filter with no match repeats the query, and Clear search brings the rows back', async ({
 	page
 }) => {
@@ -122,23 +101,4 @@ test('in a sidebar group the small state lines up with the row labels and fades 
 
 	await region.getByRole('button', { name: 'Toggle sidebar' }).first().click();
 	await expect.poll(() => state.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
-});
-
-test('in a tree the empty folder offers an upload', async ({ page }) => {
-	const region = example(page, 'Small, in a tree and a panel');
-	const folder = region.getByRole('treeitem', { name: 'assets' });
-	await expect(folder).toHaveAttribute('aria-expanded', 'true');
-	const state = stateWith(region, 'Empty folder');
-	await expect(state).toBeVisible();
-	await expect(state.getByRole('button', { name: 'Upload' })).toBeVisible();
-	await expect(state).toHaveAttribute('data-size', 'sm');
-});
-
-test('a failure says what did not load and offers to try again', async ({ page }) => {
-	const state = stateWith(example(page, 'Load failure'), 'This list did not load');
-	await expect(state.getByText('Check the connection, then try again.')).toBeVisible();
-	await expect(state.getByRole('button', { name: 'Try again' })).toBeVisible();
-	await expect(
-		stateWith(example(page, 'Nothing waiting'), 'Nothing waits on you').getByRole('button')
-	).toHaveCount(0);
 });

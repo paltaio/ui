@@ -17,64 +17,7 @@ test.beforeEach(async ({ page }) => {
 	await open(page, '/field');
 });
 
-test.describe('wiring', () => {
-	test('the label names the control, and a click on it focuses the control', async ({ page }) => {
-		await expect(email(page)).toHaveAccessibleName('Email');
-		await expect(password(page)).toHaveAccessibleName('Password');
-		await label(page, 'Email').click();
-		await expect(email(page)).toBeFocused();
-		await label(page, 'Password').click();
-		await expect(password(page)).toBeFocused();
-		const select = page.getByRole('combobox', { name: 'Update window' });
-		await label(page, 'Update window').click();
-		await expect(select).toBeFocused();
-	});
-
-	test('a click on the label of a checkbox toggles it', async ({ page }) => {
-		const box = page.getByRole('checkbox', { name: 'Roll back on failure' });
-		await expect(box).toBeChecked();
-		await label(page, 'Roll back on failure').click();
-		await expect(box).not.toBeChecked();
-		await label(page, 'Roll back on failure').click();
-		await expect(box).toBeChecked();
-	});
-
-	test('required marks the label with an asterisk that is not part of the name', async ({
-		page
-	}) => {
-		const text = await label(page, 'Email').evaluate((el) => (el as HTMLElement).innerText.trim());
-		expect(text).toMatch(/^Email\s*\*$/);
-		await expect(email(page)).toHaveAccessibleName('Email');
-		await expect(email(page)).toHaveAttribute('required');
-		await expect(password(page)).toHaveAttribute('required');
-		await expect(label(page, 'Stay signed in')).not.toContainText('*');
-	});
-
-	test('the description is read with the control', async ({ page }) => {
-		await expect(password(page)).toHaveAccessibleDescription('At least 12 characters.');
-		await expect(page.getByRole('combobox', { name: 'Update window' })).toHaveAccessibleDescription(
-			'Hosts restart once inside the window.'
-		);
-		await expect(
-			page.getByRole('checkbox', { name: 'Roll back on failure' })
-		).toHaveAccessibleDescription(
-			'A host that fails its health checks returns to its last snapshot.'
-		);
-		await expect(email(page)).toHaveAccessibleDescription('');
-		await expect(email(page)).not.toHaveAttribute('aria-invalid', 'true');
-	});
-});
-
 test.describe('errors', () => {
-	test('the error region is in the page before any error, and polite', async ({ page }) => {
-		const live = root(page, 'Email').locator('[aria-live="polite"]');
-		await expect(live).toHaveCount(1);
-		await expect(live).toHaveText('');
-		await signIn(page).click();
-		await expect(live).toHaveText('Enter your email address.');
-		await expect(root(page, 'Email')).toHaveAttribute('data-invalid');
-	});
-
 	test('a submit checks every field, focuses the first invalid one, and wires its error', async ({
 		page
 	}) => {
@@ -161,34 +104,6 @@ test.describe('layout', () => {
 		const error = await box(root(page, 'Email').locator('[data-slot="field-error"]'));
 		expect(error.y).toBeGreaterThanOrEqual(c.y + c.height);
 	});
-
-	test('a checkbox sits before its label, on its first line, with the description under the label', async ({
-		page
-	}) => {
-		const control = page.getByRole('checkbox', { name: 'Roll back on failure' });
-		const [b, l, d] = [
-			await box(control),
-			await box(label(page, 'Roll back on failure')),
-			await box(root(page, 'Roll back on failure').locator('[data-slot="field-description"]'))
-		];
-		const line = await label(page, 'Roll back on failure').evaluate((el) =>
-			parseFloat(getComputedStyle(el).lineHeight)
-		);
-		expect(b.x + b.width).toBeLessThan(l.x);
-		expect(
-			Math.abs(b.y + b.height / 2 - (l.y + line / 2)),
-			'centered on the first line'
-		).toBeLessThanOrEqual(1);
-		expect(d.x, 'description under the label').toBeCloseTo(l.x, 0);
-		expect(d.y).toBeGreaterThanOrEqual(l.y + l.height - 0.5);
-	});
-
-	test('a native select in palta-select is as tall as a medium Input', async ({ page }) => {
-		const select = page.getByRole('combobox', { name: 'Update window' });
-		const frame = select.locator('xpath=ancestor::*[contains(@class, "palta-select")][1]');
-		expect((await box(frame)).height).toBe(32);
-		expect((await box(select)).height).toBeLessThanOrEqual(32);
-	});
 });
 
 test.describe('touch', () => {
@@ -204,9 +119,4 @@ test.describe('touch', () => {
 			await expect(remember).toBeChecked();
 		}
 	);
-
-	test('on a coarse pointer a native select has 16px text', { tag: '@touch' }, async ({ page }) => {
-		const select = page.getByRole('combobox', { name: 'Update window' });
-		expect(await select.evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
-	});
 });

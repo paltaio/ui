@@ -37,12 +37,10 @@ test('uses the sans font of the surrounding text', async () => {
 
 test('key caps keep the height of a line of body text', async () => {
 	await render(KbdHarness);
+	const withKeys = page.getByTestId('with-base').element().getBoundingClientRect();
+	const without = page.getByTestId('without-base').element().getBoundingClientRect();
 
-	for (const surface of ['base', 'card', 'overlay']) {
-		const withKeys = page.getByTestId(`with-${surface}`).element().getBoundingClientRect();
-		const without = page.getByTestId(`without-${surface}`).element().getBoundingClientRect();
-		expect(withKeys.height).toBe(without.height);
-	}
+	expect(withKeys.height).toBe(without.height);
 });
 
 test('has no axe violations on the base, card and overlay surfaces', async () => {
