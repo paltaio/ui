@@ -328,7 +328,7 @@
 
 	.areas :global(.frame) {
 		border-radius: var(--palta-radius-md);
-		background-color: var(--palta-color-surface-base);
+		background-color: var(--palta-color-surface-canvas);
 		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 

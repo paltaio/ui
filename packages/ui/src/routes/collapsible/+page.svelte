@@ -59,7 +59,7 @@
 
 <ComponentPage name="Collapsible">
 	<div class="examples">
-		<Example title="Section with a header row">
+		<Example title="Section with a header row" align="start">
 			<Collapsible.Root class="panel">
 				<Collapsible.Trigger class="row">
 					<span class="title">Network</span>
@@ -72,7 +72,7 @@
 			</Collapsible.Root>
 		</Example>
 
-		<Example title="Grouped list">
+		<Example title="Grouped list" align="start">
 			<div class="tree">
 				<ul>
 					{#each folders as folder (folder.name)}
@@ -101,7 +101,7 @@
 			</div>
 		</Example>
 
-		<Example title="Long text that page search can open">
+		<Example title="Long text that page search can open" align="start">
 			<Collapsible.Root class="panel">
 				<Collapsible.Trigger class="row">
 					<span class="title">Maintenance window</span>
@@ -130,7 +130,7 @@
 			<p class="hint">Search the page for "rolls back" while the section is closed.</p>
 		</Example>
 
-		<Example title="Content with controls">
+		<Example title="Content with controls" align="start">
 			<Collapsible.Root class="panel">
 				<Collapsible.Trigger class="row">
 					<span class="title">Proxy</span>
@@ -145,7 +145,7 @@
 			</Collapsible.Root>
 		</Example>
 
-		<Example title="Button as the trigger">
+		<Example title="Button as the trigger" align="start">
 			<Collapsible.Root class="options">
 				<Collapsible.Trigger>
 					{#snippet child({ props })}
@@ -162,7 +162,7 @@
 			</Collapsible.Root>
 		</Example>
 
-		<Example title="Timing">
+		<Example title="Timing" align="start">
 			{#each timings as { title, duration, easing } (title)}
 				<Collapsible.Root class="panel">
 					<Collapsible.Trigger class="row">
@@ -200,7 +200,7 @@
 	.tree {
 		inline-size: 100%;
 		border-radius: var(--palta-radius-md);
-		background-color: var(--palta-color-surface-base);
+		background-color: var(--palta-color-surface-canvas);
 		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 

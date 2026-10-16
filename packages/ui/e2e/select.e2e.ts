@@ -605,12 +605,14 @@ test.describe('layout', () => {
 				const detail = row
 					.querySelector('[data-slot="select-item-detail"]')!
 					.getBoundingClientRect();
-				return { text: Math.round(text.x), detail: Math.round(detail.right) };
+				return { text: text.x, detail: detail.right };
 			})
 		);
+		// Text widths are fractional, so edges that line up can differ in the last float digits.
+		const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
 		expect(edges).toHaveLength(3);
-		expect(new Set(edges.map((e) => e.text)).size, 'label starts').toBe(1);
-		expect(new Set(edges.map((e) => e.detail)).size, 'detail ends').toBe(1);
+		expect(spread(edges.map((e) => e.text)), 'label starts').toBeLessThanOrEqual(0.1);
+		expect(spread(edges.map((e) => e.detail)), 'detail ends').toBeLessThanOrEqual(0.1);
 	});
 });
 

@@ -25,7 +25,7 @@
 </script>
 
 <ComponentPage name="EditableText" doc="editable-text">
-	<Example title="Name">
+	<Example title="Name" align="start">
 		<div class="row">
 			<EditableText.Root bind:value={name} bind:editing={renaming} onCommit={saveName}>
 				<EditableText.Field editOn="dblclick" label="Session name" class="text" />
@@ -56,7 +56,7 @@
 		</div>
 	</Example>
 
-	<Example title="Note">
+	<Example title="Note" align="start">
 		<div class="column">
 			<div class="row">
 				<EditableText.Root bind:value={note} bind:editing={noting}>
@@ -78,7 +78,7 @@
 		</div>
 	</Example>
 
-	<Example title="Empty">
+	<Example title="Empty" align="start">
 		<div class="row">
 			<EditableText.Root
 				bind:value={description}
@@ -109,7 +109,7 @@
 		</div>
 	</Example>
 
-	<Example title="Title">
+	<Example title="Title" align="start">
 		<h2 class="title">
 			<EditableText.Root bind:value={title}>
 				<EditableText.Field editOn="dblclick" label="Session title" class="text" />
@@ -119,12 +119,6 @@
 </ComponentPage>
 
 <style>
-	/* The stage centers its content; examples that grow while editing keep their top in place. */
-	.column,
-	.row {
-		align-self: flex-start;
-	}
-
 	.column {
 		display: grid;
 		gap: var(--palta-space-4);

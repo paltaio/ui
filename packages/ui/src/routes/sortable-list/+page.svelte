@@ -68,7 +68,7 @@
 </script>
 
 <ComponentPage name="SortableList" doc="sortable-list" imports={['DropdownMenu', 'SortableList']}>
-	<Example title="Message queue">
+	<Example title="Message queue" align="start">
 		<div class="column">
 			<p class="count" id="queue-label">
 				{queue.length === 1 ? '1 message queued' : `${queue.length} messages queued`}

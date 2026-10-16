@@ -76,7 +76,7 @@
 		</fieldset>
 	</Example>
 
-	<Example title="Error in a field">
+	<Example title="Error in a field" align="start">
 		<div class="column">
 			<Field
 				label="Take a final snapshot"
@@ -110,7 +110,7 @@
 		</div>
 	</Example>
 
-	<Example title="Form">
+	<Example title="Form" align="start">
 		<form class="column" {onsubmit} onreset={() => (submitted = '')}>
 			<fieldset class="group">
 				<legend>Weekly report</legend>

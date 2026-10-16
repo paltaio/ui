@@ -24,7 +24,7 @@ lays out the tab list and any buttons in one row over a divider.
 		inline-size: min(100%, calc(var(--palta-space-12) * 9));
 		block-size: calc(var(--palta-space-12) * 6);
 		border-radius: var(--palta-radius-lg);
-		background-color: var(--palta-color-surface-base);
+		background-color: var(--palta-color-surface-canvas);
 		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 		overflow: hidden;
 	}

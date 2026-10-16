@@ -105,7 +105,7 @@
 		</div>
 	</Example>
 
-	<Example title="Form">
+	<Example title="Form" align="start">
 		<form class="column" {onsubmit} onreset={() => (submitted = '')}>
 			<Field label="Backups" required>
 				{#snippet child({ props })}

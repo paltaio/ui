@@ -71,7 +71,7 @@
 />
 
 <ComponentPage name="Field" imports={['Checkbox', 'Field', 'Input']}>
-	<Example title="Validation on blur and submit">
+	<Example title="Validation on blur and submit" align="start">
 		<form class="column" novalidate bind:this={form} {onsubmit}>
 			<Field label="Email" error={errors.email} required>
 				{#snippet child({ props })}

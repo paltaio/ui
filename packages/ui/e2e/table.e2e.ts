@@ -275,7 +275,7 @@ test.describe('layout', () => {
 		});
 		expect(Math.abs(layout.offset)).toBeLessThanOrEqual(1);
 		expect(layout.onTop).toBe(true);
-		expect(layout.fill).toBe(await tokenColor(page, '--palta-color-surface-card'));
+		expect(layout.fill).toBe(await tokenColor(page, '--palta-color-surface-base'));
 	});
 
 	test('a table wider than its container scrolls inside it and never widens the page', async ({

@@ -203,7 +203,7 @@
 {/snippet}
 
 <ComponentPage name="Tree" imports={['Tree']}>
-	<Example title="File browser with folders that load on open">
+	<Example title="File browser with folders that load on open" align="start">
 		<div class="column">
 			<div class="panel">
 				<ScrollArea class="files" focusable={false}>
@@ -223,7 +223,7 @@
 		</div>
 	</Example>
 
-	<Example title="Runs with status and a row menu">
+	<Example title="Runs with status and a row menu" align="start">
 		<div class="column">
 			<div class="panel">
 				<Tree.Root label="Runs of release 2.4.0" bind:selected={run} bind:expanded={runsOpen}>
@@ -236,7 +236,7 @@
 		</div>
 	</Example>
 
-	<Example title="Compact, with guides">
+	<Example title="Compact, with guides" align="start">
 		<div class="panel narrow">
 			<Tree.Root
 				label="Teams"

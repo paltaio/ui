@@ -138,7 +138,7 @@
 		</Sidebar.Footer>
 	</Sidebar.Panel>
 
-	<Sidebar.Inset>
+	<Sidebar.Inset class="gallery-page">
 		<header class="bar">
 			<Sidebar.Trigger />
 			<span class="name">palta-ui</span>
@@ -167,6 +167,15 @@
 		white-space: nowrap;
 	}
 
+	/* The page sits flat on the base surface, with a hairline between it and the panel. */
+	:global(.palta-sidebar-inset.gallery-page) {
+		margin: 0;
+		border-inline-start: 1px solid var(--palta-color-border-default);
+		border-radius: 0;
+		background-color: var(--palta-color-surface-base);
+		box-shadow: none;
+	}
+
 	.appearance {
 		display: grid;
 		gap: var(--palta-space-3);
@@ -183,7 +192,8 @@
 		align-items: center;
 		gap: var(--palta-space-2);
 		padding: var(--palta-space-2);
-		background-color: var(--palta-color-surface-canvas);
+		border-block-end: 1px solid var(--palta-color-border-default);
+		background-color: var(--palta-color-surface-base);
 	}
 
 	main {
@@ -191,12 +201,16 @@
 	}
 
 	@container palta-sidebar-narrow (width >= 0) {
+		:global(.palta-sidebar-inset.gallery-page) {
+			border-inline-start: 0;
+		}
+
 		.bar {
 			display: flex;
 		}
 
 		main {
-			padding: var(--palta-space-2) var(--palta-space-4) var(--palta-space-8);
+			padding: var(--palta-space-4) var(--palta-space-4) var(--palta-space-8);
 		}
 	}
 </style>

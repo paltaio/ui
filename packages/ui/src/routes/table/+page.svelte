@@ -278,7 +278,7 @@
 	</Example>
 
 	<Example title="Sticky header">
-		<div class="column on-card">
+		<div class="column on-page">
 			<Table.Root stickyHeader containerClass="tall" aria-label="Fleet">
 				<Table.Header>
 					<Table.Row>
@@ -375,11 +375,11 @@
 		inline-size: min(100%, 20rem);
 	}
 
-	.on-card {
-		--palta-table-surface: var(--palta-color-surface-card);
+	.on-page {
+		--palta-table-surface: var(--palta-color-surface-base);
 	}
 
-	.on-card :global(.tall) {
+	.on-page :global(.tall) {
 		block-size: 20rem;
 	}
 
