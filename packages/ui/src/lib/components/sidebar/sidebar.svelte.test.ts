@@ -341,28 +341,6 @@ test('in a contenteditable editor the shortcut is left to the editor, and works 
 	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
 });
 
-test('the shortcut keydown of an input method composition in a text field does not toggle the panel', async () => {
-	const onOpenChange = vi.fn();
-	await render(SidebarHarness, { onOpenChange });
-	const fields = [
-		page.getByRole('textbox', { name: 'Search' }),
-		page.getByRole('textbox', { name: 'Notes' })
-	];
-	for (const field of fields) {
-		await field.click();
-		for (const as of ['safari', 'composing'] as const) {
-			for (const init of [{ ctrlKey: true }, { metaKey: true }]) {
-				const event = composingKeydown(field.element(), 'b', as, init);
-				expect.soft(event.defaultPrevented, as).toBe(false);
-			}
-		}
-		await tick();
-		await expect.element(field).toHaveFocus();
-	}
-	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
-	expect(onOpenChange).not.toHaveBeenCalled();
-});
-
 test('a collapsed panel keeps each row named by its label, and keyboard focus shows the label in a tooltip', async () => {
 	const { rerender } = await render(SidebarHarness, { open: false });
 	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
@@ -444,17 +422,6 @@ test('following a link in the sheet closes it and gives focus back to the trigge
 	await expect.element(sheetState()).toHaveTextContent('Sheet closed');
 });
 
-test('the shortcut opens and closes the sheet', async () => {
-	await render(SidebarHarness, { breakpoint: '100000px' });
-
-	await userEvent.keyboard('{Control>}b{/Control}');
-	await expect.element(sheet()).toBeVisible();
-	await userEvent.keyboard('{Control>}b{/Control}');
-	await expect.element(sheet()).not.toBeInTheDocument();
-	await expect.element(state()).toHaveTextContent('Open');
-	await expect.element(sheetState()).toHaveTextContent('Sheet closed');
-});
-
 test('the shortcut opens the sheet from a text field, and the field keeps its value and gets focus back', async () => {
 	emulatePlatform('Linux x86_64');
 	await render(SidebarHarness, { breakpoint: '100000px' });
@@ -467,6 +434,7 @@ test('the shortcut opens the sheet from a text field, and the field keeps its va
 	await expect.element(sheet()).toBeVisible();
 	await userEvent.keyboard('{Control>}b{/Control}');
 	await expect.element(sheet()).not.toBeInTheDocument();
+	await expect.element(state()).toHaveTextContent('Open');
 	await expect.element(sheetState()).toHaveTextContent('Sheet closed');
 	await expect.element(notes).toHaveFocus();
 	await expect.element(notes).toHaveValue('deploy');

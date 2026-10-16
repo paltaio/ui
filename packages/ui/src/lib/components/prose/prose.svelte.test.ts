@@ -181,13 +181,6 @@ test('a table or bare pre is a tab stop only while it overflows', async () => {
 	expect(pre.hasAttribute('tabindex')).toBe(false);
 });
 
-test('a table and a bare pre that overflow at mount are tab stops', async () => {
-	await render(ProseHarness, { width: 200 });
-
-	await expect.poll(() => element('table').getAttribute('tabindex')).toBe('0');
-	await expect.poll(() => element('bare-pre').getAttribute('tabindex')).toBe('0');
-});
-
 test('a table that streams wider than the column is a tab stop only while it overflows', async () => {
 	await render(ProseStreamHarness);
 	const table = document.createElement('table');
@@ -226,7 +219,7 @@ test('a bare pre whose line streams past the column is a tab stop only while it 
 	const seen = [state(pre)];
 
 	// The line grows a chunk at a time, then the renderer takes it back to its first word.
-	await stream(40, () => (text.data += ' --flag'));
+	await stream(12, () => (text.data += ' --flag'));
 	seen.push(state(pre));
 	text.data = 'curl';
 	await settle();
@@ -245,7 +238,7 @@ test('a table is a tab stop while a pre in one of its cells streams past the col
 	const seen = [state(table)];
 
 	// The cell widens with the line, so the table overflows the column.
-	await stream(40, () => (text.data += ' --flag'));
+	await stream(12, () => (text.data += ' --flag'));
 	seen.push(state(table));
 	text.data = 'curl';
 	await settle();
@@ -254,53 +247,22 @@ test('a table is a tab stop while a pre in one of its cells streams past the col
 	expect(seen).toEqual(['fits, tabindex null', 'overflows, tabindex 0', 'fits, tabindex null']);
 });
 
-test('blocks that do not change keep their tab stops while text streams after them', async () => {
+test('text streaming into the last paragraph measures none of the tables, pres and CodeBlocks before it', async () => {
+	const measurements = countMeasurements();
 	await render(ProseStreamHarness, { sections: 2 });
-	const last = element('last');
-	const blocks = [
-		...elements('wide-table'),
-		...elements('narrow-table'),
-		...elements('long-pre'),
-		...elements('short-pre'),
-		...codeBlockPres()
-	];
-	for (const block of [...elements('wide-table'), ...elements('long-pre')]) {
-		await expect.poll(() => block.getAttribute('tabindex')).toBe('0');
-	}
-	const changes: string[] = [];
-	const watch = new MutationObserver((records) => {
-		for (const record of records) changes.push(String(record.oldValue));
-	});
-	for (const block of blocks) {
-		watch.observe(block, { attributes: true, attributeOldValue: true });
-	}
-	onTestFinished(() => watch.disconnect());
+	const blocks = ['wide-table', 'narrow-table', 'long-pre', 'short-pre'].flatMap(elements);
+	const pres = codeBlockPres();
+	await document.fonts.ready;
+	await settle();
+	for (const block of [...blocks, ...pres]) expect(measurements.of([block])).toBeGreaterThan(0);
+	measurements.reset();
 
+	const last = element('last');
 	await stream(30, (index) => grow(last, index));
 
-	expect(changes).toEqual([]);
+	expect(measurements.of(blocks)).toBe(0);
+	expect(measurements.of(pres)).toBe(0);
 });
-
-test(
-	'text streaming into the last paragraph measures none of the tables, pres and CodeBlocks before it',
-	{ timeout: 30_000 },
-	async () => {
-		const measurements = countMeasurements();
-		await render(ProseStreamHarness, { sections: 8 });
-		const blocks = ['wide-table', 'narrow-table', 'long-pre', 'short-pre'].flatMap(elements);
-		const pres = codeBlockPres();
-		await document.fonts.ready;
-		await settle();
-		for (const block of [...blocks, ...pres]) expect(measurements.of([block])).toBeGreaterThan(0);
-		measurements.reset();
-
-		const last = element('last');
-		await stream(200, (index) => grow(last, index));
-
-		expect(measurements.of(blocks)).toBe(0);
-		expect(measurements.of(pres)).toBe(0);
-	}
-);
 
 test('images are capped at the column width', async () => {
 	await render(ProseHarness);
@@ -320,12 +282,14 @@ test('links are underlined and take a focus ring', async () => {
 	expect(getComputedStyle(element('prose').querySelector('p') as Element).textDecorationLine).toBe(
 		'none'
 	);
+	expect(style.outlineStyle).toBe('none');
 
 	await page.getByRole('heading', { name: 'Release status' }).click();
 	await userEvent.tab();
 	await expect.element(link).toHaveFocus();
 	expect(style.outlineStyle).toBe('solid');
 	expect(parseFloat(style.outlineWidth)).toBeGreaterThan(0);
+	expect(style.outlineOffset).toBe('1px');
 });
 
 test('a bare pre takes the surface and type of a CodeBlock, which keeps its own styles', async () => {

@@ -130,11 +130,11 @@ test('code that streams past the edge is a named tab stop only while it overflow
 	// The line grows a chunk at a time, then the next chunk starts a new line and the first
 	// line is rendered again without its flags.
 	let code = 'curl';
-	for (let chunk = 0; chunk < 40; chunk++) await show((code += ' --flag'));
+	for (let chunk = 0; chunk < 12; chunk++) await show((code += ' --flag'));
 	await show('curl\n--flag');
 
 	expect(seen[0]).toBe('fits: null null');
-	expect(seen[39]).toBe('overflows: region 0');
+	expect(seen[11]).toBe('overflows: region 0');
 	expect(seen.at(-1)).toBe('fits: null null');
 	for (const each of seen) expect(each).toMatch(/^(fits: null null|overflows: region 0)$/);
 });

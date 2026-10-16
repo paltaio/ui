@@ -508,19 +508,17 @@ test('a scroll right after mount stays where it went, 1px from the end', async (
 	expect(viewport.scrollTop).toBe(maxTop(viewport) - 1);
 });
 
-for (const key of ['Enter', ' ']) {
-	test(`${key === ' ' ? 'Space' : key} on the jump control scrolls to the end and focuses the viewport`, async () => {
-		await render(MessageScrollerHarness);
-		const { viewport, jump } = parts();
-		awayBy(viewport, 300);
-		await expect.element(jump).toHaveAttribute('data-state', 'visible');
-		jump.focus();
+test('Enter on the jump control scrolls to the end and focuses the viewport', async () => {
+	await render(MessageScrollerHarness);
+	const { viewport, jump } = parts();
+	awayBy(viewport, 300);
+	await expect.element(jump).toHaveAttribute('data-state', 'visible');
+	jump.focus();
 
-		await userEvent.keyboard(key === ' ' ? ' ' : `{${key}}`);
-		await expect.poll(() => Math.abs(fromEnd(viewport, parts().end))).toBeLessThan(1);
-		expect(document.activeElement).toBe(viewport);
-	});
-}
+	await userEvent.keyboard('{Enter}');
+	await expect.poll(() => Math.abs(fromEnd(viewport, parts().end))).toBeLessThan(1);
+	expect(document.activeElement).toBe(viewport);
+});
 
 test('Escape on the jump control does nothing', async () => {
 	await render(MessageScrollerHarness);

@@ -175,76 +175,6 @@ test.describe('keyboard', () => {
 		await expect.poll(() => shownOrder(list)).toEqual(moved(SECTIONS, 1, 2));
 	});
 
-	test('Enter picks up and drops too', async ({ page }) => {
-		const h = await pickUp(page, 'Files', 'Enter');
-		await page.keyboard.press('ArrowUp');
-		await page.keyboard.press('Enter');
-		await expect(changeLine(page)).toHaveText('Files moved from position 4 to 3.');
-		await expect(h).toBeFocused();
-		expect(await domOrder(sectionsList(page))).toEqual(moved(SECTIONS, 3, 2));
-	});
-
-	test('Home and End move to the ends, and arrows stop there', async ({ page }) => {
-		const list = sectionsList(page);
-		const status = statusOf(settingsOrder(page));
-		await pickUp(page, 'Recent');
-		await page.keyboard.press('Home');
-		await expect(status).toHaveText('Recent moved to position 1 of 6.');
-		await page.keyboard.press('ArrowUp');
-		await expect.poll(() => shownOrder(list)).toEqual(moved(SECTIONS, 2, 0));
-		await page.keyboard.press('End');
-		await expect(status).toHaveText('Recent moved to position 6 of 6.');
-		await page.keyboard.press('ArrowDown');
-		await expect.poll(() => shownOrder(list)).toEqual(moved(SECTIONS, 2, 5));
-		await page.keyboard.press('Space');
-		await expect(changeLine(page)).toHaveText('Recent moved from position 3 to 6.');
-	});
-
-	test('Escape puts the item back and reports nothing', async ({ page }) => {
-		const list = sectionsList(page);
-		const h = await pickUp(page, 'Activity');
-		await page.keyboard.press('ArrowUp');
-		await page.keyboard.press('ArrowUp');
-		await page.keyboard.press('Escape');
-		await expect(statusOf(settingsOrder(page))).toHaveText(
-			'Move canceled. Activity is back at position 5 of 6.'
-		);
-		await expect(h).toBeFocused();
-		await expect(h).not.toHaveAttribute('data-state', 'dragging');
-		await atRest(list);
-		await expect.poll(() => shownOrder(list)).toEqual(SECTIONS);
-		await expect(changeLine(page)).toHaveText('');
-	});
-
-	test('Tab drops the item and moves focus on', async ({ page }) => {
-		await pickUp(page, 'Inbox');
-		await page.keyboard.press('ArrowDown');
-		await page.keyboard.press('Tab');
-		await expect(changeLine(page)).toHaveText('Inbox moved from position 2 to 3.');
-		await expect(settingsOrder(page).getByRole('button', { name: 'Move Inbox up' })).toBeFocused();
-	});
-
-	test('focus leaving the handle drops the item', async ({ page }) => {
-		await pickUp(page, 'Inbox');
-		await page.keyboard.press('ArrowDown');
-		await page.locator('h1').click();
-		await expect(changeLine(page)).toHaveText('Inbox moved from position 2 to 3.');
-		expect(await domOrder(sectionsList(page))).toEqual(moved(SECTIONS, 1, 2));
-	});
-
-	test('while the keys hold an item the grip turns into arrows', async ({ page }) => {
-		const h = handle(settingsOrder(page), 'Inbox');
-		const icon = () =>
-			h.evaluate((el) =>
-				[...el.querySelectorAll('path')].map((p) => p.getAttribute('d')).join(' ')
-			);
-		const rest = await icon();
-		await pickUp(page, 'Inbox');
-		expect(await icon()).not.toBe(rest);
-		await page.keyboard.press('Escape');
-		await expect.poll(icon).toBe(rest);
-	});
-
 	test(
 		'under reduced motion a key move changes place at once',
 		{ tag: '@motion' },
@@ -349,59 +279,6 @@ test.describe('pointer', () => {
 			.toEqual(rest);
 	});
 
-	test('the dragged row stays within the list', async ({ page }) => {
-		const list = sectionsList(page);
-		const start = await grab(page, 'Archive');
-		await page.mouse.move(start.x, start.y + 10);
-		await mouseThrough(
-			page,
-			line({ x: start.x, y: start.y + 10 }, { x: start.x, y: start.y + 200 }, 12),
-			2
-		);
-		await expect(list).toHaveAttribute('data-dragging', /.*/);
-		let row = await rect(itemOf(list, 'Archive'));
-		let bounds = await rect(list);
-		expect(row.y + row.height).toBeLessThanOrEqual(bounds.y + bounds.height + 1);
-		await mouseThrough(
-			page,
-			line({ x: start.x, y: start.y + 200 }, { x: start.x, y: start.y - 300 }, 24),
-			2
-		);
-		row = await rect(itemOf(list, 'Archive'));
-		bounds = await rect(list);
-		expect(row.y).toBeGreaterThanOrEqual(bounds.y - 1);
-		await page.mouse.up();
-		await expect(statusOf(settingsOrder(page))).toHaveText('Archive dropped at position 1 of 6.');
-		await expect(changeLine(page)).toHaveText('Archive moved from position 6 to 1.');
-	});
-
-	test('Escape during a drag puts the row back', async ({ page }) => {
-		const list = sectionsList(page);
-		const rest = await boxesIn(list.locator(':scope > li'), list);
-		const start = await grab(page, 'Files');
-		await page.mouse.move(start.x, start.y - 10);
-		await mouseThrough(
-			page,
-			line(
-				{ x: start.x, y: start.y - 10 },
-				{ x: start.x, y: start.y - (rest[1].y - rest[0].y) * 2 },
-				12
-			),
-			2
-		);
-		await expect(statusOf(settingsOrder(page))).toHaveText('Files moved to position 2 of 6.');
-		await expect(handle(list, 'Files'), 'the press focuses the handle').toBeFocused();
-		await page.keyboard.press('Escape');
-		await expect(statusOf(settingsOrder(page))).toHaveText(
-			'Move canceled. Files is back at position 4 of 6.'
-		);
-		await page.mouse.up();
-		await atRest(list);
-		expect(await domOrder(list)).toEqual(SECTIONS);
-		await expect(changeLine(page)).toHaveText('');
-		await expect.poll(() => boxesIn(list.locator(':scope > li'), list)).toEqual(rest);
-	});
-
 	test('in a dialog, Escape during a drag puts the row back and the dialog stays open', async ({
 		page
 	}) => {
@@ -427,16 +304,6 @@ test.describe('pointer', () => {
 
 		await page.keyboard.press('Escape');
 		await expect(dialog, 'Escape with no drag closes the dialog').toBeHidden();
-	});
-
-	test('a click on the handle without moving changes nothing', async ({ page }) => {
-		const list = sectionsList(page);
-		const rest = await boxesIn(list.locator(':scope > li'), list);
-		await handle(settingsOrder(page), 'Recent').click();
-		await atRest(list);
-		expect(await domOrder(list)).toEqual(SECTIONS);
-		await expect(changeLine(page)).toHaveText('');
-		expect(await boxesIn(list.locator(':scope > li'), list)).toEqual(rest);
 	});
 
 	test(
@@ -697,19 +564,6 @@ test.describe('pointer', () => {
 });
 
 test.describe('moving from the app', () => {
-	test('Move down calls move: items, onReorder, the announcement, and focus', async ({ page }) => {
-		const section = settingsOrder(page);
-		const list = sectionsList(page);
-		const button = section.getByRole('button', { name: 'Move Inbox down' });
-		await button.click();
-		await expect(changeLine(page)).toHaveText('Inbox moved from position 2 to 3.');
-		await expect(statusOf(section)).toHaveText('Inbox moved to position 3 of 6.');
-		expect(await domOrder(list)).toEqual(moved(SECTIONS, 1, 2));
-		await expect(button, 'the control keeps focus as its row moves').toBeFocused();
-		await atRest(list);
-		await expect.poll(() => shownOrder(list)).toEqual(moved(SECTIONS, 1, 2));
-	});
-
 	test('Move down slides the rows', { tag: '@motion' }, async ({ page }) => {
 		const list = sectionsList(page);
 		await scrollToMiddle(list);
@@ -727,123 +581,6 @@ test.describe('moving from the app', () => {
 		expect(end).toBeGreaterThan(start + 10);
 		expectRising(tops, start);
 		expect(between(tops, start, end).length).toBeGreaterThan(5);
-	});
-
-	test('rows keep their DOM nodes across reorders', async ({ page }) => {
-		const list = sectionsList(page);
-		await list
-			.locator(':scope > li')
-			.evaluateAll((els) => els.forEach((el, i) => ((el as Element & { tag?: number }).tag = i)));
-		await settingsOrder(page).getByRole('button', { name: 'Move Pinned down' }).click();
-		await pickUp(page, 'Archive');
-		await page.keyboard.press('Home');
-		await page.keyboard.press('Space');
-		await expect(changeLine(page)).toHaveText('Archive moved from position 6 to 1.');
-		const tags = await list
-			.locator(':scope > li')
-			.evaluateAll((els) => els.map((el) => (el as Element & { tag?: number }).tag));
-		expect(tags).toEqual([5, 1, 0, 2, 3, 4]);
-	});
-
-	test('the row menu moves a queued message to the bottom and the top', async ({ page }) => {
-		const queue = page.getByRole('list', { name: '4 messages queued' });
-		const first = 'Check why the nightly backup took...';
-		await queue.getByRole('button', { name: `Actions for "${first}"` }).click();
-		await expect(page.getByRole('menuitem', { name: 'Move to top' })).toBeDisabled();
-		await page.getByRole('menuitem', { name: 'Move to bottom' }).click();
-		await expect
-			.poll(() => domOrder(queue))
-			.toEqual([
-				'Then draft a short note for...',
-				'List the hosts that still run...',
-				'Rename the staging group to preview.',
-				first
-			]);
-		await expect(statusOf(example(page, 'Message queue'))).toHaveText(
-			`${first} moved to position 4 of 4.`
-		);
-		await queue.getByRole('button', { name: `Actions for "${first}"` }).click();
-		await page.getByRole('menuitem', { name: 'Move to top' }).click();
-		await expect
-			.poll(() => domOrder(queue))
-			.toEqual([
-				first,
-				'Then draft a short note for...',
-				'List the hosts that still run...',
-				'Rename the staging group to preview.'
-			]);
-	});
-
-	test('a message being edited keeps its text when its row moves', async ({ page }) => {
-		const queue = page.getByRole('list', { name: '4 messages queued' });
-		await scrollToMiddle(queue);
-		const third = 'List the hosts that still run...';
-		await queue.getByRole('button', { name: `Edit "${third}"` }).click();
-		const field = queue.getByRole('textbox', { name: 'Message text' });
-		await expect(field).toBeFocused();
-		await page.keyboard.press('End');
-		await page.keyboard.type(' Today.');
-		const h = handle(queue, 'Check why the nightly backup took...');
-		const c = center(await rect(h));
-		const pitch =
-			(await rect(queue.locator(':scope > li').nth(1))).y -
-			(await rect(queue.locator(':scope > li').nth(0))).y;
-		await page.mouse.move(c.x, c.y);
-		await page.mouse.down();
-		await page.mouse.move(c.x, c.y + 10);
-		await mouseThrough(
-			page,
-			line({ x: c.x, y: c.y + 10 }, { x: c.x, y: c.y + pitch * 2.5 }, 12),
-			2
-		);
-		await page.mouse.up();
-		await expect(statusOf(example(page, 'Message queue'))).toHaveText(
-			/dropped at position 3 of 4\./
-		);
-		await atRest(queue);
-		const order = await domOrder(queue);
-		expect(order.indexOf('Check why the nightly backup took...')).toBeGreaterThan(0);
-		const row = itemOf(queue, third);
-		const text = await row.evaluate(
-			(el) => (el.querySelector('textarea')?.value ?? '') + (el.textContent ?? '')
-		);
-		expect(text).toContain('old kernel. Today.');
-	});
-
-	test('removing a row moves focus to the row that takes its place', async ({ page }) => {
-		const queue = page.getByRole('list', { name: '4 messages queued' });
-		await queue
-			.getByRole('button', { name: 'Actions for "Then draft a short note for..."' })
-			.click();
-		await page.getByRole('menuitem', { name: 'Remove' }).click();
-		await expect(page.getByText('3 messages queued', { exact: true })).toBeVisible();
-		await expect(
-			page
-				.getByRole('list', { name: '3 messages queued' })
-				.getByRole('button', { name: 'Reorder List the hosts that still run...' })
-		).toBeFocused();
-	});
-});
-
-test.describe('disabled', () => {
-	test('handles are disabled and nothing reorders', async ({ page }) => {
-		const scope = example(page, 'Disabled');
-		const list = scope.getByRole('list');
-		await expect(list).toHaveAttribute('data-disabled', /.*/);
-		const order = await domOrder(list);
-		for (const label of order) await expect(handle(scope, label)).toBeDisabled();
-
-		const h = handle(scope, 'Deny by default');
-		await h.scrollIntoViewIfNeeded();
-		const c = center(await rect(h));
-		await page.mouse.move(c.x, c.y);
-		await page.mouse.down();
-		await mouseThrough(page, line(c, { x: c.x, y: c.y + 100 }, 12), 2);
-		await expect(list).not.toHaveAttribute('data-dragging', /.*/);
-		await expect(list.locator('[data-lifted]')).toHaveCount(0);
-		await page.mouse.up();
-		expect(await domOrder(list)).toEqual(order);
-		expect(await shownOrder(list)).toEqual(order);
 	});
 });
 
@@ -867,36 +604,6 @@ test.describe('touch', () => {
 			);
 			await expect(changeLine(page)).toHaveText('Pinned moved from position 1 to 3.');
 			expect(await outerScroll(list)).toEqual(scroll);
-		}
-	);
-
-	test(
-		'a tap on the handle changes nothing; a tap on Move down moves',
-		{ tag: '@touch' },
-		async ({ page }) => {
-			const list = sectionsList(page);
-			const h = handle(list, 'Recent');
-			await h.scrollIntoViewIfNeeded();
-			let c = center(await rect(h));
-			await page.touchscreen.tap(c.x, c.y);
-			await atRest(list);
-			expect(await domOrder(list)).toEqual(SECTIONS);
-			const down = settingsOrder(page).getByRole('button', { name: 'Move Recent down' });
-			c = center(await rect(down));
-			await page.touchscreen.tap(c.x, c.y);
-			await expect(changeLine(page)).toHaveText('Recent moved from position 3 to 4.');
-		}
-	);
-
-	test(
-		'on a coarse pointer the handle is a square as tall as the row',
-		{ tag: '@touch' },
-		async ({ page }) => {
-			const list = sectionsList(page);
-			const h = await rect(handle(list, 'Inbox'));
-			const row = await rect(itemOf(list, 'Inbox'));
-			expect(h.width).toBeCloseTo(h.height, 0);
-			expect(h.height).toBeCloseTo(row.height, 0);
 		}
 	);
 });

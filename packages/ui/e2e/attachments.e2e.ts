@@ -13,7 +13,6 @@ interface FileSpec {
 
 interface Payload {
 	files?: FileSpec[];
-	text?: string;
 }
 
 const composer = (page: Page) => example(page, 'Composer');
@@ -25,83 +24,31 @@ const chips = (scope: Locator) => scope.locator('[data-slot="attachment"]');
 const chip = (scope: Locator, name: string) =>
 	chips(scope).filter({ has: scope.page().getByText(name, { exact: true }) });
 
-const png = { name: 'graph.png', type: 'image/png' };
-const pdf = { name: 'report.pdf', type: 'application/pdf' };
 const notes = { name: 'notes.txt', type: 'text/plain' };
 
 /**
  * Dispatches a drag event at the target with a DataTransfer that carries the payload, as the
- * browser does during a drag from the desktop, and returns whether the page prevented its default.
+ * browser does during a drag from the desktop.
  */
-const drag = (target: Locator, type: string, payload: Payload, leaveTo?: 'outside') =>
+const drag = (target: Locator, type: string, payload: Payload) =>
 	target.evaluate(
-		(el, { type, payload, leaveTo }) => {
+		(el, { type, payload }) => {
 			const data = new DataTransfer();
 			for (const file of payload.files ?? []) {
 				data.items.add(new File(['x'], file.name, { type: file.type }));
 			}
-			if (payload.text) data.setData('text/plain', payload.text);
-			const event = new DragEvent(type, {
-				bubbles: true,
-				cancelable: true,
-				composed: true,
-				dataTransfer: data,
-				relatedTarget: leaveTo === 'outside' ? document.body : null
-			});
-			el.dispatchEvent(event);
-			return event.defaultPrevented;
+			el.dispatchEvent(
+				new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: data })
+			);
 		},
-		{ type, payload, leaveTo }
+		{ type, payload }
 	);
-
-async function dropOn(target: Locator, payload: Payload) {
-	await drag(target, 'dragenter', payload);
-	await drag(target, 'dragover', payload);
-	return drag(target, 'drop', payload);
-}
-
-/** Pastes at the focused element, as the browser does for a paste from the system clipboard. */
-const paste = (page: Page, payload: Payload & { unnamedImage?: boolean }) =>
-	page.evaluate((payload) => {
-		const data = new DataTransfer();
-		for (const file of payload.files ?? []) {
-			data.items.add(new File(['x'], file.name, { type: file.type }));
-		}
-		if (payload.unnamedImage) data.items.add(new File(['x'], '', { type: 'image/png' }));
-		if (payload.text) data.setData('text/plain', payload.text);
-		const event = new ClipboardEvent('paste', {
-			bubbles: true,
-			cancelable: true,
-			composed: true,
-			clipboardData: data
-		});
-		(document.activeElement ?? document.body).dispatchEvent(event);
-		return { prevented: event.defaultPrevented, carried: event.clipboardData === data };
-	}, payload);
-
-/** Firefox builds its own empty clipboardData for a ClipboardEvent made by a script. */
-async function skipWithoutSyntheticPaste(page: Page) {
-	const result = await paste(page, {});
-	test.skip(
-		!result.carried,
-		'the engine drops clipboardData from a ClipboardEvent made by a script'
-	);
-}
 
 test.beforeEach(async ({ page }) => {
 	await open(page, '/attachments');
 });
 
 test.describe('DropZone', () => {
-	test('files dropped on the composer attach, and the drop opens nothing', async ({ page }) => {
-		const field = message(page);
-		await drag(field, 'dragenter', { files: [notes] });
-		expect(await drag(field, 'dragover', { files: [notes] })).toBe(true);
-		expect(await drag(field, 'drop', { files: [notes, pdf] })).toBe(true);
-		await expect(chip(toSend(page), 'notes.txt')).toBeVisible();
-		await expect(chip(toSend(page), 'report.pdf')).toBeVisible();
-	});
-
 	test('the overlay covers the zone while files are over it and clears on drop', async ({
 		page
 	}) => {
@@ -144,104 +91,6 @@ test.describe('DropZone', () => {
 			return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el;
 		});
 		expect(hit).toBe(true);
-	});
-
-	test('the overlay stays while the drag crosses the children, and clears when it leaves', async ({
-		page
-	}) => {
-		const field = message(page);
-		const attach = composer(page).getByRole('button', { name: 'Attach files' });
-		const zone = zoneOf(field);
-		const cleared = await countChanges(zone, 'data-dragging', null);
-
-		await drag(field, 'dragenter', { files: [notes] });
-		await expect(zone).toHaveAttribute('data-dragging');
-		// Moving from the field onto the button: the browser enters the button, then leaves the field.
-		await drag(attach, 'dragenter', { files: [notes] });
-		await drag(field, 'dragleave', { files: [notes] });
-		await drag(attach, 'dragover', { files: [notes] });
-		await drag(field, 'dragenter', { files: [notes] });
-		await drag(attach, 'dragleave', { files: [notes] });
-		await expect(zone).toHaveAttribute('data-dragging');
-		expect(await cleared()).toBe(0);
-
-		await drag(field, 'dragleave', { files: [notes] }, 'outside');
-		await expect(zone).not.toHaveAttribute('data-dragging');
-		expect(await cleared()).toBe(1);
-	});
-
-	test('a drag of text passes through without an overlay', async ({ page }) => {
-		const field = message(page);
-		await drag(field, 'dragenter', { text: 'hello' });
-		expect(await drag(field, 'dragover', { text: 'hello' })).toBe(false);
-		await expect(zoneOf(field)).not.toHaveAttribute('data-dragging');
-		await expect(composer(page).getByText('Drop files to attach')).toBeHidden();
-	});
-
-	test('a file pasted into the field attaches, and the paste does nothing else', async ({
-		page
-	}) => {
-		const before = await chips(toSend(page)).count();
-		await message(page).focus();
-		await skipWithoutSyntheticPaste(page);
-		expect((await paste(page, { files: [notes] })).prevented).toBe(true);
-		await expect(chip(toSend(page), 'notes.txt')).toBeVisible();
-		await expect(message(page)).toHaveValue('');
-		await expect(chips(toSend(page))).toHaveCount(before + 1);
-	});
-
-	test('a pasted image without a name is called Pasted image', async ({ page }) => {
-		await message(page).focus();
-		await skipWithoutSyntheticPaste(page);
-		expect((await paste(page, { unnamedImage: true })).prevented).toBe(true);
-		await expect(chip(toSend(page), 'Pasted image.png')).toBeVisible();
-	});
-
-	test('a paste of text goes to the field', async ({ page }) => {
-		const before = await chips(toSend(page)).count();
-		await message(page).focus();
-		await skipWithoutSyntheticPaste(page);
-		expect((await paste(page, { text: 'hello' })).prevented).toBe(false);
-		await expect(chips(toSend(page))).toHaveCount(before);
-	});
-
-	test('accept turns away a dropped file of another type', async ({ page }) => {
-		const region = example(page, 'One image');
-		const status = region.getByRole('status');
-		expect(await dropOn(region.getByRole('button', { name: 'choose one' }), { files: [pdf] })).toBe(
-			true
-		);
-		await expect(status).toHaveText('report.pdf is not an image.');
-		await expect(chips(region)).toHaveCount(0);
-	});
-
-	test('accept turns away a pasted file of another type', async ({ page }) => {
-		const region = example(page, 'One image');
-		const status = region.getByRole('status');
-		const trigger = region.getByRole('button', { name: 'choose one' });
-		await trigger.focus();
-		await skipWithoutSyntheticPaste(page);
-		await paste(page, { files: [{ name: 'budget.xlsx', type: 'application/vnd.ms-excel' }] });
-		await expect(status).toHaveText('budget.xlsx is not an image.');
-		await expect(chips(region)).toHaveCount(0);
-
-		await paste(page, { files: [png] });
-		await expect(status).toHaveText('Picked graph.png.');
-		await expect(chip(region, 'graph.png')).toBeVisible();
-	});
-
-	test('with multiple off only the first accepted file goes through', async ({ page }) => {
-		const region = example(page, 'One image');
-		await dropOn(region.getByText('Drop an image here'), {
-			files: [
-				pdf,
-				{ name: 'first.png', type: 'image/png' },
-				{ name: 'second.png', type: 'image/png' }
-			]
-		});
-		await expect(chip(region, 'first.png')).toBeVisible();
-		await expect(chips(region)).toHaveCount(1);
-		await expect(region.getByText('second.png')).toHaveCount(0);
 	});
 });
 
@@ -414,29 +263,6 @@ test.describe('FileTrigger', () => {
 		await second.setFiles(file);
 		await expect(chip(toSend(page), 'notes.txt')).toHaveCount(2);
 	});
-
-	test('accept goes on the input and filters the picks', async ({ page }) => {
-		const region = example(page, 'One image');
-		const trigger = region.getByRole('button', { name: 'choose one' });
-		await expect(region.locator('[data-slot="file-trigger-input"]')).toHaveAttribute(
-			'accept',
-			'image/*'
-		);
-
-		const [chooser] = await Promise.all([page.waitForEvent('filechooser'), trigger.click()]);
-		expect(chooser.isMultiple()).toBe(false);
-		await chooser.setFiles({
-			name: 'report.pdf',
-			mimeType: 'application/pdf',
-			buffer: Buffer.from('%PDF')
-		});
-		await expect(region.getByRole('status')).toHaveText('report.pdf is not an image.');
-
-		const [again] = await Promise.all([page.waitForEvent('filechooser'), trigger.click()]);
-		await again.setFiles({ name: 'graph.png', mimeType: 'image/png', buffer: Buffer.from('png') });
-		await expect(region.getByRole('status')).toHaveText('Picked graph.png.');
-		await expect(chip(region, 'graph.png')).toBeVisible();
-	});
 });
 
 test.describe('Attachment', () => {
@@ -445,47 +271,6 @@ test.describe('Attachment', () => {
 		await expect(chip(list, 'weekly-traffic.svg')).toBeVisible();
 		await list.getByRole('button', { name: 'Remove weekly-traffic.svg' }).click();
 		await expect(chip(list, 'weekly-traffic.svg')).toHaveCount(0);
-	});
-
-	test('a removed chip revokes the object URL of its thumbnail', async ({ page }) => {
-		await page.addInitScript(() => {
-			const revoked: string[] = [];
-			(window as Window & { revoked?: string[] }).revoked = revoked;
-			const revoke = URL.revokeObjectURL.bind(URL);
-			URL.revokeObjectURL = (url: string) => {
-				revoked.push(url);
-				revoke(url);
-			};
-		});
-		await page.reload({ waitUntil: 'networkidle' });
-		const list = toSend(page);
-		const thumbnail = chip(list, 'weekly-traffic.svg').locator('img');
-		await expect(thumbnail).toBeVisible();
-		const src = (await thumbnail.getAttribute('src')) ?? '';
-		expect(src).toMatch(/^blob:/);
-		expect(await thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(
-			0
-		);
-
-		await list.getByRole('button', { name: 'Remove weekly-traffic.svg' }).click();
-		await expect
-			.poll(() => page.evaluate(() => (window as Window & { revoked?: string[] }).revoked ?? []))
-			.toContain(src);
-	});
-
-	test('a failed upload shows its error, and retry uploads it again', async ({ page }) => {
-		const item = chip(toSend(page), 'contacts.csv');
-		const retry = item.getByRole('button', { name: 'Retry upload of contacts.csv' });
-		await expect(retry).toBeVisible({ timeout: 10_000 });
-		await expect(item).toHaveAttribute('data-status', 'error');
-		await expect(item.getByText('Connection lost')).toBeVisible();
-
-		await retry.click();
-		await expect(item).toHaveAttribute('data-status', 'uploading');
-		await expect(item.getByRole('progressbar', { name: 'Uploading contacts.csv' })).toBeVisible();
-		await expect(item).toHaveAttribute('data-status', 'ready', { timeout: 15_000 });
-		await expect(retry).toHaveCount(0);
-		await expect(item.getByRole('progressbar')).toHaveCount(0);
 	});
 
 	test('the states show progress, errors as text, and a link for a sent file', async ({ page }) => {

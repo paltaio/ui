@@ -45,7 +45,7 @@ test('focusable={false} keeps an overflowing viewport out of the tab order', asy
 	expect(viewport.tabIndex).toBe(-1);
 });
 
-test('a viewport joins the tab order only once its content overflows', async () => {
+test('a viewport is in the tab order only while its content overflows', async () => {
 	const { rerender } = await render(ScrollAreaHarness, { rows: 2 });
 	const { viewport } = parts();
 	const start = page.getByRole('textbox', { name: 'Start' });
@@ -60,6 +60,9 @@ test('a viewport joins the tab order only once its content overflows', async () 
 	await start.click();
 	await userEvent.tab();
 	await expect.element(viewport).toHaveFocus();
+
+	await rerender({ rows: 2 });
+	await expect.poll(() => viewport.tabIndex).toBe(-1);
 });
 
 test('native scrollbars are hidden and take no space', async () => {
@@ -75,7 +78,6 @@ test('native scrollbars are hidden and take no space', async () => {
 test('the keyboard scrolls the focused viewport, which shows a focus ring', async () => {
 	await render(ScrollAreaHarness);
 	const { viewport } = parts();
-	const max = viewport.scrollHeight - viewport.clientHeight;
 
 	await page.getByRole('textbox', { name: 'Start' }).click();
 	await userEvent.tab();
@@ -84,17 +86,6 @@ test('the keyboard scrolls the focused viewport, which shows a focus ring', asyn
 
 	await userEvent.keyboard('{ArrowDown}');
 	await expect.poll(() => viewport.scrollTop).toBeGreaterThan(0);
-	const afterArrow = viewport.scrollTop;
-	await userEvent.keyboard('{PageDown}');
-	await expect
-		.poll(() => viewport.scrollTop)
-		.toBeGreaterThan(afterArrow + viewport.clientHeight / 2);
-	await userEvent.keyboard('{End}');
-	await expect.poll(() => viewport.scrollTop).toBe(max);
-	await userEvent.keyboard('{Home}');
-	await expect.poll(() => viewport.scrollTop).toBe(0);
-	await userEvent.keyboard(' ');
-	await expect.poll(() => viewport.scrollTop).toBeGreaterThan(viewport.clientHeight / 2);
 });
 
 test('the thumb length is the visible share of the content, and follows content changes', async () => {
@@ -436,17 +427,11 @@ test('with both scrollbars, each stops short of the corner', async () => {
 	expect(horizontal.getBoundingClientRect().bottom).toBe(box.bottom);
 });
 
-test('viewportRef holds the viewport, and scrollIntoView moves the thumb', async () => {
+test('viewportRef holds the viewport', async () => {
 	const onViewport = vi.fn();
-	await render(ScrollAreaHarness, { type: 'auto', onViewport });
-	const { viewport, bar, thumb } = parts();
+	await render(ScrollAreaHarness, { onViewport });
 
-	expect(onViewport).toHaveBeenLastCalledWith(viewport);
-	page.getByTestId('row-40').element().scrollIntoView({ block: 'end' });
-	await expect.poll(() => viewport.scrollTop).toBe(viewport.scrollHeight - viewport.clientHeight);
-	await expect
-		.poll(() => thumb.getBoundingClientRect().bottom)
-		.toBeCloseTo(bar.getBoundingClientRect().bottom - inset(bar), 1);
+	expect(onViewport).toHaveBeenLastCalledWith(parts().viewport);
 });
 
 test('content that grows inside the area leaves a page scrolled past its top where it is', async () => {

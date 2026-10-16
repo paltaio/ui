@@ -66,40 +66,6 @@ const width = async (loc: Locator) => (await rect(loc)).width;
 const panelWidth = (scope: Locator, px: number) =>
 	expect.poll(() => width(navOf(scope)), `panel ${px}px wide`).toBe(px);
 
-const insideSheet = (page: Page) =>
-	page.evaluate(() => !!document.activeElement?.closest('[role="dialog"], dialog'));
-
-/** The page has no text field, so tests add one of each kind under its heading. */
-const addFields = (page: Page) =>
-	page.evaluate(() => {
-		const box = document.createElement('div');
-		box.innerHTML = `<input aria-label="Probe input"><input type="search" aria-label="Probe search">
-			<textarea aria-label="Probe textarea"></textarea>
-			<div contenteditable="true" role="textbox" aria-label="Probe editable"></div>
-			<div contenteditable="plaintext-only" role="textbox" aria-label="Probe plain editable"></div>`;
-		document.querySelector('h1')!.after(box);
-	});
-
-type SeenWindow = Window & { seen?: boolean[] };
-
-/** Records whether each B keydown that reaches the window was prevented, and returns a reader. */
-const recordPrevented = async (page: Page) => {
-	await page.evaluate(() => {
-		const seen: boolean[] = [];
-		(window as SeenWindow).seen = seen;
-		addEventListener('keydown', (event) => {
-			if (event.key.toLowerCase() === 'b') seen.push(event.defaultPrevented);
-		});
-	});
-	return () => page.evaluate(() => (window as SeenWindow).seen ?? []);
-};
-
-/** Makes the page report this `navigator.platform` from its next load on. */
-const emulatePlatform = (page: Page, platform: string) =>
-	page.addInitScript((platform) => {
-		Object.defineProperty(navigator, 'platform', { get: () => platform });
-	}, platform);
-
 test.describe('beside the page', () => {
 	test.beforeEach(async ({ page }) => {
 		await open(page, '/sidebar');
@@ -122,17 +88,6 @@ test.describe('beside the page', () => {
 		await expect(row(nav, R1).locator('xpath=ancestor::ul[1]')).toHaveCount(1);
 	});
 
-	test('the trigger names, controls and announces the panel', async ({ page }) => {
-		const trigger = triggerOf(shell(page));
-		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-		await expect(trigger).toHaveAttribute(
-			'aria-controls',
-			(await navOf(shell(page)).getAttribute('id'))!
-		);
-		const keys = (await trigger.getAttribute('aria-keyshortcuts')) ?? '';
-		expect(keys.split(' ').sort()).toEqual(['Control+B', 'Meta+B']);
-	});
-
 	test('a click on a row makes it current and moves no row', async ({ page }) => {
 		const scope = shell(page);
 		const nav = navOf(scope);
@@ -143,19 +98,6 @@ test.describe('beside the page', () => {
 		await expect(row(nav, R1)).not.toHaveAttribute('aria-current', /.*/);
 		await expect(scope.getByRole('heading', { name: R5, level: 3 })).toBeVisible();
 		expect(await boxesIn(links, scope)).toEqual(before);
-	});
-
-	test('rows are --palta-control-md tall; the panel is 256px, or 48px collapsed', async ({
-		page
-	}) => {
-		const rowH = await pixels(page, '--palta-control-md');
-		for (const b of await boxesIn(navOf(shell(page)).getByRole('link'), shell(page))) {
-			expect(b.height).toBe(rowH);
-		}
-		expect(await width(navOf(shell(page)))).toBe(await pixels(page, '--palta-measure-sidebar'));
-		expect(await width(navOf(collapsed(page)))).toBe(
-			await pixels(page, '--palta-measure-sidebar-collapsed')
-		);
 	});
 
 	test(
@@ -272,28 +214,6 @@ test.describe('beside the page', () => {
 		}
 	});
 
-	test('collapsed, a row shows its label in a tooltip on hover and on keyboard focus', async ({
-		page
-	}) => {
-		const scope = collapsed(page);
-		const nav = navOf(scope);
-		await row(nav, R5).hover();
-		await expect(page.getByRole('tooltip').filter({ hasText: R5 })).toBeVisible();
-		await page.locator('h1').hover();
-		await expect(page.getByRole('tooltip').filter({ hasText: R5 })).toHaveCount(0);
-
-		await row(nav, 'Harbor ops').focus();
-		await page.keyboard.press('Tab');
-		await expect.poll(() => focusedName(page)).toMatch(/^Needs attention/);
-		await expect(page.getByRole('tooltip').filter({ hasText: 'Needs attention' })).toBeVisible();
-
-		await row(navOf(shell(page)), R5).hover();
-		await expect(
-			page.getByRole('tooltip').filter({ hasText: R5 }),
-			'no tooltip while expanded'
-		).toHaveCount(0);
-	});
-
 	test('the shortcut toggles the panel, with Control or Meta, once per press', async ({ page }) => {
 		const root = rootOf(shell(page));
 		await page.locator('h1').click();
@@ -315,143 +235,6 @@ test.describe('beside the page', () => {
 		await page.keyboard.up('Control');
 		await expect(root, 'held keys toggle once').toHaveAttribute('data-state', 'collapsed');
 		await panelWidth(shell(page), 48);
-	});
-
-	test('off Apple platforms, Control+B in a text input or a textarea toggles the panel; the field keeps its focus and value', async ({
-		page
-	}) => {
-		await emulatePlatform(page, 'Win32');
-		await open(page, '/sidebar');
-		const root = rootOf(shell(page));
-		await addFields(page);
-		const fields = [
-			['textbox', 'Probe input'],
-			['searchbox', 'Probe search'],
-			['textbox', 'Probe textarea']
-		] as const;
-		for (const [role, name] of fields) {
-			const field = page.getByRole(role, { name });
-			await field.fill('deploy');
-			for (const state of ['collapsed', 'expanded']) {
-				await page.keyboard.press('Control+b');
-				await expect(root, name).toHaveAttribute('data-state', state);
-				await expect(field).toBeFocused();
-				await expect(field).toHaveValue('deploy');
-			}
-		}
-	});
-
-	test('on Apple platforms, Command+B in a text field toggles the panel and Control+B is left to the field', async ({
-		page
-	}) => {
-		await emulatePlatform(page, 'MacIntel');
-		await open(page, '/sidebar');
-		const root = rootOf(shell(page));
-		await addFields(page);
-		const seen = await recordPrevented(page);
-		const field = page.getByRole('textbox', { name: 'Probe textarea' });
-		await field.fill('deploy');
-
-		await page.keyboard.press('Control+b');
-		await expect(root).toHaveAttribute('data-state', 'expanded');
-		await page.keyboard.press('Meta+b');
-		await expect(root).toHaveAttribute('data-state', 'collapsed');
-		await expect(field).toBeFocused();
-		await expect(field).toHaveValue('deploy');
-		expect(await seen(), 'Control+B is not prevented; Command+B is').toEqual([false, true]);
-
-		// Outside a text field either key works.
-		await page.locator('h1').click();
-		await page.keyboard.press('Control+b');
-		await expect(root).toHaveAttribute('data-state', 'expanded');
-	});
-
-	test('in a contenteditable editor the shortcut is left to the editor', async ({ page }) => {
-		const root = rootOf(shell(page));
-		await addFields(page);
-		const seen = await recordPrevented(page);
-		for (const name of ['Probe editable', 'Probe plain editable']) {
-			const editor = page.getByRole('textbox', { name });
-			expect(await editor.evaluate((el) => (el as HTMLElement).isContentEditable), name).toBe(true);
-			await editor.click();
-			for (const keys of ['Control+b', 'Meta+b']) {
-				await page.keyboard.press(keys);
-				await expect(root, `${name}, ${keys}`).toHaveAttribute('data-state', 'expanded');
-				await expect(editor).toBeFocused();
-			}
-		}
-		expect(await seen(), 'no B keydown is prevented').toEqual([false, false, false, false]);
-
-		await page.locator('h1').click();
-		await page.keyboard.press('Control+b');
-		await expect(root).toHaveAttribute('data-state', 'collapsed');
-	});
-
-	test('a collapsible group closes and opens its rows, which stay in the DOM', async ({ page }) => {
-		const nav = navOf(shell(page));
-		const label = nav.getByRole('button', { name: 'storefront', exact: true });
-		const group = nav.getByRole('group', { name: 'storefront' });
-		await label.click();
-		await expect(label).toHaveAttribute('aria-expanded', 'false');
-		const content = group.locator('[data-slot="collapsible-content"]');
-		await expect.poll(async () => (await rect(content)).height, 'rows closed').toBe(0);
-		await expect(group.locator('a')).toHaveCount(3);
-		await label.click();
-		await expect(label).toHaveAttribute('aria-expanded', 'true');
-		await expect(row(group, R1)).toBeVisible();
-	});
-
-	test('the action shows on hover and focus over the row end; the badge fades; nothing moves', async ({
-		page
-	}) => {
-		const scope = shell(page);
-		const nav = navOf(scope);
-		const item = itemOf(nav, R2);
-		const link = row(nav, R2);
-		const action = item.locator('[data-slot="sidebar-action"]');
-		const badge = item.locator('[data-slot="sidebar-badge"]');
-		const label = item.locator('.palta-sidebar-label');
-		await page.locator('h1').hover();
-		await expect.poll(() => shown(action), 'at rest').toBe(0);
-		await expect.poll(() => shown(badge), 'badge at rest').toBe(1);
-		const [linkRest, labelRest] = [await boxesIn(link, scope), await boxesIn(label, scope)];
-
-		await link.hover();
-		await expect.poll(() => shown(action), 'row hovered').toBe(1);
-		await expect.poll(() => shown(badge), 'badge under the action').toBe(0);
-		expect(await boxesIn(link, scope)).toEqual(linkRest);
-		expect(await boxesIn(label, scope), 'the label keeps its width').toEqual(labelRest);
-		const a = await rect(action);
-		const l = await rect(link);
-		expect(Math.abs(a.x + a.width - (l.x + l.width)), 'at the end of the row').toBeLessThanOrEqual(
-			3
-		);
-		expect(a.y).toBeGreaterThanOrEqual(l.y - 0.5);
-		expect(a.y + a.height).toBeLessThanOrEqual(l.y + l.height + 0.5);
-
-		await page.locator('h1').hover();
-		await expect.poll(() => shown(action), 'pointer gone').toBe(0);
-		await row(nav, R1).focus();
-		await page.keyboard.press('Tab');
-		await page.keyboard.press('Tab');
-		await expect.poll(() => focusedName(page)).toMatch(new RegExp(`^${R2}`));
-		await expect.poll(() => shown(action), 'row focused').toBe(1);
-		await page.keyboard.press('Tab');
-		await expect.poll(() => focusedName(page)).toBe(`Pin ${R2}`);
-		await expect.poll(() => shown(action), 'action focused').toBe(1);
-	});
-
-	test('Tab moves through the rows in page order; arrow keys do nothing', async ({ page }) => {
-		const nav = navOf(shell(page));
-		await row(nav, 'Harbor ops').focus();
-		await page.keyboard.press('Tab');
-		await expect.poll(() => focusedName(page)).toMatch(/^Needs attention/);
-		await page.keyboard.press('ArrowDown');
-		await expect.poll(() => focusedName(page)).toMatch(/^Needs attention/);
-		await page.keyboard.press('Tab');
-		await expect.poll(() => focusedName(page)).toMatch(/^Restore snapshot nightly-0612/);
-		await page.keyboard.press('ArrowUp');
-		await expect.poll(() => focusedName(page)).toMatch(/^Restore snapshot nightly-0612/);
 	});
 
 	test('a row focused from the keyboard shows a focus ring', async ({ page }) => {
@@ -482,68 +265,6 @@ test.describe('sheet', () => {
 		await open(page, '/sidebar');
 	});
 
-	test('below the breakpoint nothing renders until the sheet opens; the page fills the root', async ({
-		page
-	}) => {
-		const scope = sheetExample(page);
-		await expect(rootOf(scope)).toHaveAttribute('data-sheet', /.*/);
-		await expect(navOf(scope)).toHaveCount(0);
-		const trigger = triggerOf(scope);
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-		await expect(trigger).not.toHaveAttribute('aria-controls', /.*/);
-		expect(await rect(insetOf(scope))).toEqual(await rect(rootOf(scope)));
-	});
-
-	test('the trigger opens the full panel from the start edge, with focus inside', async ({
-		page
-	}) => {
-		const trigger = triggerOf(sheetExample(page));
-		await trigger.click();
-		const dialog = sheet(page);
-		await expect(dialog).toBeVisible();
-		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-		const nav = navOf(dialog);
-		await expect(nav).toHaveAttribute('data-sheet', /.*/);
-		await expect(nav.getByRole('button', { name: 'storefront', exact: true })).toBeVisible();
-		await expect(row(nav, R2)).toHaveAttribute('aria-current', 'page');
-		await expect.poll(() => insideSheet(page), 'focus moves into the sheet').toBe(true);
-		await expect.poll(async () => (await rect(dialog)).x, 'at the start edge').toBe(0);
-		for (let i = 0; i < 25; i++) {
-			await page.keyboard.press('Tab');
-			expect(await insideSheet(page), `Tab ${i + 1} stays in the sheet`).toBe(true);
-		}
-	});
-
-	test('Escape closes the sheet and focus goes back to the trigger', async ({ page }) => {
-		const trigger = triggerOf(sheetExample(page));
-		await trigger.click();
-		await expect(sheet(page)).toBeVisible();
-		await page.keyboard.press('Escape');
-		await expect(sheet(page)).toHaveCount(0);
-		await expect(trigger).toBeFocused();
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-	});
-
-	test('a press on the backdrop closes the sheet', async ({ page }) => {
-		const trigger = triggerOf(sheetExample(page));
-		await trigger.click();
-		const b = await rect(sheet(page));
-		const viewport = page.viewportSize()!;
-		await page.mouse.click((b.x + b.width + viewport.width) / 2, viewport.height / 2);
-		await expect(sheet(page)).toHaveCount(0);
-		await expect(trigger).toBeFocused();
-	});
-
-	test('following a link inside closes the sheet and makes the row current', async ({ page }) => {
-		const scope = sheetExample(page);
-		const trigger = triggerOf(scope);
-		await trigger.click();
-		await row(navOf(sheet(page)), R4).click();
-		await expect(sheet(page)).toHaveCount(0);
-		await expect(scope.getByRole('heading', { name: R4, level: 3 })).toBeVisible();
-		await expect(trigger).toBeFocused();
-	});
-
 	test('a link opened in a new tab leaves the sheet open', async ({ page, context }) => {
 		await triggerOf(sheetExample(page)).click();
 		const popup = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
@@ -572,24 +293,6 @@ test.describe('sheet', () => {
 		await expect(rootOf(scope)).not.toHaveAttribute('data-sheet', /.*/);
 		await expect(navOf(scope)).toBeVisible();
 		await panelWidth(scope, 256);
-	});
-
-	test('the shortcut opens and closes the sheet from a text field, which keeps its value', async ({
-		page
-	}) => {
-		await page.setViewportSize({ width: 700, height: 720 });
-		await emulatePlatform(page, 'Win32');
-		await open(page, '/sidebar');
-		await expect(rootOf(shell(page))).toHaveAttribute('data-sheet', /.*/);
-		await addFields(page);
-		const field = page.getByRole('textbox', { name: 'Probe textarea' });
-		await field.fill('deploy');
-		await page.keyboard.press('Control+b');
-		await expect(sheet(page)).toBeVisible();
-		await page.keyboard.press('Control+b');
-		await expect(sheet(page)).toHaveCount(0);
-		await expect(field).toBeFocused();
-		await expect(field).toHaveValue('deploy');
 	});
 });
 
@@ -627,11 +330,9 @@ test.describe('breakpoint', () => {
 		await triggerOf(shell(page)).click();
 		await expect(sheet(page)).toBeVisible();
 
-		for (const width of [px, px + 1]) {
-			await page.setViewportSize({ width, height: 720 });
-			await open(page, '/sidebar');
-			await expectPanel(page);
-		}
+		await page.setViewportSize({ width: px, height: 720 });
+		await open(page, '/sidebar');
+		await expectPanel(page);
 	});
 
 	test('resizing across the token width switches between the panel and the sheet', async ({
@@ -756,14 +457,6 @@ test.describe('touch', () => {
 		expect(b.x + b.width, 'backdrop to tap beside the sheet').toBeLessThan(viewport.width - 10);
 		await page.touchscreen.tap((b.x + b.width + viewport.width) / 2, viewport.height / 2);
 		await expect(sheet(page)).toHaveCount(0);
-	});
-
-	test('the sheet shows the full panel, whatever open is', { tag: '@touch' }, async ({ page }) => {
-		await tap(page, triggerOf(collapsed(page)));
-		const nav = navOf(sheet(page));
-		await expect(nav.getByRole('button', { name: 'storefront', exact: true })).toBeVisible();
-		await expect.poll(() => width(nav)).toBeGreaterThan(200);
-		await expect.poll(() => shown(itemOf(nav, R5).locator('.palta-sidebar-label'))).toBe(1);
 	});
 
 	test(

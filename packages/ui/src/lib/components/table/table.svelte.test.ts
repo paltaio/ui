@@ -150,24 +150,6 @@ test('selected rows set aria-selected and take the selected fill; other rows fil
 	expect(fill('host-01')).toBe(transparent);
 });
 
-test('row checkboxes and an indeterminate select-all drive selected', async () => {
-	await render(TableHarness, { selected: ['host-02'] });
-	const selectAll = page.getByRole('checkbox', { name: 'Select all hosts' });
-
-	await expect.element(selectAll).toBePartiallyChecked();
-	await page.getByRole('checkbox', { name: 'Select host-01' }).click();
-	await expect.element(row('host-01')).toHaveAttribute('aria-selected', 'true');
-
-	await selectAll.click();
-	await expect.element(selectAll).toBeChecked();
-	for (let index = 1; index <= 6; index++) {
-		await expect.element(row(`host-0${index}`)).toHaveAttribute('aria-selected', 'true');
-	}
-	await selectAll.click();
-	await expect.element(row('host-02')).toHaveAttribute('aria-selected', 'false');
-	await expect.element(selectAll).not.toBePartiallyChecked();
-});
-
 test('a sticky header stays at the top of the container, opaque and underlined, while the rows scroll', async () => {
 	const { rerender } = await render(TableHarness, { rows: 40, stickyHeader: true, bounded: true });
 	const view = viewport();

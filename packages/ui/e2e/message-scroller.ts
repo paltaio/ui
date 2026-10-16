@@ -102,12 +102,6 @@ export async function topIn(target: Locator) {
 	return top;
 }
 
-/** The bottom of the element from the top edge of the transcript viewport it scrolls in. */
-export async function bottomIn(target: Locator) {
-	const height = await target.evaluate((el) => el.getBoundingClientRect().height);
-	return (await topIn(target)) + height;
-}
-
 export interface EndFrame {
 	now: number;
 	fromEnd: number;
@@ -240,13 +234,6 @@ export async function placeBelowTop(t: Transcript, target: Locator, share: numbe
 /** Scrolls the viewport to the start of its content at once, whatever its scroll-behavior. */
 export const toStart = (viewport: Locator) =>
 	viewport.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
-
-/** Scrolls the viewport to `px` pixels above the end at once. */
-export const fromEndBy = (viewport: Locator, px: number) =>
-	viewport.evaluate(
-		(el, px) => el.scrollTo({ top: el.scrollHeight - el.clientHeight - px, behavior: 'instant' }),
-		px
-	);
 
 /**
  * The first collapsed tool-call button in the transcript, found once and then by its name, so it

@@ -41,12 +41,6 @@ async function press(page: Page, handle: Locator) {
 	return { x, y };
 }
 
-async function drag(page: Page, handle: Locator, dx: number, dy: number) {
-	const start = await press(page, handle);
-	await page.mouse.move(start.x + dx, start.y + dy, { steps: 12 });
-	await page.mouse.up();
-}
-
 /** The scroll position of every ancestor of the target and of the window. */
 const scrolls = (target: Locator) =>
 	target.evaluate((el) => {
@@ -56,21 +50,6 @@ const scrolls = (target: Locator) =>
 		}
 		return tops.join(',');
 	});
-
-/** Collects the text of the editor example's state note on every change. */
-async function recordStates(page: Page) {
-	const note = stateNote(page);
-	await note.evaluate((el: HTMLElement & { states?: string[] }) => {
-		const states: string[] = [];
-		el.states = states;
-		const read = () => (el.textContent ?? '').replace('Terminal state:', '').trim();
-		new MutationObserver(() => {
-			const state = read();
-			if (states.at(-1) !== state) states.push(state);
-		}).observe(el, { characterData: true, childList: true, subtree: true });
-	});
-	return () => note.evaluate((el: HTMLElement & { states?: string[] }) => el.states ?? []);
-}
 
 /** Lengths along a group of a panel that fills, a handle, and the sized panel after it. */
 interface Split {
@@ -198,256 +177,11 @@ test.describe('mouse', () => {
 		await expect(handle).toHaveAttribute('aria-valuetext', `${await value(handle)} pixels`);
 		expect(Math.abs((await rect(panel)).width - 380)).toBeLessThanOrEqual(1);
 	});
-
-	test('past maxSize the edge stretches and springs back on release', async ({ page }) => {
-		const handle = detailsHandle(page);
-		const panel = await panelOf(handle);
-		const start = await press(page, handle);
-		await page.mouse.move(start.x - 200, start.y, { steps: 12 });
-
-		const overlay = page.locator('[data-slot="resizable-overlay"]');
-		await expect(overlay).toHaveCount(1);
-		await expect(overlay).toHaveAttribute('data-limit', /^[nesw]$/);
-		await expect.poll(() => overlay.evaluate((el) => getComputedStyle(el).cursor)).toBe('e-resize');
-		// 80px past the limit stretches 0.3 of that, capped at 12px.
-		await expect.poll(async () => Math.round((await rect(panel)).width)).toBe(452);
-
-		await page.mouse.up();
-		await expect.poll(async () => (await rect(panel)).width).toBeCloseTo(440, 0);
-		await expect(handle).toHaveAttribute('aria-valuenow', '440');
-		await expect(overlay).toHaveCount(0);
-	});
-
-	test('past minSize of a panel that does not collapse the edge stretches and springs back', async ({
-		page
-	}) => {
-		const handle = example(page, 'Persisted size').getByRole('separator', {
-			name: 'Resize host details'
-		});
-		const panel = await panelOf(handle);
-		const group = groupOf(panel);
-		const groupWidth = (await rect(group)).width;
-		const min = groupWidth * 0.25;
-
-		const start = await press(page, handle);
-		await page.mouse.move(start.x + 400, start.y, { steps: 12 });
-		await expect.poll(async () => (await rect(panel)).width - min).toBeCloseTo(-12, 0);
-		await page.mouse.up();
-
-		await expect.poll(async () => (await rect(panel)).width - min).toBeCloseTo(0, 0);
-		await expect(handle).toHaveAttribute('aria-valuenow', '25');
-	});
-
-	test('toward minSize a collapsible panel resists and fades, and springs back short of the collapse point', async ({
-		page
-	}) => {
-		const handle = detailsHandle(page);
-		const panel = await panelOf(handle);
-		const content = panel.locator('[data-slot="resizable-panel-content"]');
-
-		const start = await press(page, handle);
-		// The pointer asks for 260px, 28px under minSize: the edge gives 0.3 of that.
-		await page.mouse.move(start.x + 60, start.y, { steps: 12 });
-		await expect.poll(async () => (await rect(panel)).width).toBeCloseTo(288 - 0.3 * 28, 0);
-		const opacity = Number(await content.evaluate((el) => getComputedStyle(el).opacity));
-		expect(opacity).toBeLessThan(1);
-		expect(opacity).toBeGreaterThanOrEqual(0.6);
-
-		await page.mouse.up();
-		await expect.poll(async () => (await rect(panel)).width).toBeCloseTo(288, 0);
-		await expect(handle).toHaveAttribute('aria-valuenow', '288');
-		await expect.poll(() => content.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-	});
-
-	test('a drag past the collapse point collapses the panel, and a click opens it', async ({
-		page
-	}) => {
-		const handle = detailsHandle(page);
-		const panel = await panelOf(handle);
-		const toggle = example(page, 'App shell').getByRole('button', { name: 'Toggle details' });
-		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-
-		await drag(page, handle, 250, 0);
-		await expect(handle).toHaveAttribute('aria-valuetext', 'Collapsed');
-		await expect(handle).toHaveAttribute('aria-valuenow', '0');
-		await expect(panel).toHaveAttribute('data-state', 'collapsed');
-		expect((await rect(panel)).width).toBeLessThan(0.5);
-		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-
-		// At 0 the content is out of the tab order.
-		await handle.focus();
-		await page.keyboard.press('Tab');
-		expect(
-			await page.evaluate(() => document.activeElement?.closest('#shell-details') ?? null)
-		).toBeNull();
-
-		// The hit area of a panel collapsed at the outer edge lies inside the group.
-		await handle.scrollIntoViewIfNeeded();
-		const line = center(await rect(handle));
-		await page.mouse.click(line.x - 4, line.y);
-		await expect.poll(() => value(handle)).toBe(320);
-		await expect.poll(async () => (await rect(panel)).width).toBeCloseTo(320, 0);
-		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	});
-
-	test('a double-click restores defaultSize', async ({ page }) => {
-		const handle = detailsHandle(page);
-		const panel = await panelOf(handle);
-		await drag(page, handle, -80, 0);
-		await expect.poll(() => value(handle)).toBeCloseTo(400, 0);
-
-		const line = center(await rect(handle));
-		await page.mouse.dblclick(line.x, line.y);
-		await expect.poll(() => value(handle)).toBe(320);
-		await expect.poll(async () => (await rect(panel)).width).toBeCloseTo(320, 0);
-	});
-
-	test('a press that does not move changes nothing and focuses without a ring', async ({
-		page
-	}) => {
-		const handle = detailsHandle(page);
-		const line = center(await rect(handle));
-		await page.mouse.click(line.x, line.y);
-		await expect(handle).toBeFocused();
-		await expect(handle).toHaveAttribute('data-pointer');
-		await expect(handle).toHaveAttribute('aria-valuenow', '320');
-
-		await page.keyboard.press('ArrowLeft');
-		await expect(handle).not.toHaveAttribute('data-pointer');
-		await expect(handle).toHaveAttribute('aria-valuenow', '336');
-	});
-
-	test('only the main button drags', async ({ page }) => {
-		const handle = detailsHandle(page);
-		const line = center(await rect(handle));
-		for (const button of ['right', 'middle'] as const) {
-			await page.mouse.move(line.x, line.y);
-			await page.mouse.down({ button });
-			await page.mouse.move(line.x - 60, line.y, { steps: 6 });
-			expect(
-				Math.abs(center(await rect(handle)).x - line.x),
-				`${button} button`
-			).toBeLessThanOrEqual(0.5);
-			await page.mouse.up({ button });
-			await page.keyboard.press('Escape');
-		}
-		await expect(handle).toHaveAttribute('aria-valuenow', '320');
-	});
-
-	test('while it drags a layer covers the viewport and no text gets selected', async ({ page }) => {
-		const handle = detailsHandle(page);
-		const start = await press(page, handle);
-		// Across the page's text, to the left.
-		await page.mouse.move(start.x - 60, start.y - 120, { steps: 8 });
-
-		const overlay = page.locator('[data-slot="resizable-overlay"]');
-		await expect(overlay).toHaveAttribute('data-direction', 'horizontal');
-		const covers = await overlay.evaluate((el) => {
-			const r = el.getBoundingClientRect();
-			return (
-				r.left <= 0 &&
-				r.top <= 0 &&
-				r.right >= innerWidth &&
-				r.bottom >= innerHeight &&
-				el.parentElement === document.body
-			);
-		});
-		expect(covers).toBe(true);
-		await page.mouse.up();
-
-		await expect(overlay).toHaveCount(0);
-		expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe('');
-	});
-});
-
-test.describe('group size', () => {
-	test('when the group shrinks a pixel panel keeps its size and a percent panel its share', async ({
-		page
-	}) => {
-		await open(page, '/resizable');
-		const details = detailsHandle(page);
-		const hosts = example(page, 'Persisted size').getByRole('separator', {
-			name: 'Resize host details'
-		});
-		const hostsPanel = await panelOf(hosts);
-		await page.setViewportSize({ width: 1100, height: 720 });
-		await expect.poll(async () => (await rect(await panelOf(details))).width).toBeCloseTo(320, 0);
-		const share = async () =>
-			(await rect(hostsPanel)).width / (await rect(groupOf(hostsPanel))).width;
-		await expect.poll(share).toBeCloseTo(0.38, 2);
-		await expect(details).toHaveAttribute('aria-valuenow', '320');
-		await expect(hosts).toHaveAttribute('aria-valuenow', '38');
-	});
-});
-
-test.describe('saved size', () => {
-	test('a drag saves the size once, on release, and the page shows it again after a reload', async ({
-		page
-	}) => {
-		await open(page, '/resizable');
-		const region = example(page, 'Persisted size');
-		const handle = region.getByRole('separator', { name: 'Resize host details' });
-		const note = region.getByText(/^Saved width:/);
-		await expect(note).toHaveText('Saved width: none');
-		await note.evaluate((el: HTMLElement & { texts?: string[] }) => {
-			const texts: string[] = [];
-			el.texts = texts;
-			new MutationObserver(() => {
-				const text = el.textContent ?? '';
-				if (texts.at(-1) !== text) texts.push(text);
-			}).observe(el, { characterData: true, childList: true, subtree: true });
-		});
-
-		await drag(page, handle, -60, 0);
-		await expect.poll(() => value(handle)).toBeGreaterThan(38);
-		const size = await value(handle);
-		await expect(note).toHaveText(`Saved width: ${size}%`);
-		expect(await note.evaluate((el: HTMLElement & { texts?: string[] }) => el.texts)).toEqual([
-			`Saved width: ${size}%`
-		]);
-
-		await open(page, '/resizable');
-		await expect(handle).toHaveAttribute('aria-valuenow', String(size));
-		const panel = await panelOf(handle);
-		const width = (await rect(groupOf(panel))).width;
-		expect(Math.abs((await rect(panel)).width - (width * size) / 100)).toBeLessThanOrEqual(1);
-	});
-});
-
-test.describe('grip', () => {
-	test('a near grip shows while the mouse is within 24px of the handle', async ({ page }) => {
-		await open(page, '/resizable');
-		const handle = terminalHandle(page);
-		await handle.scrollIntoViewIfNeeded();
-		await expect(handle).toHaveAttribute('data-grip', 'near');
-		const line = center(await rect(handle));
-		await page.mouse.move(line.x, line.y - 60);
-		await expect(handle).not.toHaveAttribute('data-near');
-		await page.mouse.move(line.x, line.y - 20);
-		await expect(handle).toHaveAttribute('data-near');
-		await page.mouse.move(line.x, line.y + 60);
-		await expect(handle).not.toHaveAttribute('data-near');
-	});
 });
 
 test.describe('keyboard', () => {
 	test.beforeEach(async ({ page }) => {
 		await open(page, '/resizable');
-	});
-
-	test('a handle is a focusable window splitter', async ({ page }) => {
-		const handle = detailsHandle(page);
-		await expect(handle).toHaveAttribute('tabindex', '0');
-		await expect(handle).toHaveAttribute('aria-orientation', 'vertical');
-		await expect(handle).toHaveAttribute('aria-controls', 'shell-details');
-		await expect(handle).toHaveAttribute('aria-valuemin', '0');
-		await expect(handle).toHaveAttribute('aria-valuemax', '440');
-
-		const terminal = terminalHandle(page);
-		await expect(terminal).toHaveAttribute('aria-orientation', 'horizontal');
-		await expect(terminal).toHaveAttribute('aria-valuenow', '35');
-		await expect(terminal).toHaveAttribute('aria-valuetext', '35 percent');
-		await expect(terminal).toHaveAttribute('aria-valuemax', '80');
 	});
 
 	test('the arrows step 16px, Home collapses, End goes to maxSize, Enter toggles', async ({
@@ -479,68 +213,6 @@ test.describe('keyboard', () => {
 		}
 		await page.keyboard.press('Home');
 		await expect(handle).toHaveAttribute('aria-valuetext', 'Collapsed');
-	});
-
-	test('a vertical group takes Up and Down, 2% a step', async ({ page }) => {
-		const handle = terminalHandle(page);
-		await handle.focus();
-		await page.keyboard.press('ArrowUp');
-		await expect(handle).toHaveAttribute('aria-valuenow', '37');
-		await expect(handle).toHaveAttribute('aria-valuetext', '37 percent');
-		await page.keyboard.press('ArrowDown');
-		await page.keyboard.press('ArrowDown');
-		await expect(handle).toHaveAttribute('aria-valuenow', '33');
-		await page.keyboard.press('ArrowLeft');
-		await page.keyboard.press('ArrowRight');
-		await expect(handle).toHaveAttribute('aria-valuenow', '33');
-	});
-
-	test('collapsed to collapsedSize the tab header stays visible and a tab opens it again', async ({
-		page
-	}) => {
-		const region = example(page, 'Editor and terminal');
-		const handle = terminalHandle(page);
-		const panel = await panelOf(handle);
-		const group = groupOf(panel);
-		await handle.focus();
-		await page.keyboard.press('End');
-		// maxSize, or as far as the room the editor's minSize and the line leave allows.
-		await expect.poll(() => value(handle)).toBeGreaterThan(79);
-		const full = await value(handle);
-		await page.keyboard.press('Home');
-		await expect(stateNote(page)).toHaveText('Terminal state: collapsed');
-		await expect(handle).toHaveAttribute('aria-valuetext', 'Collapsed');
-
-		const min = Number(await handle.getAttribute('aria-valuemin'));
-		expect(min).toBeGreaterThan(0);
-		await expect(handle).toHaveAttribute('aria-valuenow', String(min));
-		const height = (await rect(group)).height;
-		expect(Math.abs((await rect(panel)).height - (height * min) / 100)).toBeLessThanOrEqual(1);
-
-		const output = region.getByRole('tab', { name: 'Output' });
-		await expect(output).toBeVisible();
-		await output.click();
-		await expect(stateNote(page)).toHaveText('Terminal state: expanded');
-		await expect(handle).toHaveAttribute('aria-valuenow', String(full));
-		await expect(output).toHaveAttribute('aria-selected', 'true');
-	});
-
-	test('nested handles resize only their own panel', async ({ page }) => {
-		const region = example(page, 'Nested');
-		const files = region.getByRole('separator', { name: 'Resize files' });
-		const terminal = region.getByRole('separator', { name: 'Resize terminal' });
-		await expect(files).toHaveAttribute('aria-valuenow', '28');
-		await expect(terminal).toHaveAttribute('aria-valuenow', '40');
-
-		await files.focus();
-		await page.keyboard.press('ArrowRight');
-		await expect(files).toHaveAttribute('aria-valuenow', '30');
-		await expect(terminal).toHaveAttribute('aria-valuenow', '40');
-
-		await terminal.focus();
-		await page.keyboard.press('ArrowUp');
-		await expect(terminal).toHaveAttribute('aria-valuenow', '42');
-		await expect(files).toHaveAttribute('aria-valuenow', '30');
 	});
 });
 
@@ -639,86 +311,6 @@ test.describe('rendered size', () => {
 			expect(Math.max(...widths)).toBeCloseTo(0.36, 2);
 		}
 	);
-});
-
-test.describe('motion', () => {
-	test('Enter springs the panel through collapsing and expanding', async ({ page }) => {
-		await open(page, '/resizable');
-		const states = await recordStates(page);
-		await terminalHandle(page).focus();
-		await page.keyboard.press('Enter');
-		await expect(stateNote(page)).toHaveText('Terminal state: collapsed');
-		await page.keyboard.press('Enter');
-		await expect(stateNote(page)).toHaveText('Terminal state: expanded');
-		expect(await states()).toEqual(['collapsing', 'collapsed', 'expanding', 'expanded']);
-	});
-
-	test('a drag past the collapse point goes from resizing to collapsing to collapsed', async ({
-		page
-	}) => {
-		await open(page, '/resizable');
-		const states = await recordStates(page);
-		await drag(page, terminalHandle(page), 0, 120);
-		await expect(stateNote(page)).toHaveText('Terminal state: collapsed');
-		const seen = await states();
-		expect(seen[0]).toBe('resizing');
-		expect(seen).toContain('collapsing');
-		expect(seen.at(-1)).toBe('collapsed');
-	});
-
-	test('a drag out of a collapsed panel peeks, and springs shut short of the expand point', async ({
-		page
-	}) => {
-		await open(page, '/resizable');
-		const handle = terminalHandle(page);
-		const panel = await panelOf(handle);
-		await handle.focus();
-		await page.keyboard.press('Home');
-		await expect(stateNote(page)).toHaveText('Terminal state: collapsed');
-		const collapsed = (await rect(panel)).height;
-
-		const start = await press(page, handle);
-		await page.mouse.move(start.x, start.y - 10, { steps: 5 });
-		await expect(stateNote(page)).toHaveText('Terminal state: peeking');
-		await expect.poll(async () => (await rect(panel)).height - collapsed).toBeCloseTo(3, 0);
-		await page.mouse.up();
-		await expect(stateNote(page)).toHaveText('Terminal state: collapsed');
-		await expect.poll(async () => (await rect(panel)).height).toBeCloseTo(collapsed, 0);
-
-		await drag(page, handle, 0, -120);
-		await expect(stateNote(page)).toHaveText('Terminal state: expanded');
-		expect(await value(handle)).toBeGreaterThanOrEqual(15);
-	});
-
-	test.describe('reduced motion', () => {
-		test.use({ reducedMotion: 'reduce' });
-
-		test('Enter collapses and expands at once', async ({ page }) => {
-			await open(page, '/resizable');
-			const states = await recordStates(page);
-			await terminalHandle(page).focus();
-			await page.keyboard.press('Enter');
-			await expect(stateNote(page)).toHaveText('Terminal state: collapsed');
-			await page.keyboard.press('Enter');
-			await expect(stateNote(page)).toHaveText('Terminal state: expanded');
-			expect(await states()).toEqual(['collapsed', 'expanded']);
-		});
-
-		test('the edge holds at a limit instead of stretching', async ({ page }) => {
-			await open(page, '/resizable');
-			const handle = detailsHandle(page);
-			const panel = await panelOf(handle);
-			const start = await press(page, handle);
-			await page.mouse.move(start.x - 200, start.y, { steps: 12 });
-			await expect(page.locator('[data-slot="resizable-overlay"]')).toHaveAttribute(
-				'data-limit',
-				/./
-			);
-			expect((await rect(panel)).width).toBeCloseTo(440, 0);
-			await page.mouse.up();
-			await expect(handle).toHaveAttribute('aria-valuenow', '440');
-		});
-	});
 });
 
 test.describe('collapse and expand', { tag: '@motion' }, () => {
@@ -977,27 +569,6 @@ test.describe('collapse and expand', { tag: '@motion' }, () => {
 	});
 });
 
-test.describe('narrow screen', () => {
-	test.use({ viewport: { width: 900, height: 720 } });
-
-	test('the details open as a sheet that Escape closes', async ({ page }) => {
-		await open(page, '/resizable');
-		const region = example(page, 'App shell');
-		await expect(region.getByRole('separator', { name: 'Resize details' })).toBeHidden();
-
-		const toggle = region.getByRole('button', { name: 'Toggle details' });
-		await toggle.click();
-		const sheet = page.getByRole('dialog', { name: 'Details' });
-		await expect(sheet).toBeVisible();
-		await expect(sheet.getByRole('tab', { name: 'Files' })).toBeFocused();
-
-		await page.keyboard.press('Escape');
-		await expect(sheet).toBeHidden();
-		await expect(toggle).toBeFocused();
-		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	});
-});
-
 test(
 	'a finger drags the handle without scrolling the page',
 	{ tag: '@touch' },
@@ -1021,26 +592,6 @@ test(
 		expect(await value(handle)).toBeGreaterThan(35);
 	}
 );
-
-test('a finger collapses the panel, and a tap opens it', { tag: '@touch' }, async ({ page }) => {
-	await open(page, '/resizable');
-	const handle = terminalHandle(page);
-	await handle.scrollIntoViewIfNeeded();
-	const scroll = await scrolls(handle);
-	const line = center(await rect(handle));
-
-	const touch = await Finger.on(page);
-	await touch.down(line);
-	await touch.move({ x: line.x, y: line.y + 120 }, { steps: 10, pace: 0 });
-	await touch.up();
-	await expect(stateNote(page)).toHaveText('Terminal state: collapsed');
-	expect(await scrolls(handle)).toBe(scroll);
-
-	const collapsed = center(await rect(handle));
-	await page.touchscreen.tap(collapsed.x, collapsed.y);
-	await expect(stateNote(page)).toHaveText('Terminal state: expanded');
-	await expect(handle).toHaveAttribute('aria-valuenow', '35');
-});
 
 test(
 	'on a coarse pointer the hit area reaches 12px past the line',

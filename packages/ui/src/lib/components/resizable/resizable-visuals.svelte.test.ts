@@ -92,6 +92,7 @@ test('collapsed in a vertical group, the pill lies across the line', async () =>
 test('with grip, the handle shows a grip of dots centered on the line, across it in a vertical group, and gives way to the pill', async () => {
 	const plain = await render(ResizableHarness);
 	expect(handle().element().querySelector('[data-slot="resizable-grip"]')).toBeNull();
+	expect(handle().element().hasAttribute('data-grip')).toBe(false);
 	await plain.unmount();
 
 	const horizontal = await render(ResizableHarness, { grip: 'always', collapsible: true });
@@ -120,16 +121,6 @@ test('with grip, the handle shows a grip of dots centered on the line, across it
 	const [bx, by] = center(box(handle().element()));
 	expect(ax).toBeCloseTo(bx, 1);
 	expect(ay).toBeCloseTo(by, 1);
-});
-
-test('with grip off, the handle has no grip', async () => {
-	const plain = await render(ResizableHarness);
-	expect(handle().element().querySelector('[data-slot="resizable-grip"]')).toBeNull();
-	await plain.unmount();
-
-	await render(ResizableHarness, { grip: 'off' });
-	expect(handle().element().querySelector('[data-slot="resizable-grip"]')).toBeNull();
-	expect(handle().element().hasAttribute('data-grip')).toBe(false);
 });
 
 test('with grip always, the grip shows wherever the mouse is', async () => {

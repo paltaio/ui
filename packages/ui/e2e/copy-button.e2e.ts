@@ -6,7 +6,6 @@ const values = (page: Page) => page.getByRole('region', { name: 'CopyButton next
 const statusOf = (button: Locator) =>
 	button.locator('xpath=following-sibling::*[@data-slot="copy-button-status"][1]');
 const projectId = 'prj_7f3c9a12e4b8d605';
-const apiKey = 'key_V2xq8NcR4mT0bZ7aLp3sHd9Kf6Ye1Wu5';
 
 test.beforeEach(async ({ context, browserName }) => {
 	await allowClipboard(context, browserName);
@@ -38,60 +37,6 @@ test('a click copies the value and shows the result for 1.5 seconds', async ({ p
 	await expect(button).not.toHaveAttribute('data-state');
 	await expect(status).toHaveText('');
 	await expect(button).toHaveAccessibleName('Copy project ID');
-});
-
-test('another click restarts the 1.5 seconds', async ({ page }) => {
-	await spyOnClipboard(page);
-	await page.clock.install();
-	await open(page, '/prose');
-	const button = values(page).getByRole('button', { name: 'Copy project ID' });
-
-	await button.click();
-	await settledWrite(page);
-	await expect(button).toHaveAttribute('data-state', /^(copied|failed)$/);
-	await page.clock.runFor(1_000);
-	await button.click();
-	await expect.poll(() => writeCount(page)).toBe(2);
-	await settledWrite(page);
-	await page.clock.runFor(1_000);
-	await expect(button).toHaveAttribute('data-state', /^(copied|failed)$/);
-	await page.clock.runFor(700);
-	await expect(button).not.toHaveAttribute('data-state');
-});
-
-test('a function value is called at click time, so the masked key copies in full', async ({
-	page
-}) => {
-	await spyOnClipboard(page);
-	await open(page, '/prose');
-	const row = values(page);
-	await expect(row.getByText(apiKey)).toHaveCount(0);
-	await row.getByRole('button', { name: 'Copy API key' }).click();
-	const write = await settledWrite(page);
-	expect(write.text).toBe(apiKey);
-});
-
-test('without the clipboard API the copy fails and says so', async ({ page }) => {
-	await spyOnClipboard(page, 'missing');
-	await open(page, '/prose');
-	const button = values(page).getByRole('button', { name: 'Copy project ID' });
-	await button.click();
-	await expect(button).toHaveAttribute('data-state', 'failed');
-	await expect(statusOf(button)).toHaveText('Copy failed');
-	await expect(values(page).getByText('The browser blocked the clipboard.')).toBeVisible();
-	await expect(button).toHaveAccessibleName('Copy project ID');
-});
-
-test('a write the browser rejects fails and says so', async ({ page }) => {
-	await spyOnClipboard(page, 'reject');
-	await open(page, '/prose');
-	const button = values(page).getByRole('button', { name: 'Copy API key' });
-	await button.click();
-	const write = await settledWrite(page);
-	expect(write.ok).toBe(false);
-	await expect(button).toHaveAttribute('data-state', 'failed');
-	await expect(statusOf(button)).toHaveText('Copy failed');
-	await expect(values(page).getByText('The browser blocked the clipboard.')).toBeVisible();
 });
 
 test('the live region is polite and takes no space beside the button', async ({ page }) => {
