@@ -163,16 +163,20 @@ function countGlides(root: HTMLElement) {
 }
 
 /**
- * Presses the jump control and returns the view at the press and the press's `timeStamp`.
+ * Presses the jump control and returns the view at the press, the press's `timeStamp` and the
+ * sampler's frame count.
  */
-function press(jump: HTMLElement, s: { now(): { top: number; height: number; client: number } }) {
+function press(
+	jump: HTMLElement,
+	s: { frame: number; now(): { top: number; height: number; client: number } }
+) {
 	let time = NaN;
 	const note = (event: Event) => (time = event.timeStamp);
 	jump.addEventListener('click', note, { capture: true });
 	const view = s.now();
 	jump.click();
 	jump.removeEventListener('click', note, { capture: true });
-	return { ...view, time } satisfies Activation;
+	return { ...view, time, frame: s.frame } satisfies Activation;
 }
 
 /**
@@ -183,7 +187,7 @@ function expectGlide(samples: Sample[], activation: Activation) {
 	const { problems, landing } = checkGlide(samples, activation);
 	expect(problems, 'the glide').toEqual([]);
 	if (!landing) throw new Error('the glide never landed');
-	return samples.find((s) => s.time === landing.time)?.frame ?? Infinity;
+	return landing.frame;
 }
 
 /** The harness at 200 messages, with a smooth jump. */

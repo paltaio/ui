@@ -18,8 +18,9 @@ export function ease(x: number) {
 	return at((low + high) / 2, y1, y2);
 }
 
-/** The view in one frame: the frame's time, the offset, the sizes and the glide flag. */
+/** The view in one frame: the frame's number and time, the offset, the sizes and the glide flag. */
 export interface GlideSample {
+	frame: number;
 	time: number;
 	top: number;
 	height: number;
@@ -28,8 +29,13 @@ export interface GlideSample {
 	gliding: boolean;
 }
 
-/** The view when the jump was pressed, and the press's `timeStamp`. */
+/**
+ * The view when the jump was pressed, the press's `timeStamp`, and the number of the last frame
+ * counted before the press. Samples of later frames are the ones after the press: Firefox gives
+ * event time stamps in whole milliseconds, so a frame from before the press can carry a later time.
+ */
 export interface Activation {
+	frame: number;
 	time: number;
 	top: number;
 	height: number;
@@ -52,11 +58,12 @@ export function nearEnd(distance: number) {
  * Checks a smooth jump against its timing and motion, from the samples of the frames after the
  * press, each with the timestamp of the frame it was laid out in. The glide covers at most
  * `min(3 x viewport height, 1800px)`: from farther, the view first snaps to that distance from the
- * end. It lands no earlier than when the 400ms curve is within 1px of the end (any time for a
- * glide under 100px), and no later than the first frame at or after 400ms. No step goes back by
- * more than 0.5px, each moves at least 1px until landing, and the progress at each frame lies
- * between the curve at the previous frame's time and the curve at this frame's time, give or take
- * 0.02. Returns what is wrong, and the landing sample.
+ * end. It lands, at the end within half a pixel, no earlier than when the 400ms curve is within
+ * 1px of the end (any time for a glide under 100px), and no later than the first frame at or after
+ * 400ms. Half a pixel, because Firefox places a scroll write up to half a pixel from its target. No
+ * step goes back by more than 0.5px, each moves at least 0.5px until landing, and the progress at
+ * each frame lies between the curve at the previous frame's time and the curve at this frame's
+ * time, give or take 0.02. Returns what is wrong, and the landing sample.
  */
 export function checkGlide(samples: GlideSample[], activation: Activation) {
 	const problems: string[] = [];
@@ -65,8 +72,8 @@ export function checkGlide(samples: GlideSample[], activation: Activation) {
 	const glide = Math.min(3 * activation.client, 1800);
 	const start = distance > glide ? endAt - glide : activation.top;
 	const covered = endAt - start;
-	const after = samples.filter((s) => s.time > activation.time);
-	const landingIndex = after.findIndex((s) => Math.abs(s.fromEnd) < 1);
+	const after = samples.filter((s) => s.frame > activation.frame);
+	const landingIndex = after.findIndex((s) => Math.abs(s.fromEnd) <= 0.5);
 	if (landingIndex < 0) return { problems: ['it never landed'], landing: undefined };
 	const landing = after[landingIndex];
 	const landedAt = landing.time - activation.time;

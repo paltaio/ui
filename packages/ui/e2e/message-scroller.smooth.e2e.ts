@@ -61,8 +61,7 @@ interface Probe {
 	frame: number;
 	/** The frame's time, from the probe's animation-frame callback. */
 	time: number;
-	activation: number;
-	/** The view at the last press on a jump control, and the press's `timeStamp`. */
+	/** The view at the last press on a jump control, the press's `timeStamp` and the frame count. */
 	pressed: Activation | null;
 	writes: Write[];
 	samples: Sample[];
@@ -84,7 +83,6 @@ const instrument = (page: Page) =>
 		const probe: Probe = {
 			frame: 0,
 			time: 0,
-			activation: -1,
 			pressed: null,
 			writes: [],
 			samples: [],
@@ -136,13 +134,13 @@ const instrument = (page: Page) =>
 					event.target instanceof Element &&
 					event.target.closest('[data-slot="message-scroller-jump"]');
 				if (!jump) return;
-				probe.activation = probe.frame;
 				const viewport = jump
 					.closest('[data-slot="message-scroller"]')
 					?.querySelector('[data-slot="message-scroller-end"]')
 					?.closest('[data-slot="scroll-area-viewport"]');
 				if (!viewport) return;
 				probe.pressed = {
+					frame: probe.frame,
 					time: event.timeStamp,
 					top: viewport.scrollTop,
 					height: viewport.scrollHeight,
@@ -211,7 +209,6 @@ const probeOf = (page: Page) =>
 		if (!probe) throw new Error('no probe');
 		return {
 			frame: probe.frame,
-			activation: probe.activation,
 			pressed: probe.pressed,
 			writes: probe.writes,
 			samples: probe.samples
@@ -253,7 +250,7 @@ function expectGlide(samples: Sample[], pressed: Activation | null) {
 	if (!pressed) throw new Error('the press did not land');
 	const { problems, landing } = checkGlide(samples, pressed);
 	expect(problems, 'the glide').toEqual([]);
-	return landing ? (samples.find((s) => s.time === landing.time)?.frame ?? Infinity) : Infinity;
+	return landing?.frame ?? Infinity;
 }
 
 /** Fails unless every sample from `from` on is at the end. */
@@ -571,8 +568,9 @@ for (const mode of modes) {
 					await click(t.jump);
 					await expect(t.viewport).toBeFocused();
 					await framesFrom(page, 20);
-					const { samples, activation } = await probeOf(page);
-					const after = samples.filter((s) => s.frame > activation);
+					const { samples, pressed } = await probeOf(page);
+					if (!pressed) throw new Error('the press did not land');
+					const after = samples.filter((s) => s.frame > pressed.frame);
 					expect(after.length).toBeGreaterThan(10);
 					expect(
 						after.filter((s) => Math.abs(s.fromEnd) >= 1 || s.gliding).map((s) => s.frame),
