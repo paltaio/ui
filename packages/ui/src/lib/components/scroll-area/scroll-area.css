@@ -49,6 +49,17 @@
 	}
 
 	/*
+	 * Rows a vertical scroller cuts off still count as in view for scrollers outside it, so a page
+	 * can anchor on one. That row moves when content above it in the viewport changes size, while
+	 * the area keeps its size, and the page would scroll by the change. The viewport's own
+	 * anchoring is unaffected: it reads only its own value and the boxes inside it.
+	 */
+	.palta-scroll-area[data-orientation='vertical'],
+	.palta-scroll-area[data-orientation='both']:is([data-overflow-y-start], [data-overflow-y-end]) {
+		overflow-anchor: none;
+	}
+
+	/*
 	 * A scroller's intrinsic width includes its content, so a wide table would widen every grid
 	 * and flex ancestor instead of scrolling. With a horizontal axis the width comes from the
 	 * container alone.

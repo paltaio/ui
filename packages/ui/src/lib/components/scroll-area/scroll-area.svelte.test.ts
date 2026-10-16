@@ -2,8 +2,9 @@ import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { hoverStart, wait } from '../shared.test.utils.js';
+import { frames, hoverStart, wait } from '../shared.test.utils.js';
 import { unregister } from '../style.test.utils.js';
+import ScrollAreaAnchorHarness from './ScrollAreaAnchorHarness.test.svelte';
 import ScrollAreaHarness from './ScrollAreaHarness.test.svelte';
 import ScrollAreaNested from './ScrollAreaNested.test.svelte';
 import { inset, parts, snapped, trackPointer } from './scroll-area.test.utils.js';
@@ -446,6 +447,44 @@ test('viewportRef holds the viewport, and scrollIntoView moves the thumb', async
 	await expect
 		.poll(() => thumb.getBoundingClientRect().bottom)
 		.toBeCloseTo(bar.getBoundingClientRect().bottom - inset(bar), 1);
+});
+
+test('content that grows inside the area leaves a page scrolled past its top where it is', async () => {
+	const { rerender } = await render(ScrollAreaAnchorHarness);
+	const outer = page.getByTestId('page').element() as HTMLElement;
+	const area = page.getByTestId('area').element();
+	const viewport = area.querySelector('[data-slot="scroll-area-viewport"]')!;
+	// The bottom edge of the area 40px below the top of the page's view: the rows the area cuts
+	// off below it lie in the page's view.
+	outer.scrollTop += area.getBoundingClientRect().bottom - outer.getBoundingClientRect().top - 40;
+	await frames(2);
+	const before = outer.scrollTop;
+	expect(before).toBeGreaterThan(0);
+	expect(viewport.scrollTop).toBe(0);
+
+	await rerender({ grow: 100 });
+	await frames(2);
+	expect(outer.scrollTop).toBe(before);
+});
+
+test('a page scrolled into an area that does not scroll vertically holds the rows in view as content above them grows', async () => {
+	const { rerender } = await render(ScrollAreaAnchorHarness, {
+		orientation: 'both',
+		bounded: false
+	});
+	const outer = page.getByTestId('page').element() as HTMLElement;
+	const area = page.getByTestId('area').element();
+	// The top of the area 200px above the top of the page's view, which its rows fill.
+	outer.scrollTop += area.getBoundingClientRect().top - outer.getBoundingClientRect().top + 200;
+	await frames(2);
+	const before = outer.scrollTop;
+	const row = page.getByTestId('row').nth(8).element();
+	const y = row.getBoundingClientRect().top;
+
+	await rerender({ grow: 100 });
+	await frames(2);
+	expect(outer.scrollTop).toBe(before + 100);
+	expect(row.getBoundingClientRect().top).toBe(y);
 });
 
 test('the scrollbars and the edge fades change at once under reduced motion', async () => {

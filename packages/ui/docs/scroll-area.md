@@ -132,6 +132,7 @@ Attributes the component does not name, such as `style` and `id`, go to the root
 ## Behavior
 
 - The viewport is a native scroll container with its scrollbars hidden. Wheel, trackpad, touch with momentum, keyboard, scroll anchoring, `scrollIntoView`, and `scrollTo` work as on any element that scrolls; the component never sets the scroll position on its own.
+- A page or other scroller around the area takes no scroll anchor inside it while the area scrolls vertically: always with `vertical`, and with `both` while the content overflows vertically. Content inside that grows or shrinks then leaves the page where it is. The viewport still anchors its own content. A `both` area whose rows all show, such as a table with no height limit, stays a place the page can anchor.
 - The scrollbars lie over the content at the end edge and the bottom edge, so they take no space and the content never shifts when they appear. In right-to-left text the vertical scrollbar is on the left and the horizontal thumb starts at the right. The direction comes from the `dir` attribute on the area or its nearest ancestor that has one, not from `Config` or the CSS `direction` property.
 - `type` sets when they show:
   - `hover`: while a mouse or pen pointer is over the area, and while it scrolls, so touch and keyboard scrolling show them too.
