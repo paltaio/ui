@@ -2,7 +2,9 @@ import axe from 'axe-core';
 import { expect, onTestFinished, test } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { frames } from '../shared.test.utils.js';
 import Spinner from './Spinner.svelte';
+import SpinnerAnchorHarness from './SpinnerAnchorHarness.test.svelte';
 import SpinnerHarness from './SpinnerHarness.test.svelte';
 
 const violations = async (container: HTMLElement) => (await axe.run(container)).violations;
@@ -53,6 +55,27 @@ test('stops rotating when the user prefers reduced motion', async () => {
 	await commands.emulateReducedMotion(true);
 	expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true);
 	expect(iconAnimation(container)).toBe('none');
+});
+
+test('a turning spinner at the top of a scrolled view leaves the view where it is', async () => {
+	const { rerender } = await render(SpinnerAnchorHarness);
+	const scroller = page.getByTestId('scroller').element() as HTMLElement;
+	const icon = scroller.querySelector('[data-slot="spinner"] [data-slot="icon"]')!;
+	// The icon's top 4px above the top of the view, so the line holding it is cut off there.
+	scroller.scrollTop += icon.getBoundingClientRect().top - scroller.getBoundingClientRect().top + 4;
+	// Two moments of the turn an eighth of a turn apart, with the view laid out at each.
+	const [turn] = icon.getAnimations();
+	turn.pause();
+	turn.currentTime = 0;
+	await rerender({ grow: 1 });
+	await frames(2);
+	const before = scroller.scrollTop;
+	expect(before).toBeGreaterThan(0);
+
+	turn.currentTime = Number(turn.effect?.getComputedTiming().duration) / 8;
+	await rerender({ grow: 100 });
+	await frames(2);
+	expect(scroller.scrollTop).toBe(before);
 });
 
 test('merges class values after its own class', async () => {

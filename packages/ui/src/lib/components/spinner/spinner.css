@@ -6,7 +6,13 @@
 		vertical-align: middle;
 	}
 
+	/*
+	 * Never a scroll anchor: Firefox measures an anchor through its rotation, so a scroller
+	 * anchored on the icon would move with it on every layout. The spinner's own box can still be
+	 * the anchor.
+	 */
 	.palta-spinner-icon {
+		overflow-anchor: none;
 		animation: palta-spinner-turn calc(var(--palta-duration-slow) * 3) linear infinite;
 	}
 
