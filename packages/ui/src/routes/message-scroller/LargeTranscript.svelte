@@ -3,7 +3,7 @@
 	import JumpSelect from './JumpSelect.svelte';
 	import Message from './Message.svelte';
 	import StreamToggle from './StreamToggle.svelte';
-	import { Reply, Stream } from './stream.svelte.js';
+	import { Reply, Stream } from '../stream.svelte.js';
 	import { messages, replying, type Message as Item } from './transcript.js';
 
 	const count = 2000;

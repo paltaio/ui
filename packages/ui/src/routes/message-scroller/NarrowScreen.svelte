@@ -2,7 +2,7 @@
 	import { MessageScroller, Textarea } from '#lib';
 	import Message from './Message.svelte';
 	import StreamToggle from './StreamToggle.svelte';
-	import { Reply, Stream } from './stream.svelte.js';
+	import { Reply, Stream } from '../stream.svelte.js';
 	import { messages, replying, type Message as Item } from './transcript.js';
 
 	const reply = new Reply();

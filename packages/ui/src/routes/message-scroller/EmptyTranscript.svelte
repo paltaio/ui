@@ -2,7 +2,7 @@
 	import { Button, EmptyState, MessageScroller } from '#lib';
 	import { iconComment } from '#lib/icons/index.js';
 	import Message from './Message.svelte';
-	import { Reply, Stream } from './stream.svelte.js';
+	import { Reply, Stream } from '../stream.svelte.js';
 	import { note, type Message as Item } from './transcript.js';
 
 	const paragraphWords = 24;

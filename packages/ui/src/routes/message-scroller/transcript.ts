@@ -1,4 +1,4 @@
-import type { Reply } from './stream.svelte.js';
+import type { Reply } from '../stream.svelte.js';
 
 export type Block =
 	| { type: 'text'; text: string }

@@ -22,6 +22,7 @@
 @import '../components/icon/icon.css';
 @import '../components/input/input.css';
 @import '../components/kbd/kbd.css';
+@import '../components/message/message.css';
 @import '../components/message-scroller/message-scroller.css';
 @import '../components/popover/popover.css';
 @import '../components/prose/prose.css';

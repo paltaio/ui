@@ -1,0 +1,154 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/* A column whose parts sit on the message's side, sized to their content. */
+	/*
+	 * Each message sets the reveal of the hover rows inside it, so in nested messages a row follows
+	 * the nearest one.
+	 */
+	.palta-message {
+		--palta-message-reveal: 0;
+		--palta-message-reveal-time: var(--palta-duration-hover);
+
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--palta-space-1);
+		min-inline-size: 0;
+	}
+
+	.palta-message[data-align='end'] {
+		align-items: flex-end;
+	}
+
+	.palta-message-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--palta-space-2);
+		max-inline-size: 100%;
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+	}
+
+	.palta-message[data-align='end'] > .palta-message-header {
+		justify-content: flex-end;
+	}
+
+	.palta-message-author {
+		color: var(--palta-color-content-secondary);
+		font-weight: var(--palta-weight-medium);
+	}
+
+	.palta-message-time {
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Wide content such as a code block scrolls inside the body and never widens the message. */
+	.palta-message-body {
+		min-inline-size: 0;
+		max-inline-size: 100%;
+	}
+
+	.palta-message[data-variant='plain'] > .palta-message-body {
+		align-self: stretch;
+	}
+
+	.palta-message[data-variant='bubble'] > .palta-message-body {
+		max-inline-size: var(--palta-message-bubble-max, 80%);
+		padding-block: var(--palta-space-2);
+		padding-inline: var(--palta-space-3);
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-surface-card);
+		box-shadow:
+			inset 0 1px 0 var(--palta-color-edge-light),
+			0 0 0 1px var(--palta-color-border-subtle);
+	}
+
+	.palta-message-streaming {
+		display: block;
+		inline-size: var(--palta-space-2);
+		block-size: var(--palta-space-2);
+		border-radius: var(--palta-radius-full);
+		background-color: var(--palta-color-content-tertiary);
+		pointer-events: none;
+		animation: palta-message-pulse 900ms ease-in-out infinite alternate;
+	}
+
+	.palta-message-streaming:not(:first-child) {
+		margin-block-start: var(--palta-space-2);
+	}
+
+	[data-rm] .palta-message-streaming {
+		animation: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-message-streaming {
+			animation: none;
+		}
+	}
+
+	/* The fill is decoration a forced palette would drop; GrayText keeps the mark visible. */
+	@media (forced-colors: active) {
+		.palta-message-streaming {
+			forced-color-adjust: none;
+			background-color: GrayText;
+		}
+	}
+
+	@keyframes palta-message-pulse {
+		to {
+			opacity: 0.3;
+		}
+	}
+
+	.palta-message-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--palta-space-1);
+		max-inline-size: 100%;
+	}
+
+	.palta-message:hover {
+		--palta-message-reveal: 1;
+	}
+
+	/* A button focused by a click shows no ring, so the row hides with the pointer as it leaves. */
+	.palta-message:has(:focus-visible) {
+		--palta-message-reveal: 1;
+		--palta-message-reveal-time: 0s;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.palta-message .palta-message-actions[data-reveal='hover'] {
+			opacity: var(--palta-message-reveal);
+			transition: opacity var(--palta-message-reveal-time) var(--palta-ease-standard);
+		}
+	}
+
+	/* Any touch screen shows the row, so the first tap on an action presses it. */
+	@media (any-pointer: coarse) {
+		.palta-message .palta-message-actions[data-reveal='hover'] {
+			opacity: 1;
+		}
+	}
+
+	/* A finger gets 44px around each button, the look unchanged, and neighboring areas meet. */
+	@media (pointer: coarse) {
+		.palta-message-actions {
+			gap: var(--palta-space-4);
+		}
+
+		.palta-message-actions > .palta-button::before {
+			position: absolute;
+			inset-block: min(0px, calc((100% - 44px) / 2));
+			inset-inline: min(0px, calc((100% - 44px) / 2));
+			content: '';
+		}
+	}
+}

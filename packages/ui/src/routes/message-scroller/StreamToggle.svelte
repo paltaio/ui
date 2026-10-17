@@ -4,7 +4,7 @@ Starts and stops a gallery reply stream.
 -->
 <script lang="ts">
 	import { Button } from '#lib';
-	import type { Reply, Speed, Stream } from './stream.svelte.js';
+	import type { Reply, Speed, Stream } from '../stream.svelte.js';
 
 	let { stream, reply, speed }: { stream: Stream; reply: Reply; speed: Speed } = $props();
 </script>
