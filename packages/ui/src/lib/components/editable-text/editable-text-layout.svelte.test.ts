@@ -2,7 +2,7 @@ import type { ComponentProps } from 'svelte';
 import { expect, onTestFinished, test } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { resolve } from '../style.test.utils.js';
+import { contentBox, near, resolve } from '../style.test.utils.js';
 import {
 	button,
 	field,
@@ -16,18 +16,6 @@ import {
 } from './editable-text.test.utils.js';
 import Harness from './EditableTextHarness.test.svelte';
 
-/** The box inside the border and padding of an element. */
-function contentBox(element: Element) {
-	const box = element.getBoundingClientRect();
-	const style = getComputedStyle(element);
-	const px = (value: string) => Number.parseFloat(value);
-	const left = box.left + px(style.borderLeftWidth) + px(style.paddingLeft);
-	const top = box.top + px(style.borderTopWidth) + px(style.paddingTop);
-	const right = box.right - px(style.borderRightWidth) - px(style.paddingRight);
-	const bottom = box.bottom - px(style.borderBottomWidth) - px(style.paddingBottom);
-	return { left, top, width: right - left, height: bottom - top };
-}
-
 function font(element: Element) {
 	const { fontFamily, fontSize, fontWeight, lineHeight, letterSpacing } = getComputedStyle(element);
 	return { fontFamily, fontSize, fontWeight, lineHeight, letterSpacing };
@@ -36,8 +24,6 @@ function font(element: Element) {
 type HarnessProps = ComponentProps<typeof Harness>;
 
 const control = () => field().element() as HTMLInputElement | HTMLTextAreaElement;
-const near = (a: number, b: number, what: string) =>
-	expect(Math.abs(a - b), `${what}: ${a} vs ${b}`).toBeLessThanOrEqual(1);
 
 const long =
 	'Rotate the TLS certificates on the public load balancers, then restart the proxies one group at a time.';

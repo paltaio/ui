@@ -1,4 +1,4 @@
-import { onTestFinished } from 'vitest';
+import { expect, onTestFinished } from 'vitest';
 
 /**
  * Takes the `@property` rules for the custom properties whose names start with `prefix` out of
@@ -24,15 +24,39 @@ export function unregister(prefix: string) {
 	});
 }
 
-/** A color as the element computes it, so it compares equal to colors read from computed styles. */
-export function resolve(color: string, within: Element) {
-	const probe = document.createElement('span');
-	probe.style.color = color;
-	within.after(probe);
-	const value = getComputedStyle(probe).color;
+/**
+ * A CSS value as the browser computes it for `property` (written as in CSS, such as
+ * `transition-duration`), so it compares equal to values read from computed styles. The probe
+ * sits after `within`, inheriting what it inherits, or at the end of the body.
+ */
+export function computed(property: string, value: string, within?: Element) {
+	const probe = document.createElement('div');
+	probe.style.setProperty(property, value);
+	if (within) within.after(probe);
+	else document.body.append(probe);
+	const result = getComputedStyle(probe).getPropertyValue(property);
 	probe.remove();
-	return value;
+	return result;
 }
+
+/** A color as the element computes it, so it compares equal to colors read from computed styles. */
+export const resolve = (color: string, within: Element) => computed('color', color, within);
+
+/** The box inside the border and padding of an element, in viewport coordinates. */
+export function contentBox(element: Element) {
+	const box = element.getBoundingClientRect();
+	const style = getComputedStyle(element);
+	const px = (value: string) => Number.parseFloat(value);
+	const left = box.left + px(style.borderLeftWidth) + px(style.paddingLeft);
+	const top = box.top + px(style.borderTopWidth) + px(style.paddingTop);
+	const right = box.right - px(style.borderRightWidth) - px(style.paddingRight);
+	const bottom = box.bottom - px(style.borderBottomWidth) - px(style.paddingBottom);
+	return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+/** Fails unless `a` is within a pixel of `b`. */
+export const near = (a: number, b: number, what: string) =>
+	expect(Math.abs(a - b), `${what}: ${a} vs ${b}`).toBeLessThanOrEqual(1);
 
 /** Waits for the animations of the element and everything in it to finish. */
 export const settle = (element: Element) =>

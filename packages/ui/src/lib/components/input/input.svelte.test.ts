@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { iconSearch } from '../../icons/index.js';
-import { resolve, settle } from '../style.test.utils.js';
+import { computed, resolve, settle } from '../style.test.utils.js';
 import CopyEndHarness from './CopyEndHarness.test.svelte';
 import Input from './Input.svelte';
 import InputHarness from './InputHarness.test.svelte';
@@ -17,22 +17,12 @@ const box = (control: Element) => {
 };
 const rect = (element: Element) => element.getBoundingClientRect();
 
-/** A box shadow as the element computes it, so it compares equal to computed shadows. */
-function shadow(value: string, within: Element) {
-	const probe = document.createElement('span');
-	probe.style.boxShadow = value;
-	within.after(probe);
-	const computed = getComputedStyle(probe).boxShadow;
-	probe.remove();
-	return computed;
-}
-
 const mix = (color: string, amount: number, node: Element) =>
 	resolve(`color-mix(in oklab, var(${color}) ${amount}%, transparent)`, node);
 
 /** The raised edge of a soft Button, with the edge of a state laid over it. */
 const raised = (edge: string, node: Element) =>
-	shadow(`0 0 0 1px ${edge}, var(--palta-shadow-raised)`, node);
+	computed('box-shadow', `0 0 0 1px ${edge}, var(--palta-shadow-raised)`, node);
 
 /** The focus ring: its style, width, offset, and color. */
 const outline = (node: Element) => {
@@ -113,7 +103,9 @@ test('a disabled field takes no focus or text, and has a flat subtle edge, the f
 
 	await expect.element(control).toBeDisabled();
 	expect(style.backgroundColor).toBe(resolve('var(--palta-color-control-fill)', node));
-	expect(style.boxShadow).toBe(shadow('0 0 0 1px var(--palta-color-border-subtle)', node));
+	expect(style.boxShadow).toBe(
+		computed('box-shadow', '0 0 0 1px var(--palta-color-border-subtle)', node)
+	);
 	expect(style.color).toBe(resolve('var(--palta-color-content-disabled)', node));
 	expect(style.cursor).toBe('not-allowed');
 	await userEvent.tab();
@@ -140,7 +132,11 @@ test('a read-only field takes focus but no text, and has a flat edge, no fill, a
 
 	expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
 	expect(style.boxShadow).toBe(
-		shadow('0 0 0 1px transparent, 0 0 0 1px var(--palta-color-border-default)', node)
+		computed(
+			'box-shadow',
+			'0 0 0 1px transparent, 0 0 0 1px var(--palta-color-border-default)',
+			node
+		)
 	);
 	expect(style.color).toBe(resolve('var(--palta-color-content-secondary)', node));
 	await control.click();

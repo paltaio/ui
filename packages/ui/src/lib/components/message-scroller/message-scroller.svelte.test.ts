@@ -3,6 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { frame, frames, hoverStart, start, wait } from '../shared.test.utils.js';
+import { computed } from '../style.test.utils.js';
 import MessageScrollerHarness from './MessageScrollerHarness.test.svelte';
 import {
 	awayBy,
@@ -26,16 +27,6 @@ async function readFrom(id: number) {
 	message(id).scrollIntoView({ block: 'start' });
 	await frames(2);
 	expect(Math.abs(topIn(parts().viewport, message(id)))).toBeLessThanOrEqual(1);
-}
-
-/** A token value as the browser computes it for `property`, read from a probe element. */
-function computed(property: 'transitionTimingFunction' | 'transitionDuration', value: string) {
-	const probe = document.createElement('div');
-	probe.style[property] = value;
-	document.body.append(probe);
-	const result = getComputedStyle(probe)[property];
-	probe.remove();
-	return result;
 }
 
 /** The items of a computed list value such as `transition-timing-function`, split at top-level commas. */
@@ -667,7 +658,7 @@ test('on a coarse pointer the jump control takes 44 by 44 pixels of presses and 
 test('hidden, the jump control fades out with the exit easing and lets presses through', async () => {
 	await render(MessageScrollerHarness);
 	const { viewport, jump } = parts();
-	const duration = computed('transitionDuration', 'var(--palta-duration-fast)');
+	const duration = computed('transition-duration', 'var(--palta-duration-fast)');
 	awayBy(viewport, 300);
 	await expect.element(jump).toHaveAttribute('data-state', 'visible');
 
@@ -678,14 +669,14 @@ test('hidden, the jump control fades out with the exit easing and lets presses t
 	).toEqual([]);
 	expect(transitionOf(jump, 'opacity')).toEqual({
 		duration,
-		easing: computed('transitionTimingFunction', 'var(--palta-ease-enter)')
+		easing: computed('transition-timing-function', 'var(--palta-ease-enter)')
 	});
 
 	toEnd(viewport);
 	await expect.element(jump).toHaveAttribute('data-state', 'hidden');
 	expect(transitionOf(jump, 'opacity')).toEqual({
 		duration,
-		easing: computed('transitionTimingFunction', 'var(--palta-ease-exit)')
+		easing: computed('transition-timing-function', 'var(--palta-ease-exit)')
 	});
 	await expect.poll(() => getComputedStyle(jump).visibility).toBe('hidden');
 	expect(getComputedStyle(jump).opacity).toBe('0');

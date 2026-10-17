@@ -2,7 +2,7 @@ import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { resolve } from '../style.test.utils.js';
+import { computed, resolve } from '../style.test.utils.js';
 import SortableListHarness from './SortableListHarness.test.svelte';
 import { focusHandle, handle, list } from './sortable-list.test.utils.js';
 
@@ -23,16 +23,6 @@ const row = (name: string) => {
 const status = () =>
 	document.querySelector('[data-slot="sortable-list-status"]')?.textContent?.trim() ?? '';
 const labels = (items: { label: string }[]) => items.map((item) => item.label);
-
-/** The computed form of a `box-shadow` value, such as a shadow token, next to `node`. */
-function shadow(value: string, node: Element) {
-	const probe = document.createElement('span');
-	probe.style.boxShadow = value;
-	node.after(probe);
-	const computed = getComputedStyle(probe).boxShadow;
-	probe.remove();
-	return computed;
-}
 
 /** Moves the mouse to a point of an element, as fractions of its box, then presses or releases. */
 async function mouse(element: Element, x: number, y: number, button?: 'down' | 'up') {
@@ -456,7 +446,9 @@ test('a held row is raised without growing, and the grip is tertiary until its r
 	expect(getComputedStyle(grip).color).toBe(resolve('var(--palta-color-content-secondary)', node));
 
 	await userEvent.keyboard(' ');
-	expect(getComputedStyle(node).boxShadow).toBe(shadow('var(--palta-shadow-raised)', node));
+	expect(getComputedStyle(node).boxShadow).toBe(
+		computed('box-shadow', 'var(--palta-shadow-raised)', node)
+	);
 	expect(getComputedStyle(node).backgroundImage).toMatch(/^linear-gradient/);
 	expect(getComputedStyle(node).backgroundColor).toBe(
 		resolve('var(--palta-color-surface-overlay)', node)
@@ -495,7 +487,9 @@ test('a dragged row floats over a recessed slot, then settles back to the rest l
 	await mouse(row('Charlie'), 0.5, 0.9);
 	await expect.poll(() => row('Alpha').hasAttribute('data-dragging')).toBe(true);
 	const node = row('Alpha');
-	expect(getComputedStyle(node).boxShadow).toBe(shadow('var(--palta-shadow-popover)', node));
+	expect(getComputedStyle(node).boxShadow).toBe(
+		computed('box-shadow', 'var(--palta-shadow-popover)', node)
+	);
 	expect(getComputedStyle(node).scale).toBe('none');
 	expect(getComputedStyle(ul, '::before').content).not.toBe('none');
 	expect(getComputedStyle(ul, '::before').backgroundColor).not.toBe('rgba(0, 0, 0, 0)');

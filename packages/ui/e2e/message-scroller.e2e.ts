@@ -1,10 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
 import { frames, pass } from './animation.js';
+import { axeViolations } from './axe.js';
 import { countChanges, scrollTop } from './dom.js';
 import { open } from './gallery.js';
 import { center, visibleBox } from './geometry.js';
 import {
-	axeViolations,
 	barShown,
 	type ExampleName,
 	examples,

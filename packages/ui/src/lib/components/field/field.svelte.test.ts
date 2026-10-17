@@ -2,6 +2,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
+import { computed } from '../style.test.utils.js';
 import FieldHarness from './FieldHarness.test.svelte';
 
 const control = () => page.getByTestId('control');
@@ -150,32 +151,24 @@ test('a palta-checkbox has the fill and raised edge of an Input, and the action 
 	await render(FieldHarness, { control: 'checkbox' });
 	const node = control().element() as HTMLInputElement;
 	const settle = () => Promise.all(node.getAnimations().map((animation) => animation.finished));
-	const computed = (property: 'backgroundColor' | 'boxShadow', value: string) => {
-		const probe = document.createElement('span');
-		probe.style[property] = value;
-		node.after(probe);
-		const result = getComputedStyle(probe)[property];
-		probe.remove();
-		return result;
-	};
 
 	await userEvent.unhover(node);
 	await settle();
 	expect(getComputedStyle(node).backgroundColor).toBe(
-		computed('backgroundColor', 'var(--palta-color-control-fill)')
+		computed('background-color', 'var(--palta-color-control-fill)', node)
 	);
 	expect(getComputedStyle(node).boxShadow).toBe(
-		computed('boxShadow', '0 0 0 1px transparent, var(--palta-shadow-raised)')
+		computed('box-shadow', '0 0 0 1px transparent, var(--palta-shadow-raised)', node)
 	);
 
 	await userEvent.click(node);
 	expect(node.checked).toBe(true);
 	await settle();
 	expect(getComputedStyle(node).backgroundColor).toBe(
-		computed('backgroundColor', 'var(--palta-color-action)')
+		computed('background-color', 'var(--palta-color-action)', node)
 	);
 	expect(getComputedStyle(node).boxShadow).toBe(
-		computed('boxShadow', '0 0 0 1px var(--palta-color-action), var(--palta-shadow-raised)')
+		computed('box-shadow', '0 0 0 1px var(--palta-color-action), var(--palta-shadow-raised)', node)
 	);
 });
 

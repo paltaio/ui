@@ -3,6 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import Button from '../button/Button.svelte';
+import { computed } from '../style.test.utils.js';
 import Textarea from './Textarea.svelte';
 import TextareaCases from './TextareaCases.test.svelte';
 import TextareaHarness from './TextareaHarness.test.svelte';
@@ -120,18 +121,11 @@ test('rest, focus, disabled, read-only and invalid look as they do on Input', as
 	await render(TextareaCases);
 	const field = (name: string) => page.getByRole('textbox', { name, exact: true }).element();
 	/** A style of the given property, as an element next to the fields computes it. */
-	const computed = (property: 'color' | 'backgroundColor' | 'boxShadow', value: string) => {
-		const probe = document.createElement('span');
-		probe.style[property] = value;
-		field('Summary').after(probe);
-		const result = getComputedStyle(probe)[property];
-		probe.remove();
-		return result;
-	};
+	const beside = (property: string, value: string) => computed(property, value, field('Summary'));
 	const raised = (edge: string) =>
-		computed('boxShadow', `0 0 0 1px ${edge}, var(--palta-shadow-raised)`);
+		beside('box-shadow', `0 0 0 1px ${edge}, var(--palta-shadow-raised)`);
 	const mix = (color: string, amount: number) =>
-		computed('color', `color-mix(in oklab, var(${color}) ${amount}%, transparent)`);
+		beside('color', `color-mix(in oklab, var(${color}) ${amount}%, transparent)`);
 	const outline = (name: string) => {
 		const style = getComputedStyle(field(name));
 		return [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor];
@@ -144,22 +138,22 @@ test('rest, focus, disabled, read-only and invalid look as they do on Input', as
 	await Promise.all(release.getAnimations().map((animation) => animation.finished));
 	const rest = getComputedStyle(release);
 	expect(rest.borderTopColor).toBe('rgba(0, 0, 0, 0)');
-	expect(rest.backgroundColor).toBe(computed('backgroundColor', 'var(--palta-color-control-fill)'));
+	expect(rest.backgroundColor).toBe(beside('background-color', 'var(--palta-color-control-fill)'));
 	expect(rest.boxShadow).toBe(raised('transparent'));
 
 	const disabled = getComputedStyle(field('Reason'));
 	expect(disabled.boxShadow).toBe(
-		computed('boxShadow', '0 0 0 1px var(--palta-color-border-subtle)')
+		beside('box-shadow', '0 0 0 1px var(--palta-color-border-subtle)')
 	);
-	expect(disabled.color).toBe(computed('color', 'var(--palta-color-content-disabled)'));
+	expect(disabled.color).toBe(beside('color', 'var(--palta-color-content-disabled)'));
 	expect(disabled.resize).toBe('none');
 
 	const readonly = getComputedStyle(field('Rollback plan'));
 	expect(readonly.backgroundColor).toBe('rgba(0, 0, 0, 0)');
 	expect(readonly.boxShadow).toBe(
-		computed('boxShadow', '0 0 0 1px transparent, 0 0 0 1px var(--palta-color-border-default)')
+		beside('box-shadow', '0 0 0 1px transparent, 0 0 0 1px var(--palta-color-border-default)')
 	);
-	expect(readonly.color).toBe(computed('color', 'var(--palta-color-content-secondary)'));
+	expect(readonly.color).toBe(beside('color', 'var(--palta-color-content-secondary)'));
 	expect(readonly.resize).toBe('none');
 	await userEvent.click(field('Rollback plan'));
 	await userEvent.keyboard('x');
