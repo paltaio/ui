@@ -37,8 +37,23 @@ export const defaultMessages = {
 	resizePanel: 'Resize panel',
 	/** `{name}` is the file name. */
 	retryUpload: 'Retry upload of {name}',
+	/** `{count}` is the line count, always 2 or more. */
+	showAllLines: 'Show all {count} lines',
+	showFewerLines: 'Show fewer lines',
+	/** `{shown}` is the number of lines that show, `{count}` the line count. */
+	showingLines: 'Showing {shown} of {count} lines',
 	sidebar: 'Sidebar',
 	toggleSidebar: 'Toggle sidebar',
+	toolCanceled: 'Canceled',
+	toolDone: 'Done',
+	/** Label of a tool call's output when the call failed. */
+	toolError: 'Error',
+	toolFailed: 'Failed',
+	toolInput: 'Input',
+	toolOutput: 'Output',
+	toolPending: 'Pending',
+	toolRunning: 'Running',
+	toolWaiting: 'Waiting for approval',
 	uploadFailed: 'Upload failed',
 	/** `{name}` is the file name. */
 	uploading: 'Uploading {name}'

@@ -6,6 +6,7 @@ import {
 	iconCheck,
 	iconClick,
 	iconComment,
+	iconConsole,
 	iconDown,
 	iconDock,
 	iconEdit,
@@ -97,6 +98,7 @@ const entries: Record<PageId, Entry> = {
 	'/tabs': { label: 'Tabs', icon: iconTabs },
 	'/textarea': { label: 'Textarea', icon: iconText },
 	'/tokens': { label: 'Tokens', icon: iconSwatches },
+	'/tool-call': { label: 'ToolCall', icon: iconConsole },
 	'/tooltip': { label: 'Tooltip', icon: iconComment },
 	'/tree': { label: 'Tree', icon: iconTopology }
 };

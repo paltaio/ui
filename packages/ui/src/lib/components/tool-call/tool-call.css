@@ -1,0 +1,239 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/* No surface of its own: a 1px ring. */
+	.palta-tool-call {
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+		border-radius: var(--palta-radius-md);
+		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+	}
+
+	.palta-tool-call-trigger {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+		inline-size: 100%;
+		min-inline-size: 0;
+		min-block-size: var(--palta-control-sm);
+		padding-inline: var(--palta-space-2);
+		border-radius: inherit;
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+		text-align: start;
+		cursor: pointer;
+		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	.palta-tool-call[data-state='open'] > .palta-tool-call-trigger {
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	.palta-tool-call-trigger:focus-visible {
+		outline-offset: -2px;
+	}
+
+	@media (hover: hover) {
+		.palta-tool-call-trigger:hover {
+			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	@media (pointer: coarse) {
+		.palta-tool-call-trigger {
+			min-block-size: 44px;
+		}
+	}
+
+	.palta-tool-call-chevron,
+	.palta-tool-call-icon {
+		display: flex;
+		flex: none;
+	}
+
+	.palta-tool-call-chevron > .palta-icon,
+	.palta-tool-call-icon > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	/*
+	 * Points to the inline end while closed and down while open. Never a scroll anchor: while a
+	 * turning element is the anchor, Chromium and WebKit stop compensating for content that grows
+	 * above it.
+	 */
+	.palta-tool-call-chevron {
+		overflow-anchor: none;
+		color: var(--palta-color-content-tertiary);
+		rotate: -90deg;
+		transition: rotate var(--palta-duration-panel) var(--palta-ease-standard);
+	}
+
+	.palta-tool-call-chevron:dir(rtl) {
+		rotate: 90deg;
+	}
+
+	.palta-tool-call-trigger[data-state='open'] > .palta-tool-call-chevron {
+		rotate: 0deg;
+	}
+
+	.palta-tool-call-icon[data-status='pending'] {
+		color: var(--palta-color-status-neutral);
+	}
+
+	.palta-tool-call-icon[data-status='running'] {
+		color: var(--palta-color-status-info);
+	}
+
+	.palta-tool-call-icon[data-status='waiting'] {
+		color: var(--palta-color-status-warning);
+	}
+
+	.palta-tool-call-icon[data-status='done'] {
+		color: var(--palta-color-status-success);
+	}
+
+	.palta-tool-call-icon[data-status='failed'] {
+		color: var(--palta-color-status-danger);
+	}
+
+	.palta-tool-call-icon[data-status='canceled'] {
+		color: var(--palta-color-status-disabled);
+	}
+
+	/*
+	 * Names, paths, commands and durations read in their own direction, so under `dir="rtl"` a path
+	 * such as `dist/` keeps its slash at the end.
+	 */
+	.palta-tool-call-name,
+	.palta-tool-call-summary,
+	.palta-tool-call-duration {
+		unicode-bidi: plaintext;
+	}
+
+	.palta-tool-call-name,
+	.palta-tool-call-summary {
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* The summary shrinks first; a name longer than 60% of the row ends in an ellipsis. */
+	.palta-tool-call-name {
+		flex: none;
+		max-inline-size: 60%;
+		color: var(--palta-color-content-primary);
+		font-family: var(--palta-font-mono);
+	}
+
+	.palta-tool-call-summary {
+		flex: 0 1 auto;
+	}
+
+	.palta-tool-call-status {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.palta-tool-call-duration {
+		flex: none;
+		margin-inline-start: auto;
+		color: var(--palta-color-content-tertiary);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.palta-tool-call-content {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--palta-space-2);
+		padding: 0 var(--palta-space-2) var(--palta-space-2);
+	}
+
+	.palta-tool-call-section {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* One height with or without the show-all button, so the button's arrival moves nothing. */
+	.palta-tool-call-section-header {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+		block-size: var(--palta-control-sm);
+	}
+
+	.palta-tool-call-label {
+		min-inline-size: 0;
+		overflow: hidden;
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.palta-tool-call-section[data-error] .palta-tool-call-label {
+		color: var(--palta-color-status-danger);
+	}
+
+	.palta-tool-call-section-header > .palta-tool-call-show-all {
+		flex: none;
+		margin-inline-start: auto;
+	}
+
+	/* Starts on its own line, so the shown lines and the rest read as the whole code. */
+	.palta-tool-call-rest:not([hidden]) {
+		display: block;
+	}
+
+	/*
+	 * `hidden="until-found"` hides with `content-visibility: hidden`, which needs a block box to take
+	 * the rest out of the layout. Where `content-visibility` is missing, the browser's
+	 * `display: none` for `hidden` stays.
+	 */
+	@supports (content-visibility: hidden) {
+		.palta-tool-call-rest[hidden] {
+			display: block;
+			content-visibility: hidden;
+		}
+	}
+
+	.palta-tool-call-more {
+		padding-block-start: var(--palta-space-1);
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+	}
+
+	.palta-tool-call-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--palta-space-2);
+		padding: 0 var(--palta-space-2) var(--palta-space-2);
+	}
+
+	/* A finger gets 44px around each button, the look unchanged. */
+	@media (pointer: coarse) {
+		.palta-tool-call-actions {
+			gap: var(--palta-space-4);
+		}
+
+		.palta-tool-call-actions > .palta-button::before,
+		.palta-tool-call-show-all::before {
+			position: absolute;
+			inset-block: min(0px, calc((100% - 44px) / 2));
+			inset-inline: min(0px, calc((100% - 44px) / 2));
+			content: '';
+		}
+	}
+}
