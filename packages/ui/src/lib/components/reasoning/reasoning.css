@@ -1,0 +1,101 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-reasoning {
+		display: flow-root;
+		min-inline-size: 0;
+	}
+
+	/*
+	 * No surface of its own: as wide as its label, with a hover fill where hover exists. The label
+	 * starts where the text around the block starts, and the fill reaches past it.
+	 */
+	.palta-reasoning-trigger {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-1);
+		inline-size: fit-content;
+		max-inline-size: calc(100% + var(--palta-space-2) * 2);
+		min-block-size: var(--palta-control-sm);
+		margin-inline: calc(-1 * var(--palta-space-2));
+		padding-inline: var(--palta-space-2);
+		border-radius: var(--palta-radius-md);
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		text-align: start;
+		cursor: pointer;
+		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	@media (hover: hover) {
+		.palta-reasoning-trigger:hover {
+			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	@media (pointer: coarse) {
+		.palta-reasoning-trigger {
+			min-block-size: 44px;
+		}
+	}
+
+	.palta-reasoning-label {
+		min-inline-size: 0;
+	}
+
+	.palta-reasoning-trigger[data-streaming] > .palta-reasoning-label {
+		animation: palta-reasoning-pulse 900ms ease-in-out infinite alternate;
+	}
+
+	[data-rm] .palta-reasoning-trigger[data-streaming] > .palta-reasoning-label {
+		animation: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-reasoning-trigger[data-streaming] > .palta-reasoning-label {
+			animation: none;
+		}
+	}
+
+	@keyframes palta-reasoning-pulse {
+		to {
+			color: var(--palta-color-content-primary);
+		}
+	}
+
+	/*
+	 * Points to the inline end while closed and down while open. Never a scroll anchor: while a
+	 * turning element is the anchor, Chromium and WebKit stop compensating for content that grows
+	 * above it.
+	 */
+	.palta-reasoning-chevron {
+		display: flex;
+		flex: none;
+		overflow-anchor: none;
+		color: var(--palta-color-content-tertiary);
+		rotate: -90deg;
+		transition: rotate var(--palta-duration-panel) var(--palta-ease-standard);
+	}
+
+	.palta-reasoning-chevron:dir(rtl) {
+		rotate: 90deg;
+	}
+
+	.palta-reasoning-trigger[data-state='open'] > .palta-reasoning-chevron {
+		rotate: 0deg;
+	}
+
+	.palta-reasoning-chevron > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-reasoning-content {
+		padding-inline-start: var(--palta-space-3);
+		border-inline-start: 1px solid var(--palta-color-border-subtle);
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+}

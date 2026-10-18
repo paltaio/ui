@@ -124,3 +124,4 @@ export { default as CodeBlock } from './components/code-block/CodeBlock.svelte';
 export { default as CopyButton } from './components/copy-button/CopyButton.svelte';
 export * as ToolCall from './components/tool-call/index.js';
 export type { ToolCallStatus } from './components/tool-call/types.js';
+export * as Reasoning from './components/reasoning/index.js';

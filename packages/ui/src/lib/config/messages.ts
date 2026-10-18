@@ -20,6 +20,8 @@ export const defaultMessages = {
 	percent: '{size} percent',
 	/** `{size}` is the number. */
 	pixels: '{size} pixels',
+	/** Label of a model's thinking that has no duration. */
+	reasoning: 'Reasoning',
 	/** `{name}` is the file name. */
 	removeFile: 'Remove {name}',
 	/** `{item}` is the item's label, `{position}` its position from 1, `{count}` the item count. */
@@ -43,6 +45,10 @@ export const defaultMessages = {
 	/** `{shown}` is the number of lines that show, `{count}` the line count. */
 	showingLines: 'Showing {shown} of {count} lines',
 	sidebar: 'Sidebar',
+	/** Label of a model's thinking while it streams. */
+	thinking: 'Thinking',
+	/** `{duration}` is how long the thinking took, such as "12 seconds". */
+	thoughtFor: 'Thought for {duration}',
 	toggleSidebar: 'Toggle sidebar',
 	toolCanceled: 'Canceled',
 	toolDone: 'Done',
