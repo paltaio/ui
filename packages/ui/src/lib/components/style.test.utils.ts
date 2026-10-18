@@ -42,6 +42,8 @@ export function computed(property: string, value: string, within?: Element) {
 /** A color as the element computes it, so it compares equal to colors read from computed styles. */
 export const resolve = (color: string, within: Element) => computed('color', color, within);
 
+export const rect = (element: Element) => element.getBoundingClientRect();
+
 /** The box inside the border and padding of an element, in viewport coordinates. */
 export function contentBox(element: Element) {
 	const box = element.getBoundingClientRect();

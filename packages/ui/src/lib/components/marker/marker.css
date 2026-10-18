@@ -1,0 +1,78 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * By default the inline padding is a bubble's, so the row's content starts where a bubble
+	 * message's text does. A transcript of plain messages sets the inset to 0.
+	 */
+	.palta-marker {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--palta-space-2);
+		padding-block: var(--palta-space-2);
+		padding-inline: var(--palta-marker-inset, var(--palta-space-3));
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+	}
+
+	.palta-marker-content {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	/* The icon centers on the first line of the text, which wraps in its own box beside it. */
+	.palta-marker-icon {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		block-size: var(--palta-leading-caption);
+		color: var(--palta-color-status-neutral);
+	}
+
+	.palta-marker-icon > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-marker[data-tone='success'] > .palta-marker-icon {
+		color: var(--palta-color-status-success);
+	}
+
+	.palta-marker[data-tone='info'] > .palta-marker-icon {
+		color: var(--palta-color-status-info);
+	}
+
+	.palta-marker[data-tone='warning'] > .palta-marker-icon {
+		color: var(--palta-color-status-warning);
+	}
+
+	.palta-marker[data-tone='danger'] > .palta-marker-icon {
+		color: var(--palta-color-status-danger);
+	}
+
+	.palta-marker[data-tone='disabled'] > .palta-marker-icon {
+		color: var(--palta-color-status-disabled);
+	}
+
+	/* A divider marks a break in the transcript and gets more room than a note. */
+	.palta-marker[data-variant='divider'] {
+		gap: var(--palta-space-3);
+		padding-block: var(--palta-space-4);
+	}
+
+	.palta-marker[data-variant='divider'] > .palta-marker-content {
+		max-inline-size: 70%;
+		text-align: center;
+	}
+
+	/* The lines sit on the middle of the label's first line. */
+	.palta-marker[data-variant='divider']::before,
+	.palta-marker[data-variant='divider']::after {
+		flex: 1;
+		block-size: 1px;
+		margin-block-start: calc((var(--palta-leading-caption) - 1px) / 2);
+		background-color: var(--palta-color-border-subtle);
+		content: '';
+	}
+}

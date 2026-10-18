@@ -3,7 +3,7 @@
 `Message` is one turn in a transcript: who wrote it, when, what they wrote, and the buttons that act on it, such as copy, retry, and edit. Its parts are `Message.Root`, `Message.Header`, `Message.Author`, `Message.Time`, `Message.Body`, and `Message.Actions`.
 
 ```js
-import { Button, CopyButton, Message, Prose } from '@palta/ui';
+import { Button, CopyButton, Marker, Message, Prose } from '@palta/ui';
 ```
 
 The app renders the content, usually a `Prose`, and the buttons, and decides when a message streams. The component owns the article and its name, the layout of the parts on the message's side, the bubble surface, the time's formatting, the streaming mark, and how the actions row shows.
@@ -120,10 +120,10 @@ Put `data-message` on each `Message.Root`, as in the examples above, so the scro
 
 ### A time outside a message
 
-`Message.Time` works on its own, for example in a row that marks a break in the transcript:
+`Message.Time` works on its own, for example in a `Marker` between turns:
 
 ```svelte
-<p class="marker">Session resumed <Message.Time value={resumedAt} /></p>
+<Marker>Session resumed <Message.Time value={resumedAt} /></Marker>
 ```
 
 ### Server rendering

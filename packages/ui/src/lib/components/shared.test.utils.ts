@@ -14,6 +14,13 @@ export async function press(locator: Locator, x = 0.5, y = 0.5) {
 	await commands.mouse({ button: 'up' });
 }
 
+/** The element of a part, by its `data-slot`, inside the page. */
+export function slot(name: string) {
+	const node = document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
+	if (!node) throw new Error(`no element has data-slot="${name}"`);
+	return node;
+}
+
 export const focus = (locator: Locator) => (locator.element() as HTMLElement).focus();
 
 /** Moves focus from the first field to `target`. */

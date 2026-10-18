@@ -1,8 +1,8 @@
 import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { parkMouse, tab } from '../shared.test.utils.js';
-import { computed, contentBox, near, opacity, resolve, settle } from '../style.test.utils.js';
+import { parkMouse, slot, tab } from '../shared.test.utils.js';
+import { computed, contentBox, near, opacity, rect, resolve, settle } from '../style.test.utils.js';
 import MessageHarness from './MessageHarness.test.svelte';
 
 /** The harness's default time: 2026-10-16T14:05:00.000Z. */
@@ -12,15 +12,6 @@ const formatted = (locale: string, value: Date | number = instant) =>
 	new Intl.DateTimeFormat(locale, utc).format(value);
 
 const root = () => page.getByTestId('root');
-
-/** The element of a part, by its `data-slot`, inside the page. */
-function slot(name: string) {
-	const node = document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
-	if (!node) throw new Error(`no element has data-slot="${name}"`);
-	return node;
-}
-
-const rect = (element: Element) => element.getBoundingClientRect();
 
 /** The box around an element's children: the visible extent of a row whose box may be wider. */
 function childrenBox(element: Element) {
