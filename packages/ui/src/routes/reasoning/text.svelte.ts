@@ -3,7 +3,7 @@ export interface Word {
 	href?: string;
 }
 
-const words = (text: string): Word[] => text.split(' ').map((word) => ({ text: word }));
+export const words = (text: string): Word[] => text.split(' ').map((word) => ({ text: word }));
 
 /** The thinking every streamed example shows, with a link in its second paragraph. */
 export const thought: Word[][] = [

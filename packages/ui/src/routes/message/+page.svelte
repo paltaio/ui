@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import AgentTurn from './AgentTurn.svelte';
 	import ChatTurns from './ChatTurns.svelte';
 	import Editing from './Editing.svelte';
 	import HoverActions from './HoverActions.svelte';
@@ -23,6 +24,10 @@
 
 		<Example title="Editing" align="start">
 			<Editing />
+		</Example>
+
+		<Example title="Agent turn" align="start">
+			<AgentTurn />
 		</Example>
 	</div>
 </ComponentPage>
@@ -51,6 +56,28 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--palta-space-5);
+	}
+
+	.examples :global(.transcript) {
+		block-size: 28rem;
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-surface-base);
+		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+	}
+
+	.examples :global(.column) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--palta-space-4);
+		padding: var(--palta-space-4);
+	}
+
+	.examples :global(.turn) {
+		--palta-marker-inset: 0;
+
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--palta-space-2);
 	}
 
 	.examples :global(.readout) {

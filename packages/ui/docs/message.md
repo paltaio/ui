@@ -3,7 +3,8 @@
 `Message` is one turn in a transcript: who wrote it, when, what they wrote, and the buttons that act on it, such as copy, retry, and edit. Its parts are `Message.Root`, `Message.Header`, `Message.Author`, `Message.Time`, `Message.Body`, and `Message.Actions`.
 
 ```js
-import { Button, CopyButton, Marker, Message, Prose } from '@palta/ui';
+import { Button, CopyButton, Marker, Message, Prose, Reasoning, ToolCall } from '@palta/ui';
+import { iconEdit, iconRefresh } from '@palta/ui/icons';
 ```
 
 The app renders the content, usually a `Prose`, and the buttons, and decides when a message streams. The component owns the article and its name, the layout of the parts on the message's side, the bubble surface, the time's formatting, the streaming mark, and how the actions row shows.
@@ -117,6 +118,36 @@ While `morphing` is the message's id, give its body, its text and its button row
 ### In a MessageScroller
 
 Put `data-message` on each `Message.Root`, as in the examples above, so the scroller holds the message being read in place. For an agent turn whose body holds long parts that open and close, such as tool calls and reasoning, put `data-message` on those parts and on the text blocks between them instead of the root: `data-message` elements must not nest.
+
+### Agent turn
+
+An agent turn can hold a `Reasoning`, a `ToolCall`, a `Marker` and the answer's text in one body:
+
+```svelte
+<Message.Root streaming={turn.streaming}>
+	<Message.Header>
+		<Message.Author>Assistant</Message.Author>
+	</Message.Header>
+	<Message.Body>
+		<Reasoning.Root
+			streaming={turn.thinking}
+			duration={turn.thoughtFor}
+			data-message="{turn.id}-thought"
+		>
+			<Reasoning.Trigger />
+			<Reasoning.Content><Prose>{@html turn.thought}</Prose></Reasoning.Content>
+		</Reasoning.Root>
+		<ToolCall.Root status={call.status} data-message={call.id}>
+			<ToolCall.Trigger name={call.name}>{call.summary}</ToolCall.Trigger>
+			<ToolCall.Content><ToolCall.Input code={call.input} language="json" /></ToolCall.Content>
+		</ToolCall.Root>
+		<Marker icon={iconRefresh} data-message="{turn.id}-model">Switched to the larger model</Marker>
+		<Prose data-message="{turn.id}-answer">{@html turn.html}</Prose>
+	</Message.Body>
+</Message.Root>
+```
+
+When a call waits for approval, set `streaming` to false and announce the call's name followed by "needs approval", such as "read_file needs approval".
 
 ### A time outside a message
 

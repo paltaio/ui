@@ -6,7 +6,7 @@ import { center, rect, visibleBox } from './geometry.js';
 import { click, record } from './motion.js';
 import { tokenDuration } from './tokens.js';
 
-const titles = ['Chat turns', 'Actions on hover', 'Streaming', 'Editing'];
+const titles = ['Chat turns', 'Actions on hover', 'Streaming', 'Editing', 'Agent turn'];
 
 const hoverExample = (page: Page) => example(page, 'Actions on hover');
 const message = (page: Page, name: string) =>
