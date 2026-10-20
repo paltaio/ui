@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { frames } from './animation.js';
+import { frames, waitForStillPage } from './animation.js';
 import { example, open } from './gallery.js';
 import { center, line, rect, type Point } from './geometry.js';
 import {
@@ -28,6 +28,9 @@ async function panelOf(handle: Locator) {
 }
 
 const value = async (handle: Locator) => Number(await handle.getAttribute('aria-valuenow'));
+
+/** A handle that notes whether a press reached it. */
+type Pressed = Element & { pressed?: boolean };
 
 /** The group a panel lays out in. */
 const groupOf = (panel: Locator) => panel.locator('xpath=..');
@@ -478,26 +481,53 @@ test.describe('collapse and expand', { tag: '@motion' }, () => {
 	});
 
 	/**
-	 * Presses 4px inside the line of the details panel once its width is past `width`, near an end
-	 * of a motion, where the edge moves slowly enough for the press to land on the line. Returns the
-	 * width the press holds.
+	 * Starts the details panel's motion with Enter on its handle, and presses 4px from its line, on
+	 * the side the line moves to, once its width is past `width`, near an end of the motion, where
+	 * the edge moves slowly enough for the press to land on the line. A press that comes late, after
+	 * the line has moved out from under the pointer, misses the handle; the motion then ends, Enter
+	 * takes it back, and the next of up to 3 tries starts it again. Returns the width the press
+	 * holds.
 	 */
-	async function pressWhen(page: Page, drag: Drag, width: number, shrinking: boolean) {
-		const at = await page
-			.waitForFunction(
-				({ width, shrinking }) => {
-					const details = document.getElementById('shell-details')!;
-					const line = details.previousElementSibling!.getBoundingClientRect();
-					const now = details.getBoundingClientRect().width;
-					return (shrinking ? now <= width : now >= width)
-						? { x: line.left + line.width / 2 - 4, y: line.top + line.height / 2 }
-						: null;
-				},
-				{ width, shrinking },
-				{ polling: 'raf' }
-			)
-			.then((found) => found.jsonValue());
-		await drag.down(at!);
+	async function pressWhen(
+		page: Page,
+		handle: Locator,
+		drag: Drag,
+		width: number,
+		shrinking: boolean
+	) {
+		for (let tries = 1; ; tries++) {
+			await handle.focus();
+			await handle.evaluate((el: Pressed) => {
+				el.pressed = false;
+				el.addEventListener('pointerdown', () => (el.pressed = true), { once: true });
+			});
+			await key(page, 'Enter');
+			const at = await page
+				.waitForFunction(
+					({ width, shrinking }) => {
+						const details = document.getElementById('shell-details')!;
+						const line = details.previousElementSibling!.getBoundingClientRect();
+						const now = details.getBoundingClientRect().width;
+						return (shrinking ? now <= width : now >= width)
+							? {
+									x: line.left + line.width / 2 + (shrinking ? 4 : -4),
+									y: line.top + line.height / 2
+								}
+							: null;
+					},
+					{ width, shrinking },
+					{ polling: 'raf' }
+				)
+				.then((found) => found.jsonValue());
+			await drag.down(at!);
+			if (await handle.evaluate((el: Pressed) => el.pressed)) break;
+			expect(tries, 'tries until the press lands on the moving line').toBeLessThan(3);
+			await drag.up();
+			await waitForStillPage(page);
+			await handle.focus();
+			await key(page, 'Enter');
+			await waitForStillPage(page);
+		}
 		const panel = page.locator('#shell-details');
 		const held = (await rect(panel)).width;
 		await frames(page, 10);
@@ -512,9 +542,7 @@ test.describe('collapse and expand', { tag: '@motion' }, () => {
 		const panel = await panelOf(handle);
 		const group = await shell(page);
 		const drag = new Drag(handle);
-		await handle.focus();
-		await key(page, 'Enter');
-		const held = await pressWhen(page, drag, 24, true);
+		const held = await pressWhen(page, handle, drag, 24, true);
 		expect(held).toBeGreaterThan(2);
 
 		const seen = await record(group, split, () => drag.up(), 1000);

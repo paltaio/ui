@@ -19,13 +19,17 @@ const scrollEnd = 100;
 
 const opacity = (bar: Locator) => bar.evaluate((el) => parseFloat(getComputedStyle(el).opacity));
 
-/** The opacity of the element and the page time, read on each frame by `record`. */
+/**
+ * The opacity of the element, the page time and the document timeline's time, read on each frame
+ * by `record`. The opacity is the one at the timeline's time.
+ */
 const opacityNow = (el: Element) => ({
 	opacity: parseFloat(getComputedStyle(el).opacity),
-	now: performance.now()
+	now: performance.now(),
+	time: Number(document.timeline.currentTime)
 });
 
-type Opacity = Frame<{ opacity: number; now: number }>;
+type Opacity = Frame<{ opacity: number; now: number; time: number }>;
 
 /** The frames from page time `from` on, as opacity against milliseconds since `from`. */
 const since = (frames: Opacity[], from: number) =>
@@ -35,15 +39,22 @@ const since = (frames: Opacity[], from: number) =>
 
 type Stamped = Element & { stamps?: Record<string, number[]> };
 
-/** From now on, notes the page time of each `type` event at the element. Resolves to a reader. */
-async function stamps(target: Locator, type: string) {
-	await target.evaluate((el: Stamped, type) => {
-		const list: number[] = [];
-		(el.stamps ??= {})[type] = list;
-		el.addEventListener(type, (event) => {
-			if (event.target === el) list.push(performance.now());
-		});
-	}, type);
+/**
+ * From now on, notes the page time of each `type` event at the element, or with `timeline` the
+ * document timeline's time, which stays at the last frame until the next one. Resolves to a reader.
+ */
+async function stamps(target: Locator, type: string, timeline = false) {
+	await target.evaluate(
+		(el: Stamped, { type, timeline }) => {
+			const list: number[] = [];
+			(el.stamps ??= {})[type] = list;
+			el.addEventListener(type, (event) => {
+				if (event.target !== el) return;
+				list.push(timeline ? Number(document.timeline.currentTime) : performance.now());
+			});
+		},
+		{ type, timeline }
+	);
 	return () => target.evaluate((el: Stamped, type) => el.stamps?.[type] ?? [], type);
 }
 
@@ -214,7 +225,7 @@ test.describe('hiding', () => {
 			const bar = scrollbar(viewport, 'vertical');
 			await viewport.hover();
 			await expect.poll(() => opacity(bar)).toBe(1);
-			const left = await stamps(viewport.locator(root), 'pointerleave');
+			const left = await stamps(viewport.locator(root), 'pointerleave', true);
 
 			const frames = await record(
 				bar,
@@ -224,9 +235,16 @@ test.describe('hiding', () => {
 			);
 			const [leftAt] = await left();
 			if (leftAt === undefined) throw new Error('the pointer never left the area');
-			const after = since(frames, leftAt);
+			// On the timeline the fade's delay starts at the leave's time or later, and no later than
+			// the first frame after it, however long the page goes without a frame.
+			const after = frames
+				.map(({ value }) => ({ ms: value.time - leftAt, opacity: value.opacity }))
+				.filter(({ ms }) => ms >= 0);
+			const next = after.find(({ ms }) => ms > 0)?.ms ?? 0;
 			const held = after.filter(({ ms }) => ms <= hideDelay - 100).map((f) => f.opacity);
-			const gone = after.filter(({ ms }) => ms >= hideDelay + exit + 150).map((f) => f.opacity);
+			const gone = after
+				.filter(({ ms }) => ms >= next + hideDelay + exit + 150)
+				.map((f) => f.opacity);
 			expect(held.length).toBeGreaterThan(0);
 			expect(held, 'opacity during the delay').toEqual(held.map(() => 1));
 			expect(gone.length).toBeGreaterThan(0);

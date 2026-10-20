@@ -242,7 +242,7 @@ for (const mode of modes) {
 		expect(root.hasAttribute('data-gliding'), 'gliding before the shrink').toBe(true);
 		component.shrink(150);
 		await framesOf(s, 40);
-		const samples = s.since(0).filter((x) => x.time > activation.time);
+		const samples = s.since(0).filter((x) => x.frame > activation.frame);
 		const landing = samples.find((x) => Math.abs(x.fromEnd) < 1 && !x.gliding);
 		if (!landing) throw new Error('the glide never landed');
 		expect(
