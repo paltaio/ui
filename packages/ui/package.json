@@ -35,6 +35,11 @@
 			"svelte": "./dist/index.js",
 			"default": "./dist/index.js"
 		},
+		"./composer": {
+			"types": "./dist/composer.d.ts",
+			"svelte": "./dist/composer.js",
+			"default": "./dist/composer.js"
+		},
 		"./icons": {
 			"types": "./dist/icons/index.d.ts",
 			"svelte": "./dist/icons/index.js",
@@ -51,7 +56,13 @@
 	},
 	"dependencies": {
 		"@floating-ui/dom": "^1.8.0",
-		"esm-env": "^1.2.2"
+		"esm-env": "^1.2.2",
+		"prosemirror-commands": "^1.7.2",
+		"prosemirror-history": "^1.5.1",
+		"prosemirror-keymap": "^1.2.3",
+		"prosemirror-model": "^1.25.12",
+		"prosemirror-state": "^1.4.4",
+		"prosemirror-view": "^1.42.6"
 	},
 	"peerDependencies": {
 		"@palta/tokens": "workspace:^",

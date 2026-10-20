@@ -1,0 +1,152 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * The box of the editable has the fill, raised edge and focus ring of a Textarea, and grows a line
+ * at a time from its rows to its max rows, then scrolls.
+ */
+@layer palta.components {
+	.palta-composer {
+		position: relative;
+	}
+
+	/* Read by screen readers only. */
+	.palta-composer-status {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.palta-composer-input {
+		--palta-composer-padding: calc((var(--palta-control-md) - 1lh) / 2 - 1px);
+
+		box-sizing: border-box;
+		inline-size: 100%;
+		min-inline-size: 0;
+		min-block-size: calc(
+			var(--palta-composer-rows) * 1lh + 2 * var(--palta-composer-padding) + 2px
+		);
+		max-block-size: calc(
+			var(--palta-composer-max-rows) * 1lh + 2 * var(--palta-composer-padding) + 2px
+		);
+		padding: var(--palta-composer-padding) var(--palta-space-3);
+		overflow-y: auto;
+		border: 1px solid transparent;
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-control-fill);
+		box-shadow: var(--palta-shadow-raised);
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		cursor: text;
+		scrollbar-width: thin;
+		scrollbar-color: var(--palta-color-border-strong) transparent;
+		transition-property: box-shadow;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	@media (hover: hover) {
+		.palta-composer-input:hover {
+			box-shadow:
+				0 0 0 1px var(--palta-color-state-hover),
+				var(--palta-shadow-raised);
+		}
+	}
+
+	.palta-composer-input:has(> .palta-composer-editable:focus-visible) {
+		outline: 2px solid color-mix(in oklab, var(--palta-color-accent) 45%, transparent);
+		outline-offset: 1px;
+	}
+
+	[data-disabled] > .palta-composer-input,
+	[data-disabled] .palta-composer-input {
+		background: none;
+		box-shadow: 0 0 0 1px var(--palta-color-border-default);
+		color: var(--palta-color-content-secondary);
+		cursor: default;
+	}
+
+	/* iOS zooms into focused text smaller than 16px. */
+	@media (pointer: coarse) {
+		.palta-composer-input {
+			font-size: 16px;
+			line-height: var(--palta-leading-heading);
+		}
+	}
+
+	.palta-composer-editable {
+		position: relative;
+		outline: none;
+		white-space: pre-wrap;
+		white-space: break-spaces;
+		overflow-wrap: anywhere;
+		font-variant-ligatures: none;
+	}
+
+	.palta-composer-editable > p {
+		margin: 0;
+	}
+
+	/* The placeholder sits over the empty line and takes no caret or press. */
+	[data-empty] .palta-composer-editable > p::before {
+		position: absolute;
+		inset-inline: 0;
+		overflow: hidden;
+		color: var(--palta-color-content-tertiary);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		content: attr(data-placeholder);
+		pointer-events: none;
+	}
+
+	/* An inline-block, not an inline-flex, keeps Windows Chromium IMEs from doubling a character. */
+	.palta-composer-label {
+		display: inline-block;
+		border-radius: var(--palta-radius-sm);
+		vertical-align: baseline;
+	}
+
+	.palta-composer-label[data-selected] {
+		outline: 2px solid var(--palta-color-accent);
+		outline-offset: 1px;
+	}
+
+	.palta-composer-picker {
+		min-inline-size: 14rem;
+	}
+
+	/* A row of the size of an option, with its text where the options' text starts. */
+	.palta-composer-empty {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--palta-control-sm);
+		padding-inline: var(--palta-space-3);
+		color: var(--palta-color-content-tertiary);
+	}
+
+	/*
+	 * The selection, cursor and drag rules of prosemirror-view's stylesheet.
+	 * Copyright (C) 2015-2017 by Marijn Haverbeke and others. MIT License; the notice is in
+	 * THIRD_PARTY_NOTICES.
+	 */
+	.ProseMirror-hideselection *::selection {
+		background: transparent;
+	}
+
+	.ProseMirror-hideselection {
+		caret-color: transparent;
+	}
+
+	.ProseMirror [draggable][contenteditable='false'] {
+		user-select: text;
+	}
+
+	img.ProseMirror-separator {
+		display: inline !important;
+		border: none !important;
+		margin: 0 !important;
+	}
+}

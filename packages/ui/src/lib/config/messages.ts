@@ -12,6 +12,16 @@ export const defaultMessages = {
 	/** How to edit text that a double click turns into a field. */
 	editOnDoubleClick: 'Double-click, or press Enter or F2, to edit',
 	jumpToLatest: 'Jump to latest',
+	/** `{label}` is the label's text. */
+	labelActions: 'Actions for {label}',
+	/** `{label}` is the label's name: its description and text. */
+	labelFailed: '{label}, upload failed',
+	/** `{label}` is the label's name: its description and text. */
+	labelSelected: '{label} selected',
+	/** `{label}` is the label's name: its description and text. */
+	labelSelectedActions: '{label} selected. Shift+F10 for actions',
+	/** `{label}` is the label's name: its description and text. */
+	labelUploading: '{label}, uploading',
 	loading: 'Loading',
 	panel: 'Panel',
 	/** The name of a pasted image that comes without one, before its extension. */
@@ -39,12 +49,15 @@ export const defaultMessages = {
 	resizePanel: 'Resize panel',
 	/** `{name}` is the file name. */
 	retryUpload: 'Retry upload of {name}',
+	send: 'Send',
 	/** `{count}` is the line count, always 2 or more. */
 	showAllLines: 'Show all {count} lines',
 	showFewerLines: 'Show fewer lines',
 	/** `{shown}` is the number of lines that show, `{count}` the line count. */
 	showingLines: 'Showing {shown} of {count} lines',
 	sidebar: 'Sidebar',
+	/** The name of the list of suggestions for the text typed after a trigger character, such as `@`. */
+	suggestions: 'Suggestions',
 	/** Label of a model's thinking while it streams. */
 	thinking: 'Thinking',
 	/** `{duration}` is how long the thinking took, such as "12 seconds". */

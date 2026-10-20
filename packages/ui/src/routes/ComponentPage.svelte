@@ -2,7 +2,8 @@
 @component
 A gallery page for one component: its name, its import line, a link to its markdown doc, and the
 `Example` sections passed as children. `imports` names the exports in the import line and
-defaults to `name`; `doc` names the file in `docs/` and defaults to `name` in lower case.
+defaults to `name`; `lines` replaces the import line with lines of its own. `doc` names the file
+in `docs/` and defaults to `name` in lower case.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -13,12 +14,13 @@ defaults to `name`; `doc` names the file in `docs/` and defaults to `name` in lo
 	interface Props {
 		name: string;
 		imports?: string[];
+		lines?: string[];
 		doc?: string;
 		children: Snippet;
 	}
 
-	let { name, imports = [name], doc = name.toLowerCase(), children }: Props = $props();
-	const importLine = $derived(`import { ${imports.join(', ')} } from '@palta/ui';`);
+	let { name, imports = [name], lines, doc = name.toLowerCase(), children }: Props = $props();
+	const importLines = $derived(lines ?? [`import { ${imports.join(', ')} } from '@palta/ui';`]);
 </script>
 
 <svelte:head>
@@ -29,7 +31,9 @@ defaults to `name`; `doc` names the file in `docs/` and defaults to `name` in lo
 	<header>
 		<div class="title">
 			<h1>{name}</h1>
-			<code>{importLine}</code>
+			{#each importLines as line (line)}
+				<code>{line}</code>
+			{/each}
 		</div>
 		<Button
 			class="doc-link"

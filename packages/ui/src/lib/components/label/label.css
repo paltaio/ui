@@ -1,0 +1,175 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * A label takes the font and line height of the text around it and is one line tall, with its
+ * text on the line's baseline, so a line with a label is as tall as one without. The text and the
+ * part around it align by baseline; the icon and the menu button sit in the middle.
+ */
+@layer palta.components {
+	.palta-label {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		max-inline-size: var(--palta-label-max, 20rem);
+		padding-inline: 0.3em;
+		border-radius: var(--palta-radius-sm);
+		background-color: var(--palta-color-control-fill);
+		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
+		color: var(--palta-color-content-primary);
+		line-height: inherit;
+		white-space: nowrap;
+		vertical-align: baseline;
+	}
+
+	.palta-label:has(> .palta-label-more) {
+		padding-inline-end: 0;
+	}
+
+	.palta-label-body {
+		display: inline-flex;
+		align-items: center;
+		align-self: baseline;
+		gap: 0.25em;
+		min-inline-size: 0;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.palta-label-body > .palta-icon {
+		flex: none;
+		inline-size: 1em;
+		block-size: 1em;
+		color: var(--palta-color-content-secondary);
+	}
+
+	.palta-label-name {
+		align-self: baseline;
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	a.palta-label-body {
+		color: var(--palta-color-link);
+	}
+
+	a.palta-label-body:focus-visible {
+		border-radius: var(--palta-radius-sm);
+		outline-offset: 1px;
+	}
+
+	@media (hover: hover) {
+		a.palta-label-body:hover > .palta-label-name {
+			text-decoration: underline;
+		}
+	}
+
+	.palta-label[data-status='error'] {
+		box-shadow: inset 0 0 0 1px
+			color-mix(in oklab, var(--palta-color-status-danger) 50%, transparent);
+	}
+
+	.palta-label[data-status='error'] > .palta-label-body > .palta-icon {
+		color: var(--palta-color-status-danger);
+	}
+
+	.palta-label-error {
+		flex: none;
+		margin-inline-start: 0.4em;
+		color: var(--palta-color-status-danger);
+		font-size: 0.875em;
+	}
+
+	/* A square button as tall as the line less an inset, at the end of the label. */
+	.palta-label-more {
+		display: grid;
+		flex: none;
+		place-items: center;
+		inline-size: calc(1lh - 4px);
+		block-size: calc(1lh - 4px);
+		margin-inline: 0.15em 2px;
+		padding: 0;
+		border-radius: calc(var(--palta-radius-sm) - 1px);
+		color: var(--palta-color-content-tertiary);
+		cursor: pointer;
+		transition-property: background-color, color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-label-more > .palta-icon {
+		inline-size: 1em;
+		block-size: 1em;
+	}
+
+	@media (hover: hover) {
+		.palta-label-more:hover {
+			background-color: var(--palta-color-state-hover);
+			color: var(--palta-color-content-primary);
+		}
+	}
+
+	.palta-label-more[data-state='open'] {
+		background-color: var(--palta-color-state-selected);
+		color: var(--palta-color-content-primary);
+	}
+
+	/* A thin track on the straight part of the bottom edge, as an Attachment's. */
+	.palta-label-progress {
+		position: absolute;
+		inset-inline: var(--palta-radius-sm);
+		inset-block-end: 0;
+		block-size: 2px;
+		overflow: hidden;
+		border-radius: 1px;
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-label-progress:dir(rtl) {
+		scale: -1 1;
+	}
+
+	.palta-label-bar {
+		display: block;
+		block-size: 100%;
+		background-color: var(--palta-color-progress);
+		transform-origin: left;
+		scale: var(--palta-label-progress) 1;
+		transition: scale var(--palta-duration-moderate) var(--palta-ease-standard);
+	}
+
+	.palta-label-progress[data-indeterminate] > .palta-label-bar {
+		inline-size: 40%;
+		scale: 1;
+		animation: palta-label-sweep calc(var(--palta-duration-slow) * 4) var(--palta-ease-standard)
+			infinite;
+	}
+
+	/* Without motion, the indeterminate bar rests in the middle of the track. */
+	[data-rm] .palta-label-progress[data-indeterminate] > .palta-label-bar {
+		animation: none;
+		translate: 75%;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-label-progress[data-indeterminate] > .palta-label-bar {
+			animation: none;
+			translate: 75%;
+		}
+	}
+
+	@keyframes palta-label-sweep {
+		from {
+			translate: -100%;
+		}
+
+		to {
+			translate: 250%;
+		}
+	}
+
+	.palta-label-text {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+}

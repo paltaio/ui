@@ -11,6 +11,7 @@ bun add @palta/ui @palta/tokens svelte
 | Import                           | Contents                                                                         |
 | -------------------------------- | -------------------------------------------------------------------------------- |
 | `@palta/ui`                      | Components, such as `Icon` and `Config`                                          |
+| `@palta/ui/composer`             | `Composer`, the chat input with inline labels, built on ProseMirror              |
 | `@palta/ui/icons`                | Icon data: one `icon<Name>` export per icon, and `icons`, keyed by semantic name |
 | `@palta/ui/icons/manifest.json`  | Name, iconify id, viewBox, and file of every icon                                |
 | `@palta/ui/icons/svg/<name>.svg` | Each icon as a standalone SVG that fills with `currentColor`                     |
