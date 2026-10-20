@@ -1,9 +1,9 @@
-import { writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { running } from './animation.js';
 import { countChanges } from './dom.js';
+import { startFileDrag } from './file-drag.js';
 import { example, open } from './gallery.js';
-import { center, line, visibleBox, type Point } from './geometry.js';
+import { center, visibleBox, type Point } from './geometry.js';
 import { pixels } from './tokens.js';
 
 interface FileSpec {
@@ -102,70 +102,8 @@ test.describe('DropZone, dragged for real', () => {
 
 	const name = 'meeting-notes.txt';
 
-	/** A drag the browser runs. `to` moves it in steps from where it is; `drop` drops it there. */
-	interface Drag {
-		to(point: Point): Promise<void>;
-		drop(): Promise<void>;
-	}
-
-	/** A file dragged in from the desktop, through the Chromium DevTools protocol. */
-	async function desktopDrag(page: Page): Promise<Drag> {
-		const file = test.info().outputPath(name);
-		writeFileSync(file, 'Agenda for Monday');
-		const cdp = await page.context().newCDPSession(page);
-		const data = { items: [], files: [file], dragOperationsMask: 1 };
-		let at: Point | undefined;
-		return {
-			async to(point) {
-				const path = at ? line(at, point, 4) : [point];
-				if (!at) await cdp.send('Input.dispatchDragEvent', { type: 'dragEnter', ...point, data });
-				for (const p of path) {
-					await cdp.send('Input.dispatchDragEvent', { type: 'dragOver', ...p, data });
-				}
-				at = point;
-			},
-			async drop() {
-				if (!at) throw new Error('the drag has not started');
-				await cdp.send('Input.dispatchDragEvent', { type: 'drop', ...at, data });
-			}
-		};
-	}
-
-	/** A file dragged with the mouse from an element added to the page that carries it. */
-	async function pageDrag(page: Page): Promise<Drag> {
-		const source = await page.evaluate((name) => {
-			const el = document.createElement('div');
-			el.draggable = true;
-			el.textContent = name;
-			el.style.cssText = 'position: fixed; left: 8px; bottom: 8px; padding: 8px; z-index: 9999';
-			el.addEventListener('dragstart', (event) => {
-				event.dataTransfer?.items.add(
-					new File(['Agenda for Monday'], name, { type: 'text/plain' })
-				);
-			});
-			document.body.append(el);
-			const r = el.getBoundingClientRect();
-			return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-		}, name);
-		let started = false;
-		return {
-			async to(point) {
-				if (!started) {
-					await page.mouse.move(source.x, source.y);
-					await page.mouse.down();
-					await page.mouse.move(source.x + 12, source.y - 12, { steps: 3 });
-					started = true;
-				}
-				await page.mouse.move(point.x, point.y, { steps: 6 });
-			},
-			async drop() {
-				await page.mouse.up();
-			}
-		};
-	}
-
 	const startDrag = (page: Page, browserName: string) =>
-		browserName === 'chromium' ? desktopDrag(page) : pageDrag(page);
+		startFileDrag(page, browserName, name, 'Agenda for Monday');
 
 	/** A point on the page beside the zone, outside it. */
 	async function beside(zone: Locator): Promise<Point> {
