@@ -35,10 +35,11 @@ export interface ItemHandle {
 }
 
 /**
- * `outside` is a press outside the menus: focus goes where the press puts it. Every other close
- * moves focus to the trigger.
+ * `outside` is a press outside the menus: focus goes where the press puts it. `tab` moves focus to
+ * the trigger, and the browser moves it on from there. Every other close moves focus to the
+ * trigger, or for the top-level menu to the element its `finalFocus` returns.
  */
-type CloseReason = 'outside' | 'other';
+type CloseReason = 'outside' | 'tab' | 'other';
 
 interface Point {
 	x: number;
@@ -49,6 +50,8 @@ export interface MenuOptions {
 	readonly open: boolean;
 	setOpen(open: boolean): void;
 	readonly dir: Direction;
+	/** Where focus goes on a close that would focus the trigger. Nothing returned keeps the trigger. */
+	finalFocus?(): HTMLElement | null | undefined;
 }
 
 const itemSelector = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
@@ -154,9 +157,16 @@ export class MenuState {
 		if (!hadFocus) return;
 		if (reason === 'outside') {
 			if (active instanceof HTMLElement) active.blur();
-		} else {
+		} else if (reason === 'tab') {
 			this.triggerNode?.focus();
+		} else {
+			this.returnFocus();
 		}
+	}
+
+	/** Focuses the element `finalFocus` returns, for the top-level menu, or else the trigger. */
+	returnFocus() {
+		(this.#options?.finalFocus?.() ?? this.triggerNode)?.focus();
 	}
 
 	#close() {
@@ -217,7 +227,7 @@ export class MenuState {
 		switch (event.key) {
 			case 'Tab':
 				// Not prevented: the browser moves focus on from the trigger, which has it now.
-				this.top.hide();
+				this.top.hide('tab');
 				return;
 			case 'Escape':
 				// Prevented, so a dialog around the menu stays open.
@@ -432,6 +442,8 @@ export class MenuState {
 				touched = isTouch(event);
 				if (touched || event.button !== 0 || event.ctrlKey || inactive()) return;
 				if (this.open) {
+					// The press would focus the trigger after `finalFocus` took focus, in some engines.
+					if (this.#options?.finalFocus?.()) event.preventDefault();
 					this.hide();
 					return;
 				}

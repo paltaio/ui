@@ -4,6 +4,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { at, focus, parkMouse, press, start, tab } from '../shared.test.utils.js';
 import { transitions } from '../style.test.utils.js';
+import DropdownMenuEditorHarness from './DropdownMenuEditorHarness.test.svelte';
 import DropdownMenuHarness from './DropdownMenuHarness.test.svelte';
 import DropdownMenuItem from './DropdownMenuItem.svelte';
 import {
@@ -765,4 +766,90 @@ test('an open menu and submenu have no axe violations, contrast included, in bot
 		}
 		await unmount();
 	}
+});
+
+const editor = () => page.getByRole('textbox', { name: 'Editor' });
+
+test('show opens the menu from outside with focus where it asks', async () => {
+	const { component } = await render(DropdownMenuEditorHarness);
+	focus(editor());
+
+	component.show('last');
+	await expect.element(item('Archive')).toHaveFocus();
+});
+
+test('with finalFocus, Escape closes the menu and focuses the element it returns', async () => {
+	await render(DropdownMenuEditorHarness, { finalFocus: 'editor' });
+	focus(trigger());
+	await userEvent.keyboard('{Enter}');
+	await expect.element(item('Pin')).toHaveFocus();
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(content()).not.toBeInTheDocument();
+	await expect.element(editor()).toHaveFocus();
+});
+
+test('with finalFocus, choosing an item closes the menu and focuses the element it returns', async () => {
+	await render(DropdownMenuEditorHarness, { finalFocus: 'editor' });
+	await press(trigger());
+	await expect.element(menu()).toHaveFocus();
+
+	await item('Rename').click();
+	await expect.element(content()).not.toBeInTheDocument();
+	await expect.element(editor()).toHaveFocus();
+});
+
+test('with finalFocus, closing through open focuses the element it returns', async () => {
+	const { rerender } = await render(DropdownMenuEditorHarness, { finalFocus: 'editor' });
+	await rerender({ open: true });
+	await expect.element(menu()).toHaveFocus();
+
+	await rerender({ open: false });
+	await expect.element(content()).not.toBeInTheDocument();
+	await expect.element(editor()).toHaveFocus();
+});
+
+test('when finalFocus returns null, Escape focuses the trigger', async () => {
+	await render(DropdownMenuEditorHarness, { finalFocus: 'null' });
+	focus(trigger());
+	await userEvent.keyboard('{Enter}');
+	await expect.element(item('Pin')).toHaveFocus();
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(content()).not.toBeInTheDocument();
+	await expect.element(trigger()).toHaveFocus();
+});
+
+test('with finalFocus, Escape in a submenu still focuses its trigger', async () => {
+	await render(DropdownMenuEditorHarness, { finalFocus: 'editor' });
+	focus(trigger());
+	await userEvent.keyboard('{Enter}');
+	focus(item('Move to group'));
+	await userEvent.keyboard('{ArrowRight}');
+	await expect.element(item('storefront')).toHaveFocus();
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(sub()).not.toBeInTheDocument();
+	await expect.element(item('Move to group')).toHaveFocus();
+});
+
+test('with finalFocus, Tab closes the menu and moves on from the trigger', async () => {
+	await render(DropdownMenuEditorHarness, { finalFocus: 'editor' });
+	focus(trigger());
+	await userEvent.keyboard('{Enter}');
+	await expect.element(item('Pin')).toHaveFocus();
+
+	await userEvent.tab();
+	await expect.element(content()).not.toBeInTheDocument();
+	await expect.element(page.getByRole('button', { name: 'After' })).toHaveFocus();
+});
+
+test('with finalFocus, a press on the trigger of the open menu closes it and focuses the element it returns', async () => {
+	await render(DropdownMenuEditorHarness, { finalFocus: 'editor' });
+	await press(trigger());
+	await expect.element(menu()).toHaveFocus();
+
+	await press(trigger());
+	await expect.element(content()).not.toBeInTheDocument();
+	await expect.element(editor()).toHaveFocus();
 });

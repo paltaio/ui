@@ -55,8 +55,8 @@ rendered into an overlay host, placed next to its trigger, that animates in and 
 		() => menu.open,
 		'palta-list-exit',
 		(node) => {
-			// Closed from outside, through `open`: focus inside goes back to the trigger.
-			if (node.contains(document.activeElement)) menu.triggerNode?.focus();
+			// Closed from outside, through `open`: focus inside goes back to the trigger, or to the element `finalFocus` returns.
+			if (node.contains(document.activeElement)) menu.returnFocus();
 		}
 	);
 

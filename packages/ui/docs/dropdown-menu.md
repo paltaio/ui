@@ -135,10 +135,17 @@ Open state you control, and a different timing for one menu:
 
 Renders no element.
 
-| Prop           | Type                      | Default | Notes                                                                                      |
-| -------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `open`         | `boolean`                 | `false` | Bindable                                                                                   |
-| `onOpenChange` | `(open: boolean) => void` |         | Called when the trigger, an item, Escape, Tab, or a press outside opens or closes the menu |
+| Prop           | Type                                     | Default | Notes                                                                                                                                              |
+| -------------- | ---------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`         | `boolean`                                | `false` | Bindable                                                                                                                                           |
+| `onOpenChange` | `(open: boolean) => void`                |         | Called when the trigger, an item, Escape, Tab, or a press outside opens or closes the menu                                                         |
+| `finalFocus`   | `() => HTMLElement \| null \| undefined` |         | Where focus goes when the menu closes with focus inside, other than by Tab or a press outside. Returning `null` or `undefined` focuses the trigger |
+
+Methods, through `bind:this`:
+
+| Method        | Notes                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `show(focus)` | Opens the menu with focus on its first item (`'first'`), its last item (`'last'`), or the menu (`'content'`) |
 
 ## DropdownMenu.Trigger
 
@@ -179,7 +186,7 @@ Without `duration` and `easing` the menu opens over `--palta-duration-menu` with
 | `href`     | `string`                 |             | Renders an `<a>`, which follows the link when chosen                   |
 | `ref`      | `HTMLElement`            |             | Bindable                                                               |
 
-Renders a `<div role="menuitem">`, or an `<a role="menuitem">` with `href`. Choosing it calls `onSelect`, then closes the menu and moves focus to the trigger, unless `onSelect` called `event.preventDefault()`. An item that opens a dialog can take `aria-haspopup="dialog"`.
+Renders a `<div role="menuitem">`, or an `<a role="menuitem">` with `href`. Choosing it calls `onSelect`, then closes the menu and moves focus to the trigger, or to the element `finalFocus` returns, unless `onSelect` called `event.preventDefault()`. An item that opens a dialog can take `aria-haspopup="dialog"`.
 
 The shortcut is hidden from assistive technology, so the item's name is its label. For a shortcut that works, put `aria-keyshortcuts` on the item, such as `aria-keyshortcuts="F2"`.
 
@@ -221,11 +228,11 @@ The group renders a `<div role="group">`, and each item a `<div role="menuitemra
 
 ## Behavior
 
-- Enter, Space, and ArrowDown on the trigger open the menu with the first item focused; ArrowUp opens it with the last item focused. A mouse or pen press opens it with focus on the menu itself, and a tap opens it on its click.
+- Enter, Space, and ArrowDown on the trigger open the menu with the first item focused; ArrowUp opens it with the last item focused. A mouse or pen press opens it with focus on the menu itself, and a tap opens it on its click. A mouse or pen press on the trigger of the open menu closes it, and focus goes to the element `finalFocus` returns when there is one.
 - A press on the trigger that drags onto an item and is released there chooses the item. Releasing the press that opened the menu anywhere else chooses nothing.
 - Arrow keys move focus through the items and wrap at the ends; Home, End, Page Up, and Page Down move to the first and last items. Disabled items are skipped. Typing letters moves focus to the next item whose label starts with them; the letters add up for half a second.
 - The pointer over an item focuses it, so the keyboard goes on from there.
-- Escape closes the menu and returns focus to the trigger; in a submenu it closes only the submenu and returns focus to its trigger. Tab closes every menu, and focus moves to the next field after the trigger, or the one before with Shift+Tab.
+- Escape closes the menu and returns focus to the trigger, or to the element `finalFocus` returns; in a submenu it closes only the submenu and returns focus to its trigger. Tab closes every menu, and focus moves to the next field after the trigger, or the one before with Shift+Tab.
 - A press outside the trigger and the menus closes them, and focus goes where the press puts it. A press that starts inside a menu and ends outside does not close it.
 - The arrow key toward the inline end, Enter, Space, a click, and the pointer resting on a submenu trigger open its submenu; the arrow key back closes it. In a right-to-left `Config` the arrow keys swap.
 - While the pointer moves from a submenu trigger toward its open submenu, the items it crosses do not take focus, so the submenu stays open. Moving away from the submenu, or resting on the way for 300ms, gives focus to the item under the pointer, which closes the submenu.
