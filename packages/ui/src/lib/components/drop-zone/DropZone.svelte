@@ -9,6 +9,7 @@ pastes without files, are left to the browser.
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
 	import { splitFiles } from '../../files/accept.js';
+	import { nameClipboardImage } from '../../files/clipboard.js';
 	import { iconUpload } from '../../icons/index.js';
 	import Icon from '../icon/Icon.svelte';
 	import './drop-zone.css';
@@ -65,16 +66,6 @@ pastes without files, are left to the browser.
 		if (rejected.length > 0) onReject?.(rejected);
 	}
 
-	/** Clipboard images can come without a name. */
-	function named(file: File) {
-		if (file.name || !file.type.startsWith('image/')) return file;
-		const extension = file.type.slice('image/'.length).split(/[+;]/)[0];
-		return new File([file], `${config.messages.pastedImage}.${extension}`, {
-			type: file.type,
-			lastModified: file.lastModified
-		});
-	}
-
 	function ondragenter(event: DragEvent) {
 		if (carriesFiles(event)) depth += 1;
 	}
@@ -103,7 +94,7 @@ pastes without files, are left to the browser.
 		const files = Array.from(event.clipboardData?.files ?? []);
 		if (files.length === 0) return;
 		event.preventDefault();
-		deliver(files.map(named));
+		deliver(files.map((file) => nameClipboardImage(file, config.messages.pastedImage)));
 	}
 </script>
 
