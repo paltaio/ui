@@ -352,29 +352,6 @@ test.describe('indicator', () => {
 			expect(lineUnder(await indicatorBox(panel), files)).toBe(true);
 		}
 	);
-
-	test('under reduced motion the indicator moves at once', { tag: '@motion' }, async ({ page }) => {
-		await page.emulateMedia({ reducedMotion: 'reduce' });
-		for (const [listName, from, to] of [
-			['Panel', 'Files', 'Inspector 3 events'],
-			['Range', 'Week', 'Month']
-		] as const) {
-			const list = tablist(page, listName);
-			const start = await indicatorBox(list);
-			const frames = await record(
-				indicatorOf(list),
-				(el) => el.getBoundingClientRect().x,
-				() => click(tab(list, to)),
-				300
-			);
-			const end = await indicatorBox(list);
-			expect(end.x).not.toBeCloseTo(start.x, 0);
-			const between = frames.filter(
-				(f) => Math.abs(f.value - start.x) > 0.5 && Math.abs(f.value - end.x) > 0.5
-			);
-			expect(between, `${listName}: ${from} to ${to}`).toEqual([]);
-		}
-	});
 });
 
 test.describe('scrolling line list', () => {

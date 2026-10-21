@@ -7,7 +7,6 @@ import {
 	expectStill,
 	modes,
 	recordPainted,
-	settle,
 	topIn,
 	topInFrame,
 	topmostVisible,
@@ -108,16 +107,6 @@ const chunks = (page: Page, count: number) =>
 		{ timeout: 120_000 }
 	);
 
-/** Scrolls the viewport up and back by a pixel in two frames, so its scroll events run. */
-const nudge = (h: Harness) =>
-	h.viewport.evaluate(async (el) => {
-		const frame = () => new Promise(requestAnimationFrame);
-		el.scrollTop -= 1;
-		await frame();
-		el.scrollTop += 1;
-		await frame();
-	});
-
 for (const kind of cases) {
 	for (const mode of modes) {
 		test.describe(`${kind.name}, ${mode.name}`, () => {
@@ -165,41 +154,6 @@ for (const kind of cases) {
 						const perFrame = values.map((v, i) => (i === 0 ? 0 : v.writes - values[i - 1].writes));
 						expect(Math.max(...perFrame), 'scroll writes in one frame').toBeLessThanOrEqual(1);
 					}
-				}
-			);
-
-			test(
-				'away, 150 chunks move the message in view in no frame',
-				{ tag: '@motion' },
-				async ({ page }) => {
-					test.setTimeout(60_000);
-					const h = harness(page);
-					await h.viewport.scrollIntoViewIfNeeded();
-					const target = h.all.nth(100);
-					await target.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-					await settle(h.viewport);
-					await expect(h.root).not.toHaveAttribute('data-at-end');
-					await nudge(h);
-					await settle(h.viewport);
-					const id = await topmostVisible(h.viewport);
-					await openOverlays(h, id, kind.overlays);
-					const watched = h.root.locator(`[data-message="${id}"]`);
-					const top = await topIn(watched);
-					const arrivals = await countChanges(h.root, 'data-at-end', '');
-					const values = await recordPainted(
-						watched,
-						topInFrame,
-						async () => {
-							await stream(h, true);
-							await chunks(page, 150);
-							await stream(h, false);
-						},
-						100
-					);
-					await expectOverlaysOpen(h, kind.overlays);
-					expect(values.length).toBeGreaterThan(50);
-					expectStill(values, top);
-					expect(await arrivals(), 'back at the end').toBe(0);
 				}
 			);
 

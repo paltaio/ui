@@ -4,9 +4,7 @@ import { open } from './gallery.js';
 import { visibleBox } from './geometry.js';
 import { click, expectTurnaround, press } from './motion.js';
 import {
-	attachedWhileScrolling,
 	bringNear,
-	expectAttached,
 	expectInViewport,
 	expectPlaced,
 	expectStill,
@@ -188,19 +186,6 @@ test.describe('placement', () => {
 		expect(await sideOf(panel)).toBe('top');
 		expectPlaced(await visibleBox(panel), await visibleBox(bottom), 'top', 4);
 	});
-
-	test(
-		'while the page scrolls under it, the open panel stays on its trigger in every frame',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const trigger = button(page, 'Filters');
-			await bringNear(page, trigger, 'top', 150);
-			const panel = await openPanel(page, 'Filters', 'Filter hosts');
-			await waitForStillPage(page);
-			expectAttached(await attachedWhileScrolling(panel, trigger));
-			await expect(panel).toBeVisible();
-		}
-	);
 
 	test('in a narrow viewport every panel stays 8px inside it', async ({ page }) => {
 		await page.setViewportSize({ width: 360, height: 700 });

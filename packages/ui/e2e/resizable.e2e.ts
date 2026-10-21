@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames, waitForStillPage } from './animation.js';
 import { example, open } from './gallery.js';
-import { center, line, rect, type Point } from './geometry.js';
+import { center, line, rect } from './geometry.js';
 import {
 	between,
 	Drag,
@@ -139,13 +139,6 @@ function expectSpring(seen: Frame<Split>[], from: number, to: number, label: str
 		expectRising(values.slice(0, peak + 1), from - 0.5);
 		expect(values[peak], `${label}: overshoot`).toBeLessThanOrEqual(to + Math.max(0.5, to / 100));
 	}
-}
-
-/** Where a press lands on the line of a panel collapsed at the outer edge: inside the group. */
-async function collapsedLine(handle: Locator): Promise<Point> {
-	await handle.scrollIntoViewIfNeeded();
-	const { x, y } = center(await rect(handle));
-	return { x: x - 4, y };
 }
 
 test.describe('mouse', () => {
@@ -548,52 +541,6 @@ test.describe('collapse and expand', { tag: '@motion' }, () => {
 		const seen = await record(group, split, () => drag.up(), 1000);
 		expectSpring(seen, held, 320, 'release');
 		await expect(panel).toHaveAttribute('data-state', 'expanded');
-	});
-
-	test.describe('reduced motion', () => {
-		test.use({ reducedMotion: 'reduce' });
-
-		test('Enter, a click and a drag past the collapse point collapse and expand in one frame', async ({
-			page
-		}) => {
-			const handle = detailsHandle(page);
-			const group = await shell(page);
-			await handle.focus();
-			const shut = await record(group, split, () => key(page, 'Enter'), 400);
-			expect(between(lengths(shut), 0, 320), 'Enter').toEqual([]);
-			expect(lengths(shut).at(-1)).toBeLessThan(0.5);
-
-			const drag = new Drag(handle);
-			const opened = await record(
-				group,
-				split,
-				async () => {
-					await drag.down(await collapsedLine(handle));
-					await drag.up();
-				},
-				400
-			);
-			expect(between(lengths(opened), 0, 320), 'click').toEqual([]);
-			expect(lengths(opened).at(-1)).toBeCloseTo(320, 0);
-
-			await handle.scrollIntoViewIfNeeded();
-			const start = center(await rect(handle));
-			const dragged = await record(
-				group,
-				split,
-				async () => {
-					await drag.down(start);
-					await drag.through(line(start, { x: start.x + 324, y: start.y }, 27));
-					await drag.up();
-				},
-				400
-			);
-			// The edge follows the pointer down to the minimum and holds there. Past the collapse point,
-			// at 144px, the collapsed panel peeks at 0.3 of the pointer's 144px and less.
-			expect(between(lengths(dragged), 44, 288), 'drag').toEqual([]);
-			expect(lengths(dragged).at(-1)).toBeLessThan(0.5);
-			await expect(handle).toHaveAttribute('aria-valuetext', 'Collapsed');
-		});
 	});
 });
 

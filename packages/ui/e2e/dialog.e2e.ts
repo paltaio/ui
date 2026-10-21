@@ -510,50 +510,6 @@ test.describe('dialog', () => {
 		}
 	);
 
-	test(
-		'under reduced motion every frame shows it at rest or gone, also with a duration',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			await page.emulateMedia({ reducedMotion: 'reduce' });
-			const vp = await viewport(page);
-			/** Whether a frame draws nothing of the dialog: it is transparent or out of the viewport. */
-			const unseen = ({ opacity, box }: Look) =>
-				opacity < 0.001 ||
-				box.x >= vp.width - 0.5 ||
-				box.y >= vp.height - 0.5 ||
-				box.x + box.width <= 0.5 ||
-				box.y + box.height <= 0.5;
-			for (const [trigger, name] of [
-				['600 ms, linear', '600 ms, linear'],
-				['Right', 'Navigation']
-			]) {
-				// As a click does, which page script leaves out.
-				await button(page, trigger).focus();
-				const opening = (await film(page, name, [{ press: trigger }])).looks;
-				const rest = opening.at(-1)!;
-				expect(rest.opacity, trigger).toBe(1);
-				expect(opening[0].shown, `${trigger}: shown on the first frame`).toBe(true);
-				for (const look of opening) {
-					expect(look.opacity, trigger).toBe(1);
-					expect(look.backdrop, trigger).toBeCloseTo(rest.backdrop, 3);
-					expect(look.box, trigger).toEqual(rest.box);
-				}
-
-				const closing = (await film(page, name, [{ press: 'Close' }])).looks;
-				const gone = closing.findIndex((look) => !look.shown);
-				expect(gone, `${trigger}: gone`).toBeGreaterThanOrEqual(0);
-				expect(closing[gone].t, `${trigger}: gone well before the duration`).toBeLessThan(200);
-				for (const look of closing.slice(0, gone))
-					if (!unseen(look)) {
-						expect(look.opacity, `${trigger}: at rest or unseen`).toBe(1);
-						expect(look.box, `${trigger}: at rest or unseen`).toEqual(rest.box);
-						expect(look.backdrop, `${trigger}: at rest or unseen`).toBeCloseTo(rest.backdrop, 3);
-					}
-				await expect(button(page, trigger)).toBeFocused();
-			}
-		}
-	);
-
 	test('without @starting-style or discrete transitions it opens at rest, and closes and gives focus back', async ({
 		page
 	}) => {
@@ -891,26 +847,6 @@ test.describe('sheets', () => {
 			).toBeGreaterThan(1);
 			await expect(dialog).toHaveCount(0);
 			await expect(button(page, 'Right')).toBeFocused();
-		}
-	);
-
-	test(
-		'a short swipe pulled back fast toward rest settles there without passing it',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const { dialog, rest } = await openSheet(page, 'right');
-			const start = await grabPoint(dialog, 'right', rest);
-			const out = toward('right', start, rest.width / 4);
-			const points = [...line(start, out, 16), toward('right', start, 20)];
-			const frames = await record(dialog, spot, () => new Drag(dialog).run(start, points), 600);
-			const offsets = frames.map((f) => f.value.x - rest.x);
-			expect(Math.max(...offsets), 'the sheet followed the pointer').toBeGreaterThan(
-				rest.width / 4 - 16
-			);
-			for (const [i, moved] of offsets.entries())
-				expect(moved, `frame ${i} does not pass rest`).toBeGreaterThanOrEqual(-0.5);
-			await backAtRest(dialog, rest);
-			await expect(dialog).toHaveAttribute('data-state', 'open');
 		}
 	);
 

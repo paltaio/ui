@@ -30,19 +30,6 @@ test('the route list parses into pages, the home page among them', () => {
 	expect(pages.map(({ path }) => path)).toContain('/');
 });
 
-for (const { path, label } of pages) {
-	test(`${label} renders without errors`, async ({ page }) => {
-		const problems = watch(page);
-		await open(page, path);
-		await expect(page.locator('main h1')).toBeVisible();
-		await expect(page.getByRole('link', { name: label, exact: true })).toHaveAttribute(
-			'aria-current',
-			'page'
-		);
-		expect(problems).toEqual([]);
-	});
-}
-
 const simple = ['/button', '/badge', '/kbd', '/separator', '/spinner', '/icons'];
 
 for (const width of [1280, 390]) {
@@ -50,8 +37,18 @@ for (const width of [1280, 390]) {
 		test.use({ viewport: { width, height: 844 } });
 
 		for (const { path, label } of pages) {
-			test(`${label} fits the window's width`, async ({ page }) => {
+			const errors = width === 1280 ? 'renders without errors and ' : '';
+			test(`${label} ${errors}fits the window's width`, async ({ page }) => {
+				const problems = width === 1280 ? watch(page) : null;
 				await open(page, path);
+				if (problems) {
+					await expect(page.locator('main h1')).toBeVisible();
+					await expect(page.getByRole('link', { name: label, exact: true })).toHaveAttribute(
+						'aria-current',
+						'page'
+					);
+					expect(problems).toEqual([]);
+				}
 				expect(await pageFits(page)).toBe(true);
 			});
 

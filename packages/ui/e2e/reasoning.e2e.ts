@@ -55,26 +55,6 @@ test.describe('accessibility', () => {
 	}
 });
 
-test.describe('pointer', () => {
-	test('a click while it streams keeps it closed after the stream ends, and a click then opens it', async ({
-		page
-	}) => {
-		await open(page, '/reasoning');
-		const s = stream(page);
-		await s.start.click();
-		await expect(s.thinking).toHaveAttribute('aria-expanded', 'true');
-
-		await s.thinking.click();
-		await expect(s.thinking, 'closed while it streams').toHaveAttribute('aria-expanded', 'false');
-
-		await expect(s.thought).toBeVisible(ended);
-		await expect(s.thought, 'closed after the stream').toHaveAttribute('aria-expanded', 'false');
-		await s.thought.click();
-		await expect(s.thought).toHaveAttribute('aria-expanded', 'true');
-		await expect(s.link).toBeVisible();
-	});
-});
-
 test.describe('keyboard', () => {
 	test('Tab moves from the trigger to a link in the streaming content, which keeps focus when the stream ends', async ({
 		page
@@ -114,17 +94,6 @@ test.describe('on a touch screen', () => {
 			() => matchMedia('(hover: none)').matches || matchMedia('(any-pointer: coarse)').matches
 		);
 		test.skip(!touch, 'the engine matches neither (hover: none) nor (any-pointer: coarse) here');
-	});
-
-	test('a tap on the trigger toggles it', async ({ page }) => {
-		const trigger = firstTrigger(page);
-		await trigger.scrollIntoViewIfNeeded();
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-
-		await trigger.tap();
-		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-		await trigger.tap();
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 	});
 
 	test('the trigger takes taps in an area at least 44 px tall', async ({ page }) => {

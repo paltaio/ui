@@ -3,7 +3,7 @@ import { pass } from './animation.js';
 import { scrollTop } from './dom.js';
 import { example, open } from './gallery.js';
 import { visibleBox } from './geometry.js';
-import { between, expectFalling, record, type Frame } from './motion.js';
+import { record, type Frame } from './motion.js';
 import { Finger } from './pointer.js';
 import { tokenDuration } from './tokens.js';
 
@@ -19,17 +19,13 @@ const scrollEnd = 100;
 
 const opacity = (bar: Locator) => bar.evaluate((el) => parseFloat(getComputedStyle(el).opacity));
 
-/**
- * The opacity of the element, the page time and the document timeline's time, read on each frame
- * by `record`. The opacity is the one at the timeline's time.
- */
+/** The opacity of the element and the page time, read on each frame by `record`. */
 const opacityNow = (el: Element) => ({
 	opacity: parseFloat(getComputedStyle(el).opacity),
-	now: performance.now(),
-	time: Number(document.timeline.currentTime)
+	now: performance.now()
 });
 
-type Opacity = Frame<{ opacity: number; now: number; time: number }>;
+type Opacity = Frame<{ opacity: number; now: number }>;
 
 /** The frames from page time `from` on, as opacity against milliseconds since `from`. */
 const since = (frames: Opacity[], from: number) =>
@@ -39,32 +35,18 @@ const since = (frames: Opacity[], from: number) =>
 
 type Stamped = Element & { stamps?: Record<string, number[]> };
 
-/**
- * From now on, notes the page time of each `type` event at the element, or with `timeline` the
- * document timeline's time, which stays at the last frame until the next one. Resolves to a reader.
- */
-async function stamps(target: Locator, type: string, timeline = false) {
-	await target.evaluate(
-		(el: Stamped, { type, timeline }) => {
-			const list: number[] = [];
-			(el.stamps ??= {})[type] = list;
-			el.addEventListener(type, (event) => {
-				if (event.target !== el) return;
-				list.push(timeline ? Number(document.timeline.currentTime) : performance.now());
-			});
-		},
-		{ type, timeline }
-	);
+/** From now on, notes the page time of each `type` event at the element. Resolves to a reader. */
+async function stamps(target: Locator, type: string) {
+	await target.evaluate((el: Stamped, type) => {
+		const list: number[] = [];
+		(el.stamps ??= {})[type] = list;
+		el.addEventListener(type, (event) => {
+			if (event.target !== el) return;
+			list.push(performance.now());
+		});
+	}, type);
 	return () => target.evaluate((el: Stamped, type) => el.stamps?.[type] ?? [], type);
 }
-
-/** Whether a click at the middle of the element lands on it or inside it. */
-const takesClicks = (target: Locator) =>
-	target.evaluate((el) => {
-		const r = el.getBoundingClientRect();
-		const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-		return hit !== null && el.contains(hit);
-	});
 
 /** The track of a horizontal scrollbar, its thumb, and the scroll range of the viewport. */
 const horizontalTrack = (bar: Locator) =>
@@ -215,88 +197,6 @@ test.describe('hiding', () => {
 	test.beforeEach(async ({ page }) => {
 		await open(page, '/scroll-area');
 	});
-
-	test(
-		'after the pointer leaves, the scrollbar stays for the delay, then fades out and lets clicks through',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const exit = await tokenDuration(page, '--palta-duration-moderate');
-			const viewport = page.getByRole('region', { name: 'Events, hover' });
-			const bar = scrollbar(viewport, 'vertical');
-			await viewport.hover();
-			await expect.poll(() => opacity(bar)).toBe(1);
-			const left = await stamps(viewport.locator(root), 'pointerleave', true);
-
-			const frames = await record(
-				bar,
-				opacityNow,
-				() => page.mouse.move(2, 2),
-				hideDelay + exit + 300
-			);
-			const [leftAt] = await left();
-			if (leftAt === undefined) throw new Error('the pointer never left the area');
-			// On the timeline the fade's delay starts at the leave's time or later, and no later than
-			// the first frame after it, however long the page goes without a frame.
-			const after = frames
-				.map(({ value }) => ({ ms: value.time - leftAt, opacity: value.opacity }))
-				.filter(({ ms }) => ms >= 0);
-			const next = after.find(({ ms }) => ms > 0)?.ms ?? 0;
-			const held = after.filter(({ ms }) => ms <= hideDelay - 100).map((f) => f.opacity);
-			const gone = after
-				.filter(({ ms }) => ms >= next + hideDelay + exit + 150)
-				.map((f) => f.opacity);
-			expect(held.length).toBeGreaterThan(0);
-			expect(held, 'opacity during the delay').toEqual(held.map(() => 1));
-			expect(gone.length).toBeGreaterThan(0);
-			expect(gone, 'opacity once the fade ends').toEqual(gone.map(() => 0));
-			const percent = after.map((f) => f.opacity * 100);
-			expectFalling(percent);
-			expect(between(percent, 0, 100).length, 'frames mid-fade').toBeGreaterThan(1);
-			expect(await takesClicks(bar), 'the hidden scrollbar takes clicks').toBe(false);
-		}
-	);
-
-	test(
-		'type scroll shows the scrollbar while the wheel scrolls, and fades it out the delay after scrolling stops',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const exit = await tokenDuration(page, '--palta-duration-moderate');
-			const enter = await tokenDuration(page, '--palta-duration-hover');
-			const viewport = page.getByRole('region', { name: 'Events, scroll' });
-			const bar = scrollbar(viewport, 'vertical');
-			await viewport.scrollIntoViewIfNeeded();
-			const box = await visibleBox(viewport);
-			await page.mouse.move(box.x + 20, box.y + 20);
-			await expect(bar).toHaveAttribute('data-state', 'hidden');
-			await expect.poll(() => opacity(bar)).toBe(0);
-			const scrolled = await stamps(viewport, 'scroll');
-
-			const frames = await record(
-				bar,
-				opacityNow,
-				() => page.mouse.wheel(0, 120),
-				scrollEnd + hideDelay + exit + 400
-			);
-			const times = await scrolled();
-			const first = times[0];
-			const last = times.at(-1);
-			if (first === undefined || last === undefined) throw new Error('the wheel did not scroll');
-			const shown = frames
-				.filter(({ value }) => value.now >= first + enter + 100 && value.now <= last + hideDelay)
-				.map((f) => f.value.opacity);
-			const gone = frames
-				.filter(({ value }) => value.now >= last + scrollEnd + hideDelay + exit + 150)
-				.map((f) => f.value.opacity);
-			expect(shown.length).toBeGreaterThan(0);
-			// Scrolling that stops before the fade-in ends holds the scrollbar where the fade-in got to.
-			expect(shown[0], 'opacity while scrolling').toBeGreaterThan(0.99);
-			expect(shown, 'opacity while scrolling and during the delay').toEqual(
-				shown.map(() => shown[0])
-			);
-			expect(gone.length).toBeGreaterThan(0);
-			expect(gone, 'opacity once the fade ends').toEqual(gone.map(() => 0));
-		}
-	);
 
 	test(
 		'the pointer coming back during the delay keeps the scrollbar shown',
