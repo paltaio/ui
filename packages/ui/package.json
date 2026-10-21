@@ -13,7 +13,7 @@
 		"check:dist": "tsc -p tsconfig.dist.json",
 		"check": "bun run icons && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "bun run icons && vitest run --project '!motion-*'; status=$?; vitest run --project 'motion-*' && exit $status",
-		"test:e2e": "playwright test; status=$?; E2E_MOTION=1 playwright test && exit $status",
+		"test:e2e": "playwright test; status=$?; bun scripts/e2e-motion.ts && exit $status",
 		"prepack": "bun run build"
 	},
 	"files": [

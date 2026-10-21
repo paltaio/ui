@@ -1,8 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.E2E_PORT ?? 5190);
-// Tests tagged @motion count animation frames, which a loaded machine drops. They run on their
-// own, one at a time, with E2E_MOTION=1.
+export const build = 'bun run icons && bun run --filter @palta/tokens build && vite build';
+// Tests tagged @motion count animation frames, which a loaded machine drops. They run in a pass of
+// their own with E2E_MOTION=1, one at a time in each engine (scripts/e2e-motion.ts).
 const motion = process.env.E2E_MOTION === '1';
 const desktop = motion
 	? { grep: /@motion/, grepInvert: /@touch/ }
@@ -47,9 +48,13 @@ export default defineConfig({
 				: { grep: /@touch/, grepInvert: /@motion/ })
 		}
 	],
-	webServer: {
-		command: `bun run icons && bun run --filter @palta/tokens build && vite build && vite preview --port ${port} --strictPort`,
-		port,
-		timeout: 240_000
-	}
+	// With E2E_SERVED=1 the gallery is already built and served on the port, shared by several runs.
+	webServer:
+		process.env.E2E_SERVED === '1'
+			? undefined
+			: {
+					command: `${build} && vite preview --port ${port} --strictPort`,
+					port,
+					timeout: 240_000
+				}
 });
