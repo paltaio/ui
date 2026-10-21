@@ -5,6 +5,7 @@ import { countChanges, scrollTop } from './dom.js';
 import { open } from './gallery.js';
 import { center, visibleBox } from './geometry.js';
 import {
+	barShowing,
 	barShown,
 	type ExampleName,
 	examples,
@@ -24,6 +25,7 @@ import {
 	type Transcript,
 	transcript,
 	watchLoad,
+	watchHovered,
 	wheelToEnd,
 	withoutScrollAnchoring
 } from './message-scroller.js';
@@ -367,9 +369,14 @@ test.describe('the scrollbar while following', () => {
 		await pass(page, 1200);
 		await expect(t.root).toHaveAttribute('data-at-end');
 		expect(await barShown(t), '30px from the edge').toBe(false);
+		const hovered = await watchHovered(t, 20);
 		await pointFromEdge(t, 20);
 		await frames(page, 2);
-		expect(await barShown(t), '20px from the edge').toBe(true);
+		expect(await barShowing(t), '20px from the edge').toBe(true);
+		const { moved, frames: seen } = await hovered();
+		if (moved === null) throw new Error('the mouse never reached 20px from the edge');
+		expect(seen[moved], 'data-hovered in the first frame after the move').toBe(true);
+		await expect.poll(() => barShown(t), '20px from the edge, shown').toBe(true);
 		await pointFromEdge(t, 30);
 		await expect.poll(() => barShown(t), 'after leaving the zone').toBe(false);
 		await stopStream(t);

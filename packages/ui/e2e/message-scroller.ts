@@ -156,6 +156,75 @@ export const barShown = (t: Transcript) =>
 	});
 
 /**
+ * Whether the bar shows, or its fade-in toward shown runs with no delay. A busy Chromium can start
+ * the fade a frame or two after the style asks for it, and holds the bar hidden until then.
+ */
+export const barShowing = (t: Transcript) =>
+	t.bar.evaluate((el) => {
+		const style = getComputedStyle(el);
+		if (style.visibility !== 'hidden' && parseFloat(style.opacity) > 0) return true;
+		return el
+			.getAnimations()
+			.some(
+				(a) =>
+					a instanceof CSSTransition &&
+					a.transitionProperty === 'opacity' &&
+					a.effect instanceof KeyframeEffect &&
+					a.playState === 'running' &&
+					a.effect.getTiming().delay === 0 &&
+					a.effect.getKeyframes().at(-1)?.opacity === '1'
+			);
+	});
+
+interface HoverLog {
+	/** How many frames came before the first `pointermove` to the point `pointFromEdge` moves to. */
+	moved: number | null;
+	/** Whether the bar had `data-hovered`, in each animation frame. */
+	frames: boolean[];
+	stop: () => void;
+}
+
+type HoverWindow = Window & { hoverLog?: HoverLog };
+
+/**
+ * From now on, notes in each animation frame whether the bar has `data-hovered`, and how many
+ * frames came before the first `pointermove` to `px` pixels in from the area's inline end edge.
+ * A page that scrolls under a still mouse can get moves at its old point first, which WebKit
+ * sends. Resolves to a reader, which stops the notes.
+ */
+export async function watchHovered(t: Transcript, px: number) {
+	await t.bar.evaluate((el, px) => {
+		let running = true;
+		const moved = (event: PointerEvent) => {
+			const x = el.parentElement!.getBoundingClientRect().right - px;
+			if (Math.abs(event.clientX - x) < 1) log.moved ??= log.frames.length;
+		};
+		const log: HoverLog = {
+			moved: null,
+			frames: [],
+			stop: () => {
+				running = false;
+				document.removeEventListener('pointermove', moved, { capture: true });
+			}
+		};
+		(window as HoverWindow).hoverLog = log;
+		document.addEventListener('pointermove', moved, { capture: true });
+		const step = () => {
+			if (!running) return;
+			log.frames.push(el.hasAttribute('data-hovered'));
+			requestAnimationFrame(step);
+		};
+		requestAnimationFrame(step);
+	}, px);
+	return () =>
+		t.bar.evaluate(() => {
+			const log = (window as HoverWindow).hoverLog!;
+			log.stop();
+			return { moved: log.moved, frames: log.frames };
+		});
+}
+
+/**
  * Moves the mouse `px` pixels in from the transcript area's inline end edge, at `share` of its
  * height: inside the scrollbar's reveal zone below 24px.
  */
