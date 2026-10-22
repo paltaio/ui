@@ -60,17 +60,31 @@ is in, or `document.body`, placed next to the trigger, at least as wide as it, a
 	const host = getOverlayHost();
 
 	let placed: { side: SelectSide; align: SelectAlign } | null = $state(null);
-	/** Whether the list has been placed and sized once since it mounted. */
-	let sized = $state(false);
+	/**
+	 * Where the list is in scrolling to the highlighted option once it opens: `pending` until it has
+	 * been placed, `done` after, `closed` while it is closed.
+	 */
+	let reveal: 'closed' | 'pending' | 'done' = 'closed';
+
+	function revealOnce() {
+		if (reveal !== 'pending' || !placed) return;
+		reveal = 'done';
+		select.revealHighlighted();
+	}
 
 	// The option to start from is highlighted as soon as the open list is in the DOM, and scrolled
-	// to once the list has its size.
+	// to once the list has its size: at its first placement, or at once when it was placed before,
+	// as when it opens again during its exit.
 	$effect(() => {
-		if (select.open && select.contentNode) untrack(() => select.highlightOnOpen());
-	});
-
-	$effect(() => {
-		if (select.open && sized) untrack(() => select.revealHighlighted());
+		if (!select.open || !select.contentNode) {
+			reveal = 'closed';
+			return;
+		}
+		untrack(() => {
+			select.highlightOnOpen();
+			reveal = 'pending';
+			revealOnce();
+		});
 	});
 
 	const content = presence(() => select.open, 'palta-list-exit');
@@ -90,13 +104,12 @@ is in, or `document.body`, placed next to the trigger, at least as wide as it, a
 			dir: select.dir,
 			onplace(placedSide, placedAlign) {
 				placed = { side: placedSide, align: placedAlign };
-				sized = true;
+				revealOnce();
 			}
 		});
 		return () => {
 			stop();
 			placed = null;
-			sized = false;
 		};
 	}
 </script>

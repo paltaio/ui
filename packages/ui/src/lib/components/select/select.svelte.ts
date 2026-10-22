@@ -64,6 +64,8 @@ export class SelectState {
 	readonly #typeahead = new Typeahead();
 	/** The element the current press started on, while the list is open. */
 	#pressStart: Element | null = null;
+	/** Removes the listeners that wait for the current press to end. */
+	#offPress: (() => void) | null = null;
 
 	/** Call it during component init. */
 	constructor(id: string, options: SelectOptions) {
@@ -284,7 +286,7 @@ export class SelectState {
 					this.hide();
 					return;
 				}
-				this.#pressStart = node;
+				this.#pressFrom(node);
 				this.show(true);
 			}),
 			// A touch that turns into a scroll ends here, with no click to clear the flag.
@@ -304,6 +306,7 @@ export class SelectState {
 		];
 		return () => {
 			for (const stop of off) stop();
+			this.#endPress();
 			if (this.triggerNode === node) this.triggerNode = null;
 		};
 	};
@@ -361,6 +364,27 @@ export class SelectState {
 		};
 	};
 
+	/** Remembers the element a press started on until the press ends, wherever it ends. */
+	#pressFrom(start: Element | null) {
+		this.#pressStart = start;
+		if (this.#offPress) return;
+		// After the listeners of the element the press ended on.
+		const end = () => this.#endPress();
+		const off = [
+			on(window, 'pointerup', end, { once: true }),
+			on(window, 'pointercancel', end, { once: true })
+		];
+		this.#offPress = () => {
+			for (const stop of off) stop();
+		};
+	}
+
+	#endPress() {
+		this.#offPress?.();
+		this.#offPress = null;
+		this.#pressStart = null;
+	}
+
 	/**
 	 * Document listeners of an open list: a press outside the trigger and the layer closes it, and a
 	 * press inside is remembered until it ends. Its cleanup, run whatever closes the list, resets
@@ -375,7 +399,7 @@ export class SelectState {
 					const target = event.target;
 					if (!(target instanceof Node) || this.triggerNode?.contains(target)) return;
 					if (this.layer.contains(target)) {
-						this.#pressStart = target instanceof Element ? target : null;
+						this.#pressFrom(target instanceof Element ? target : null);
 						return;
 					}
 					this.hide();
@@ -385,14 +409,11 @@ export class SelectState {
 					}
 				},
 				{ capture: true }
-			),
-			// After the listeners of the element the press ended on.
-			on(window, 'pointerup', () => (this.#pressStart = null)),
-			on(window, 'pointercancel', () => (this.#pressStart = null))
+			)
 		];
 		return () => {
 			for (const stop of off) stop();
-			this.#pressStart = null;
+			this.#endPress();
 			this.#typeahead.clear();
 			this.highlighted = null;
 			this.#anchor = null;

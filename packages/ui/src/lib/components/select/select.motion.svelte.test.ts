@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { tab, wait } from '../shared.test.utils.js';
 import { finish, transitions } from '../style.test.utils.js';
 import SelectHarness from './SelectHarness.test.svelte';
-import { content, highlighted, listbox, trigger, value } from './select.test.utils.js';
+import { content, highlighted, listbox, option, trigger, value } from './select.test.utils.js';
 
 test('typing in the open list highlights the next option that starts with the letters typed', async () => {
 	await render(SelectHarness);
@@ -63,4 +63,22 @@ test('a closing list stays in the DOM until its exit animation ends, and takes n
 	finish(node.getAnimations());
 	await expect.element(content()).not.toBeInTheDocument();
 	await expect.element(value()).toHaveTextContent('none');
+});
+
+test('a list reopened while it closes scrolls the selected option back into view', async () => {
+	await render(SelectHarness, { scene: 'long', value: 'size-30', duration: 10000 });
+	await tab(trigger());
+	await userEvent.keyboard('{Enter}');
+	await highlighted('Size 30');
+	await userEvent.keyboard('{End}');
+	await highlighted('Size 60');
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(content()).toHaveAttribute('data-state', 'closed');
+	await userEvent.keyboard('{Enter}');
+	await highlighted('Size 30');
+	const list = content().element().getBoundingClientRect();
+	const item = option('Size 30').element().getBoundingClientRect();
+	expect(item.top).toBeGreaterThanOrEqual(list.top);
+	expect(item.bottom).toBeLessThanOrEqual(list.bottom);
 });

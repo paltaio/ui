@@ -431,6 +431,27 @@ test('the release of the opening press chooses nothing, on the trigger or outsid
 	await expect.element(value()).toHaveTextContent('none');
 });
 
+test('once a press on the trigger or in the list ends, a Control press on the trigger released on an option chooses nothing', async () => {
+	await render(SelectHarness);
+	onTestFinished(() => commands.mouse({ button: 'up' }));
+	onTestFinished(() => userEvent.keyboard('{/Control}'));
+	// The trigger ignores a Control press, so only an earlier press could make its release choose.
+	const controlDrag = async () => {
+		await userEvent.keyboard('{Control>}');
+		await commands.mouse({ to: at(trigger()), button: 'down' });
+		await commands.mouse({ to: at(option('Montreal')), button: 'up' });
+		await userEvent.keyboard('{/Control}');
+		await expect.element(value()).toHaveTextContent('none');
+		await expect.element(listbox()).toBeVisible();
+	};
+	await press(trigger());
+	await expect.element(listbox()).toBeVisible();
+	await controlDrag();
+
+	await press(option('Dublin'));
+	await controlDrag();
+});
+
 test('a press outside closes the list without changing the value, and focus goes where it lands', async () => {
 	const onOpenChange = vi.fn();
 	await render(SelectHarness, { value: 'ams', onOpenChange });
@@ -644,7 +665,10 @@ test('a list closed by open leaves nothing highlighted for the next pointer open
 	expect(content().element().querySelector('[data-highlighted]')).toBeNull();
 });
 
-test('in a long list, opening scrolls the selected option to the middle of the list, and only the list scrolls', async () => {
+test('in a long list shorter than 20rem, opening scrolls the selected option to the middle of the list, and only the list scrolls', async () => {
+	const { innerWidth: width, innerHeight: height } = window;
+	onTestFinished(() => page.viewport(width, height));
+	await page.viewport(width, 300);
 	await render(SelectHarness, { scene: 'long', value: 'size-30' });
 	const scrolled = document.scrollingElement?.scrollTop;
 	await tab(trigger());
@@ -654,6 +678,9 @@ test('in a long list, opening scrolls the selected option to the middle of the l
 	const list = content().element() as HTMLElement;
 	const rect = list.getBoundingClientRect();
 	expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+	expect(rect.height).toBeLessThan(
+		20 * parseFloat(getComputedStyle(document.documentElement).fontSize)
+	);
 	expect(list.scrollTop).toBeGreaterThan(0);
 	expect(rect.bottom).toBeLessThanOrEqual(innerHeight - 8 + 0.5);
 	const item = box(option('Size 30'));
