@@ -78,8 +78,10 @@ export class SwitchMotion {
 	#speed: Record<Edge, number> = { start: 0, end: 0 };
 	/** The pointer's speed at the release of a drag, which both edges start at. */
 	#thrown: number | null = null;
-	/** Set from the release of a drag until the click that follows it. */
-	#swallow = false;
+	/** The release that ended a drag, until the next click. */
+	#release: PointerEvent | null = null;
+	/** Set from the start of a touch drag until its touch ends or the next press. */
+	#touchDrag = false;
 
 	constructor(checked: () => boolean) {
 		this.#checked = checked;
@@ -150,6 +152,8 @@ export class SwitchMotion {
 	#down = (event: PointerEvent) => {
 		const node = event.currentTarget as HTMLInputElement;
 		const root = this.#root;
+		// A touch the system cancels gets no touchend, which would leave the flag for the next tap.
+		this.#touchDrag = false;
 		if (event.button !== 0 || node.disabled || !root) return;
 		const style = getComputedStyle(root);
 		const track = getComputedStyle(node);
@@ -161,6 +165,7 @@ export class SwitchMotion {
 			pointerId: event.pointerId,
 			origin: event.clientX,
 			from: node.checked ? 1 : 0,
+			// The thumb is drawn by the direction the switch inherits, so the drag follows it too.
 			sign: style.direction === 'rtl' ? -1 : 1,
 			reach: travel - stretch,
 			x: event.clientX,
@@ -181,6 +186,7 @@ export class SwitchMotion {
 		const offset = (event.clientX - gesture.origin) * gesture.sign;
 		if (this.drag === null) {
 			if (Math.abs(offset) < slop) return;
+			if (event.pointerType === 'touch') this.#touchDrag = true;
 			try {
 				(event.currentTarget as HTMLInputElement).setPointerCapture(event.pointerId);
 			} catch {
@@ -200,7 +206,7 @@ export class SwitchMotion {
 
 	/**
 	 * A release after a drag leaves the switch on the side of the middle the thumb is on, and
-	 * cancels the click that follows; a release without one lets the click toggle it.
+	 * cancels the click that follows, if one does; a release without one lets the click toggle it.
 	 */
 	#up = (event: PointerEvent) => {
 		const gesture = this.#gesture;
@@ -211,8 +217,7 @@ export class SwitchMotion {
 		if (drag !== null) {
 			this.#thrown = event.timeStamp - gesture.time > rest ? 0 : gesture.speed;
 			this.drag = null;
-			this.#swallow = true;
-			setTimeout(() => (this.#swallow = false));
+			this.#release = event;
 			const checked = drag >= 0.5;
 			if (checked !== node.checked) {
 				node.checked = checked;
@@ -246,10 +251,24 @@ export class SwitchMotion {
 				if (this.drag === null) this.#cancel();
 			}),
 			on(node, 'blur', this.#cancel),
-			on(node, 'click', (event) => {
-				if (!this.#swallow) return;
-				this.#swallow = false;
+			// A short touch drag can end with a click, which a cancelled touchend stops.
+			on(node, 'touchend', (event) => {
+				if (!this.#touchDrag) return;
+				this.#touchDrag = false;
 				event.preventDefault();
+			}),
+			// The first click after a drag ends it only if it comes from the same pointer, so a tap on
+			// the label after a touch drag still toggles it. Where a click is not a PointerEvent, a
+			// mouse or pen drag is the one that ends with a click.
+			on(node, 'click', (event) => {
+				const release = this.#release;
+				this.#release = null;
+				if (!release) return;
+				const ends =
+					event instanceof PointerEvent
+						? event.pointerId === release.pointerId
+						: release.pointerType !== 'touch';
+				if (ends) event.preventDefault();
 			}),
 			// Space toggles on its release, so its press stretches the thumb as a pointer's does.
 			on(node, 'keydown', (event) => {

@@ -2,9 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { waitForAnimations } from './animation.js';
 import { expectFieldRing } from './controls.js';
 import { example, open } from './gallery.js';
-import { box, center } from './geometry.js';
+import { box, center, line } from './geometry.js';
 import { click, record, type Frame } from './motion.js';
-import { Finger } from './pointer.js';
+import { Finger, mouseThrough } from './pointer.js';
 
 const control = (page: Page, name: string) => page.getByRole('switch', { name, exact: true });
 const label = (page: Page, text: string) =>
@@ -153,6 +153,43 @@ test.describe('press and drag', () => {
 	});
 });
 
+test.describe('right to left', () => {
+	/** Presses the middle of the thumb, drags it to the other end of the track and releases. */
+	const dragAcross = async (page: Page, input: Locator) => {
+		const track = await box(input);
+		const { start, end } = await thumb(input);
+		const y = track.y + track.height / 2;
+		const from = { x: track.x + (start + end) / 2, y };
+		const to = { x: start < track.width / 2 ? track.x + track.width - 2 : track.x + 2, y };
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		await mouseThrough(page, line(from, to, 6), 0);
+		await page.mouse.up();
+	};
+
+	test('with dir="rtl" on an ancestor, the thumb starts on the right and a drag to the left turns it on', async ({
+		page
+	}) => {
+		await example(page, 'Settings').evaluate((el) => el.setAttribute('dir', 'rtl'));
+		const input = control(page, 'Outbound network access');
+		await expect(input).not.toBeChecked();
+		expect(round(await thumb(input))).toEqual({ start: 17, width: 12 });
+		await dragAcross(page, input);
+		await expect(input).toBeChecked();
+		await expect.poll(async () => round(await thumb(input))).toEqual({ start: 3, width: 12 });
+	});
+
+	test('with direction: rtl set only in CSS, dragging the thumb to the far end turns it on', async ({
+		page
+	}) => {
+		await example(page, 'Settings').evaluate((el) => (el.style.direction = 'rtl'));
+		const input = control(page, 'Outbound network access');
+		await expect(input).not.toBeChecked();
+		await dragAcross(page, input);
+		await expect(input).toBeChecked();
+	});
+});
+
 test.describe('motion', () => {
 	test('the thumb springs across without jumping', { tag: '@motion' }, async ({ page }) => {
 		const input = control(page, 'Spring');
@@ -239,6 +276,59 @@ test.describe('touch', () => {
 				.not.toBeCloseTo(track.y, 0);
 			await expect(input).toBeChecked();
 			await expect.poll(async () => round(await thumb(input))).toEqual({ start: 17, width: 12 });
+		}
+	);
+
+	test(
+		'a short touch drag across the middle toggles it once',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const input = control(page, 'Outbound network access');
+			await input.scrollIntoViewIfNeeded();
+			const finger = await Finger.on(page);
+			const track = await box(input);
+			const y = track.y + track.height / 2;
+			await finger.down({ x: track.x + 9, y });
+			for (let x = track.x + 11; x <= track.x + 17; x += 2) await finger.through([{ x, y }], 0);
+			await finger.up();
+			await expect.poll(async () => round(await thumb(input))).toEqual({ start: 17, width: 12 });
+			await expect(input).toBeChecked();
+		}
+	);
+
+	test(
+		'after a touch drag that the system cancels, a tap toggles it',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const input = control(page, 'Outbound network access');
+			await input.scrollIntoViewIfNeeded();
+			const finger = await Finger.on(page);
+			const track = await box(input);
+			const y = track.y + track.height / 2;
+			await finger.down({ x: track.x + 9, y });
+			for (let x = track.x + 12; x <= track.x + 18; x += 3) await finger.through([{ x, y }], 0);
+			await finger.cancel();
+			await expect(input).not.toBeChecked();
+			await input.tap();
+			await expect(input).toBeChecked();
+		}
+	);
+
+	test(
+		'after a touch drag across, a tap on the label toggles it back',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const input = control(page, 'Outbound network access');
+			await input.scrollIntoViewIfNeeded();
+			const finger = await Finger.on(page);
+			const track = await box(input);
+			const y = track.y + track.height / 2;
+			await finger.down({ x: track.x + 9, y });
+			for (let x = track.x + 12; x <= track.x + 27; x += 3) await finger.through([{ x, y }], 0);
+			await finger.up();
+			await expect(input).toBeChecked();
+			await label(page, 'Outbound network access').tap();
+			await expect(input).not.toBeChecked();
 		}
 	);
 });

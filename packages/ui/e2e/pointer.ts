@@ -55,6 +55,11 @@ export class Finger {
 		await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	}
 
+	/** Ends the touch as the system does when it takes it over, with no touchend. */
+	async cancel() {
+		await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+	}
+
 	async drag(from: Point, to: Point, { steps = 12, pace = 1 } = {}) {
 		await this.down(from);
 		await this.move(to, { steps, pace });

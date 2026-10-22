@@ -77,6 +77,7 @@ Other attributes, such as `name`, `value`, `disabled`, `id`, `aria-describedby`,
 - A click or a tap on the track or its label toggles it.
 - Pressing stretches the thumb 3px toward the other side, 2px at `sm`. Releasing toggles it. A press that ends without a toggle, such as a touch that turns into a scroll, puts the thumb back.
 - The thumb follows a horizontal drag. Released past the middle, the switch takes that side, and the click that ends the drag does not toggle it again. A vertical drag on a touch screen scrolls the page.
+- In right-to-left text the thumb is on the right when off and a drag to the left turns it on. The text direction comes from `dir` or the CSS `direction` property.
 - The thumb springs across, its leading edge ahead of the other, so it stretches a little on the way and settles without a bounce. The timing follows `--palta-duration-moderate`. A toggle while the thumb is moving turns it back from where it is, at the speed it has. A drag released with speed carries that speed on.
 - The track fades to its new fill over `--palta-duration-quick`.
 - Under reduced motion the thumb moves at once and a press does not stretch it.
