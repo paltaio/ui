@@ -84,8 +84,11 @@ export class ComboboxState {
 	#settled = $state('');
 	/** Where the highlight goes; `null` once the user has moved it. */
 	#start: Start | null = 'first';
-	/** Whether the current press started on the anchor, so its click toggles the list. */
-	#pressed = false;
+	/**
+	 * Set while the last press started on the anchor, so its click toggles the list: removes the
+	 * listener that clears it at the next press.
+	 */
+	#offPress: (() => void) | null = null;
 	/** The labels from `items`. */
 	readonly #itemLabels: Map<string, string>;
 
@@ -365,30 +368,35 @@ export class ComboboxState {
 				event.preventDefault();
 				this.inputNode?.focus();
 			}),
-			// Every press re-evaluates the flag, also one whose click lands outside the anchor.
-			on(
-				node.ownerDocument,
-				'pointerdown',
-				(event) => {
-					const target = event.target;
-					this.#pressed =
-						event.button === 0 && !this.disabled && target instanceof Node && node.contains(target);
-				},
-				{ capture: true }
-			),
+			on(node, 'pointerdown', (event) => {
+				this.#unpress();
+				if (event.button !== 0 || this.disabled) return;
+				// The next press clears the flag before it reaches the anchor, also one whose click
+				// lands outside it.
+				this.#offPress = on(node.ownerDocument, 'pointerdown', () => (this.#offPress = null), {
+					capture: true,
+					once: true
+				});
+			}),
 			on(node, 'click', (event) => {
 				// The second click of a double click leaves the list as the first one left it.
-				if (!this.#pressed || event.detail > 1) return;
-				this.#pressed = false;
+				if (!this.#offPress || event.detail > 1) return;
+				this.#unpress();
 				if (this.open) this.hide();
 				else this.show('selected');
 			})
 		];
 		return () => {
 			for (const stop of off) stop();
+			this.#unpress();
 			if (this.anchorNode === node) this.anchorNode = null;
 		};
 	};
+
+	#unpress() {
+		this.#offPress?.();
+		this.#offPress = null;
+	}
 
 	/**
 	 * Keeps `emptyText` up to date while the `Combobox.Empty` is in the DOM. A consumer can swap one

@@ -88,9 +88,10 @@ test.describe('filtering', () => {
 });
 
 test.describe('the list in view', () => {
-	test('a long list opens scrolled to the selected option, and the page does not scroll', async ({
+	test('a long list shorter than 20rem opens scrolled to the selected option, and the page does not scroll', async ({
 		page
 	}) => {
+		await page.setViewportSize({ width: 1280, height: 360 });
 		const input = field(page, 'Long list', 'Host');
 		const listbox = list(page, 'Host');
 		await input.scrollIntoViewIfNeeded();
@@ -98,6 +99,7 @@ test.describe('the list in view', () => {
 		await input.click();
 		await expect(listbox).toBeVisible();
 		await waitForAnimations(listbox);
+		expect((await box(listbox)).height).toBeLessThan(await pixels(page, '20rem'));
 		expect(within(await box(option(listbox, 'db-eu-west-04')), await box(listbox))).toBe(true);
 		expect(await box(input), 'open: the page did not scroll').toEqual(at);
 		for (let i = 0; i < 15; i++) await page.keyboard.press('ArrowDown');

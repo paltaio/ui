@@ -61,20 +61,34 @@ and kept in view.
 	const host = getOverlayHost();
 
 	let placed: { side: ComboboxSide; align: ComboboxAlign } | null = $state(null);
-	/** Whether the list has been placed and sized once since it mounted. */
-	let sized = $state(false);
+	/**
+	 * Where the list is in scrolling to the highlighted option once it opens: `pending` until it has
+	 * been placed, `done` after, `closed` while it is closed.
+	 */
+	let reveal: 'closed' | 'pending' | 'done' = 'closed';
+
+	function revealOnce() {
+		if (reveal !== 'pending' || !placed) return;
+		reveal = 'done';
+		combobox.revealHighlighted();
+	}
 
 	// The highlight is placed once the open list is in the DOM, and again after the typed text or
-	// the shown items change. The options are read from the DOM, in their order.
+	// the shown items change. The options are read from the DOM, in their order. The list scrolls to
+	// it once it has its size: at its first placement, or at once when it was placed before, as when
+	// it opens again during its exit.
 	$effect(() => {
-		if (!combobox.open || !combobox.contentNode) return;
+		if (!combobox.open || !combobox.contentNode) {
+			reveal = 'closed';
+			return;
+		}
 		void combobox.query;
 		void combobox.shown.size;
-		untrack(() => combobox.sync());
-	});
-
-	$effect(() => {
-		if (combobox.open && sized) untrack(() => combobox.revealHighlighted());
+		untrack(() => {
+			combobox.sync();
+			if (reveal === 'closed') reveal = 'pending';
+			revealOnce();
+		});
 	});
 
 	const content = presence(() => combobox.open, 'palta-list-exit');
@@ -97,13 +111,12 @@ and kept in view.
 			dir: combobox.dir,
 			onplace(placedSide, placedAlign) {
 				placed = { side: placedSide, align: placedAlign };
-				sized = true;
+				revealOnce();
 			}
 		});
 		return () => {
 			stop();
 			placed = null;
-			sized = false;
 		};
 	}
 </script>
