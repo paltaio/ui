@@ -132,6 +132,27 @@ test('a press on the trigger dragged onto an item and released there chooses it'
 	await expect.element(trigger()).toHaveFocus();
 });
 
+test('once a press on the trigger or in the menu ends, a Control press on the trigger released on an item chooses nothing', async () => {
+	await render(DropdownMenuHarness);
+	onTestFinished(() => commands.mouse({ button: 'up' }));
+	onTestFinished(() => userEvent.keyboard('{/Control}'));
+	// The trigger ignores a Control press, so only an earlier press could make its release choose.
+	const controlDrag = async () => {
+		await userEvent.keyboard('{Control>}');
+		await commands.mouse({ to: at(trigger()), button: 'down' });
+		await commands.mouse({ to: at(item('Archive')), button: 'up' });
+		await userEvent.keyboard('{/Control}');
+		await expect.element(menu()).toBeVisible();
+		expect(text(chosen())).toBe('');
+	};
+	await press(trigger());
+	await expect.element(menu()).toBeVisible();
+	await controlDrag();
+
+	await press(item('Restart'));
+	await controlDrag();
+});
+
 test('a press outside closes the menu and focus goes where it lands; a press that starts inside does not close it', async () => {
 	const onOpenChange = vi.fn();
 	await render(DropdownMenuHarness, { onOpenChange });

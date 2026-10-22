@@ -105,6 +105,8 @@ export class MenuState {
 
 	/** Of the top-level menu: the element the current press started on, while the menu is open. */
 	pressStart: Element | null = null;
+	/** Removes the listeners that wait for the current press to end. */
+	#offPress: (() => void) | null = null;
 
 	/**
 	 * Pass `options` for a top-level menu, and leave it out for a submenu. Call it during component
@@ -449,7 +451,7 @@ export class MenuState {
 				}
 				// Focus stays where it is until the menu takes it, and no text is selected by the drag.
 				event.preventDefault();
-				this.pressStart = node;
+				this.#pressFrom(node);
 				this.show('content');
 			}),
 			on(node, 'keydown', (event) => {
@@ -467,8 +469,30 @@ export class MenuState {
 		];
 		return () => {
 			for (const stop of off) stop();
+			this.#endPress();
 			if (this.triggerNode === node) this.triggerNode = null;
 		};
+	}
+
+	/** Remembers the element a press started on until the press ends, wherever it ends. */
+	#pressFrom(start: Element | null) {
+		this.pressStart = start;
+		if (this.#offPress) return;
+		// After the listeners of the element the press ended on.
+		const end = () => this.#endPress();
+		const off = [
+			on(window, 'pointerup', end, { once: true }),
+			on(window, 'pointercancel', end, { once: true })
+		];
+		this.#offPress = () => {
+			for (const stop of off) stop();
+		};
+	}
+
+	#endPress() {
+		this.#offPress?.();
+		this.#offPress = null;
+		this.pressStart = null;
 	}
 
 	/**
@@ -484,7 +508,7 @@ export class MenuState {
 					const target = event.target;
 					if (!(target instanceof Node) || this.triggerNode?.contains(target)) return;
 					if (this.layer.contains(target)) {
-						this.pressStart = target instanceof Element ? target : null;
+						this.#pressFrom(target instanceof Element ? target : null);
 						return;
 					}
 					this.hide('outside');
@@ -494,14 +518,11 @@ export class MenuState {
 					}
 				},
 				{ capture: true }
-			),
-			// After the listeners of the element the press ended on.
-			on(window, 'pointerup', () => (this.pressStart = null)),
-			on(window, 'pointercancel', () => (this.pressStart = null))
+			)
 		];
 		return () => {
 			for (const stop of off) stop();
-			this.pressStart = null;
+			this.#endPress();
 		};
 	}
 }
