@@ -1,6 +1,7 @@
 import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { Features } from 'lightningcss';
 import type { CDPSession, Page } from 'playwright';
 import type { BrowserCommand } from 'vitest/node';
 import type { MouseOptions, TouchOptions } from './src/vitest-setup-client.js';
@@ -141,6 +142,9 @@ export default defineConfig({
 	],
 	// The workspace links @palta/tokens to its source directory, outside node_modules.
 	server: { fs: { allow: ['../tokens/dist'] } },
+	// The minifier lowers :dir(rtl) to a list of :lang() selectors for its default targets, which
+	// matches by language rather than by the dir attribute.
+	css: { lightningcss: { exclude: Features.DirSelector } },
 	test: {
 		expect: { requireAssertions: true },
 		// Files per project at once, so the three browsers running side by side share the CPU.
