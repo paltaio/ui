@@ -5,17 +5,10 @@ Apps map their own states onto the statuses.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
-	import {
-		iconStatusDanger,
-		iconStatusDisabled,
-		iconStatusInfo,
-		iconStatusNeutral,
-		iconStatusSuccess,
-		iconStatusWarning
-	} from '../../icons/index.js';
 	import type { IconData } from '../../icons/types.js';
 	import Badge from '../badge/Badge.svelte';
 	import type { BadgeTone } from '../badge/types.js';
+	import { statusIcons } from './icons.js';
 
 	interface Props extends Omit<ComponentProps<typeof Badge>, 'tone'> {
 		status: BadgeTone;
@@ -24,15 +17,6 @@ Apps map their own states onto the statuses.
 	}
 
 	let { status, icon, ref = $bindable(null), ...rest }: Props = $props();
-
-	const icons: Record<BadgeTone, IconData> = {
-		neutral: iconStatusNeutral,
-		success: iconStatusSuccess,
-		info: iconStatusInfo,
-		warning: iconStatusWarning,
-		danger: iconStatusDanger,
-		disabled: iconStatusDisabled
-	};
 </script>
 
-<Badge bind:ref {...rest} tone={status} icon={icon ?? icons[status]} />
+<Badge bind:ref {...rest} tone={status} icon={icon ?? statusIcons[status]} />
