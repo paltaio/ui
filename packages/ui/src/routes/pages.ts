@@ -3,6 +3,7 @@ import type { RouteId } from '$app/types';
 import {
 	iconAlert,
 	iconAttach,
+	iconChart,
 	iconBot,
 	iconCheck,
 	iconChevron,
@@ -87,6 +88,7 @@ const entries: Record<PageId, Entry> = {
 	'/marker': { label: 'Marker', icon: iconHistory },
 	'/message': { label: 'Message', icon: iconSend },
 	'/message-scroller': { label: 'MessageScroller', icon: iconFollow },
+	'/meter': { label: 'Meter', icon: iconChart },
 	'/popover': { label: 'Popover', icon: iconPip },
 	'/prose': { label: 'Prose', icon: iconMarkdown },
 	'/radio-group': { label: 'RadioGroup', icon: iconStatusSuccess },

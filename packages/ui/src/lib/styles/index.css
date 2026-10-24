@@ -28,6 +28,7 @@
 @import '../components/marker/marker.css';
 @import '../components/message/message.css';
 @import '../components/message-scroller/message-scroller.css';
+@import '../components/meter/meter.css';
 @import '../components/popover/popover.css';
 @import '../components/prose/prose.css';
 @import '../components/radio-group/radio-group.css';

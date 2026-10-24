@@ -11,6 +11,8 @@ export type { ButtonSize, ButtonVariant } from './components/button/context.js';
 export { default as ButtonGroup } from './components/button-group/ButtonGroup.svelte';
 export { default as Badge } from './components/badge/Badge.svelte';
 export { default as StatusBadge } from './components/status-badge/StatusBadge.svelte';
+export { default as Meter } from './components/meter/Meter.svelte';
+export { default as Progress } from './components/meter/Progress.svelte';
 export type { BadgeTone } from './components/badge/types.js';
 export { default as Marker } from './components/marker/Marker.svelte';
 export { default as Breadcrumb } from './components/breadcrumb/Breadcrumb.svelte';

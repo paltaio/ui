@@ -1,0 +1,132 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/* The track. `--palta-meter-thickness` set here or on a container sets the bar's thickness. */
+	.palta-meter {
+		--palta-meter-direction: 1;
+		--palta-meter-duration: var(--palta-duration-moderate);
+		--palta-meter-ease: var(--palta-ease-standard);
+
+		position: relative;
+		display: block;
+		block-size: var(--palta-meter-thickness, 4px);
+		overflow: hidden;
+		border-radius: var(--palta-radius-full);
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-meter:dir(rtl) {
+		--palta-meter-direction: -1;
+	}
+
+	/*
+	 * Constant speed for the first half, then a slowdown to rest that starts at the same speed. An
+	 * update every 220ms or sooner restarts the transition in its constant part, so a stream of
+	 * updates moves the fill at the value's own pace. The timing goes through custom properties so
+	 * the reduced-motion rules below still win.
+	 */
+	.palta-meter[data-smooth] {
+		--palta-meter-duration: calc(var(--palta-duration-moderate) * 2);
+		--palta-meter-ease: linear(0, 0.667 50%, 0.787 60%, 0.88 70%, 0.947 80%, 0.987 90%, 1);
+	}
+
+	/*
+	 * As wide as the track and moved back toward the inline start, so its leading end stays round.
+	 * Any value above 0 shows at least a dot as long as the bar is thick.
+	 */
+	.palta-meter-fill {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		border-radius: var(--palta-radius-full);
+		background-color: var(--palta-color-content-tertiary);
+		translate: calc(
+			(max(var(--palta-meter-fraction) * 100%, var(--palta-meter-thickness, 4px)) - 100%) *
+				var(--palta-meter-direction)
+		);
+		transition: translate var(--palta-meter-duration) var(--palta-meter-ease);
+	}
+
+	.palta-meter[data-empty] > .palta-meter-fill {
+		translate: calc(-100% * var(--palta-meter-direction));
+	}
+
+	/*
+	 * A smooth bar grows from empty when it first shows. The sweep is left out: a transition from
+	 * here would override it for its whole duration.
+	 */
+	@starting-style {
+		.palta-meter[data-smooth]:not([data-state='indeterminate']) > .palta-meter-fill {
+			translate: calc(-100% * var(--palta-meter-direction));
+		}
+	}
+
+	.palta-meter[data-tone='warning'] > .palta-meter-fill {
+		background-color: var(--palta-color-status-warning);
+	}
+
+	.palta-meter[data-tone='danger'] > .palta-meter-fill {
+		background-color: var(--palta-color-status-danger);
+	}
+
+	.palta-meter[data-slot='progress'] > .palta-meter-fill {
+		background-color: var(--palta-color-progress);
+	}
+
+	.palta-meter[data-state='indeterminate'] > .palta-meter-fill {
+		inline-size: 40%;
+		animation: palta-meter-sweep calc(var(--palta-duration-slow) * 4) var(--palta-ease-standard)
+			infinite;
+	}
+
+	.palta-meter-text {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* Without motion, a new value shows at once and the indeterminate fill rests in the middle. */
+	[data-rm] .palta-meter-fill {
+		transition: none;
+	}
+
+	[data-rm] .palta-meter[data-state='indeterminate'] > .palta-meter-fill {
+		animation: none;
+		translate: calc(75% * var(--palta-meter-direction));
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-meter-fill {
+			transition: none;
+		}
+
+		.palta-meter[data-state='indeterminate'] > .palta-meter-fill {
+			animation: none;
+			translate: calc(75% * var(--palta-meter-direction));
+		}
+	}
+
+	@media (forced-colors: active) {
+		.palta-meter {
+			outline: 1px solid CanvasText;
+		}
+
+		.palta-meter[data-slot] > .palta-meter-fill {
+			forced-color-adjust: none;
+			background-color: CanvasText;
+		}
+	}
+
+	@keyframes palta-meter-sweep {
+		from {
+			translate: calc(-100% * var(--palta-meter-direction));
+		}
+
+		to {
+			translate: calc(250% * var(--palta-meter-direction));
+		}
+	}
+}
