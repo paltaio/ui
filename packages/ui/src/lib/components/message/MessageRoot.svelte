@@ -8,7 +8,9 @@ or by `label`.
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { MessageRootState, setMessageRoot } from './message.svelte.js';
 	import type { MessageAlign, MessageVariant } from './types.js';
+	import { Arrival } from '../../motion/enter.svelte.js';
 	import './message.css';
+	import '../../motion/enter.css';
 
 	interface Props extends Omit<
 		HTMLAttributes<HTMLElement>,
@@ -35,8 +37,11 @@ or by `label`.
 		class: className,
 		children,
 		ref = $bindable(null),
+		onanimationend,
 		...rest
 	}: Props = $props();
+
+	const arrival = new Arrival();
 
 	const uid = $props.id();
 	const root = new MessageRootState(`palta-message-${uid}`, () => streaming);
@@ -47,6 +52,13 @@ or by `label`.
 	bind:this={ref}
 	{...rest}
 	class={['palta-message', className]}
+	data-entering={arrival.entering ? '' : undefined}
+	onanimationend={arrival.entering
+		? (event) => {
+				arrival.end(event, event.currentTarget);
+				onanimationend?.(event);
+			}
+		: onanimationend}
 	data-slot="message"
 	data-align={align}
 	data-variant={variant}

@@ -8,6 +8,7 @@ The frame and the state of a chat transcript. Holds a `MessageScroller.Viewport`
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { setTranscript } from '../../motion/enter.svelte.js';
 	import { MessageScrollerState, setMessageScroller } from './message-scroller.svelte.js';
 	import type { MessageScrollerAlign } from './types.js';
 	import './message-scroller.css';
@@ -34,6 +35,13 @@ The frame and the state of a chat transcript. Holds a `MessageScroller.Viewport`
 		 * messages change while it stays that close. For loading older messages.
 		 */
 		onReachStart?: () => void;
+		/**
+		 * Messages, tool calls, reasoning, markers and questions that arrive while the end is in view
+		 * fade in, a question unfolds as it arrives, and a question folds into its record when it
+		 * settles. Content already there when the transcript mounts, or when this turns on, does not
+		 * animate. Under reduced motion nothing moves.
+		 */
+		motion?: boolean;
 		class?: ClassValue;
 		children?: Snippet;
 		ref?: HTMLDivElement | null;
@@ -46,6 +54,7 @@ The frame and the state of a chat transcript. Holds a `MessageScroller.Viewport`
 		atEnd = $bindable(true),
 		onAtEndChange,
 		onReachStart,
+		motion = false,
 		class: className,
 		children,
 		ref = $bindable(null),
@@ -62,12 +71,16 @@ The frame and the state of a chat transcript. Holds a `MessageScroller.Viewport`
 		get atEnd() {
 			return atEnd;
 		},
+		get motion() {
+			return motion;
+		},
 		setAtEnd(value) {
 			atEnd = value;
 			onAtEndChange?.(value);
 		}
 	});
 	setMessageScroller(scroller);
+	setTranscript(scroller);
 
 	// The view opens at the end, whatever the bound variable held for an earlier instance. Read once,
 	// at mount.

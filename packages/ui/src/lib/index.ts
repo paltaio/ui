@@ -146,3 +146,13 @@ export { default as CopyButton } from './components/copy-button/CopyButton.svelt
 export * as ToolCall from './components/tool-call/index.js';
 export type { ToolCallStatus } from './components/tool-call/types.js';
 export * as Reasoning from './components/reasoning/index.js';
+export { default as Question } from './components/question/Question.svelte';
+export type {
+	ChoiceAnswer,
+	QuestionAnswers,
+	QuestionItem,
+	QuestionKind,
+	QuestionOption,
+	QuestionStatus,
+	TextAnswer
+} from './components/question/types.js';

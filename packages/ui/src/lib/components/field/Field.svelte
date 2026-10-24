@@ -7,6 +7,7 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { getConfig } from '../../config/context.js';
 	import { iconStatusDanger } from '../../icons/index.js';
 	import Icon from '../icon/Icon.svelte';
 	import type { FieldChildProps } from './types.js';
@@ -22,6 +23,8 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 		error?: string;
 		/** Marks the label and sets `required` on the control. */
 		required?: boolean;
+		/** Ends the label with the `optional` message, which is part of the control's name. */
+		optional?: boolean;
 		child: Snippet<[{ props: FieldChildProps }]>;
 		class?: ClassValue;
 		ref?: HTMLDivElement | null;
@@ -32,12 +35,14 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 		description,
 		error,
 		required = false,
+		optional = false,
 		child,
 		class: className,
 		ref = $bindable(null),
 		...rest
 	}: Props = $props();
 
+	const config = getConfig();
 	const id = $props.id();
 	const controlId = `${id}-control`;
 	const labelId = `${id}-label`;
@@ -62,7 +67,10 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 	data-invalid={error ? '' : undefined}
 >
 	<label id={labelId} class="palta-field-label" data-slot="field-label" for={controlId}>
-		{label}{#if required}<span class="palta-field-required" aria-hidden="true">*</span>{/if}
+		{label}{#if required}<span class="palta-field-required" aria-hidden="true">*</span
+			>{/if}{#if optional}<span class="palta-field-optional" data-slot="field-optional"
+				>{` ${config.messages.optional}`}</span
+			>{/if}
 	</label>
 	{@render child({ props: controlProps })}
 	{#if description}

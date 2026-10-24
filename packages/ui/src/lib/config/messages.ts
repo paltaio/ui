@@ -26,6 +26,8 @@ export const defaultMessages = {
 	/** `{label}` is the label's name: its description and text. */
 	labelUploading: '{label}, uploading',
 	loading: 'Loading',
+	/** After the label of a field that may be left empty. */
+	optional: 'Optional',
 	panel: 'Panel',
 	/** The name of a pasted image that comes without one, before its extension. */
 	pastedImage: 'Pasted image',
@@ -33,6 +35,30 @@ export const defaultMessages = {
 	percent: '{size} percent',
 	/** `{size}` is the number. */
 	pixels: '{size} pixels',
+	question: 'Question',
+	questionAnswered: 'Answered',
+	questionCanceled: 'Canceled',
+	questionExpired: 'Expired',
+	/** `{source}` is the name of the agent that asks. */
+	questionFrom: 'Question from {source}',
+	questionNoAnswer: 'No answer',
+	questionNotes: 'Notes',
+	/** `{text}` is what the reader wrote in the notes of a settled question. */
+	questionNotesAnswer: 'Notes: {text}',
+	questionOther: 'Other',
+	/** Name of the text field of the Other choice. */
+	questionOtherAnswer: 'Other answer',
+	/** `{text}` is the Other answer of a settled question. */
+	questionOtherValue: 'Other: {text}',
+	questionPending: 'Waiting for an answer',
+	questionPick: 'Pick an option',
+	questionPickOrType: 'Pick an option or type an answer',
+	questionPickSome: 'Pick at least one option',
+	questionRecommended: 'Recommended',
+	questionSend: 'Send answer',
+	questionSendAll: 'Send answers',
+	questionType: 'Type an answer',
+	questionTypeOther: 'Type your answer, or pick another option',
 	/** Label of a model's thinking that has no duration. */
 	reasoning: 'Reasoning',
 	/** `{name}` is the file name. */

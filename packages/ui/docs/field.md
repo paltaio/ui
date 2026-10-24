@@ -61,14 +61,15 @@ A native checkbox with the `palta-checkbox` class has the look of `Checkbox`, wi
 </Field>
 ```
 
-| Prop          | Type                   | Default | Notes                                                     |
-| ------------- | ---------------------- | ------- | --------------------------------------------------------- |
-| `label`       | `string`               |         | Required                                                  |
-| `description` | `string`               |         | Shown under the control                                   |
-| `error`       | `string`               |         | Shown under the control, which is invalid while it is set |
-| `required`    | `boolean`              | `false` | Marks the label and sets `required` on the control        |
-| `child`       | `Snippet<[{ props }]>` |         | Renders the control; spread `props` onto it               |
-| `ref`         | `HTMLDivElement`       |         | Bindable                                                  |
+| Prop          | Type                   | Default | Notes                                                      |
+| ------------- | ---------------------- | ------- | ---------------------------------------------------------- |
+| `label`       | `string`               |         | Required                                                   |
+| `description` | `string`               |         | Shown under the control                                    |
+| `error`       | `string`               |         | Shown under the control, which is invalid while it is set  |
+| `required`    | `boolean`              | `false` | Marks the label and sets `required` on the control         |
+| `optional`    | `boolean`              | `false` | Ends the label with "Optional", part of the control's name |
+| `child`       | `Snippet<[{ props }]>` |         | Renders the control; spread `props` onto it                |
+| `ref`         | `HTMLDivElement`       |         | Bindable                                                   |
 
 `props` holds `id`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, and `required`. Other attributes go to the root `<div>`.
 

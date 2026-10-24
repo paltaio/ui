@@ -1,0 +1,352 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * No surface of its own: a 1px ring, a step stronger while it waits for the reader. Option rows
+	 * sit one space-1 inside it, and its radius is theirs plus that inset, so the corners nest.
+	 * Everything else lines up on one column, space-2 further in.
+	 */
+	.palta-question {
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+		padding: var(--palta-space-1);
+		border-radius: calc(var(--palta-radius-md) + var(--palta-space-1));
+		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+	}
+
+	.palta-question[data-status='pending'] {
+		box-shadow: 0 0 0 1px var(--palta-color-border-default);
+	}
+
+	/* Centered on the ring and covering it, so focus shows one 2px line in the ring's place. */
+	.palta-question:focus-visible {
+		outline-offset: -1px;
+	}
+
+	.palta-question-header {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+		min-block-size: var(--palta-control-md);
+		padding-inline: var(--palta-space-2);
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+	}
+
+	.palta-question-icon {
+		display: flex;
+		flex: none;
+	}
+
+	.palta-question-icon > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-question-icon[data-status='pending'] {
+		color: var(--palta-color-status-warning);
+	}
+
+	.palta-question-icon[data-status='answered'] {
+		color: var(--palta-color-status-success);
+	}
+
+	.palta-question-icon[data-status='expired'] {
+		color: var(--palta-color-status-neutral);
+	}
+
+	.palta-question-icon[data-status='canceled'] {
+		color: var(--palta-color-status-disabled);
+	}
+
+	.palta-question-title {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.palta-question-status {
+		margin-inline-start: auto;
+		color: var(--palta-color-content-tertiary);
+		text-align: end;
+	}
+
+	/*
+	 * The form and the record, each in a panel that folds when the question settles. The body is a
+	 * grid of one row around them, so a question that arrives live unfolds its height below the
+	 * header.
+	 */
+	.palta-question-body {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: 1fr;
+	}
+
+	.palta-question-body-inner {
+		min-block-size: 0;
+	}
+
+	/* The 1ms floor keeps `animationend`, which clears the mark, firing at 0 ms. */
+	.palta-question[data-entering] > .palta-question-body {
+		overflow: hidden;
+		animation: palta-question-unfold max(var(--palta-duration-panel), 1ms)
+			var(--palta-ease-standard);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-question[data-entering] > .palta-question-body {
+			animation: palta-enter-still 1ms;
+		}
+	}
+
+	[data-rm] .palta-question[data-entering] > .palta-question-body {
+		animation: palta-enter-still 1ms;
+	}
+
+	@keyframes palta-question-unfold {
+		from {
+			grid-template-rows: 0fr;
+		}
+	}
+
+	.palta-question-form,
+	.palta-question-record {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		margin: 0;
+		padding: var(--palta-space-1) var(--palta-space-2) var(--palta-space-2);
+	}
+
+	/*
+	 * The form, not the Root, is the size container of the narrow footer: with a size container
+	 * around the unfolding body, WebKit can reset the transcript's scroll offset to 0 while the
+	 * body unfolds, and a transcript that follows its end loses it.
+	 */
+	.palta-question-form {
+		container-type: inline-size;
+		gap: var(--palta-space-5);
+	}
+
+	.palta-question-record {
+		gap: var(--palta-space-3);
+	}
+
+	.palta-question-item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		min-inline-size: 0;
+	}
+
+	.palta-question-item > .palta-field > .palta-field-label {
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		overflow-wrap: anywhere;
+	}
+
+	/* The rows' own padding already spaces the first one from the prompt. */
+	.palta-question-item:not([data-kind='text']) > .palta-field > .palta-field-label {
+		margin-block-end: var(--palta-space-1);
+	}
+
+	/* The rows reach out to the Root's inset, so their controls sit on the prompt's column. */
+	.palta-question-item .palta-question-choices {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--palta-space-1);
+		margin-inline: calc(var(--palta-space-2) * -1);
+	}
+
+	.palta-question-option {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--palta-space-2);
+		padding: var(--palta-space-2);
+		border-radius: var(--palta-radius-md);
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		cursor: pointer;
+		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	/* The control lines up with the first line of its label. */
+	.palta-question-option > input {
+		margin-block-start: calc((var(--palta-leading-small) - var(--palta-icon-md)) / 2);
+	}
+
+	.palta-question-option:has(> input:checked) {
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-question-option:has(> input:disabled) {
+		color: var(--palta-color-content-disabled);
+		cursor: not-allowed;
+	}
+
+	@media (hover: hover) {
+		.palta-question-option:not(:has(> input:checked, > input:disabled)):hover {
+			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	.palta-question-option-text {
+		display: grid;
+		min-inline-size: 0;
+	}
+
+	.palta-question-option-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: var(--palta-space-2);
+	}
+
+	/* The mark fits the label's line, so it moves neither the row nor the control. */
+	.palta-question-option-head > .palta-badge {
+		--palta-badge-tone: var(--palta-color-content-secondary);
+
+		block-size: var(--palta-leading-small);
+		font-weight: var(--palta-weight-regular);
+	}
+
+	.palta-question-option-label,
+	.palta-question-option-description,
+	.palta-question-record :is(dt, dd) {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+		unicode-bidi: plaintext;
+	}
+
+	.palta-question-option-description {
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+	}
+
+	/* A preview shows under its option while the option is checked. */
+	.palta-question-preview {
+		display: none;
+		min-inline-size: 0;
+		padding: var(--palta-space-1) var(--palta-space-2) var(--palta-space-1)
+			calc(var(--palta-space-2) * 2 + var(--palta-icon-md));
+	}
+
+	.palta-question-choice:has(> label > input:checked) > .palta-question-preview {
+		display: block;
+	}
+
+	/* The Other field lines up with the option labels, its focus ring clear of the row's fill. */
+	.palta-question-other {
+		margin-block-start: var(--palta-space-2);
+		margin-inline-start: calc(var(--palta-space-2) + var(--palta-icon-md));
+		inline-size: calc(100% - var(--palta-space-2) - var(--palta-icon-md));
+	}
+
+	.palta-question-notes {
+		display: grid;
+		gap: var(--palta-space-2);
+		margin-block-start: var(--palta-space-3);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-question-notes-label {
+		color: var(--palta-color-content-secondary);
+		font-weight: var(--palta-weight-medium);
+	}
+
+	.palta-question-optional {
+		color: var(--palta-color-content-tertiary);
+		font-weight: var(--palta-weight-regular);
+	}
+
+	.palta-question-footer {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+	}
+
+	.palta-question-error {
+		display: flex;
+		flex: 1;
+		gap: var(--palta-space-1);
+		min-inline-size: 0;
+		margin: 0;
+		color: var(--palta-color-status-danger);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-question-error > .palta-icon {
+		flex: none;
+		inline-size: var(--palta-icon-sm);
+		block-size: 1lh;
+	}
+
+	/*
+	 * 28rem of the Root's content box: the form's content box is that less its two space-2 insets,
+	 * 16px. A query condition takes no var().
+	 */
+	@container (inline-size < calc(28rem - 16px)) {
+		.palta-question-footer {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		.palta-question-footer > .palta-button {
+			inline-size: 100%;
+		}
+
+		/* An empty error line takes back the gap after it, so the footer starts one space-5 down. */
+		.palta-question-error:not(:has(> .palta-icon)) {
+			margin-block-end: calc(var(--palta-space-2) * -1);
+		}
+	}
+
+	.palta-question-record > div {
+		display: grid;
+		gap: var(--palta-space-1);
+	}
+
+	.palta-question-record :is(dt, dd) {
+		margin: 0;
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-question-record dt {
+		color: var(--palta-color-content-secondary);
+	}
+
+	.palta-question-record dd {
+		color: var(--palta-color-content-primary);
+		white-space: pre-wrap;
+	}
+
+	.palta-question-record dd[data-empty] {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	/*
+	 * A finger gets rows 44px tall and 44px around the send button, the look unchanged. A one-line
+	 * row centers its line in the 44px; a taller row keeps the space-2 padding.
+	 */
+	@media (pointer: coarse) {
+		.palta-question-option {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-content: center;
+			justify-items: start;
+			min-block-size: 44px;
+		}
+
+		.palta-question-footer > .palta-button::before {
+			position: absolute;
+			inset-block: min(0px, calc((100% - 44px) / 2));
+			inset-inline: min(0px, calc((100% - 44px) / 2));
+			content: '';
+		}
+	}
+}

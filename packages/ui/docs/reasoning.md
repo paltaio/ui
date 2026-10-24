@@ -101,7 +101,7 @@ No part is a live region or sets `aria-busy`, so streamed text is not read as it
 
 ## Styling hooks
 
-- Root: `data-slot="reasoning"`, `data-state` (`open` or `closed`), `data-streaming` while streaming.
+- Root: `data-slot="reasoning"`, `data-state` (`open` or `closed`), `data-streaming` while streaming, and `data-entering` while it fades in, in a `MessageScroller` with `motion`.
 - Trigger: `data-slot="reasoning-trigger"`, `data-state`, `data-streaming`. Inside it: `reasoning-label` and `reasoning-chevron`.
 - Content: Collapsible's `data-slot="collapsible-content"`, `data-state`, `data-animating`, `data-settled`, around `data-slot="reasoning-content"`.
 - The trigger is as wide as its label, `--palta-control-sm` tall, and at least 44px under a coarse pointer, with no surface until hover. Its label starts at the block's inline start, and the hover fill reaches `--palta-space-2` past it on both sides. The chevron turns over `--palta-duration-panel`.

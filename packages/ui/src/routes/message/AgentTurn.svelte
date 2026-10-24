@@ -2,18 +2,45 @@
 @component
 An agent turn in a transcript. "Run turn" streams the assistant's thinking, then asks to read a
 file and waits. Approve runs the call for 1.5 s; Deny cancels it. Either way a model switch note
-and the answer follow. "Reset" leaves only the question.
+and the answer follow. "Reset" leaves only the question. With "Ask a question first", the turn
+asks which log to read before the call, and "From a child agent" puts that question in the name of
+a child agent. "Motion" animates the parts as they arrive and the question as it settles.
 -->
 <script lang="ts">
-	import { Button, Marker, Message, MessageScroller, Prose, Reasoning, ToolCall } from '#lib';
-	import type { ToolCallStatus } from '#lib';
+	import {
+		Button,
+		Checkbox,
+		Field,
+		Marker,
+		Message,
+		MessageScroller,
+		Prose,
+		Question,
+		Reasoning,
+		ToolCall
+	} from '#lib';
+	import type {
+		ChoiceAnswer,
+		QuestionAnswers,
+		QuestionItem,
+		QuestionStatus,
+		ToolCallStatus
+	} from '#lib';
 	import { iconRefresh } from '#lib/icons/index.js';
 	import Text from '../reasoning/Text.svelte';
 	import { Typing, words } from '../reasoning/text.svelte.js';
 	import { json } from '../tool-call/calls.js';
 
-	const path = 'logs/link.log';
-	const input = json({ path });
+	const logs: QuestionItem[] = [
+		{
+			id: 'log',
+			prompt: 'Which log should I read first?',
+			kind: 'single',
+			options: [{ label: 'logs/link.log' }, { label: 'logs/compile.log' }],
+			other: true
+		}
+	];
+	const child = 'log-reader';
 	const output = [
 		'[412/418] Linking bin/server',
 		'ld.lld: error: out of memory allocating 4294967296 bytes',
@@ -46,13 +73,22 @@ and the answer follow. "Reset" leaves only the question.
 	);
 	const thinking = new Typing(thought, 1_800);
 
-	type Phase = 'idle' | 'thinking' | 'call' | 'answer' | 'replied';
+	type Phase = 'idle' | 'thinking' | 'ask' | 'call' | 'answer' | 'replied';
+
+	let motion = $state(false);
+	let ask = $state(false);
+	let fromChild = $state(false);
 
 	/** Counts the turns started, so each run mounts a new turn. */
 	let turn = $state(0);
 	let phase: Phase = $state('idle');
 	let call: ToolCallStatus | undefined = $state();
 	let duration: number | undefined = $state();
+	let path = $state('logs/link.log');
+	let question: QuestionStatus | undefined = $state();
+	let answers: QuestionAnswers | undefined = $state();
+	/** The child agent asking, fixed for the turn when it asks. */
+	let source: string | undefined = $state();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	const answer = $derived(call === 'canceled' ? denied : approved);
@@ -60,6 +96,7 @@ and the answer follow. "Reset" leaves only the question.
 		{
 			idle: '',
 			thinking: 'Assistant is replying',
+			ask: `${source ?? 'Assistant'} asked a question`,
 			call: 'read_file needs approval',
 			answer: 'read_file needs approval',
 			replied: 'Assistant replied'
@@ -73,9 +110,24 @@ and the answer follow. "Reset" leaves only the question.
 		phase = 'thinking';
 		thinking.start(() => {
 			duration = performance.now() - started;
+			if (ask) {
+				source = fromChild ? child : undefined;
+				question = 'pending';
+				phase = 'ask';
+				return;
+			}
 			call = 'waiting';
 			phase = 'call';
 		});
+	}
+
+	function choose(sent: QuestionAnswers) {
+		const picked = sent.log as ChoiceAnswer;
+		path = picked.selected?.[0] ?? picked.other ?? path;
+		answers = sent;
+		question = 'answered';
+		call = 'waiting';
+		phase = 'call';
 	}
 
 	function reply() {
@@ -104,6 +156,10 @@ and the answer follow. "Reset" leaves only the question.
 		phase = 'idle';
 		call = undefined;
 		duration = undefined;
+		path = 'logs/link.log';
+		question = undefined;
+		answers = undefined;
+		source = undefined;
 	}
 
 	$effect(() => () => {
@@ -116,10 +172,25 @@ and the answer follow. "Reset" leaves only the question.
 
 <div class="demo">
 	<div class="controls">
+		<Field label="Motion">
+			{#snippet child({ props })}
+				<Checkbox {...props} bind:checked={motion} />
+			{/snippet}
+		</Field>
+		<Field label="Ask a question first">
+			{#snippet child({ props })}
+				<Checkbox {...props} bind:checked={ask} />
+			{/snippet}
+		</Field>
+		<Field label="From a child agent">
+			{#snippet child({ props })}
+				<Checkbox {...props} bind:checked={fromChild} />
+			{/snippet}
+		</Field>
 		<Button size="sm" onclick={start}>Run turn</Button>
 		<Button size="sm" variant="ghost" onclick={reset}>Reset</Button>
 	</div>
-	<MessageScroller.Root label="Agent transcript" {status} class="transcript">
+	<MessageScroller.Root label="Agent transcript" {status} {motion} class="transcript">
 		<MessageScroller.Viewport>
 			<div class="column">
 				<Message.Root align="end" variant="bubble" label="You said" data-message="question">
@@ -131,7 +202,7 @@ and the answer follow. "Reset" leaves only the question.
 				</Message.Root>
 				{#key turn}
 					{#if phase !== 'idle'}
-						<Message.Root streaming={phase !== 'replied' && call !== 'waiting'}>
+						<Message.Root streaming={phase !== 'replied' && phase !== 'ask' && call !== 'waiting'}>
 							<Message.Header>
 								<Message.Author>Assistant</Message.Author>
 							</Message.Header>
@@ -142,6 +213,16 @@ and the answer follow. "Reset" leaves only the question.
 										<Prose size="small"><Text paragraphs={thinking.visible} /></Prose>
 									</Reasoning.Content>
 								</Reasoning.Root>
+								{#if question}
+									<Question
+										questions={logs}
+										status={question}
+										{answers}
+										{source}
+										onSubmit={choose}
+										data-message="ask"
+									/>
+								{/if}
 								{#if call}
 									<ToolCall.Root status={call} data-message="call">
 										<ToolCall.Trigger
@@ -149,7 +230,7 @@ and the answer follow. "Reset" leaves only the question.
 											duration={call === 'done' ? runMs : undefined}>{path}</ToolCall.Trigger
 										>
 										<ToolCall.Content>
-											<ToolCall.Input code={input} language="json" />
+											<ToolCall.Input code={json({ path })} language="json" />
 											{#if call === 'done'}
 												<ToolCall.Output code={output} wrap />
 											{/if}

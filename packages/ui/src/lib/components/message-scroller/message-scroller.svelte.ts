@@ -13,6 +13,7 @@ export interface MessageScrollerOptions {
 	readonly label: string;
 	readonly onReachStart: (() => void) | undefined;
 	readonly atEnd: boolean;
+	readonly motion: boolean;
 	/** Called each time the end of the transcript comes into view or leaves it. */
 	setAtEnd(atEnd: boolean): void;
 }
@@ -28,6 +29,10 @@ export class MessageScrollerState {
 	#viewport: HTMLElement | null = null;
 	#jump: HTMLElement | null = null;
 	#jumps: Jumps | null = null;
+	/** Set once the viewport is observed, after the first render. */
+	#mounted = false;
+	/** Set by a write to the end, until the end sentinel next reports. */
+	#sent = false;
 	/** Whether a smooth jump is gliding to the end. */
 	gliding = $state(false);
 
@@ -42,6 +47,26 @@ export class MessageScrollerState {
 	/** Whether the end of the transcript is in view, which is when it follows new content. */
 	get atEnd() {
 		return this.#options.atEnd;
+	}
+
+	/** Whether the transcript animates arrivals and the settle of a Question. */
+	get motion() {
+		return this.#options.motion;
+	}
+
+	/**
+	 * Whether a part created now arrives where the reader watches: motion is on, the viewport is
+	 * past its first render, the page is visible, and the end is in view or was just scrolled to.
+	 * Content of a first render, content added while the page is hidden, and content added while
+	 * the reader is away from the end, is not live.
+	 */
+	get live() {
+		return (
+			this.motion &&
+			this.#mounted &&
+			document.visibilityState === 'visible' &&
+			(this.atEnd || this.#sent)
+		);
 	}
 
 	#arrive(atEnd: boolean) {
@@ -63,7 +88,10 @@ export class MessageScrollerState {
 		let requested = false;
 		// At the end within 1px, where some of the 2px sentinel is still in view and anchoring follows.
 		const ends = new IntersectionObserver(
-			(entries) => this.#arrive(entries[entries.length - 1].intersectionRatio === 1),
+			(entries) => {
+				this.#sent = false;
+				this.#arrive(entries[entries.length - 1].intersectionRatio === 1);
+			},
 			{ root: viewport, rootMargin: '0px 0px 1px 0px', threshold: 1 }
 		);
 		// The top margin brings the start in a viewport height early.
@@ -83,11 +111,13 @@ export class MessageScrollerState {
 		});
 		ends.observe(end);
 		starts.observe(start);
+		this.#mounted = true;
 		mutations.observe(messages, { childList: true, subtree: true });
 		return () => {
 			mutations.disconnect();
 			ends.disconnect();
 			starts.disconnect();
+			this.#mounted = false;
 			if (this.#viewport === viewport) this.#viewport = null;
 		};
 	}
@@ -115,6 +145,7 @@ export class MessageScrollerState {
 	jump(smooth: boolean, time: number) {
 		const jumps = this.#jumps;
 		if (!this.#viewport || !jumps) return;
+		this.#sent = true;
 		this.#viewport.focus({ preventScroll: true });
 		if (smooth && !prefersReducedMotion.current) jumps.glide(time);
 		else jumps.toEnd();
@@ -122,6 +153,7 @@ export class MessageScrollerState {
 
 	/** Goes to the end at once, as the instant jump does, and leaves focus where it is. */
 	scrollToEnd() {
+		this.#sent = true;
 		this.#jumps?.toEnd();
 	}
 }

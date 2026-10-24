@@ -229,7 +229,7 @@ The message has no tab stop and handles no keys. Tab moves through the controls 
 
 ## Styling hooks
 
-- Root: `data-slot="message"`, `data-align`, `data-variant`, and `data-streaming` while streaming. It is a flex column.
+- Root: `data-slot="message"`, `data-align`, `data-variant`, `data-streaming` while streaming, and `data-entering` while it fades in, in a `MessageScroller` with `motion`. It is a flex column.
 - Header: `data-slot="message-header"`. Author: `data-slot="message-author"`, in `--palta-color-content-secondary`. Time: `data-slot="message-time"`, in `--palta-color-content-tertiary` with tabular figures. Both at the caption size.
 - Body: `data-slot="message-body"`. As a bubble it has `--palta-color-surface-card`, an inset top edge and a subtle ring, and `--palta-radius-md`.
 - Streaming mark: `data-slot="message-streaming"`, `aria-hidden`.

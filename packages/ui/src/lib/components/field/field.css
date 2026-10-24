@@ -21,6 +21,11 @@
 		color: var(--palta-color-content-tertiary);
 	}
 
+	.palta-field-optional {
+		color: var(--palta-color-content-tertiary);
+		font-weight: var(--palta-weight-regular);
+	}
+
 	.palta-field-description {
 		margin-block-start: var(--palta-space-2);
 		color: var(--palta-color-content-tertiary);

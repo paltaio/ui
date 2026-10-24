@@ -145,7 +145,7 @@ Each section is a group named "Input", "Output", or "Error". The show-all button
 
 ## Styling hooks
 
-- Root: `data-slot="tool-call"`, `data-status`, `data-state` (`open` or `closed`).
+- Root: `data-slot="tool-call"`, `data-status`, `data-state` (`open` or `closed`), and `data-entering` while it fades in, in a `MessageScroller` with `motion`.
 - Trigger: `data-slot="tool-call-trigger"`, `data-state`. Inside it: `tool-call-chevron`, `tool-call-icon` (with `data-status`), `tool-call-name`, `tool-call-summary`, `tool-call-status` (visually hidden), and `tool-call-duration`.
 - Content: Collapsible's `data-slot="collapsible-content"`, `data-state`, `data-animating`, `data-settled`, around `data-slot="tool-call-content"`.
 - Sections: `data-slot="tool-call-input"` or `"tool-call-output"`, `data-error`, `data-capped` while `code` has more than `lines` lines, `data-expanded` while all of them show. Inside: `tool-call-section-header`, `tool-call-label`, `tool-call-show-all`, `tool-call-rest` (the hidden lines, inside the `<code>`), and `tool-call-more` (the note).

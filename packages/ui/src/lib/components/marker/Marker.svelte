@@ -9,7 +9,9 @@ with a label such as "Today".
 	import type { IconData } from '../../icons/types.js';
 	import type { BadgeTone } from '../badge/types.js';
 	import Icon from '../icon/Icon.svelte';
+	import { Arrival } from '../../motion/enter.svelte.js';
 	import './marker.css';
+	import '../../motion/enter.css';
 
 	type Props = Omit<
 		HTMLAttributes<HTMLDivElement>,
@@ -40,14 +42,24 @@ with a label such as "Today".
 		class: className,
 		children,
 		ref = $bindable(null),
+		onanimationend,
 		...rest
 	}: Props = $props();
+
+	const arrival = new Arrival();
 </script>
 
 <div
 	bind:this={ref}
 	{...rest}
 	class={['palta-marker', className]}
+	data-entering={arrival.entering ? '' : undefined}
+	onanimationend={arrival.entering
+		? (event) => {
+				arrival.end(event, event.currentTarget);
+				onanimationend?.(event);
+			}
+		: onanimationend}
 	data-slot="marker"
 	data-variant={variant}
 	data-tone={tone}

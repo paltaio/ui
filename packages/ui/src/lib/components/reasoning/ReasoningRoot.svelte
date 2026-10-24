@@ -9,7 +9,9 @@ reader has opened or closed it. Renders a `<div>`.
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { CollapsibleRootState, setCollapsibleRoot } from '../collapsible/collapsible.svelte.js';
 	import { setReasoningRoot, type ReasoningRootState } from './reasoning.svelte.js';
+	import { Arrival } from '../../motion/enter.svelte.js';
 	import './reasoning.css';
+	import '../../motion/enter.css';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
 		/** The thinking is still arriving. */
@@ -40,8 +42,11 @@ reader has opened or closed it. Renders a `<div>`.
 		class: className,
 		children,
 		ref = $bindable(null),
+		onanimationend,
 		...rest
 	}: Props = $props();
+
+	const arrival = new Arrival();
 
 	const uid = $props.id();
 	/** Set once the reader opens or closes the block, by the trigger or page search. */
@@ -96,6 +101,13 @@ reader has opened or closed it. Renders a `<div>`.
 	bind:this={ref}
 	{...rest}
 	class={['palta-reasoning', className]}
+	data-entering={arrival.entering ? '' : undefined}
+	onanimationend={arrival.entering
+		? (event) => {
+				arrival.end(event, event.currentTarget);
+				onanimationend?.(event);
+			}
+		: onanimationend}
 	data-slot="reasoning"
 	data-state={open ? 'open' : 'closed'}
 	data-streaming={streaming ? '' : undefined}

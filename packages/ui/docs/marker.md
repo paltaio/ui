@@ -57,7 +57,7 @@ A marker is not announced when it appears. When it carries news, such as a lost 
 
 ## Styling hooks
 
-- Root: `data-slot="marker"`, `data-variant`, `data-tone`. The text is at the caption size in `--palta-color-content-secondary`.
+- Root: `data-slot="marker"`, `data-variant`, `data-tone`, and `data-entering` while it fades in, in a `MessageScroller` with `motion`. The text is at the caption size in `--palta-color-content-secondary`.
 - Icon: `data-slot="marker-icon"`, `aria-hidden`.
 - Text: `data-slot="marker-content"`.
 - The divider's lines are the root's `::before` and `::after`, 1px of `--palta-color-border-subtle`.

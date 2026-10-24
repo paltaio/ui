@@ -76,10 +76,17 @@
 	@keyframes palta-collapsible-close {
 	}
 
-	/* Content that mounts open, or shows from display: none, opens from height 0. */
+	/*
+	 * Content that mounts open, or shows from display: none, opens from height 0, and with `fade`
+	 * from opacity 0.
+	 */
 	@starting-style {
 		.palta-collapsible-content[data-state='open']:not([data-settled]) {
 			grid-template-rows: 0fr;
+		}
+
+		.palta-collapsible-fade[data-state='open']:not([data-settled]) {
+			opacity: 0;
 		}
 	}
 

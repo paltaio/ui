@@ -9,7 +9,9 @@ One tool invocation in an agent transcript: a `ToolCall.Trigger` row that opens 
 	import { CollapsibleRootState, setCollapsibleRoot } from '../collapsible/collapsible.svelte.js';
 	import { setToolCallRoot } from './tool-call.svelte.js';
 	import type { ToolCallStatus } from './types.js';
+	import { Arrival } from '../../motion/enter.svelte.js';
 	import './tool-call.css';
+	import '../../motion/enter.css';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
 		status: ToolCallStatus;
@@ -33,8 +35,11 @@ One tool invocation in an agent transcript: a `ToolCall.Trigger` row that opens 
 		class: className,
 		children,
 		ref = $bindable(null),
+		onanimationend,
 		...rest
 	}: Props = $props();
+
+	const arrival = new Arrival();
 
 	const uid = $props.id();
 	/** Set once the reader opens or closes the call, by the trigger or page search. */
@@ -83,6 +88,13 @@ One tool invocation in an agent transcript: a `ToolCall.Trigger` row that opens 
 	bind:this={ref}
 	{...rest}
 	class={['palta-tool-call', className]}
+	data-entering={arrival.entering ? '' : undefined}
+	onanimationend={arrival.entering
+		? (event) => {
+				arrival.end(event, event.currentTarget);
+				onanimationend?.(event);
+			}
+		: onanimationend}
 	data-slot="tool-call"
 	data-status={status}
 	data-state={open ? 'open' : 'closed'}

@@ -183,6 +183,27 @@ Render it from the `child` snippet and spread `props` onto it. `props.class` pla
 </MessageScroller.Jump>
 ```
 
+### Motion
+
+With `motion`, a `Message`, `ToolCall`, `Reasoning`, `Marker` or `Question` that arrives while the end is in view fades in and settles a few pixels down into place over `--palta-duration-quick`. A `Question` also unfolds its height as it arrives, and when its `status` leaves `pending` its form folds into its record over `--palta-duration-panel`. The end stays in view through all of it. Your own rows, such as an answer's `Prose`, do not animate.
+
+```svelte
+{#key session.id}
+	<MessageScroller.Root bind:this={scroller} label="Transcript" status={announcement} motion>
+		<MessageScroller.Viewport>
+			{#each items as item (item.id)}<Item {item} />{/each}
+		</MessageScroller.Viewport>
+		<MessageScroller.Jump />
+	</MessageScroller.Root>
+{/key}
+```
+
+What arrived is told apart from what was already there by when it renders: rows in the first render of the root or of a viewport mounted again inside it, rows added while the reader is away from the end or while the page is hidden, and rows already there when `motion` turns on never animate. A row added right after `scrollToEnd()`, as a send does, animates. A part created together with the message around it fades with that message, not on its own.
+
+The component cannot tell history that loads after mount from new messages. Mount the root with its history, or turn `motion` on once the history has rendered. Older messages loaded while the end is also in view, in a short transcript, fade in; turn `motion` off around that load if it matters.
+
+Under reduced motion nothing fades, moves or unfolds.
+
 ### Long transcripts
 
 Hundreds to a few thousand messages scroll without virtualization. `content-visibility: auto` on each message can cut the cost of a first render, at a price: it clips what a message draws outside its box, such as a focus ring or a menu that is not in the top layer, and Safari 18 to 25 does not find skipped text with find in page. The component sets nothing on the messages; it is the app's choice.
@@ -199,6 +220,7 @@ Renders a `<div>`, which gets the attributes it does not name, and after the chi
 | `atEnd`         | `boolean`                  | `true`    | Bindable, written by the component. Whether the end of the transcript is in view. `true` at every mount |
 | `onAtEndChange` | `(atEnd: boolean) => void` |           | Called when the component changes `atEnd`                                                               |
 | `onReachStart`  | `() => void`               |           | Called when the start comes within one viewport height, see above                                       |
+| `motion`        | `boolean`                  | `false`   | Animates parts that arrive at the end and the settle of a question, see Motion                          |
 | `ref`           | `HTMLDivElement`           |           | Bindable                                                                                                |
 
 Methods, through `bind:this`:
