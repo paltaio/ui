@@ -95,6 +95,7 @@
 	"shrink": "ph:corners-in",
 	"signout": "ph:sign-out",
 	"skill": "ph:puzzle-piece",
+	"slash": "fluent:slash-forward-16-regular",
 	"snapshot": "ph:camera",
 	"spinner": "ph:circle-notch",
 	"status-danger": "ph:warning-octagon",

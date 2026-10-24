@@ -1,0 +1,268 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * An inline-size container takes its width from its parent, never from its items, so in a flex
+	 * row it grows into the free space.
+	 */
+	.palta-breadcrumb {
+		--palta-breadcrumb-item-max: 12em;
+		--palta-breadcrumb-ancestor: var(--palta-color-content-tertiary);
+
+		container: palta-breadcrumb / inline-size;
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	/* Items stretch to the row's height and center their content, so every item starts at its top. */
+	.palta-breadcrumb-list {
+		display: flex;
+		flex-wrap: nowrap;
+		min-inline-size: 0;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.palta-breadcrumb-item {
+		display: flex;
+		flex: 0 1 auto;
+		align-items: center;
+		min-inline-size: 0;
+	}
+
+	.palta-breadcrumb-more {
+		display: flex;
+		flex: none;
+		align-items: center;
+	}
+
+	.palta-breadcrumb-more[data-more='narrow'] {
+		display: none;
+	}
+
+	@container palta-breadcrumb (inline-size < 30rem) {
+		.palta-breadcrumb-more[data-more='narrow'] {
+			display: flex;
+		}
+
+		.palta-breadcrumb-more[data-more='count'],
+		.palta-breadcrumb-item[data-narrow='hide'] {
+			display: none;
+		}
+	}
+
+	.palta-breadcrumb-crumb {
+		display: inline-flex;
+		align-items: center;
+		gap: calc(var(--palta-space-1) * 1.5);
+		min-inline-size: 0;
+		block-size: var(--palta-space-6);
+		border-radius: var(--palta-radius-sm);
+		color: var(--palta-breadcrumb-ancestor);
+		white-space: nowrap;
+		text-decoration: none;
+	}
+
+	:is(a, button).palta-breadcrumb-crumb {
+		cursor: pointer;
+		transition:
+			color var(--palta-duration-hover) var(--palta-ease-standard),
+			background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	@media (hover: hover) {
+		:is(a, button).palta-breadcrumb-crumb:hover {
+			background-color: var(--palta-color-state-hover);
+			color: var(--palta-color-content-primary);
+		}
+	}
+
+	.palta-breadcrumb-crumb[aria-current] {
+		color: var(--palta-color-content-primary);
+		font-weight: var(--palta-weight-medium);
+	}
+
+	.palta-breadcrumb-label {
+		flex: 0 1 auto;
+		min-inline-size: 0;
+		max-inline-size: var(--palta-breadcrumb-item-max);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.palta-breadcrumb-crumb[aria-current] > .palta-breadcrumb-label {
+		max-inline-size: calc(2 * var(--palta-breadcrumb-item-max));
+	}
+
+	.palta-breadcrumb-status {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.palta-breadcrumb-icon,
+	.palta-breadcrumb-separator,
+	.palta-breadcrumb-more-separator {
+		display: flex;
+		flex: none;
+	}
+
+	.palta-breadcrumb-icon > .palta-icon,
+	.palta-breadcrumb[data-variant='well']
+		:is(.palta-breadcrumb-separator, .palta-breadcrumb-more-separator)
+		> .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-breadcrumb-icon {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-breadcrumb-separator,
+	.palta-breadcrumb-more-separator {
+		color: var(--palta-color-content-disabled);
+	}
+
+	.palta-breadcrumb-separator:dir(rtl),
+	.palta-breadcrumb-more-separator:dir(rtl) {
+		scale: -1 1;
+	}
+
+	.palta-breadcrumb-trigger {
+		flex: none;
+	}
+
+	/* The trigger takes the crumbs' size and corners, so every hover fill in the trail matches. */
+	.palta-breadcrumb-more .palta-button.palta-breadcrumb-trigger[data-icon-only] {
+		inline-size: var(--palta-space-6);
+		min-inline-size: var(--palta-space-6);
+		block-size: var(--palta-space-6);
+		border-radius: var(--palta-radius-sm);
+	}
+
+	/* At rest the trigger is an ancestor's color; Button's hover and open rules outrank this. */
+	.palta-breadcrumb-more .palta-button.palta-breadcrumb-trigger {
+		color: var(--palta-breadcrumb-ancestor);
+	}
+
+	/* The crumbs' ring: Button's 1px offset would touch the separator before it. */
+	.palta-breadcrumb-more .palta-breadcrumb-trigger:focus-visible {
+		outline-offset: 0;
+	}
+
+	/* When some items in a menu have a status icon, the others' labels start where theirs do. */
+	.palta-list:has(> .palta-breadcrumb-menu-item > .palta-icon)
+		> .palta-breadcrumb-menu-item:not(:has(> .palta-icon)) {
+		padding-inline-start: calc(var(--palta-space-2) * 2 + var(--palta-icon-md));
+	}
+
+	/* Plain: text crumbs, quiet ancestors, slashes. */
+	.palta-breadcrumb[data-variant='plain'] .palta-breadcrumb-crumb {
+		padding-inline: var(--palta-space-1);
+	}
+
+	/* The 16px slash overflows its 12px box by 2px a side; its ink stays inside. */
+	.palta-breadcrumb[data-variant='plain']
+		:is(.palta-breadcrumb-separator, .palta-breadcrumb-more-separator) {
+		justify-content: center;
+		inline-size: var(--palta-space-3);
+	}
+
+	.palta-breadcrumb[data-variant='plain']
+		:is(.palta-breadcrumb-separator, .palta-breadcrumb-more-separator)
+		> .palta-icon {
+		inline-size: var(--palta-icon-md);
+		max-inline-size: none;
+		block-size: var(--palta-icon-md);
+	}
+
+	/*
+	 * Well: a tinted area that hugs the visible crumbs, with the current one filled. Nothing in it
+	 * reads as a text field: no border, no inset shadow, no focus style of its own.
+	 */
+	.palta-breadcrumb[data-variant='well'] {
+		--palta-breadcrumb-ancestor: var(--palta-color-content-secondary);
+	}
+
+	.palta-breadcrumb[data-variant='well'] .palta-breadcrumb-list {
+		inline-size: fit-content;
+		max-inline-size: 100%;
+		padding: 2px;
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-state-hover);
+	}
+
+	.palta-breadcrumb[data-variant='well'] .palta-breadcrumb-crumb {
+		padding-inline: var(--palta-space-2);
+	}
+
+	.palta-breadcrumb[data-variant='well'] .palta-breadcrumb-crumb[aria-current] {
+		background-color: var(--palta-color-state-selected);
+	}
+
+	/*
+	 * Hover takes the faint control fill, so a hovered ancestor stays well apart from the current
+	 * segment. The trigger's rule outranks Button's ghost hover and loses to its open rule, so an
+	 * open trigger keeps the current segment's fill.
+	 */
+	@media (hover: hover) {
+		.palta-breadcrumb[data-variant='well'] :is(a, button).palta-breadcrumb-crumb:hover,
+		.palta-breadcrumb[data-variant='well'] .palta-button.palta-breadcrumb-trigger:hover {
+			background-color: var(--palta-color-control-fill);
+		}
+	}
+
+	.palta-breadcrumb-icon[data-status='neutral'],
+	.palta-breadcrumb-menu-item[data-status='neutral'] > .palta-icon {
+		color: var(--palta-color-status-neutral);
+	}
+
+	.palta-breadcrumb-icon[data-status='success'],
+	.palta-breadcrumb-menu-item[data-status='success'] > .palta-icon {
+		color: var(--palta-color-status-success);
+	}
+
+	.palta-breadcrumb-icon[data-status='info'],
+	.palta-breadcrumb-menu-item[data-status='info'] > .palta-icon {
+		color: var(--palta-color-status-info);
+	}
+
+	.palta-breadcrumb-icon[data-status='warning'],
+	.palta-breadcrumb-menu-item[data-status='warning'] > .palta-icon {
+		color: var(--palta-color-status-warning);
+	}
+
+	.palta-breadcrumb-icon[data-status='danger'],
+	.palta-breadcrumb-menu-item[data-status='danger'] > .palta-icon {
+		color: var(--palta-color-status-danger);
+	}
+
+	.palta-breadcrumb-icon[data-status='disabled'],
+	.palta-breadcrumb-menu-item[data-status='disabled'] > .palta-icon {
+		color: var(--palta-color-status-disabled);
+	}
+
+	/* A 40px hit area that grows up and down only, so neighbors never overlap. */
+	@media (pointer: coarse) {
+		:is(a, button).palta-breadcrumb-crumb,
+		.palta-breadcrumb-trigger {
+			position: relative;
+		}
+
+		:is(a, button).palta-breadcrumb-crumb::after,
+		.palta-breadcrumb-trigger::after {
+			content: '';
+			position: absolute;
+			inset-block: -8px;
+			inset-inline: 0;
+		}
+	}
+}

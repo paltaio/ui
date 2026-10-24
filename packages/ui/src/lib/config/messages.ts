@@ -1,5 +1,8 @@
 /** English text for every built-in string palta components render. */
 export const defaultMessages = {
+	breadcrumb: 'Breadcrumb',
+	/** `{count}` is the number of items in the menu, always 2 or more. */
+	breadcrumbMore: 'Show {count} more',
 	/** Name of a code block that has no language. */
 	code: 'Code',
 	/** Name of a code block. `{language}` is its language label. */

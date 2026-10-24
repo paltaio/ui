@@ -13,6 +13,8 @@ export { default as Badge } from './components/badge/Badge.svelte';
 export { default as StatusBadge } from './components/status-badge/StatusBadge.svelte';
 export type { BadgeTone } from './components/badge/types.js';
 export { default as Marker } from './components/marker/Marker.svelte';
+export { default as Breadcrumb } from './components/breadcrumb/Breadcrumb.svelte';
+export type { BreadcrumbItem, BreadcrumbVariant } from './components/breadcrumb/types.js';
 export { default as EmptyState } from './components/empty-state/EmptyState.svelte';
 export type { EmptyStateSize } from './components/empty-state/types.js';
 export { default as Kbd } from './components/kbd/Kbd.svelte';
