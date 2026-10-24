@@ -223,13 +223,17 @@
 		outline-offset: 1px;
 	}
 
-	/* An invalid field, or each radio of an invalid group, has a danger edge and focus ring. */
+	/*
+	 * An invalid field, or each radio of an invalid group, has a danger edge and focus ring. A
+	 * segmented group has the edge around its track.
+	 */
 	.palta-input:has(> .palta-input-control[aria-invalid='true']),
 	.palta-textarea[aria-invalid='true'],
 	.palta-select:has(> select[aria-invalid='true']),
 	.palta-checkbox[aria-invalid='true'],
 	.palta-switch-input[aria-invalid='true'],
-	.palta-radio-group[aria-invalid='true'] .palta-radio {
+	.palta-radio-group[aria-invalid='true'] .palta-radio,
+	.palta-radio-group.palta-segments[aria-invalid='true'] {
 		--palta-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
 	}
 

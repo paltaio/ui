@@ -22,9 +22,14 @@
 		cursor: pointer;
 	}
 
-	/* The radio lines up with the first line of its label. */
-	.palta-radio-group-item > .palta-radio {
+	/* The radio, and an icon after it, line up with the first line of the label. */
+	.palta-radio-group-item > :is(.palta-radio, .palta-icon) {
 		margin-block-start: calc((var(--palta-leading-small) - var(--palta-icon-md)) / 2);
+	}
+
+	.palta-radio-group-item > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
 	}
 
 	.palta-radio-group-item:has(> .palta-radio:disabled) {
@@ -60,5 +65,20 @@
 		--palta-input-edge: color-mix(in oklab, var(--palta-color-action) 25%, transparent);
 
 		background-size: 6px 6px;
+	}
+
+	/*
+	 * Segmented: every segment is as wide as the widest, and a width set on the track is shared
+	 * equally. The track and segment look is in segment.css.
+	 */
+	.palta-radio-group[data-variant='segmented'] {
+		display: inline-grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: var(--palta-segments-inset);
+	}
+
+	.palta-radio-group[data-variant='segmented'][data-orientation='vertical'] {
+		grid-auto-flow: row;
 	}
 }

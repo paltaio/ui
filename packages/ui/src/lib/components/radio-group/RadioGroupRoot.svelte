@@ -2,14 +2,16 @@
 @component
 A `role="radiogroup"` element around `RadioGroup.Item`s, native radios that share one `name`. The
 arrow keys, Tab, and Space work as on any radio group. Spread a `Field`'s `props` onto it: the
-group takes the Field label as its name. A form reset puts back the first `value`.
+group takes the Field label as its name. A form reset puts back the first `value`. With
+`variant="segmented"` the items are segments of a track, the checked one raised.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
 	import { setRadioGroup } from './context.js';
-	import type { RadioGroupOrientation } from './types.js';
+	import type { RadioGroupOrientation, RadioGroupSize, RadioGroupVariant } from './types.js';
+	import '../toggle-group/segment.css';
 	import './radio-group.css';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'role'> {
@@ -23,7 +25,11 @@ group takes the Field label as its name. A form reset puts back the first `value
 		required?: boolean;
 		/** Disables every item. */
 		disabled?: boolean;
-		/** Defaults to `vertical`. */
+		/** Defaults to `radio`. */
+		variant?: RadioGroupVariant;
+		/** The size of the segments. Defaults to `md`. */
+		size?: RadioGroupSize;
+		/** Defaults to `horizontal` for `segmented`, and `vertical` otherwise. */
 		orientation?: RadioGroupOrientation;
 		children?: Snippet;
 		class?: ClassValue;
@@ -36,13 +42,18 @@ group takes the Field label as its name. A form reset puts back the first `value
 		name,
 		required = false,
 		disabled = false,
-		orientation = 'vertical',
+		variant = 'radio',
+		size = 'md',
+		orientation: orientationProp,
 		children,
 		class: className,
 		ref = $bindable(null),
 		...rest
 	}: Props = $props();
 
+	const orientation = $derived(
+		orientationProp ?? (variant === 'segmented' ? 'horizontal' : 'vertical')
+	);
 	const initial = untrack(() => value);
 	const uid = $props.id();
 	const groupName = $derived(name ?? `palta-radio-group-${uid}`);
@@ -128,6 +139,9 @@ group takes the Field label as its name. A form reset puts back the first `value
 		get disabled() {
 			return disabled;
 		},
+		get variant() {
+			return variant;
+		},
 		select(next) {
 			value = next;
 			onValueChange?.(next);
@@ -144,8 +158,10 @@ group takes the Field label as its name. A form reset puts back the first `value
 	{...rest}
 	role="radiogroup"
 	aria-required={required ? 'true' : undefined}
-	class={['palta-radio-group', className]}
+	class={['palta-radio-group', variant === 'segmented' && 'palta-segments', className]}
 	data-slot="radio-group"
+	data-variant={variant}
+	data-size={size}
 	data-orientation={orientation}
 >
 	{@render children?.()}

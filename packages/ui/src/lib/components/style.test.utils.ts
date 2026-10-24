@@ -86,3 +86,35 @@ export const lasting = (node: Element, options?: GetAnimationsOptions) =>
 	node.getAnimations(options).filter((a) => Number(a.effect?.getComputedTiming().duration) > 1);
 
 export const opacity = (element: Element) => Number(getComputedStyle(element).opacity);
+
+/**
+ * The relative luminance, from 0 for black to 1 for white, of `color` (the element's fill unless
+ * given) as it shows over the element's ancestors, up to the first one with an opaque fill, and
+ * the white of the page below them.
+ */
+export function luminance(node: Element, color = getComputedStyle(node).backgroundColor) {
+	const context = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+	if (!context) throw new Error('no 2d context');
+	const layers = [color];
+	for (let el = node.parentElement; el; el = el.parentElement) {
+		const fill = getComputedStyle(el).backgroundColor;
+		layers.push(fill);
+		context.clearRect(0, 0, 1, 1);
+		context.fillStyle = fill;
+		context.fillRect(0, 0, 1, 1);
+		if (context.getImageData(0, 0, 1, 1).data[3] === 255) break;
+	}
+	layers.push('white');
+	for (const layer of layers.reverse()) {
+		context.fillStyle = layer;
+		context.fillRect(0, 0, 1, 1);
+	}
+	const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((byte) => {
+		const c = byte / 255;
+		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The contrast ratio of two relative luminances. */
+export const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);

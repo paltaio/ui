@@ -1,5 +1,13 @@
 <script lang="ts">
-	import { Button, Field, RadioGroup } from '#lib';
+	import { Button, Field, RadioGroup, Tooltip } from '#lib';
+	import {
+		iconAlignCenter,
+		iconAlignEnd,
+		iconKanban,
+		iconList,
+		iconTable,
+		iconText
+	} from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 
@@ -31,12 +39,29 @@
 	];
 
 	let submitted = $state('');
+	let submittedEffort = $state('');
+
+	const encode = (form: HTMLFormElement) =>
+		[...new FormData(form)].map(([key, value]) => `${key}=${String(value)}`).join('&');
 
 	function onsubmit(event: SubmitEvent) {
 		event.preventDefault();
-		const data = new FormData(event.currentTarget as HTMLFormElement);
-		submitted = [...data].map(([key, value]) => `${key}=${String(value)}`).join('&');
+		submitted = encode(event.currentTarget as HTMLFormElement);
 	}
+
+	const layouts = [
+		{ value: 'list', label: 'List', icon: iconList },
+		{ value: 'board', label: 'Board', icon: iconKanban },
+		{ value: 'table', label: 'Table', icon: iconTable }
+	];
+
+	const alignments = [
+		{ value: 'start', label: 'Align start', icon: iconText },
+		{ value: 'center', label: 'Center', icon: iconAlignCenter },
+		{ value: 'end', label: 'Align end', icon: iconAlignEnd }
+	];
+
+	let defaultEffort: string | undefined = $state();
 </script>
 
 <ComponentPage name="RadioGroup" imports={['Field', 'RadioGroup']} doc="radio-group">
@@ -134,6 +159,144 @@
 			</p>
 		</form>
 	</Example>
+
+	<Example title="Segmented">
+		<RadioGroup.Root
+			variant="segmented"
+			size="sm"
+			value="medium"
+			name="reasoning"
+			aria-label="Reasoning effort"
+		>
+			<RadioGroup.Item value="low">Low</RadioGroup.Item>
+			<RadioGroup.Item value="medium">Medium</RadioGroup.Item>
+			<RadioGroup.Item value="high">High</RadioGroup.Item>
+		</RadioGroup.Root>
+	</Example>
+
+	<Example title="Segmented with icons">
+		<RadioGroup.Root variant="segmented" value="list" name="layout" aria-label="Layout">
+			{#each layouts as { value, label, icon } (value)}
+				<RadioGroup.Item {value} {icon}>{label}</RadioGroup.Item>
+			{/each}
+		</RadioGroup.Root>
+	</Example>
+
+	<Example title="Segmented icon-only with tooltips">
+		<RadioGroup.Root variant="segmented" value="start" name="alignment" aria-label="Alignment">
+			{#each alignments as { value, label, icon } (value)}
+				<Tooltip.Root>
+					<Tooltip.Trigger>
+						{#snippet child({ props })}
+							<RadioGroup.Item {...props} {value} {icon} aria-label={label} />
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content>{label}</Tooltip.Content>
+				</Tooltip.Root>
+			{/each}
+		</RadioGroup.Root>
+	</Example>
+
+	<Example title="Segmented sizes next to buttons">
+		<div class="column">
+			{#each ['sm', 'md'] as const as size (size)}
+				<div class="row">
+					<RadioGroup.Root
+						variant="segmented"
+						{size}
+						value="comfortable"
+						name={`density-${size}`}
+						aria-label={`Density, ${size}`}
+					>
+						<RadioGroup.Item value="compact">Compact</RadioGroup.Item>
+						<RadioGroup.Item value="comfortable">Comfortable</RadioGroup.Item>
+					</RadioGroup.Root>
+					<Button {size}>Export</Button>
+				</div>
+			{/each}
+		</div>
+	</Example>
+
+	<Example title="Segmented in a form" align="start">
+		<form
+			class="column"
+			onsubmit={(event) => {
+				event.preventDefault();
+				submittedEffort = encode(event.currentTarget);
+			}}
+			onreset={() => (submittedEffort = '')}
+		>
+			<Field
+				label="Default effort"
+				required
+				error={defaultEffort ? undefined : 'Pick the effort new runs start with.'}
+			>
+				{#snippet child({ props })}
+					<RadioGroup.Root
+						{...props}
+						variant="segmented"
+						bind:value={defaultEffort}
+						name="default-effort"
+					>
+						<RadioGroup.Item value="low">Low</RadioGroup.Item>
+						<RadioGroup.Item value="medium">Medium</RadioGroup.Item>
+						<RadioGroup.Item value="high">High</RadioGroup.Item>
+					</RadioGroup.Root>
+				{/snippet}
+			</Field>
+			<div class="actions">
+				<Button type="reset">Reset</Button>
+				<Button type="submit" variant="primary">Save</Button>
+			</div>
+			<p class="status" role="status">
+				{#if submittedEffort}Submitted <code>{submittedEffort}</code>{/if}
+			</p>
+		</form>
+	</Example>
+
+	<Example title="Segmented with a disabled item">
+		<Field label="Runner" description="Windows runners need a paid plan.">
+			{#snippet child({ props })}
+				<RadioGroup.Root {...props} variant="segmented" value="linux" name="runner">
+					<RadioGroup.Item value="linux">Linux</RadioGroup.Item>
+					<RadioGroup.Item value="macos">macOS</RadioGroup.Item>
+					<RadioGroup.Item value="windows" disabled>Windows</RadioGroup.Item>
+				</RadioGroup.Root>
+			{/snippet}
+		</Field>
+	</Example>
+
+	<Example title="Segmented, narrow">
+		<div class="narrow">
+			<RadioGroup.Root
+				variant="segmented"
+				size="sm"
+				value="30d"
+				name="retention-narrow"
+				aria-label="Retention"
+			>
+				<RadioGroup.Item value="7d">Keep for 7 days</RadioGroup.Item>
+				<RadioGroup.Item value="30d">Keep for 30 days</RadioGroup.Item>
+				<RadioGroup.Item value="forever">Keep until deleted</RadioGroup.Item>
+			</RadioGroup.Root>
+		</div>
+	</Example>
+
+	<Example title="Segmented, right to left">
+		<div dir="rtl">
+			<RadioGroup.Root
+				variant="segmented"
+				size="sm"
+				value="low"
+				name="reasoning-rtl"
+				aria-label="Reasoning effort, right to left"
+			>
+				<RadioGroup.Item value="low">Low</RadioGroup.Item>
+				<RadioGroup.Item value="medium">Medium</RadioGroup.Item>
+				<RadioGroup.Item value="high">High</RadioGroup.Item>
+			</RadioGroup.Root>
+		</div>
+	</Example>
 </ComponentPage>
 
 <style>
@@ -163,6 +326,18 @@
 		grid-column: 2;
 		margin: 0;
 		color: var(--palta-color-content-tertiary);
+	}
+
+	.row {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-3);
+		min-inline-size: 0;
+	}
+
+	.narrow {
+		inline-size: 220px;
+		max-inline-size: 100%;
 	}
 
 	.actions {

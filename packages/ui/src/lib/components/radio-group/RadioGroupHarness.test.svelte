@@ -13,6 +13,7 @@
 		disabled = false,
 		orientation,
 		reducedMotion = false,
+		dir = 'ltr',
 		theme
 	}: {
 		value?: string;
@@ -24,6 +25,7 @@
 		disabled?: boolean;
 		orientation?: RadioGroupOrientation;
 		reducedMotion?: boolean;
+		dir?: 'ltr' | 'rtl';
 		theme?: string;
 	} = $props();
 
@@ -35,6 +37,7 @@
 <div
 	data-rm={reducedMotion ? '' : undefined}
 	data-theme={theme}
+	{dir}
 	style="display: grid; gap: 16px; inline-size: 360px; padding: 16px; background-color: var(--palta-color-surface-card)"
 >
 	<form

@@ -30,6 +30,13 @@
 				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.07 }
 			}
 		},
+		"control-fill-on": {
+			"$description": "Fill of a pressed toggle and a selected segment.",
+			"$value": "{color.content.primary}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.16 }
+			}
+		},
 		"action": { "$value": "{color.accent}" },
 		"on-action": { "$value": "{color.on-accent}" },
 		"action-hover": {

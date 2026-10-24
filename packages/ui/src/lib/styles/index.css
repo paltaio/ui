@@ -45,6 +45,8 @@
 @import '../components/table/table.css';
 @import '../components/tabs/tabs.css';
 @import '../components/textarea/textarea.css';
+@import '../components/toggle/toggle.css';
+@import '../components/toggle-group/segment.css';
 @import '../components/tool-call/tool-call.css';
 @import '../components/tooltip/tooltip.css';
 @import '../components/tree/tree.css';

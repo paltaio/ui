@@ -1,4 +1,5 @@
 import { createContext } from 'svelte';
+import type { RadioGroupVariant } from './types.js';
 
 /** What a `RadioGroup.Root` hands to its items. */
 export interface RadioGroupContext {
@@ -8,6 +9,7 @@ export interface RadioGroupContext {
 	readonly name: string;
 	readonly required: boolean;
 	readonly disabled: boolean;
+	readonly variant: RadioGroupVariant;
 	/** Called when the user checks the radio of `value`. */
 	select(value: string): void;
 	/** Puts back the value the group started with. */

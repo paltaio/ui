@@ -1,0 +1,91 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * Over the looks of Button. Off, the label is in the secondary text color; on, in both variants,
+ * the Toggle is a raised key with full text. A disabled Toggle keeps its on fill with the
+ * disabled text of Button.
+ */
+@layer palta.components {
+	.palta-toggle.palta-button:not([data-disabled]) {
+		--palta-toggle-label: var(--palta-color-content-secondary);
+		--palta-toggle-count: var(--palta-color-content-tertiary);
+
+		color: var(--palta-toggle-label);
+	}
+
+	.palta-toggle.palta-button[aria-pressed='true']:not([data-disabled]) {
+		--palta-toggle-label: var(--palta-color-content-primary);
+		--palta-toggle-count: var(--palta-color-content-secondary);
+
+		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
+	}
+
+	@media (hover: hover) {
+		.palta-toggle.palta-button:hover:not([data-disabled]) {
+			--palta-toggle-label: var(--palta-color-content-primary);
+		}
+	}
+
+	.palta-toggle.palta-button[aria-pressed='true'],
+	.palta-toggle.palta-button[aria-pressed='true']:hover {
+		background-color: var(--palta-color-control-fill-on);
+	}
+
+	/* Disabled and on, the fill alone marks the edge, without the ring of a disabled soft Button. */
+	.palta-toggle.palta-button[aria-pressed='true'][data-disabled] {
+		box-shadow: none;
+	}
+
+	/*
+	 * With the label in a span, text after it is a count: one step dimmer than the label, in the
+	 * regular weight.
+	 */
+	.palta-toggle > .palta-button-label:has(> span) {
+		display: inline-flex;
+		gap: var(--palta-space-2);
+		color: var(--palta-toggle-count);
+		font-weight: var(--palta-weight-regular);
+	}
+
+	.palta-toggle > .palta-button-label > span {
+		color: var(--palta-toggle-label);
+		font-weight: var(--palta-weight-medium);
+	}
+
+	/*
+	 * Forced colors drop the fills and shadows: every Toggle gets an edge, a pressed one is
+	 * Highlight with HighlightText, and the focus ring stays in CanvasText.
+	 */
+	@media (forced-colors: active) {
+		.palta-toggle.palta-button {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		/* `:is(:hover, *)` keeps the pressed look over the hover looks of Button. */
+		.palta-toggle.palta-button[aria-pressed='true']:is(:hover, *):not([data-disabled]) {
+			--palta-toggle-label: HighlightText;
+			--palta-toggle-count: HighlightText;
+
+			forced-color-adjust: none;
+			background-color: Highlight;
+			box-shadow: none;
+			color: HighlightText;
+		}
+
+		.palta-toggle.palta-button[data-disabled] {
+			outline-color: GrayText;
+		}
+
+		.palta-toggle.palta-button[aria-pressed='true'][data-disabled] {
+			forced-color-adjust: none;
+			background-color: GrayText;
+			color: Canvas;
+		}
+
+		.palta-toggle.palta-button:focus-visible {
+			outline: 2px solid CanvasText;
+			outline-offset: 1px;
+		}
+	}
+}

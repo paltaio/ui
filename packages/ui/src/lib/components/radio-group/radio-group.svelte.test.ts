@@ -5,6 +5,7 @@ import { expectNoAxe } from '../axe.test.utils.js';
 import { resolve, settle } from '../style.test.utils.js';
 import RadioGroupHarness from './RadioGroupHarness.test.svelte';
 import RadioGroupItem from './RadioGroupItem.svelte';
+import RadioGroupSegmentedHarness from './RadioGroupSegmentedHarness.test.svelte';
 import { dot, input, radio } from './radio-group.test.utils.js';
 
 const group = () => page.getByRole('radiogroup', { name: 'Effort' });
@@ -206,6 +207,18 @@ test('a vertical group stacks its items, and a horizontal one sets them in a row
 	expect(new Set(tops()).size).toBe(1);
 });
 
+test('right to left, ArrowLeft checks the next radio and ArrowRight the previous one', async () => {
+	await render(RadioGroupHarness, { dir: 'rtl', value: 'low' });
+
+	input('Low').focus();
+	await userEvent.keyboard('{ArrowLeft}');
+	await expect.element(radio('Medium')).toHaveFocus();
+	await expect.element(value()).toHaveTextContent('medium');
+	await userEvent.keyboard('{ArrowRight}');
+	await expect.element(radio('Low')).toHaveFocus();
+	await expect.element(value()).toHaveTextContent('low');
+});
+
 test('an item outside RadioGroup.Root says where it belongs', async () => {
 	onTestFinished(() => {
 		vi.restoreAllMocks();
@@ -222,5 +235,86 @@ test('every state has no axe violations in both themes', async () => {
 		{ orientation: 'horizontal', value: 'low' },
 		{ error: 'Pick an effort.', required: true },
 		{ disabled: true, value: 'high' }
+	]);
+});
+
+const segment = (input: HTMLInputElement) => {
+	const label = input.closest('label');
+	if (!label) throw new Error(`${input.value} is not inside a label`);
+	return label;
+};
+const danger = (within: Element) =>
+	resolve('color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)', within);
+
+test('a segmented group renders its items as segment radios in a row, each icon before its label', async () => {
+	await render(RadioGroupSegmentedHarness, { value: 'list' });
+	const root = page.getByTestId('layout');
+
+	await expect.element(root).toHaveAttribute('data-variant', 'segmented');
+	await expect.element(root).toHaveAttribute('data-orientation', 'horizontal');
+	const radios = root.getByRole('radio').elements() as HTMLInputElement[];
+	expect(radios).toHaveLength(3);
+	for (const node of radios) {
+		expect(node.classList).toContain('palta-segment-input');
+		expect(node.classList).not.toContain('palta-radio');
+		expect(segment(node).classList).toContain('palta-segment');
+	}
+	expect(getComputedStyle(input('List')).backgroundImage).toBe('none');
+	expect(new Set(radios.map((node) => segment(node).getBoundingClientRect().top)).size).toBe(1);
+
+	const list = segment(input('List'));
+	const icon = list.querySelector('[data-slot="icon"]');
+	const text = list.querySelector('.palta-segment-label');
+	expect(text?.textContent?.trim()).toBe('List');
+	expect(icon!.compareDocumentPosition(text!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test('an icon-only segment is square at both sizes', async () => {
+	const { rerender } = await render(RadioGroupSegmentedHarness);
+	const alignment = page.getByRole('radiogroup', { name: 'Alignment' });
+
+	for (const size of ['sm', 'md'] as const) {
+		await rerender({ size });
+		const radios = alignment.getByRole('radio').elements() as HTMLInputElement[];
+		expect(radios).toHaveLength(3);
+		for (const node of radios) {
+			const { width, height } = segment(node).getBoundingClientRect();
+			expect(width, size).toBe(height);
+		}
+	}
+});
+
+test('warns in development when an icon-only segment has no name', async () => {
+	onTestFinished(() => {
+		vi.restoreAllMocks();
+	});
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	const { unmount } = await render(RadioGroupSegmentedHarness, { unnamed: true });
+
+	expect(warn).toHaveBeenCalledWith(expect.stringMatching(/RadioGroup\.Item.*aria-label/));
+	await unmount();
+	warn.mockClear();
+	await render(RadioGroupSegmentedHarness);
+	expect(warn).not.toHaveBeenCalled();
+});
+
+test('a Field error marks a segmented group invalid and draws the danger edge around its track', async () => {
+	const { rerender } = await render(RadioGroupSegmentedHarness, { value: 'list' });
+	const root = page.getByTestId('layout');
+	const track = root.element();
+
+	expect(getComputedStyle(track).boxShadow).not.toContain(danger(track));
+	await rerender({ error: 'Pick a layout.' });
+	await expect.element(root).toHaveAttribute('aria-invalid', 'true');
+	await settle(track);
+	expect(getComputedStyle(track).boxShadow).toContain(danger(track));
+});
+
+test('every segmented state has no axe violations in both themes', async () => {
+	await expectNoAxe(RadioGroupSegmentedHarness, [
+		{ value: 'list' },
+		{},
+		{ error: 'Pick a layout.' },
+		{ value: 'board', disabledItem: 'table', size: 'sm' }
 	]);
 });

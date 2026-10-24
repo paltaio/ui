@@ -33,7 +33,11 @@ export { default as Field } from './components/field/Field.svelte';
 export { default as Checkbox } from './components/checkbox/Checkbox.svelte';
 export { default as Switch } from './components/switch/Switch.svelte';
 export * as RadioGroup from './components/radio-group/index.js';
-export type { RadioGroupOrientation } from './components/radio-group/types.js';
+export type {
+	RadioGroupOrientation,
+	RadioGroupSize,
+	RadioGroupVariant
+} from './components/radio-group/types.js';
 export type { FieldChildProps } from './components/field/types.js';
 export { default as Separator } from './components/separator/Separator.svelte';
 export { default as ScrollArea } from './components/scroll-area/ScrollArea.svelte';
@@ -87,6 +91,9 @@ export type {
 	TabsTriggerChildProps,
 	TabsVariant
 } from './components/tabs/types.js';
+export * as ToggleGroup from './components/toggle-group/index.js';
+export type { ToggleGroupSize } from './components/toggle-group/types.js';
+export { default as Toggle } from './components/toggle/Toggle.svelte';
 export * as Popover from './components/popover/index.js';
 export type {
 	PopoverAlign,

@@ -1,0 +1,251 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * A track of segments, the look of Tabs `segmented`: the track is one control height, and the
+ * segment that is on or checked draws its own raised fill. A segment is a button with
+ * aria-pressed, or a label whose radio, with the palta-segment-input class, covers it and draws
+ * its fill and focus ring.
+ */
+@layer palta.components {
+	.palta-segments {
+		--palta-input-edge: transparent;
+		/* The track's padding and the gap between segments: one even inset around every segment. */
+		--palta-segments-inset: 3px;
+
+		display: inline-flex;
+		gap: var(--palta-segments-inset);
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		padding: var(--palta-segments-inset);
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-control-fill);
+		box-shadow:
+			0 0 0 1px var(--palta-input-edge),
+			var(--palta-shadow-raised);
+		font-weight: var(--palta-weight-medium);
+	}
+
+	.palta-segment {
+		--palta-segment-label: var(--palta-color-content-secondary);
+		--palta-segment-count: var(--palta-color-content-tertiary);
+
+		position: relative;
+		isolation: isolate;
+		display: flex;
+		flex: 0 1 auto;
+		align-items: center;
+		justify-content: center;
+		gap: var(--palta-space-2);
+		min-inline-size: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: calc(var(--palta-radius-md) - var(--palta-segments-inset));
+		background: none;
+		color: var(--palta-segment-label);
+		font: inherit;
+		white-space: nowrap;
+		cursor: pointer;
+		transition-property: color, background-color, box-shadow;
+		transition-duration:
+			var(--palta-duration-hover), var(--palta-duration-quick), var(--palta-duration-quick);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-segments[data-size='sm'] > .palta-segment {
+		--palta-segment-padding: var(--palta-space-3);
+
+		block-size: calc(var(--palta-control-sm) - 2 * var(--palta-segments-inset));
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-segments[data-size='md'] > .palta-segment {
+		--palta-segment-padding: var(--palta-space-4);
+
+		block-size: calc(var(--palta-control-md) - 2 * var(--palta-segments-inset));
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	/*
+	 * The inline padding is the gap plus a spacer at each end. When the track runs short of space,
+	 * the spacers give way first, down to the gap, before any label shrinks.
+	 */
+	.palta-segment::before,
+	.palta-segment::after {
+		content: '';
+		flex: 0 1000 auto;
+		inline-size: calc(var(--palta-segment-padding) - var(--palta-space-2));
+		min-inline-size: 0;
+		pointer-events: none;
+	}
+
+	.palta-segment[data-icon-only]::before,
+	.palta-segment[data-icon-only]::after {
+		content: none;
+	}
+
+	.palta-segments[data-size='sm'] > .palta-segment[data-icon-only] {
+		flex: none;
+		inline-size: calc(var(--palta-control-sm) - 2 * var(--palta-segments-inset));
+	}
+
+	.palta-segments[data-size='md'] > .palta-segment[data-icon-only] {
+		flex: none;
+		inline-size: calc(var(--palta-control-md) - 2 * var(--palta-segments-inset));
+	}
+
+	.palta-segments[data-size='sm'] > .palta-segment > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-segments[data-size='md'] > .palta-segment > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+	}
+
+	/* The label of a segment ends in an ellipsis when the track runs short of space. */
+	.palta-segment > span {
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	/*
+	 * With the label in a span, text after it is a count: one step dimmer than the label, in the
+	 * regular weight.
+	 */
+	.palta-segment:has(> span) {
+		color: var(--palta-segment-count);
+		font-weight: var(--palta-weight-regular);
+	}
+
+	.palta-segment > :is(span, .palta-icon) {
+		color: var(--palta-segment-label);
+		font-weight: var(--palta-weight-medium);
+		transition-property: color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	/*
+	 * The radio of a segment is the segment: it covers the label, under the label's content, which
+	 * lets every pointer event through to it.
+	 */
+	.palta-segment-input {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		margin: 0;
+		border-radius: inherit;
+		background-color: transparent;
+		appearance: none;
+		cursor: pointer;
+		transition-property: background-color, box-shadow;
+		transition-duration: var(--palta-duration-quick);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-segment-input ~ * {
+		pointer-events: none;
+	}
+
+	/* Off, under a hovering pointer: a faint fill and full text, flat beside the raised on look. */
+	@media (hover: hover) {
+		.palta-segment:hover {
+			--palta-segment-label: var(--palta-color-content-primary);
+		}
+
+		.palta-segment[aria-pressed='false']:hover:not(:disabled),
+		.palta-segment-input:hover:not(:checked, :disabled) {
+			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	.palta-segment[aria-pressed='false']:active:not(:disabled),
+	.palta-segment-input:active:not(:checked, :disabled) {
+		background-color: var(--palta-color-state-selected);
+	}
+
+	/*
+	 * On or checked: a lighter key with full text, lit along its top edge. It draws no ring and no
+	 * drop shadow, so keys that are on side by side stay apart by the track alone.
+	 */
+	.palta-segment[aria-pressed='true'],
+	.palta-segment-input:checked {
+		background-color: var(--palta-color-control-fill-on);
+		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
+	}
+
+	.palta-segment[aria-pressed='true'],
+	.palta-segment:has(> .palta-segment-input:checked) {
+		--palta-segment-label: var(--palta-color-content-primary);
+		--palta-segment-count: var(--palta-color-content-secondary);
+	}
+
+	.palta-segment:disabled,
+	.palta-segment:has(> .palta-segment-input:disabled) {
+		--palta-segment-label: var(--palta-color-content-disabled);
+		--palta-segment-count: var(--palta-color-content-disabled);
+	}
+
+	.palta-segment:disabled,
+	.palta-segment-input:disabled {
+		cursor: not-allowed;
+	}
+
+	.palta-segment:focus-visible,
+	.palta-segment-input:focus-visible {
+		outline-offset: -1px;
+	}
+
+	/*
+	 * Forced colors drop the fills and shadows, so the track gets an edge, a segment that is on or
+	 * checked is Highlight with HighlightText, and the focus ring sits apart from the key in
+	 * CanvasText.
+	 */
+	@media (forced-colors: active) {
+		.palta-segments {
+			outline: 1px solid CanvasText;
+		}
+
+		.palta-segment[aria-pressed='true'],
+		.palta-segment:has(> .palta-segment-input:checked) {
+			--palta-segment-label: HighlightText;
+			--palta-segment-count: HighlightText;
+
+			forced-color-adjust: none;
+		}
+
+		.palta-segment[aria-pressed='true'],
+		.palta-segment-input:checked {
+			background-color: Highlight;
+			box-shadow: none;
+		}
+
+		.palta-segment:disabled,
+		.palta-segment:has(> .palta-segment-input:disabled) {
+			--palta-segment-label: GrayText;
+			--palta-segment-count: GrayText;
+		}
+
+		.palta-segment[aria-pressed='true']:disabled,
+		.palta-segment:has(> .palta-segment-input:checked:disabled) {
+			--palta-segment-label: Canvas;
+			--palta-segment-count: Canvas;
+		}
+
+		.palta-segment[aria-pressed='true']:disabled,
+		.palta-segment-input:checked:disabled {
+			background-color: GrayText;
+		}
+
+		.palta-segment:focus-visible,
+		.palta-segment-input:focus-visible {
+			outline-color: CanvasText;
+			outline-offset: 0;
+		}
+	}
+}
