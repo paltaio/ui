@@ -6,6 +6,7 @@ Choosing it calls `onSelect`, then closes the menu unless `onSelect` called
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HotkeyDefinition } from '../../keys/shortcut.js';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import type { IconData } from '../../icons/types.js';
 	import { getMenu, type ItemHandle } from './dropdown-menu.svelte.js';
@@ -19,8 +20,11 @@ Choosing it calls `onSelect`, then closes the menu unless `onSelect` called
 		/** `danger` for an action that deletes or cannot be undone. */
 		variant?: 'default' | 'danger';
 		icon?: IconData;
-		/** Key names shown at the end, each as a `Kbd`. */
-		shortcut?: string | readonly string[];
+		/**
+		 * Key names shown at the end, each as a `Kbd`; or a hotkey definition, whose keys in force
+		 * show and go to `aria-keyshortcuts`.
+		 */
+		shortcut?: string | readonly string[] | HotkeyDefinition;
 		/** Makes the item a link. */
 		href?: string;
 		class?: ClassValue;

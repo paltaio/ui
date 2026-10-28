@@ -1,6 +1,7 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { prevented, warnings } from '../../keys/hotkeys.test.utils.js';
 import { focus, frames, slot } from '../shared.test.utils.js';
 import QuestionHarness from './QuestionHarness.test.svelte';
 import type { QuestionItem, QuestionStatus } from './types.js';
@@ -681,4 +682,148 @@ test('only the field errors and the send error are live regions, in every status
 		await expect.element(root()).toHaveAttribute('data-status', status);
 		await expect.poll(live, { message: status }).toEqual([]);
 	}
+});
+
+/** The printed `value`, parsed. */
+const answers = () => JSON.parse(value().element().textContent ?? '');
+const hints = () => root().element().querySelectorAll('[data-slot="kbd"]');
+
+test('a digit checks and focuses that radio, and the number after the options checks Other and focuses its field', async () => {
+	await render(QuestionHarness, { questions: [db] });
+
+	focus(radio('Postgres'));
+	await userEvent.keyboard('2');
+	await expect.element(radio('SQLite')).toBeChecked();
+	await expect.element(radio('SQLite')).toHaveFocus();
+
+	await userEvent.keyboard('4');
+	await expect.element(radio('Other')).toBeChecked();
+	await expect.element(otherField(db.prompt)).toHaveFocus();
+});
+
+test('in multiple choice a digit toggles that checkbox and focuses it', async () => {
+	await render(QuestionHarness, { questions: [checks] });
+
+	focus(checkbox('Lint'));
+	await userEvent.keyboard('3');
+	await expect.element(checkbox('Unit tests')).toBeChecked();
+	await expect.element(checkbox('Unit tests')).toHaveFocus();
+	await userEvent.keyboard('3');
+	await expect.element(checkbox('Unit tests')).not.toBeChecked();
+});
+
+test('outside a question item a digit picks in the only choice question, and with two of them goes on unprevented', async () => {
+	const { unmount } = await render(QuestionHarness, { questions: [db] });
+	focus(send());
+	await userEvent.keyboard('1');
+	await expect.element(radio('Postgres')).toBeChecked();
+	unmount();
+
+	await render(QuestionHarness, { questions: [build, checks] });
+	const seen = prevented();
+	focus(send());
+	await userEvent.keyboard('1');
+	expect(seen).toEqual([false]);
+	expect(answers()).toEqual({});
+});
+
+test('with active a digit picks with focus outside the Question', async () => {
+	const { rerender } = await render(QuestionHarness, { questions: [db] });
+	focus(button('Outside'));
+	await userEvent.keyboard('1');
+	expect(answers()).toEqual({});
+
+	await rerender({ active: true });
+	await userEvent.keyboard('1');
+	await expect.element(radio('Postgres')).toBeChecked();
+	await expect.element(radio('Postgres')).toHaveFocus();
+});
+
+test('with characterKeys false in a Config around it, digits pick nothing and no hints render', async () => {
+	const { rerender } = await render(QuestionHarness, {
+		questions: [db],
+		hotkeys: { characterKeys: false }
+	});
+
+	focus(radio('SQLite'));
+	await userEvent.keyboard('1');
+	expect(answers()).toEqual({});
+	expect(hints()).toHaveLength(0);
+
+	await rerender({ hotkeys: { characterKeys: true } });
+	await userEvent.keyboard('1');
+	await expect.element(radio('Postgres')).toBeChecked();
+});
+
+test("an app shortcut in the header snippet fires while the Question's digits are off", async () => {
+	const onAppKey = vi.fn();
+	await render(QuestionHarness, { questions: [db], status: 'answered', onAppKey });
+
+	focus(page.getByTestId('header-link'));
+	await userEvent.keyboard('{Control>}j{/Control}');
+	expect(onAppKey.mock.calls).toEqual([['header']]);
+});
+
+test('questionHotkeys remapped in Config change the keys that pick and the radios aria-keyshortcuts', async () => {
+	await render(QuestionHarness, {
+		questions: [db],
+		hotkeys: { remap: { 'question.option.1': 'alt+1' } }
+	});
+	await expect.element(radio('Postgres')).toHaveAttribute('aria-keyshortcuts', 'Alt+1');
+
+	focus(radio('SQLite'));
+	await userEvent.keyboard('1');
+	expect(answers()).toEqual({});
+	await userEvent.keyboard('{Alt>}1{/Alt}');
+	await expect.element(radio('Postgres')).toBeChecked();
+});
+
+test('shortcuts false binds no digits and sets no aria-keyshortcuts; on, each row has its number', async () => {
+	const { rerender } = await render(QuestionHarness, { questions: [db], shortcuts: false });
+	const names = ['Postgres', 'SQLite', 'MySQL', 'Other'];
+
+	focus(radio('SQLite'));
+	await userEvent.keyboard('1');
+	expect(answers()).toEqual({});
+	for (const name of names) {
+		await expect.element(radio(name)).not.toHaveAttribute('aria-keyshortcuts');
+	}
+	expect(hints()).toHaveLength(0);
+
+	await rerender({ shortcuts: true });
+	for (const [index, name] of names.entries()) {
+		await expect.element(radio(name)).toHaveAttribute('aria-keyshortcuts', String(index + 1));
+	}
+	expect(hints()).toHaveLength(names.length);
+});
+
+test('once answered, a digit with focus on the Root goes on unprevented', async () => {
+	const { rerender } = await render(QuestionHarness, { questions: [db], status: 'answered' });
+	const seen = prevented();
+
+	el(root()).focus();
+	await expect.element(root()).toHaveFocus();
+	await userEvent.keyboard('1');
+	expect(seen).toEqual([false]);
+	expect(answers()).toEqual({});
+
+	await rerender({ status: 'pending' });
+	el(root()).focus();
+	await userEvent.keyboard('1');
+	await expect.element(radio('Postgres')).toBeChecked();
+});
+
+test('a digit that first fired in a Question without active still warns once in an active one', async () => {
+	const warned = warnings();
+	const { rerender } = await render(QuestionHarness, { questions: [db] });
+	focus(radio('Postgres'));
+	await userEvent.keyboard('3');
+	await expect.element(radio('MySQL')).toBeChecked();
+	expect(warned().filter((text) => text.includes('question.option.3'))).toEqual([]);
+
+	await rerender({ active: true });
+	focus(button('Outside'));
+	await userEvent.keyboard('3');
+	await userEvent.keyboard('3');
+	expect(warned().filter((text) => text.includes('question.option.3'))).toHaveLength(1);
 });

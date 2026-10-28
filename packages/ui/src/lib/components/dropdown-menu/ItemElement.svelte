@@ -5,11 +5,13 @@ indicator, the label, a shortcut, and a chevron for a submenu trigger.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HotkeyDefinition } from '../../keys/shortcut.js';
 	import type { Attachment } from 'svelte/attachments';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { iconCheck, iconChevron } from '../../icons/index.js';
 	import type { IconData } from '../../icons/types.js';
 	import Icon from '../icon/Icon.svelte';
+	import { hotkeyKeys } from '../../keys/hotkeys.svelte.js';
 	import Kbd from '../kbd/Kbd.svelte';
 
 	interface Props extends Omit<HTMLAttributes<HTMLElement>, 'class' | 'role'> {
@@ -20,7 +22,11 @@ indicator, the label, a shortcut, and a chevron for a submenu trigger.
 		disabled: boolean;
 		variant?: 'default' | 'danger';
 		icon?: IconData;
-		shortcut?: string | readonly string[];
+		/**
+		 * Key names shown at the end, each as a `Kbd`; or a hotkey definition, whose keys in force
+		 * show and go to `aria-keyshortcuts`.
+		 */
+		shortcut?: string | readonly string[] | HotkeyDefinition;
 		/** The mark before the label of a checkbox or radio item. */
 		indicator?: 'checkbox' | 'radio';
 		checked?: boolean;
@@ -49,8 +55,13 @@ indicator, the label, a shortcut, and a chevron for a submenu trigger.
 		...rest
 	}: Props = $props();
 
-	const keys = $derived(typeof shortcut === 'string' ? [shortcut] : (shortcut ?? []));
+	const definition = $derived(typeof shortcut === 'object' && 'id' in shortcut ? shortcut : null);
+	const keys: readonly string[] = $derived(
+		typeof shortcut === 'string' ? [shortcut] : Array.isArray(shortcut) ? shortcut : []
+	);
+	const hotkey = hotkeyKeys(() => definition);
 	const own = $derived({
+		...(definition && { 'aria-keyshortcuts': hotkey.keyshortcuts }),
 		role,
 		tabindex: -1,
 		class: ['palta-list-item', 'palta-dropdown-menu-item', className],
@@ -78,7 +89,15 @@ indicator, the label, a shortcut, and a chevron for a submenu trigger.
 	<span class="palta-list-item-label" data-slot="dropdown-menu-item-label">
 		{@render children?.()}
 	</span>
-	{#if keys.length > 0}
+	{#if definition && hotkey.keys}
+		<span
+			class="palta-dropdown-menu-shortcut"
+			data-slot="dropdown-menu-shortcut"
+			aria-hidden="true"
+		>
+			<Kbd hotkey={definition} />
+		</span>
+	{:else if keys.length > 0}
 		<!-- Visible only: put aria-keyshortcuts on the item for a shortcut that works. -->
 		<span
 			class="palta-dropdown-menu-shortcut"

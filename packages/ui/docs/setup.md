@@ -38,7 +38,7 @@ On a theme change `applyAppearance` adds the `palta-theme-swap` class to the roo
 
 ## Config
 
-`Config` sets the locale, direction, built-in strings (`messages`), and the current time (`now`) that relative times read against, for the components inside it. It renders nothing and writes nothing to the DOM, so the app sets `dir` and `lang` on the DOM itself, and CSS logical properties follow them. Components read `dir` and `locale` from `Config` only for behavior computed in JavaScript, such as arrow keys, placement, and `Intl` formatting.
+`Config` sets the locale, direction, built-in strings (`messages`), keyboard shortcut settings (`hotkeys`, see [hotkeys](hotkeys.md)), and the current time (`now`) that relative times read against, for the components inside it. It renders nothing and writes nothing to the DOM, so the app sets `dir` and `lang` on the DOM itself, and CSS logical properties follow them. Components read `dir` and `locale` from `Config` only for behavior computed in JavaScript, such as arrow keys, placement, and `Intl` formatting.
 
 ```svelte
 <script>

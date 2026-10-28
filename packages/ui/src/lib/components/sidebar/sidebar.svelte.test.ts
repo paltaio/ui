@@ -4,8 +4,8 @@ import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { composingKeydown } from '../../keys/composition.test.utils.js';
 import SidebarHarness, { long, restore } from './SidebarHarness.test.svelte';
+import SidebarScopeHarness from './SidebarScopeHarness.test.svelte';
 import SidebarTrigger from './SidebarTrigger.svelte';
 import { box, panel, token, trigger } from './sidebar.test.utils.js';
 
@@ -63,7 +63,7 @@ test('renders a named navigation landmark of lists, and a trigger that controls 
 	await expect.element(trigger()).toHaveAttribute('data-slot', 'sidebar-trigger');
 	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
 	await expect.element(trigger()).toHaveAttribute('aria-controls', node.id);
-	await expect.element(trigger()).toHaveAttribute('aria-keyshortcuts', 'Control+B Meta+B');
+	await expect.element(trigger()).toHaveAttribute('aria-keyshortcuts', 'Control+B');
 
 	for (const list of node.querySelectorAll('ul')) {
 		expect(list.dataset.slot).toBe('sidebar-menu');
@@ -163,24 +163,6 @@ test('mod+B toggles the panel with Control or Meta, and keeps focus on the row i
 	expect(seen.at(-1)).toBe(false);
 });
 
-test('the shortcut keydown of an input method composition does not toggle the panel', async () => {
-	const onOpenChange = vi.fn();
-	await render(SidebarHarness, { onOpenChange });
-	await tabFromStart();
-	await expect.element(link('Overview')).toHaveFocus();
-
-	for (const as of ['safari', 'composing'] as const) {
-		const event = composingKeydown(link('Overview').element(), 'b', as, { ctrlKey: true });
-		expect.soft(event.defaultPrevented, as).toBe(false);
-	}
-	await tick();
-	await expect.element(panel()).toHaveAttribute('data-state', 'expanded');
-	expect(onOpenChange).not.toHaveBeenCalled();
-
-	await userEvent.keyboard('{Control>}b{/Control}');
-	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
-});
-
 test('the shortcut is configurable', async () => {
 	await render(SidebarHarness, { shortcut: 'alt+shift+s' });
 	const seen = prevented();
@@ -197,24 +179,9 @@ test('the shortcut is configurable', async () => {
 
 test('a named key shows in aria-keyshortcuts as the browser names it, and works', async () => {
 	await render(SidebarHarness, { shortcut: 'mod+arrowleft' });
-	await expect
-		.element(trigger())
-		.toHaveAttribute('aria-keyshortcuts', 'Control+ArrowLeft Meta+ArrowLeft');
+	await expect.element(trigger()).toHaveAttribute('aria-keyshortcuts', 'Control+ArrowLeft');
 
 	await userEvent.keyboard('{Control>}{ArrowLeft}{/Control}');
-	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
-});
-
-test('a shortcut with Shift and a digit fires, though Shift changes the character typed', async () => {
-	await render(SidebarHarness, { shortcut: 'shift+1' });
-	const keys: string[] = [];
-	const record = (event: KeyboardEvent) => keys.push(event.key);
-	addEventListener('keydown', record);
-	onTestFinished(() => removeEventListener('keydown', record));
-	await expect.element(trigger()).toHaveAttribute('aria-keyshortcuts', 'Shift+1');
-
-	await userEvent.keyboard('{Shift>}!{/Shift}');
-	expect(keys.at(-1)).toBe('!');
 	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
 });
 
@@ -337,6 +304,28 @@ test('in a contenteditable editor the shortcut is left to the editor, and works 
 	expect(onOpenChange).not.toHaveBeenCalled();
 
 	await page.getByRole('checkbox', { name: 'Done' }).click();
+	await userEvent.keyboard('{Control>}b{/Control}');
+	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+});
+
+test('an app shortcut bound inside the panel content fires only with focus inside the app scope around the sidebar', async () => {
+	const onAppKey = vi.fn();
+	await render(SidebarScopeHarness, { onAppKey });
+	(document.activeElement as HTMLElement | null)?.blur();
+	await userEvent.keyboard('{Control>}k{/Control}');
+	expect(onAppKey).not.toHaveBeenCalled();
+
+	await tabFromStart();
+	await expect.element(link('Overview')).toHaveFocus();
+	await userEvent.keyboard('{Control>}k{/Control}');
+	expect(onAppKey.mock.calls).toEqual([['palette']]);
+});
+
+test('with an app focus scope around the sidebar, the shortcut still toggles with focus on the page', async () => {
+	await render(SidebarScopeHarness);
+	(document.activeElement as HTMLElement | null)?.blur();
+	expect(document.activeElement).toBe(document.body);
+
 	await userEvent.keyboard('{Control>}b{/Control}');
 	await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
 });

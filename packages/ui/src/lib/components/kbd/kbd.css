@@ -21,4 +21,19 @@
 		font-weight: var(--palta-weight-medium);
 		white-space: nowrap;
 	}
+
+	/*
+	 * A mark that sits at the top of the line, such as a backtick, drawn larger and lower to fill
+	 * the middle of its cap. A transform leaves the cap's size and baseline where they are.
+	 */
+	.palta-kbd-mark {
+		transform: translateY(0.375em) scale(1.2);
+	}
+
+	/* The keys of one shortcut: no cap of its own around a cap per key. */
+	.palta-kbd-keys {
+		display: inline-flex;
+		gap: 2px;
+		font: inherit;
+	}
 }

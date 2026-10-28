@@ -3,11 +3,14 @@ One Question between a field and a button, with its bound `value` printed as JSO
 harness holds `value` in its own state, so a rerender that leaves it out keeps the reader's
 answers; a `value` passed in replaces them.
 `customPreview` renders option previews through a snippet of the harness; `extras` fills the
-header and actions snippets. `locale` goes to a `Config` around the Question.
+header and actions snippets. `locale` and `hotkeys` go to a `Config` around the Question. With
+`onAppKey`, the header binds `mod+j` in the app's own scope.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import Config from '../../config/Config.svelte';
+	import type { ConfigProps } from '../../config/context.js';
+	import Region from '../../keys/Region.test.svelte';
 	import Question from './Question.svelte';
 	import type { QuestionAnswers, QuestionItem, QuestionOption, QuestionStatus } from './types.js';
 
@@ -24,7 +27,11 @@ header and actions snippets. `locale` goes to a `Config` around the Question.
 		statusLabel,
 		customPreview = false,
 		extras = false,
-		locale
+		locale,
+		shortcuts,
+		active,
+		hotkeys,
+		onAppKey
 	}: {
 		questions: QuestionItem[];
 		status?: QuestionStatus;
@@ -39,6 +46,10 @@ header and actions snippets. `locale` goes to a `Config` around the Question.
 		customPreview?: boolean;
 		extras?: boolean;
 		locale?: string;
+		shortcuts?: boolean;
+		active?: boolean;
+		hotkeys?: ConfigProps['hotkeys'];
+		onAppKey?: (name: string) => void;
 	} = $props();
 
 	let value: QuestionAnswers = $state(untrack(() => given ?? {}));
@@ -53,6 +64,9 @@ header and actions snippets. `locale` goes to a `Config` around the Question.
 
 {#snippet header()}
 	<a href="#child" data-testid="header-link">Open child</a>
+	{#if onAppKey}
+		<Region onFire={onAppKey} bindings={[{ name: 'header', shortcut: 'mod+j' }]} />
+	{/if}
 {/snippet}
 
 {#snippet actions()}
@@ -61,7 +75,7 @@ header and actions snippets. `locale` goes to a `Config` around the Question.
 
 <input aria-label="Start" />
 
-<Config {locale}>
+<Config {locale} {hotkeys}>
 	<div style="inline-size: 480px; padding: 16px; background-color: var(--palta-color-surface-base)">
 		<Question
 			{questions}
@@ -74,8 +88,10 @@ header and actions snippets. `locale` goes to a `Config` around the Question.
 			{answers}
 			{source}
 			{statusLabel}
+			{shortcuts}
+			{active}
 			preview={customPreview ? preview : undefined}
-			header={extras ? header : undefined}
+			header={extras || onAppKey ? header : undefined}
 			actions={extras ? actions : undefined}
 			data-testid="root"
 			data-message="ask"

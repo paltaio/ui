@@ -10,6 +10,7 @@ a sheet that slides in from the start edge, as a `Dialog.Content`. Holds `Sideba
 	import { on } from 'svelte/events';
 	import { getConfig } from '../../config/context.js';
 	import * as Dialog from '../dialog/index.js';
+	import SidebarShortcut from './SidebarShortcut.svelte';
 	import { getSidebarRoot } from './sidebar.svelte.js';
 	import './sidebar.css';
 
@@ -41,6 +42,7 @@ a sheet that slides in from the start edge, as a `Dialog.Content`. Holds `Sideba
 	const root = getSidebarRoot('Sidebar.Panel');
 	const config = getConfig();
 	const name = $derived(label ?? config.messages.sidebar);
+	let sheet: HTMLDialogElement | null = $state(null);
 
 	/** A link followed from the sheet closes it. A link that opens elsewhere keeps it open. */
 	function closeOnNavigate(node: HTMLElement) {
@@ -85,10 +87,26 @@ a sheet that slides in from the start edge, as a `Dialog.Content`. Holds `Sideba
 
 {#if root.sheet}
 	<Dialog.Root bind:open={() => root.sheetOpen, (value) => root.setSheetOpen(value)}>
-		<Dialog.Content side="start" aria-label={name} class="palta-sidebar-sheet" {duration} {easing}>
+		<Dialog.Content
+			bind:ref={sheet}
+			side="start"
+			aria-label={name}
+			class="palta-sidebar-sheet"
+			{duration}
+			{easing}
+		>
 			{@render panel()}
 		</Dialog.Content>
 	</Dialog.Root>
+	{#if root.shortcut !== false}
+		<!-- The sheet is a modal dialog, which keeps out the root's scope; the shortcut closes it. -->
+		<SidebarShortcut
+			element={sheet}
+			shortcut={root.shortcut}
+			activation="focus"
+			onPress={() => root.setSheetOpen(false)}
+		/>
+	{/if}
 {:else}
 	{@render panel()}
 {/if}

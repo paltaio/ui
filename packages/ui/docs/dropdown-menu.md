@@ -176,28 +176,39 @@ Without `duration` and `easing` the menu opens over `--palta-duration-menu` with
 
 ## DropdownMenu.Item
 
-| Prop       | Type                     | Default     | Notes                                                                  |
-| ---------- | ------------------------ | ----------- | ---------------------------------------------------------------------- |
-| `onSelect` | `(event: Event) => void` |             | Called when the item is chosen. `event.preventDefault()` keeps it open |
-| `disabled` | `boolean`                | `false`     | Shown, but skipped by focus and never chosen                           |
-| `variant`  | `'default' \| 'danger'`  | `'default'` | `danger` for an action that deletes or cannot be undone                |
-| `icon`     | icon data                |             | Shown before the label                                                 |
-| `shortcut` | `string \| string[]`     |             | Key names shown at the end, each as a `Kbd`                            |
-| `href`     | `string`                 |             | Renders an `<a>`, which follows the link when chosen                   |
-| `ref`      | `HTMLElement`            |             | Bindable                                                               |
+| Prop       | Type                                     | Default     | Notes                                                                  |
+| ---------- | ---------------------------------------- | ----------- | ---------------------------------------------------------------------- |
+| `onSelect` | `(event: Event) => void`                 |             | Called when the item is chosen. `event.preventDefault()` keeps it open |
+| `disabled` | `boolean`                                | `false`     | Shown, but skipped by focus and never chosen                           |
+| `variant`  | `'default' \| 'danger'`                  | `'default'` | `danger` for an action that deletes or cannot be undone                |
+| `icon`     | icon data                                |             | Shown before the label                                                 |
+| `shortcut` | `string \| string[] \| HotkeyDefinition` |             | Key names shown at the end, each as a `Kbd`, or a hotkey definition    |
+| `href`     | `string`                                 |             | Renders an `<a>`, which follows the link when chosen                   |
+| `ref`      | `HTMLElement`                            |             | Bindable                                                               |
 
 Renders a `<div role="menuitem">`, or an `<a role="menuitem">` with `href`. Choosing it calls `onSelect`, then closes the menu and moves focus to the trigger, or to the element `finalFocus` returns, unless `onSelect` called `event.preventDefault()`. An item that opens a dialog can take `aria-haspopup="dialog"`.
 
-The shortcut is hidden from assistive technology, so the item's name is its label. For a shortcut that works, put `aria-keyshortcuts` on the item, such as `aria-keyshortcuts="F2"`.
+The shortcut is hidden from assistive technology, so the item's name is its label. With a hotkey definition the item shows the keys in force after the `Config` settings, nothing while the shortcut is off, and sets `aria-keyshortcuts` itself. With key names, put `aria-keyshortcuts` on the item for a shortcut that works, such as `aria-keyshortcuts="F2"`. The menu binds nothing: its items exist only while it is open, so bind the same definition with `hotkey()` where the action lives.
+
+```svelte
+<script lang="ts">
+	import { defineHotkey, DropdownMenu, hotkey } from '@palta/ui';
+
+	const renameKey = defineHotkey({ id: 'host.rename', keys: 'mod+e', label: 'Rename' });
+	hotkey(renameKey, rename);
+</script>
+
+<DropdownMenu.Item shortcut={renameKey} onSelect={rename}>Rename</DropdownMenu.Item>
+```
 
 ## DropdownMenu.CheckboxItem
 
-| Prop       | Type                     | Default | Notes                                                                        |
-| ---------- | ------------------------ | ------- | ---------------------------------------------------------------------------- |
-| `checked`  | `boolean`                | `false` | Bindable                                                                     |
-| `onSelect` | `(event: Event) => void` |         | Called after `checked` changes. `event.preventDefault()` keeps the menu open |
-| `disabled` | `boolean`                | `false` |                                                                              |
-| `shortcut` | `string \| string[]`     |         |                                                                              |
+| Prop       | Type                                     | Default | Notes                                                                        |
+| ---------- | ---------------------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `checked`  | `boolean`                                | `false` | Bindable                                                                     |
+| `onSelect` | `(event: Event) => void`                 |         | Called after `checked` changes. `event.preventDefault()` keeps the menu open |
+| `disabled` | `boolean`                                | `false` |                                                                              |
+| `shortcut` | `string \| string[] \| HotkeyDefinition` |         |                                                                              |
 
 Renders a `<div role="menuitemcheckbox">` with `aria-checked` and a check mark while checked. Choosing it toggles `checked` and closes the menu; Space toggles it and keeps the menu open.
 

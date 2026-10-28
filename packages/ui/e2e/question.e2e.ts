@@ -131,6 +131,34 @@ test.describe('keyboard', () => {
 	});
 });
 
+test.describe('digits', () => {
+	test.beforeEach(async ({ page }) => {
+		await open(page, '/question');
+	});
+
+	test('Tab into a radio group shows its digit hints alone, and a mouse click shows none', async ({
+		page
+	}) => {
+		const q = several(page);
+		const hints = (item: Locator) => item.locator('[data-slot="question-option-key"]');
+		const build = q.region
+			.locator('[data-slot="question-item"]')
+			.filter({ hasText: 'Which build fails?' });
+
+		await q.again.focus();
+		await page.keyboard.press('Tab');
+		await expect(q.build.getByRole('radio').first()).toBeFocused();
+		await expect(hints(build)).toHaveCount(3);
+		for (const hint of await hints(build).all()) await expect(hint).toBeVisible();
+		await expect(hints(q.checks)).toHaveCount(5);
+		for (const hint of await hints(q.checks).all()) await expect(hint).toBeHidden();
+
+		await q.checkbox('Lint').click();
+		await expect(q.checkbox('Lint')).toBeChecked();
+		for (const hint of await hints(q.checks).all()) await expect(hint).toBeHidden();
+	});
+});
+
 test.describe('layout', () => {
 	test.beforeEach(async ({ page }) => {
 		await open(page, '/question');

@@ -15,6 +15,7 @@
 		iconMore,
 		iconServer
 	} from '../../icons/index.js';
+	import Region from '../../keys/Region.test.svelte';
 	import Button from '../button/Button.svelte';
 	import StatusBadge from '../status-badge/StatusBadge.svelte';
 	import * as Sidebar from './index.js';
@@ -37,7 +38,8 @@
 		actionOpen = false,
 		triggerClick,
 		loading = false,
-		height = '480px'
+		height = '480px',
+		onAppKey
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
@@ -65,6 +67,8 @@
 		loading?: boolean;
 		/** The block size of the root. */
 		height?: string;
+		/** Binds `mod+k` inside the panel's content, in the app's scope, reporting here. */
+		onAppKey?: (name: string) => void;
 	} = $props();
 </script>
 
@@ -102,6 +106,9 @@
 					<input aria-label="Filter" style="color: inherit; background: none" />
 				</Sidebar.Header>
 				<Sidebar.Content>
+					{#if onAppKey}
+						<Region onFire={onAppKey} bindings={[{ name: 'palette', shortcut: 'mod+k' }]} />
+					{/if}
 					<p data-testid="synced">Synced 2m ago</p>
 					<Sidebar.Group label="Deployments" collapsible>
 						{#snippet action()}

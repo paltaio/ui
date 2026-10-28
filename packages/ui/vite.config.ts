@@ -120,6 +120,11 @@ const motionTests = '*.motion.svelte.{test,spec}.{js,ts}';
 // The suites that also run in Firefox and WebKit.
 const engineSuites = ['src/lib/components/*', 'src/lib/focus', 'src/lib/overlay', 'src/routes/**'];
 const inEngineSuites = (files: string) => engineSuites.map((dir) => `${dir}/${files}`);
+const engineTests = [
+	...inEngineSuites(browserTests),
+	// Hotkey tests of the window and document keydown listeners, which each engine orders itself.
+	'src/lib/keys/dispatch.svelte.test.ts'
+];
 
 /** A project per browser, each in its own group, so no two motion files ever run at once. */
 const motionProjects = (['chromium', 'firefox', 'webkit'] as const).map((browser, index) =>
@@ -155,7 +160,7 @@ export default defineConfig({
 			}),
 			// Files run one at a time: the pages of one Firefox take window focus from each other,
 			// which blurs the page that lost it and stalls its animations.
-			browserProject('engines', ['firefox', 'webkit'], inEngineSuites(browserTests), {
+			browserProject('engines', ['firefox', 'webkit'], engineTests, {
 				fileParallelism: false,
 				exclude: [`src/**/${motionTests}`]
 			}),

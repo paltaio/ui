@@ -15,6 +15,25 @@ export const defaultMessages = {
 	/** How to edit text that a double click turns into a field. */
 	editOnDoubleClick: 'Double-click, or press Enter or F2, to edit',
 	jumpToLatest: 'Jump to latest',
+	/**
+	 * Key names in the key caps of a shortcut. Apple platforms show symbols for the modifiers and
+	 * for Enter, Backspace, Delete and Tab.
+	 */
+	keyAlt: 'Alt',
+	keyBackspace: 'Backspace',
+	keyControl: 'Ctrl',
+	keyDelete: 'Delete',
+	keyEnd: 'End',
+	keyEnter: 'Enter',
+	keyEscape: 'Esc',
+	keyHome: 'Home',
+	keyInsert: 'Insert',
+	keyMeta: 'Meta',
+	keyPageDown: 'Page Down',
+	keyPageUp: 'Page Up',
+	keyShift: 'Shift',
+	keySpace: 'Space',
+	keyTab: 'Tab',
 	/** `{label}` is the label's text. */
 	labelActions: 'Actions for {label}',
 	/** `{label}` is the label's name: its description and text. */
@@ -52,6 +71,8 @@ export const defaultMessages = {
 	questionOtherValue: 'Other: {text}',
 	questionPending: 'Waiting for an answer',
 	questionPick: 'Pick an option',
+	/** What the shortcut for option `{n}` of a question does, for a list of shortcuts. */
+	questionPickOption: 'Pick option {n}',
 	questionPickOrType: 'Pick an option or type an answer',
 	questionPickSome: 'Pick at least one option',
 	questionRecommended: 'Recommended',

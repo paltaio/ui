@@ -3,7 +3,7 @@
 `Question` is a form in an agent transcript that asks the reader one or more questions and sends the answers with one button. Each question is single choice, multiple choice, or free text. A choice question can add an "Other" choice with a text field, and a notes field; an option can carry a description, a "Recommended" mark, and a preview. Once the question is settled, a record of the answers replaces the form.
 
 ```js
-import { Question } from '@palta/ui';
+import { Question, questionHotkeys } from '@palta/ui';
 ```
 
 The app maps its events to `questions` and `status`, sends the answers, and announces arrivals and outcomes. The component owns the form, its keyboard, validation, the shape of the answers, the record, and where focus goes when the form leaves.
@@ -103,6 +103,8 @@ Renders a `<div role="group">`, which gets the attributes it does not name.
 | `header`        | `Snippet`                                                   |         | Added to the header row, before the status text                                 |
 | `actions`       | `Snippet`                                                   |         | Buttons before the send button while pending                                    |
 | `preview`       | `Snippet<[option: QuestionOption, question: QuestionItem]>` |         | Renders an option's `preview`. Defaults to a `CodeBlock`                        |
+| `shortcuts`     | `boolean`                                                   | `true`  | Digits 1 to 9 pick options; `false` binds none and shows no numbers             |
+| `active`        | `boolean`                                                   | `false` | Digits pick with focus outside the Question too                                 |
 | `ref`           | `HTMLDivElement`                                            |         | Bindable                                                                        |
 
 The statuses: `pending`, waiting for the reader, which shows the form; `answered`, which shows the record of `answers`, or only the prompts without them; `expired`, ended unanswered by a deadline; `canceled`, withdrawn, or the turn that asked ended.
@@ -151,8 +153,27 @@ In `value`, a question the reader has not touched has no key, and `other` is the
 | Shift+Enter           |                                                | Breaks the line                           |
 | Ctrl+Enter, Cmd+Enter | Sends                                          | Sends                                     |
 | Escape                | Left to your app                               | Left to your app                          |
+| 1 to 9                | Picks that option of its question              | Types the digit                           |
+
+On a button, such as send, a digit picks in the form's only choice question, and does nothing with two or more.
 
 Tab moves through each question in order: its radio group as one stop, or each checkbox, or the text field, then its Other field and its notes field; after the last question, the `actions` buttons, then send. Keys that confirm or cancel an input method composition never send. A keydown your app prevented does not send.
+
+## Digits
+
+While a question is pending and focus is in it, digit N picks row N of the question: its options in order, then Other. In single choice it checks that radio, in multiple choice it toggles that checkbox, and focus moves to it; Other is checked and focus moves into its field, to type the answer. Nothing sends: Enter does. A number past the last row, or a disabled row, does nothing. Rows past 9 have no digit. Each row shows its number at the end of its first line while a radio or checkbox of its question has keyboard focus, and its radio or checkbox has `aria-keyshortcuts`.
+
+With `active`, the digits also work with focus outside the Question, in its only choice question, and that question shows its numbers. Focus in a text field, an editing host or another modal dialog keeps them out. Set it on one Question at a time, such as the oldest one waiting. A digit that works across the page is a character key shortcut under WCAG 2.1.4, so the app needs a setting that turns character keys off, passed to `Config` as `hotkeys.characterKeys`; without one it warns in development.
+
+The digits are [hotkeys](hotkeys.md) with the ids `question.option.1` to `question.option.9`, exported as `questionHotkeys` for a list of shortcuts or a settings screen. `Config` `hotkeys.characterKeys: false` turns them off, and `remap` gives them other keys:
+
+```svelte
+<Config hotkeys={{ remap: { 'question.option.1': 'alt+1' } }}>
+	<Question {questions} status="pending" />
+</Config>
+```
+
+The `questionPickOption` message ("Pick option {n}") names them in the app's locale: read it from `getConfig().messages` in a component inside `Config`, and replace `{n}` with the number. Shortcuts bound in the `header`, `actions` and `preview` snippets belong to the app's scope, not the Question's.
 
 ## Behavior
 
@@ -172,10 +193,10 @@ While a question has an error, the error is in the description of its controls, 
 
 ## Styling hooks
 
-- Root: `data-slot="question"`, `data-status`, `data-submitting`, and `data-entering` while it arrives in a `MessageScroller` with `motion`: empty while it fades and unfolds, `unfold` when it only unfolds inside a part that fades.
+- Root: `data-slot="question"`, `data-status`, `data-submitting`, `data-shortcuts="active"` while `active` digits work, and `data-entering` while it arrives in a `MessageScroller` with `motion`: empty while it fades and unfolds, `unfold` when it only unfolds inside a part that fades.
 - Body: `data-slot="question-body"`, after the header, holding the form and the record, each in a Collapsible `data-slot="collapsible-content"`.
 - Header: `data-slot="question-header"`, holding `question-icon` (with `data-status`), `question-title`, and `question-status`.
-- Form: `data-slot="question-form"`; each question `data-slot="question-item"` with `data-kind`; each option row `data-slot="question-option"`, holding `question-option-label` and `question-option-description`; each preview `data-slot="question-preview"`.
+- Form: `data-slot="question-form"`; each question `data-slot="question-item"` with `data-kind`; each option row `data-slot="question-option"`, holding `question-option-label`, `question-option-description` and the digit, `question-option-key`; each preview `data-slot="question-preview"`.
 - Footer: `data-slot="question-footer"`, holding `question-error` and the send button, `data-slot="question-submit"`.
 - Record: `data-slot="question-record"`, a `<dl>` with a `<dt>` and a `<dd>` per question.
 - No surface of its own: a 1px ring inside its box in `--palta-color-border-subtle`, `--palta-color-border-default` while pending, with the warning color on the header icon only. The root has `--palta-space-1` padding and a radius of `--palta-radius-md` plus `--palta-space-1`, so the option rows, which have `--palta-radius-md`, nest in it. A checked option row has the selected state color. Under a coarse pointer each option row is at least 44px tall, with a one-line row centered in it, and the send button takes taps at least 44px tall and wide. Under 28rem of its own width, the footer stacks and the buttons take the full width.

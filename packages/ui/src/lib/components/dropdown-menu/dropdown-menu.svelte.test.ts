@@ -6,6 +6,7 @@ import { at, focus, parkMouse, press, start, tab } from '../shared.test.utils.js
 import { transitions } from '../style.test.utils.js';
 import DropdownMenuEditorHarness from './DropdownMenuEditorHarness.test.svelte';
 import DropdownMenuHarness from './DropdownMenuHarness.test.svelte';
+import DropdownMenuHotkeyHarness from './DropdownMenuHotkeyHarness.test.svelte';
 import DropdownMenuItem from './DropdownMenuItem.svelte';
 import {
 	box,
@@ -873,4 +874,14 @@ test('with finalFocus, a press on the trigger of the open menu closes it and foc
 	await press(trigger());
 	await expect.element(content()).not.toBeInTheDocument();
 	await expect.element(editor()).toHaveFocus();
+});
+
+test('an item with a hotkey definition shows its keys and carries aria-keyshortcuts', async () => {
+	await render(DropdownMenuHotkeyHarness);
+	const rename = item('Rename');
+	await expect.element(rename).toHaveAttribute('aria-keyshortcuts', 'Control+E');
+
+	const keys = rename.element().querySelector('[data-slot="dropdown-menu-shortcut"]');
+	const caps = [...(keys?.querySelectorAll('[data-slot="kbd-key"]') ?? [])];
+	expect(caps.map((cap) => cap.textContent?.trim())).toEqual(['Ctrl', 'E']);
 });

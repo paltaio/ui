@@ -5,26 +5,17 @@ Renders a `<div>` as tall as the viewport. Below the breakpoint the panel is a s
 the page.
 -->
 <script lang="ts">
-	import { DEV } from 'esm-env';
 	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
-	import { on } from 'svelte/events';
-	import { isComposing } from '../../keys/composition.js';
+	import { hotkeyKeys } from '../../keys/hotkeys.svelte.js';
+	import type { HotkeyDefinition } from '../../keys/shortcut.js';
 	import {
 		Breakpoint,
 		belowQuery,
 		type BreakpointWidth
 	} from '../../viewport/breakpoint.svelte.js';
-	import {
-		fromEditingHost,
-		fromTextField,
-		holdsPlatformModifier,
-		keyShortcuts,
-		matchesShortcut,
-		parseShortcut,
-		setSidebarRoot,
-		SidebarRootState
-	} from './sidebar.svelte.js';
+	import SidebarShortcut from './SidebarShortcut.svelte';
+	import { setSidebarRoot, SidebarRootState } from './sidebar.svelte.js';
 	import './sidebar.css';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
@@ -40,10 +31,10 @@ the page.
 		 */
 		onSheetOpenChange?: (open: boolean) => void;
 		/**
-		 * Keys that toggle the panel, such as `mod+b` or `alt+shift+s`. `mod` is Control or Meta.
-		 * `false` turns it off.
+		 * Keys that toggle the panel, such as `mod+b` or `alt+shift+s`, or a hotkey definition.
+		 * `mod` is Control or Command. `false` turns it off.
 		 */
-		shortcut?: string | false;
+		shortcut?: HotkeyDefinition | string | false;
 		/**
 		 * A breakpoint token's name or a CSS length: below this viewport width the panel is a sheet.
 		 * Defaults to `'sidebar'`, the `breakpoint.sidebar` token.
@@ -86,8 +77,11 @@ the page.
 				sheetOpen = value;
 				onSheetOpenChange?.(value);
 			},
+			get shortcut() {
+				return shortcut;
+			},
 			get keyShortcuts() {
-				return keys ? keyShortcuts(keys) : undefined;
+				return keys.keyshortcuts;
 			},
 			get sheet() {
 				return sheet;
@@ -97,33 +91,7 @@ the page.
 	);
 	setSidebarRoot(root);
 
-	const parsed = $derived(shortcut === false ? null : parseShortcut(shortcut));
-	const keys = $derived(parsed && !('unknown' in parsed) ? parsed : null);
-
-	if (DEV) {
-		$effect(() => {
-			if (parsed && 'unknown' in parsed) {
-				console.warn(
-					`Sidebar.Root: the shortcut "${shortcut}" has parts it does not know (${parsed.unknown.join(', ')}); use modifiers mod, ctrl, meta, alt, shift and one key, such as "mod+b"`
-				);
-			}
-		});
-	}
-
-	$effect(() => {
-		const shortcut = keys;
-		if (!shortcut) return;
-		return on(window, 'keydown', (event) => {
-			if (event.defaultPrevented || event.repeat || isComposing(event)) return;
-			if (!matchesShortcut(event, shortcut)) return;
-			// Rich-text editors keep the keys, such as Mod+B for bold.
-			if (fromEditingHost(event)) return;
-			// In a text field the other key edits text, such as Control+B moving the caret on macOS.
-			if (shortcut.mod && fromTextField(event) && !holdsPlatformModifier(event)) return;
-			event.preventDefault();
-			root.toggle();
-		});
-	});
+	const keys = hotkeyKeys(() => (shortcut === false ? null : shortcut));
 
 	// The server and hydration render the panel in place, where `layout` hides it below the
 	// breakpoint; `narrow.below` turns true and the panel moves into the sheet once mounted.
@@ -166,5 +134,9 @@ the page.
 	data-state={root.collapsed ? 'collapsed' : 'expanded'}
 	data-sheet={root.sheet ? '' : undefined}
 >
+	{#if shortcut !== false}
+		<!-- A page scope: the shortcut works with focus anywhere outside a modal dialog. -->
+		<SidebarShortcut element={ref} {shortcut} activation="page" onPress={() => root.toggle()} />
+	{/if}
 	{@render children?.()}
 </div>

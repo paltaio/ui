@@ -1,7 +1,21 @@
 export { default as Config } from './config/Config.svelte';
 export { getConfig } from './config/context.js';
-export type { ConfigProps, Direction, ResolvedConfig } from './config/context.js';
+export type {
+	ConfigProps,
+	Direction,
+	ResolvedConfig,
+	ResolvedHotkeySettings
+} from './config/context.js';
 export type { Messages } from './config/messages.js';
+export { defineHotkey, matchesShortcut } from './keys/shortcut.js';
+export type { HotkeyDefinition, HotkeySettings, Platform, ResolvedKeys } from './keys/shortcut.js';
+export { hotkey, hotkeyScope } from './keys/hotkeys.svelte.js';
+export type {
+	HotkeyBinding,
+	HotkeyOptions,
+	HotkeyScope,
+	HotkeyScopeOptions
+} from './keys/hotkeys.svelte.js';
 export * from './format/index.js';
 export { Breakpoint } from './viewport/breakpoint.svelte.js';
 export type { BreakpointName, BreakpointWidth } from './viewport/breakpoint.svelte.js';
@@ -151,6 +165,7 @@ export * as ToolCall from './components/tool-call/index.js';
 export type { ToolCallStatus } from './components/tool-call/types.js';
 export * as Reasoning from './components/reasoning/index.js';
 export { default as Question } from './components/question/Question.svelte';
+export { questionHotkeys } from './components/question/hotkeys.js';
 export type {
 	ChoiceAnswer,
 	QuestionAnswers,

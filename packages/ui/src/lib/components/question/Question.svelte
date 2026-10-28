@@ -85,6 +85,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 	import { getConfig } from '../../config/context.js';
 	import { iconStatusDanger } from '../../icons/index.js';
 	import { isComposing } from '../../keys/composition.js';
+	import { hotkeyKeys } from '../../keys/hotkeys.svelte.js';
 	import { Arrival, getTranscript } from '../../motion/enter.svelte.js';
 	import Badge from '../badge/Badge.svelte';
 	import Button from '../button/Button.svelte';
@@ -93,8 +94,11 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 	import CodeBlock from '../code-block/CodeBlock.svelte';
 	import Field from '../field/Field.svelte';
 	import Icon from '../icon/Icon.svelte';
+	import Kbd from '../kbd/Kbd.svelte';
 	import * as RadioGroup from '../radio-group/index.js';
 	import Textarea from '../textarea/Textarea.svelte';
+	import { questionHotkeys } from './hotkeys.js';
+	import QuestionShortcuts from './QuestionShortcuts.svelte';
 	import './question.css';
 	import '../../motion/enter.css';
 
@@ -122,6 +126,19 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 		header?: Snippet;
 		/** Buttons before the send button, while pending. */
 		actions?: Snippet;
+		/**
+		 * Digits 1 to 9 pick the option with that number while focus is in the Question, and its
+		 * rows show the numbers while a radio or checkbox has keyboard focus. Their ids are in
+		 * `questionHotkeys`.
+		 */
+		shortcuts?: boolean;
+		/**
+		 * Digits pick in the Question's only choice question with focus outside it too, outside text
+		 * fields and other modal dialogs. Set it on one Question at a time. A page-wide character key
+		 * needs a user setting that turns it off (`Config` `hotkeys.characterKeys`), and warns in
+		 * development without one.
+		 */
+		active?: boolean;
 		/** Renders an option's `preview`. Defaults to a `CodeBlock`. */
 		preview?: Snippet<[option: QuestionOption, question: QuestionItem]>;
 		class?: ClassValue;
@@ -142,6 +159,8 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 		header,
 		actions,
 		preview,
+		shortcuts = true,
+		active = false,
 		class: className,
 		ref = $bindable(null),
 		onanimationend,
@@ -163,6 +182,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 	/** The validation message key of each question that failed the last send, until answered. */
 	let errors: Partial<Record<string, keyof Messages>> = $state({});
 	let sendButton: HTMLButtonElement | null = $state(null);
+	let form: HTMLFormElement | null = $state(null);
 	let body: HTMLDivElement | null = $state(null);
 
 	const transcript = getTranscript();
@@ -226,6 +246,47 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 		if (!text && other === undefined) return;
 		const kept = question.kind === 'single' ? [] : selected;
 		update(question, choice(kept, text, notes));
+	}
+
+	/** The keys in force for each digit, for the rows' `aria-keyshortcuts` and hints. */
+	const digits = questionHotkeys.map((definition) => hotkeyKeys(() => definition, config));
+	const digitShortcut = (row: number) => (shortcuts ? digits[row]?.keyshortcuts : undefined);
+
+	/**
+	 * Digit `n` picks row `n` of the question the keydown comes from, or of the only choice
+	 * question: its option, or Other after the options. Nothing sends.
+	 */
+	function digit(n: number, event: KeyboardEvent): boolean {
+		if (!form) return false;
+		const items = [...form.querySelectorAll(':scope > [data-slot="question-item"]')];
+		const path = event.composedPath();
+		let index = items.findIndex((item) => path.includes(item));
+		if (index < 0) {
+			const choices = questions.flatMap(({ kind }, i) => (kind === 'text' ? [] : [i]));
+			if (choices.length !== 1) return false;
+			index = choices[0];
+		}
+		const question = questions[index];
+		const item = items[index];
+		if (!question || !item || question.kind === 'text') return false;
+		const options = question.options ?? [];
+		const row = n - 1;
+		if (row === options.length && question.other) {
+			if (question.kind === 'single') pick(question, ids.other);
+			else if (asChoice(answerOf(question))?.other === undefined) toggleOther(question, true);
+			item.querySelector<HTMLElement>('.palta-question-other')?.focus();
+			return true;
+		}
+		const option = options[row];
+		if (!option || option.disabled) return false;
+		const picked = valueOf(option);
+		if (question.kind === 'single') pick(question, picked);
+		else toggle(question, picked, !asChoice(answerOf(question))?.selected?.includes(picked));
+		const controls = item.querySelectorAll<HTMLElement>(
+			'.palta-question-choices > .palta-question-choice > .palta-question-option > input'
+		);
+		controls[row]?.focus();
+		return true;
 	}
 
 	function typeNotes(question: QuestionItem, text: string) {
@@ -332,11 +393,20 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 	}
 </script>
 
+{#snippet hint(row: number)}
+	{#if shortcuts && digits[row]?.keys}
+		<span class="palta-question-option-key" data-slot="question-option-key" aria-hidden="true">
+			<Kbd hotkey={questionHotkeys[row]} />
+		</span>
+	{/if}
+{/snippet}
+
 {#snippet option(
 	question: QuestionItem,
 	item: QuestionOption,
 	key: string,
-	control: Snippet<[string, string]>
+	control: Snippet<[string, string]>,
+	row: number
 )}
 	<div class="palta-question-choice">
 		<label class="palta-question-option" data-slot="question-option">
@@ -367,6 +437,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 					>
 				{/if}
 			</span>
+			{@render hint(row)}
 		</label>
 		{#if item.preview !== undefined}
 			<div class="palta-question-preview" data-slot="question-preview">
@@ -380,7 +451,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 	</div>
 {/snippet}
 
-{#snippet otherRow(control: Snippet<[string, string]>, key: string)}
+{#snippet otherRow(control: Snippet<[string, string]>, key: string, row: number)}
 	<div class="palta-question-choice">
 		<label class="palta-question-option" data-slot="question-option">
 			{@render control(`${key}-other-label`, '')}
@@ -391,6 +462,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 					data-slot="question-option-label">{config.messages.questionOther}</span
 				>
 			</span>
+			{@render hint(row)}
 		</label>
 	</div>
 {/snippet}
@@ -405,6 +477,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 	data-slot="question"
 	data-status={status}
 	data-submitting={submitting ? '' : undefined}
+	data-shortcuts={shortcuts && active && status === 'pending' ? 'active' : undefined}
 	data-entering={arrival.entering ? (arrival.fade ? '' : 'unfold') : undefined}
 	onanimationend={arrival.entering
 		? (event) => {
@@ -413,6 +486,9 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 			}
 		: onanimationend}
 >
+	{#if shortcuts}
+		<QuestionShortcuts element={ref} {active} pending={status === 'pending'} onDigit={digit} />
+	{/if}
 	<div class="palta-question-header" data-slot="question-header">
 		<span
 			class="palta-question-icon"
@@ -439,6 +515,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 				duration={folding ? undefined : 0}
 			>
 				<form
+					bind:this={form}
 					class="palta-question-form"
 					data-slot="question-form"
 					inert={status !== 'pending'}
@@ -477,15 +554,20 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 														disabled={item.disabled}
 														aria-labelledby={labelledBy}
 														aria-describedby={describedBy || undefined}
+														aria-keyshortcuts={digitShortcut(n)}
 													/>
 												{/snippet}
-												{@render option(question, item, `${key}-${n}`, radio)}
+												{@render option(question, item, `${key}-${n}`, radio, n)}
 											{/each}
 											{#if question.other}
 												{#snippet radio(labelledBy: string)}
-													<RadioGroup.Item value={ids.other} aria-labelledby={labelledBy} />
+													<RadioGroup.Item
+														value={ids.other}
+														aria-labelledby={labelledBy}
+														aria-keyshortcuts={digitShortcut(question.options?.length ?? 0)}
+													/>
 												{/snippet}
-												{@render otherRow(radio, key)}
+												{@render otherRow(radio, key, question.options?.length ?? 0)}
 											{/if}
 										</RadioGroup.Root>
 									{:else if question.kind === 'multiple'}
@@ -506,9 +588,10 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 														aria-labelledby={labelledBy}
 														aria-describedby={describedBy || undefined}
 														aria-invalid={invalid}
+														aria-keyshortcuts={digitShortcut(n)}
 													/>
 												{/snippet}
-												{@render option(question, item, `${key}-${n}`, box)}
+												{@render option(question, item, `${key}-${n}`, box, n)}
 											{/each}
 											{#if question.other}
 												{#snippet box(labelledBy: string)}
@@ -517,9 +600,10 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 														onCheckedChange={(on) => toggleOther(question, on)}
 														aria-labelledby={labelledBy}
 														aria-invalid={invalid}
+														aria-keyshortcuts={digitShortcut(question.options?.length ?? 0)}
 													/>
 												{/snippet}
-												{@render otherRow(box, key)}
+												{@render otherRow(box, key, question.options?.length ?? 0)}
 											{/if}
 										</div>
 									{:else}

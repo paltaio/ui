@@ -15,9 +15,8 @@ export interface Reach {
 /** A channel step larger than this is paint; smaller steps are the tail of a blurred shadow. */
 const step = 6;
 
-/** A screenshot of part of the viewport, decoded to RGBA bytes in device pixels. */
-async function capture(page: Page, clip: Box) {
-	const png = await page.screenshot({ clip, animations: 'disabled' });
+/** A PNG screenshot decoded to RGBA bytes in device pixels. */
+export function decode(page: Page, png: Buffer) {
 	return page.evaluate(async (base64) => {
 		const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 		const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), {
@@ -30,6 +29,11 @@ async function capture(page: Page, clip: Box) {
 		const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
 		return { width: bitmap.width, height: bitmap.height, data: [...data] };
 	}, png.toString('base64'));
+}
+
+/** A screenshot of part of the viewport, decoded to RGBA bytes in device pixels. */
+async function capture(page: Page, clip: Box) {
+	return decode(page, await page.screenshot({ clip, animations: 'disabled' }));
 }
 
 interface ReachOptions {

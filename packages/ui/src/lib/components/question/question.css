@@ -225,6 +225,32 @@
 		line-height: var(--palta-leading-caption);
 	}
 
+	/*
+	 * The digit that picks a row, at the end of its first line. Hidden, not removed, so a row keeps
+	 * its size and wrapping while the digits show: with keyboard focus on a radio or checkbox of the
+	 * question, or on an active Question with one choice question.
+	 */
+	.palta-question-option-key {
+		display: flex;
+		flex: none;
+		align-items: center;
+		block-size: var(--palta-leading-small);
+		margin-inline-start: auto;
+		visibility: hidden;
+	}
+
+	.palta-question-item:has(.palta-question-option > input:focus-visible) .palta-question-option-key,
+	.palta-question[data-shortcuts='active']
+		.palta-question-form:not(
+			:has(
+				> .palta-question-item:not([data-kind='text'])
+					~ .palta-question-item:not([data-kind='text'])
+			)
+		)
+		.palta-question-option-key {
+		visibility: visible;
+	}
+
 	/* A preview shows under its option while the option is checked. */
 	.palta-question-preview {
 		display: none;
@@ -340,6 +366,10 @@
 			align-content: center;
 			justify-items: start;
 			min-block-size: 44px;
+		}
+
+		.palta-question-option:has(> .palta-question-option-key) {
+			grid-template-columns: auto minmax(0, 1fr) auto;
 		}
 
 		.palta-question-footer > .palta-button::before {

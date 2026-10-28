@@ -35,6 +35,25 @@ A shortcut goes in the content as `Kbd`, and on the trigger as `aria-keyshortcut
 </Tooltip.Root>
 ```
 
+For a shortcut bound with [`hotkey()`](hotkeys.md), take both from it, so they show the keys in force:
+
+```svelte
+<script lang="ts">
+	const searching = hotkey(search, openSearch);
+</script>
+
+<Tooltip.Root>
+	<Tooltip.Trigger>
+		{#snippet child({ props })}
+			<Button {...props} icon={iconSearch} aria-keyshortcuts={searching.keyshortcuts}>
+				Search
+			</Button>
+		{/snippet}
+	</Tooltip.Trigger>
+	<Tooltip.Content side="bottom">Search files <Kbd hotkey={search} /></Tooltip.Content>
+</Tooltip.Root>
+```
+
 Open state you control:
 
 ```svelte
