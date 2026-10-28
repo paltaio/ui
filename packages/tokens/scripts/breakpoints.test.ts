@@ -7,12 +7,18 @@ import type { ModifierMap, TokenEntry, TokensFileOf } from './types.ts';
 
 const steps = await readSteps(join(import.meta.dir, '../src/palta.resolver.json'));
 const json = tokensJson(steps);
-const base: { breakpoint: { sidebar: { $value: { value: number; unit: string } } } } =
-	await Bun.file(join(import.meta.dir, '../src/base.tokens.json')).json();
+type Dimension = { $value: { value: number; unit: string } };
+const base: { breakpoint: Record<'compact' | 'sidebar' | 'panel', Dimension> } = await Bun.file(
+	join(import.meta.dir, '../src/base.tokens.json')
+).json();
 
 test('takes each breakpoint token by the rest of its path, with its CSS value', () => {
-	const { value, unit } = base.breakpoint.sidebar.$value;
-	expect(breakpointsOf(json)).toEqual({ sidebar: `${value}${unit}` });
+	const css = ({ $value: { value, unit } }: Dimension) => `${value}${unit}`;
+	expect(breakpointsOf(json)).toEqual({
+		compact: css(base.breakpoint.compact),
+		sidebar: css(base.breakpoint.sidebar),
+		panel: css(base.breakpoint.panel)
+	});
 });
 
 test('breakpoints.js exports the values its types name', async () => {
@@ -21,7 +27,11 @@ test('breakpoints.js exports the values its types name', async () => {
 		`data:text/javascript,${encodeURIComponent(files['breakpoints.js'])}`
 	);
 	expect(module.breakpoints).toEqual(breakpointsOf(json));
-	expect(files['breakpoints.d.ts']).toMatch(/readonly\s+"sidebar"\s*:\s*string\s*;/);
+	for (const name of ['compact', 'sidebar', 'panel']) {
+		expect(files['breakpoints.d.ts']).toMatch(
+			new RegExp(`readonly\\s+"${name}"\\s*:\\s*string\\s*;`)
+		);
+	}
 });
 
 test('a breakpoint that changes with a context fails the build', () => {

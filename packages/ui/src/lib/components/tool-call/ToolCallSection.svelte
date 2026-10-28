@@ -8,6 +8,7 @@ The labelled section behind `ToolCall.Input` and `ToolCall.Output`. Given `code`
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
 	import { getConfig } from '../../config/context.js';
+	import { formatCount } from '../../format/count.js';
 	import Button from '../button/Button.svelte';
 	import CodeBlock from '../code-block/CodeBlock.svelte';
 	import { splitLines } from './lines.js';
@@ -62,7 +63,7 @@ The labelled section behind `ToolCall.Input` and `ToolCall.Output`. Given `code`
 	/** Whether the reader asked for every line. Kept while the section stays mounted. */
 	let expanded = $state(false);
 
-	const count = (value: number) => new Intl.NumberFormat(config.locale).format(value);
+	const count = (value: number) => formatCount(value, config.locale);
 
 	function found(node: HTMLElement) {
 		// Fired by page search on a match in the hidden rest, before it shows the rest and scrolls

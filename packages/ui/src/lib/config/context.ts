@@ -8,6 +8,8 @@ export interface ResolvedConfig {
 	readonly locale: string;
 	readonly dir: Direction;
 	readonly messages: Messages;
+	/** Epoch milliseconds that relative times read against. */
+	readonly now: number | undefined;
 }
 
 export interface ConfigProps {
@@ -17,10 +19,17 @@ export interface ConfigProps {
 	dir?: Direction;
 	/** Merged over the parent `Config` messages, or the English defaults. */
 	messages?: Partial<Messages>;
+	/** The current time, which relative times read against. Inherits from the parent `Config`. */
+	now?: Date | number;
 	children?: Snippet;
 }
 
-const defaults: ResolvedConfig = { locale: 'en', dir: 'ltr', messages: defaultMessages };
+const defaults: ResolvedConfig = {
+	locale: 'en',
+	dir: 'ltr',
+	messages: defaultMessages,
+	now: undefined
+};
 
 const [getContext, setContext, hasContext] = createContext<ResolvedConfig>();
 

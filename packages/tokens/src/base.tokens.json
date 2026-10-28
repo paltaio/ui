@@ -93,9 +93,17 @@
 	},
 	"breakpoint": {
 		"$type": "dimension",
+		"compact": {
+			"$description": "Viewport width below which the page is one column and its panels open as sheets.",
+			"$value": { "value": 600, "unit": "px" }
+		},
 		"sidebar": {
 			"$description": "Viewport width below which a sidebar opens as a sheet over the page.",
 			"$value": { "value": 768, "unit": "px" }
+		},
+		"panel": {
+			"$description": "Viewport width below which a panel beside the page opens as a sheet over it.",
+			"$value": { "value": 960, "unit": "px" }
 		}
 	},
 	"layer": {

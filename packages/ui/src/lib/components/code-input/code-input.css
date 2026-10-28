@@ -234,8 +234,11 @@
 		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
-	/* On a phone the slots are narrower, so an 8-character code fits a dialog, and taller for touch. */
-	@media (max-width: 480px) {
+	/*
+	 * Below the compact breakpoint the slots are narrower, so an 8-character code fits a dialog,
+	 * and taller for touch.
+	 */
+	@media not all and (min-width: 600px) {
 		.palta-code-input {
 			--palta-code-input-slot: 34px;
 			--palta-code-input-slot-height: 46px;

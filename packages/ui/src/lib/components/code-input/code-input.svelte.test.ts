@@ -1,3 +1,4 @@
+import { breakpoints } from '@palta/tokens/breakpoints';
 import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -358,6 +359,19 @@ test('on a 390px screen an 8-character code fits a dialog', async () => {
 	// The content of a dialog on a 390px screen: its 16px margins and 20px padding taken off.
 	expect(box().getBoundingClientRect().width).toBeLessThanOrEqual(390 - 2 * 16 - 2 * 20);
 	expect(slots()[0].getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+});
+
+test('the slots are narrower below the compact breakpoint than at it', async () => {
+	const { width, height } = { width: innerWidth, height: innerHeight };
+	onTestFinished(() => page.viewport(width, height));
+	const px = Number.parseFloat(breakpoints.compact);
+	const slotWidth = () => slots()[0].getBoundingClientRect().width;
+
+	await page.viewport(px - 1, 844);
+	await render(CodeInputHarness, { value: '7K2M9QAB' });
+	const narrow = slotWidth();
+	await page.viewport(px, 844);
+	await expect.poll(slotWidth).toBeGreaterThan(narrow);
 });
 
 /** Clicks slot `index` of the field at `at`, a fraction of its width. */

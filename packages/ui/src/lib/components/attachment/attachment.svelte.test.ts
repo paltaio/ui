@@ -12,7 +12,7 @@ import {
 } from '../../icons/index.js';
 import Attachment from './Attachment.svelte';
 import AttachmentCases from './AttachmentCases.test.svelte';
-import { fileIcon, formatSize } from './format.js';
+import { fileIcon } from './format.js';
 
 const chip = () => document.querySelector<HTMLElement>('[data-slot="attachment"]')!;
 const slot = (name: string) => chip().querySelector(`[data-slot="${name}"]`);
@@ -32,14 +32,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-test('formats sizes with the units of Intl.NumberFormat', async () => {
-	expect(formatSize(512, 'en')).toBe('512 bytes');
-	expect(formatSize(2048, 'en')).toBe('2 kB');
-	expect(formatSize(999_949, 'en')).toBe('999.9 kB');
-	expect(formatSize(999_950, 'en')).toBe('1 MB');
-	expect(formatSize(1_234_567, 'en')).toBe('1.2 MB');
-	expect(formatSize(3_500_000_000, 'en')).toBe('3.5 GB');
-
+test('shows the size in decimal units', async () => {
 	await render(Attachment, { name: 'report.pdf', size: 1_234_567 });
 	expect(slot('attachment-size')?.textContent?.trim()).toBe('1.2 MB');
 	expect(chip().dataset.status).toBe('ready');

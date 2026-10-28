@@ -1,6 +1,7 @@
 import { createContext, tick } from 'svelte';
 import { on } from 'svelte/events';
 import type { Messages } from '../../config/messages.js';
+import { formatCount } from '../../format/count.js';
 import { springEasing } from '../../motion/spring.js';
 import { milliseconds } from '../../motion/time.js';
 import type { SortableListMove } from './types.js';
@@ -163,12 +164,11 @@ export class SortableListState {
 
 	#announce(message: string, key: string, index: number) {
 		const { keys, locale } = this.#options;
-		const format = new Intl.NumberFormat(locale);
 		const found = this.#find(key);
 		const values: Record<string, string> = {
 			item: found?.row.label?.() ?? found?.node.textContent?.trim() ?? '',
-			position: format.format(index + 1),
-			count: format.format(keys.length)
+			position: formatCount(index + 1, locale),
+			count: formatCount(keys.length, locale)
 		};
 		this.status = message.replace(/\{(item|position|count)\}/g, (_, name: string) => values[name]);
 	}

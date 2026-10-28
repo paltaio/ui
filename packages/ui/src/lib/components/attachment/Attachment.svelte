@@ -8,7 +8,8 @@ size, upload progress, or error. A long name truncates and shows in full on hove
 	import { getConfig } from '../../config/context.js';
 	import { iconClose, iconRefresh, iconStatusDanger } from '../../icons/index.js';
 	import Icon from '../icon/Icon.svelte';
-	import { fileIcon, formatSize } from './format.js';
+	import { formatBytes } from '../../format/bytes.js';
+	import { fileIcon } from './format.js';
 	import type { AttachmentStatus } from './types.js';
 	import './attachment.css';
 
@@ -135,7 +136,7 @@ size, upload progress, or error. A long name truncates and shows in full on hove
 		</span>
 	{:else if size !== undefined}
 		<span class="palta-attachment-size" data-slot="attachment-size">
-			{formatSize(size, config.locale)}
+			{formatBytes(size, config.locale)}
 		</span>
 	{/if}
 	{#if status === 'error' && onRetry}

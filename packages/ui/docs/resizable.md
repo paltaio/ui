@@ -100,14 +100,14 @@ On a narrow screen a panel can open over the page as a sheet from the end edge i
 
 ```svelte
 <script>
-	import { MediaQuery } from 'svelte/reactivity';
+	import { Breakpoint } from '@palta/ui';
 
-	const narrow = new MediaQuery('(width < 960px)');
+	const narrow = new Breakpoint('panel');
 	let collapsed = $state(false);
 	let sheetOpen = $state(false);
 
 	function toggle() {
-		if (narrow.current) sheetOpen = !sheetOpen;
+		if (narrow.below) sheetOpen = !sheetOpen;
 		else collapsed = !collapsed;
 	}
 </script>
@@ -117,7 +117,7 @@ On a narrow screen a panel can open over the page as a sheet from the end edge i
 	unit="px"
 	collapsible
 	bind:collapsed
-	sheet={narrow.current}
+	sheet={narrow.below}
 	bind:sheetOpen
 	label="Details"
 >
@@ -125,10 +125,10 @@ On a narrow screen a panel can open over the page as a sheet from the end edge i
 </Resizable.Panel>
 ```
 
-On the server `narrow.current` is `false`, so a page rendered there has the panel in the group until it hydrates. To keep it out of the first paint on a narrow screen, give the panel and its handle a class and hide them below the same width:
+`narrow.below` is `false` on the server and until the page mounts, so the panel starts in the group. To keep it out of the first paint on a narrow screen, give the panel and its handle a class and hide them below the same width, the `panel` token's 960px:
 
 ```css
-@media (width < 960px) {
+@media not all and (min-width: 960px) {
 	:global(:is(.details, .details-handle)) {
 		display: none;
 	}
@@ -150,7 +150,7 @@ An easing curve in place of the springs when the panel collapses and expands:
 On a narrow screen with tabs in the sheet, `autofocus` on the selected tab gives it the first focus when the sheet opens:
 
 ```svelte
-<Tabs.Trigger value="files" autofocus={narrow.current && tab === 'files'}>Files</Tabs.Trigger>
+<Tabs.Trigger value="files" autofocus={narrow.below && tab === 'files'}>Files</Tabs.Trigger>
 ```
 
 ## Resizable.Group

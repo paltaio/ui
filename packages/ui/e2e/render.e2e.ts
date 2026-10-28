@@ -30,7 +30,7 @@ test('the route list parses into pages, the home page among them', () => {
 	expect(pages.map(({ path }) => path)).toContain('/');
 });
 
-const simple = ['/button', '/badge', '/kbd', '/separator', '/spinner', '/icons'];
+const simple = ['/button', '/badge', '/kbd', '/separator', '/spinner', '/icons', '/format'];
 
 for (const width of [1280, 390]) {
 	test.describe(`at ${width}px`, () => {

@@ -4,13 +4,10 @@ A point in time as a `<time>`, formatted with `Intl` in the `Config` locale. Ins
 `Message.Root` it names the message after the author; outside one it is a plain `<time>`. An
 invalid date renders nothing.
 -->
-<script lang="ts" module>
-	const defaultFormat: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
-</script>
-
 <script lang="ts">
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
+	import { formatTime } from '../../format/time.js';
 	import { findMessageRoot } from './message.svelte.js';
 	import './message.css';
 
@@ -25,18 +22,10 @@ invalid date renders nothing.
 		ref?: HTMLTimeElement | null;
 	}
 
-	let {
-		value,
-		format = defaultFormat,
-		class: className,
-		id,
-		ref = $bindable(null),
-		...rest
-	}: Props = $props();
+	let { value, format, class: className, id, ref = $bindable(null), ...rest }: Props = $props();
 
 	const config = getConfig();
 	const root = findMessageRoot();
-	const formatter = $derived(new Intl.DateTimeFormat(config.locale, format));
 	const date = $derived(new Date(value));
 </script>
 
@@ -49,6 +38,6 @@ invalid date renders nothing.
 		id={root ? root.timeId : id}
 		class={['palta-message-time', className]}
 		data-slot="message-time"
-		datetime={date.toISOString()}>{formatter.format(date)}</time
+		datetime={date.toISOString()}>{formatTime(date, config.locale, format)}</time
 	>
 {/if}

@@ -5,13 +5,16 @@ Renders a `<div>` as tall as the viewport. Below the breakpoint the panel is a s
 the page.
 -->
 <script lang="ts">
-	import { breakpoints } from '@palta/tokens/breakpoints';
 	import { DEV } from 'esm-env';
-	import { onMount, untrack, type Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
-	import { MediaQuery } from 'svelte/reactivity';
 	import { isComposing } from '../../keys/composition.js';
+	import {
+		Breakpoint,
+		belowQuery,
+		type BreakpointWidth
+	} from '../../viewport/breakpoint.svelte.js';
 	import {
 		fromEditingHost,
 		fromTextField,
@@ -42,8 +45,8 @@ the page.
 		 */
 		shortcut?: string | false;
 		/**
-		 * CSS length: below this viewport width the panel is a sheet. Defaults to the
-		 * `breakpoint.sidebar` token.
+		 * A breakpoint token's name or a CSS length: below this viewport width the panel is a sheet.
+		 * Defaults to `'sidebar'`, the `breakpoint.sidebar` token.
 		 */
 		breakpoint?: string;
 		class?: ClassValue;
@@ -123,15 +126,12 @@ the page.
 	});
 
 	// The server and hydration render the panel in place, where `layout` hides it below the
-	// breakpoint; the panel moves into the sheet once mounted.
-	let mounted = $state(false);
-	onMount(() => {
-		mounted = true;
-	});
-	// Written without `<`, which the server escapes in the text of the `<style>` below.
-	const below = $derived(`not all and (min-width: ${breakpoint ?? breakpoints.sidebar})`);
-	const narrow = $derived(new MediaQuery(below));
-	const sheet = $derived(mounted && narrow.current);
+	// breakpoint; `narrow.below` turns true and the panel moves into the sheet once mounted.
+	// A length that is not a token name goes into the query as written, so any CSS length works.
+	const width = $derived((breakpoint ?? 'sidebar') as BreakpointWidth);
+	const narrow = new Breakpoint(() => width);
+	const below = $derived(belowQuery(width));
+	const sheet = $derived(narrow.below);
 
 	// The sheet layout, in CSS so it holds from the first paint: the panel in place hides, the
 	// page fills the root, and the root becomes the `palta-sidebar-narrow` query container.
@@ -148,7 +148,7 @@ the page.
 	// Leaving the sheet layout closes the sheet. The parent owns `sheetOpen` and hears about the
 	// close through `onSheetOpenChange`, which a value derived here would not reach.
 	$effect(() => {
-		if (!narrow.current) untrack(() => root.setSheetOpen(false));
+		if (!narrow.below) untrack(() => root.setSheetOpen(false));
 	});
 </script>
 

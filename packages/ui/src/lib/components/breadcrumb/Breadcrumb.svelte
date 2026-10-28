@@ -7,6 +7,7 @@ narrower than 30rem a menu holds every ancestor but the parent. Renders nothing 
 <script lang="ts">
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
+	import { formatCount } from '../../format/count.js';
 	import { iconChevron, iconMore, iconSlash } from '../../icons/index.js';
 	import Button from '../button/Button.svelte';
 	import * as DropdownMenu from '../dropdown-menu/index.js';
@@ -65,10 +66,7 @@ narrower than 30rem a menu holds every ancestor but the parent. Renders nothing 
 	);
 
 	const moreLabel = (size: number) =>
-		config.messages.breadcrumbMore.replace(
-			'{count}',
-			new Intl.NumberFormat(config.locale).format(size)
-		);
+		config.messages.breadcrumbMore.replace('{count}', formatCount(size, config.locale));
 
 	/** The item's name with its state in words. */
 	const fullName = (item: BreadcrumbItem) =>

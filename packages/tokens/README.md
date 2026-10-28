@@ -62,6 +62,12 @@ import { breakpoints } from '@palta/tokens/breakpoints';
 const narrow = matchMedia(`(width < ${breakpoints.sidebar})`);
 ```
 
+| Token     | Value | Below it                                         |
+| --------- | ----- | ------------------------------------------------ |
+| `compact` | 600px | the page is one column and its panels are sheets |
+| `sidebar` | 768px | a sidebar opens as a sheet over the page         |
+| `panel`   | 960px | a panel beside the page opens as a sheet         |
+
 A breakpoint has the same value in every context.
 
 ## Motion

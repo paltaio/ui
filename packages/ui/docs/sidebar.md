@@ -133,12 +133,12 @@ Renders a `<div>` that lays out the panel and the page in a row, as tall as the 
 | `sheetOpen`         | `boolean`                 | `false`   | Bindable. Whether the sheet is open, below the breakpoint                                                                                       |
 | `onSheetOpenChange` | `(open: boolean) => void` |           | Called when the trigger or the shortcut opens the sheet, or Escape, the backdrop, a link, the shortcut, or a trigger inside the panel closes it |
 | `shortcut`          | `string \| false`         | `'mod+b'` | Keys that toggle the panel; `false` turns them off                                                                                              |
-| `breakpoint`        | `string`                  |           | CSS length: below this viewport width the panel is a sheet                                                                                      |
+| `breakpoint`        | `string`                  |           | A breakpoint token's name or a CSS length: below this viewport width the panel is a sheet                                                       |
 | `ref`               | `HTMLDivElement`          |           | Bindable                                                                                                                                        |
 
 `shortcut` is modifiers, then one key, joined by `+`: `mod`, `ctrl`, `meta`, `alt`, and `shift`, then a character or a key name such as `ArrowLeft`, `Enter`, `Escape`, or `F2`, in any case: `mod+b`, `alt+shift+s`, `mod+arrowleft`. `mod` is Control or Meta, so `mod+b` is Ctrl+B and Cmd+B; in a text field it is the platform's key alone (see Behavior). In development, a shortcut with a part it does not know logs a warning and does nothing.
 
-`breakpoint` defaults to the `breakpoint.sidebar` token (768px) from `@palta/tokens/breakpoints`. Setting `--palta-breakpoint-sidebar` in CSS does not move it; pass `breakpoint` instead. The root adds a `<style>` to the page head with a media query on the breakpoint.
+`breakpoint` takes what `Breakpoint` takes, such as `'panel'` or `'48rem'`, and defaults to the `breakpoint.sidebar` token (768px) from `@palta/tokens/breakpoints`. Setting `--palta-breakpoint-sidebar` in CSS does not move it; pass `breakpoint` instead. The root adds a `<style>` to the page head with a media query on the breakpoint.
 
 ## Sidebar.Panel
 

@@ -1,23 +1,17 @@
+import { numberFormat } from './intl.js';
+
 type Unit = 'hour' | 'minute' | 'second';
 type Display = 'short' | 'long';
 
-const numberFormats = new Map<string, Intl.NumberFormat>();
 const listFormats = new Map<string, Intl.ListFormat>();
 
-function formatUnit(value: number, unit: Unit, display: Display, locale: string) {
-	const key = `${locale} ${unit} ${display}`;
-	let format = numberFormats.get(key);
-	if (!format) {
-		format = new Intl.NumberFormat(locale, {
-			style: 'unit',
-			unit,
-			unitDisplay: display,
-			maximumFractionDigits: 1
-		});
-		numberFormats.set(key, format);
-	}
-	return format.format(value);
-}
+const formatUnit = (value: number, unit: Unit, display: Display, locale: string) =>
+	numberFormat(locale, {
+		style: 'unit',
+		unit,
+		unitDisplay: display,
+		maximumFractionDigits: 1
+	}).format(value);
 
 function formatParts(parts: [number, Unit][], display: Display, locale: string) {
 	const key = `${locale} ${display}`;
@@ -53,6 +47,7 @@ function largeParts(ms: number): [number, Unit][] {
  * A second or minute part that is 0 is left out.
  */
 export function formatDuration(ms: number, locale: string): string {
+	if (!Number.isFinite(ms)) return '';
 	const seconds = Math.round(ms / 1000);
 	let parts: [number, Unit][];
 	if (ms < 9_950) parts = [[Math.max(0.1, Math.round(ms / 100) / 10), 'second']];
@@ -67,6 +62,7 @@ export function formatDuration(ms: number, locale: string): string {
  * that is 0 is left out.
  */
 export function formatDurationLong(ms: number, locale: string): string {
+	if (!Number.isFinite(ms)) return '';
 	const seconds = Math.max(1, Math.round(ms / 1000));
 	const parts: [number, Unit][] = seconds < 60 ? [[seconds, 'second']] : largeParts(ms);
 	return formatParts(parts, 'long', locale);

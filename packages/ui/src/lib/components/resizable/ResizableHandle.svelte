@@ -9,6 +9,7 @@ size by double-click. Enter collapses and expands a collapsible panel.
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
 	import { getConfig } from '../../config/context.js';
+	import { formatCount } from '../../format/count.js';
 	import { collapseFade, getResizableGroup, ResizableHandleState } from './resizable.svelte.js';
 	import type { ResizableGrip } from './types.js';
 	import './resizable.css';
@@ -40,7 +41,7 @@ size by double-click. Enter collapses and expands a collapsible panel.
 	const text = $derived.by(() => {
 		if (!panel || value === null) return undefined;
 		if (panel.collapsed) return config.messages.collapsed;
-		const size = new Intl.NumberFormat(config.locale).format(value);
+		const size = formatCount(value, config.locale);
 		return (panel.unit === '%' ? config.messages.percent : config.messages.pixels).replace(
 			'{size}',
 			size

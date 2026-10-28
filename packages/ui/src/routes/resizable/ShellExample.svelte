@@ -4,8 +4,7 @@ An app shell: a sidebar, a page, and a details panel beside it that collapses, a
 screen opens as a sheet.
 -->
 <script lang="ts">
-	import { MediaQuery } from 'svelte/reactivity';
-	import { Badge, Button, Icon, Resizable, ScrollArea, Sidebar, Tabs } from '#lib';
+	import { Badge, Breakpoint, Button, Icon, Resizable, ScrollArea, Sidebar, Tabs } from '#lib';
 	import {
 		iconActivity,
 		iconClose,
@@ -20,8 +19,8 @@ screen opens as a sheet.
 	import Files from './Files.svelte';
 	import { deployLog } from './deploy-log.js';
 
-	/** Below this width the details panel is a sheet. */
-	const narrow = new MediaQuery('(width < 960px)');
+	/** Below the `panel` breakpoint the details panel is a sheet. */
+	const narrow = new Breakpoint('panel');
 
 	const shell = $state({
 		sidebarOpen: false,
@@ -31,15 +30,15 @@ screen opens as a sheet.
 		tab: 'files'
 	});
 
-	const detailsOpen = $derived(narrow.current ? shell.sheetOpen : !shell.collapsed);
+	const detailsOpen = $derived(narrow.below ? shell.sheetOpen : !shell.collapsed);
 
 	function toggleDetails() {
-		if (narrow.current) shell.sheetOpen = !shell.sheetOpen;
+		if (narrow.below) shell.sheetOpen = !shell.sheetOpen;
 		else shell.collapsed = !shell.collapsed;
 	}
 
 	/** Only the sheet, a dialog, moves focus to a tab as it opens. */
-	const sheetFocus = (tab: string) => narrow.current && shell.tab === tab;
+	const sheetFocus = (tab: string) => narrow.below && shell.tab === tab;
 
 	function closeDetails() {
 		shell.sheetOpen = false;
@@ -116,7 +115,7 @@ screen opens as a sheet.
 					unit="px"
 					collapsible
 					bind:collapsed={shell.collapsed}
-					sheet={narrow.current}
+					sheet={narrow.below}
 					bind:sheetOpen={shell.sheetOpen}
 					label="Details"
 					class="details"
@@ -241,10 +240,10 @@ screen opens as a sheet.
 	}
 
 	/*
-	 * The server cannot match `narrow`, so it renders the details in the group. Below the same width
-	 * they stay hidden until the page hydrates and moves them to the sheet.
+	 * `narrow.below` is false until mount, so the server renders the details in the group. Below the
+	 * `panel` breakpoint they stay hidden until the page hydrates and moves them to the sheet.
 	 */
-	@media (width < 960px) {
+	@media not all and (min-width: 960px) {
 		.frame :global(:is(.details, .details-handle)) {
 			display: none;
 		}
