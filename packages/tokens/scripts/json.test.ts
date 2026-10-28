@@ -36,7 +36,7 @@ describe('tokens.json', () => {
 		expect(value('color.surface.base')).toBe('oklch(0.145 0 0)');
 		expect(value('color.border.default')).toBe('oklch(1 0 0 / 0.1)');
 		expect(value('shadow.switch-thumb')).toBe(
-			'0 0 0 0.5px oklch(0 0 0 / 0.25), 0 1px 1px 0 oklch(0 0 0 / 0.25), 0 1px 3px 0 oklch(0 0 0 / 0.15), inset 0 1px 0 0 oklch(1 0 0 / 0.16)'
+			'inset 0 1px 0 0 oklch(1 0 0 / 0.16), inset 0 0 0 1px oklch(0 0 0 / 0), 0 1px 1px 0 oklch(0 0 0 / 0.25), 0 1px 3px 0 oklch(0 0 0 / 0.15)'
 		);
 		expect(value('font.sans')).toBe("'Instrument Sans', sans-serif");
 		expect(value('tracking.display')).toBe('-0.025em');
@@ -59,6 +59,26 @@ describe('tokens.json', () => {
 		const graphite = permutation({ theme: 'graphite' });
 		expect(graphite['color.surface.base'].css.value).toBe('oklch(0.15 0.01 60)');
 		expect(graphite['color.action-hover'].css.value).toBe('oklch(0.894 0.0081 78.3065)');
+	});
+
+	// A box-shadow list transitions only when each layer pairs with one of the same kind, inset or not.
+	test('raised, pressed, solid and switch-thumb pair up layer for layer, inset with inset', () => {
+		for (const theme of ['carbon', 'graphite']) {
+			const tokens = permutation({ theme });
+			const insets = (path: string) => {
+				const token = tokens[path];
+				if (token.type !== 'shadow') throw new Error(`${path} is not a shadow`);
+				return token.value.map((layer) => layer.inset === true);
+			};
+			const shadows = ['shadow.raised', 'shadow.pressed', 'shadow.solid', 'shadow.switch-thumb'];
+			const [first, ...rest] = shadows.map(insets);
+			for (const [i, other] of rest.entries()) {
+				const shared = Math.min(first.length, other.length);
+				expect(other.slice(0, shared), `${theme}: ${shadows[i + 1]} against shadow.raised`).toEqual(
+					first.slice(0, shared)
+				);
+			}
+		}
 	});
 
 	test('marks the font modifier as having stylesheets', () => {

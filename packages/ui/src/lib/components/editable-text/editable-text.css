@@ -37,7 +37,7 @@
 	.palta-editable-text[data-state] {
 		outline: 2px solid transparent;
 		outline-offset: 1px;
-		transition-property: color, background-color, box-shadow, outline-color;
+		transition-property: color, background-color, border-color, box-shadow, outline-color;
 		transition-duration: var(--palta-editable-text-time);
 	}
 
@@ -49,6 +49,7 @@
 	}
 
 	.palta-editable-text[data-state='view'] {
+		border-color: transparent;
 		background-color: transparent;
 		box-shadow: none;
 		color: inherit;

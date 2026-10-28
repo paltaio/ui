@@ -71,7 +71,7 @@
 			var(--palta-color-sheen-top),
 			var(--palta-color-sheen-bottom)
 		);
-		box-shadow: var(--palta-shadow-raised);
+		box-shadow: var(--palta-shadow-lifted);
 	}
 
 	/* A row under the pointer floats over the rows it passes. */

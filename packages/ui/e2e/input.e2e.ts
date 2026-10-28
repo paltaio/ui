@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { waitForAnimations } from './animation.js';
 import { selection } from './controls.js';
 import { blur, example, open } from './gallery.js';
 import { box } from './geometry.js';
-import { rgba } from './tokens.js';
 
 /** The box around an `<input>`, which draws the edge and the focus ring. */
 const frame = (input: Locator) => input.locator('xpath=ancestor::*[@data-slot="input"][1]');
@@ -14,25 +14,16 @@ const password = (page: Page) => example(page, 'Password').getByLabel('Password'
 const token = (page: Page) => page.getByRole('textbox', { name: 'Access token' });
 const tokenValue = 'tok_7c41e9b2a05f4d83';
 
-/** The color laid over the edge, as RGBA bytes. */
-const edge = async (page: Page, input: Locator) =>
-	rgba(
-		page,
-		await frame(input).evaluate((el) => getComputedStyle(el).getPropertyValue('--palta-input-edge'))
-	);
-
 test.beforeEach(async ({ page }) => {
 	await open(page, '/input');
 });
 
 test.describe('focus and states', () => {
-	test('hover lays a color over the edge, and nothing moves', async ({ page }) => {
+	test('hover moves nothing', async ({ page }) => {
 		const input = filters(page).nth(1);
 		const rest = await box(frame(input));
-		await blur(page);
-		expect((await edge(page, input))[3], 'transparent at rest').toBe(0);
 		await frame(input).hover();
-		expect((await edge(page, input))[3], 'set on hover').toBeGreaterThan(0);
+		await waitForAnimations(frame(input));
 		expect(await box(frame(input))).toEqual(rest);
 	});
 });

@@ -99,7 +99,7 @@
 		transition-timing-function: var(--palta-ease-enter);
 	}
 
-	/* The default control: the raised edge of a soft Button, on an opaque fill over the text. */
+	/* The default control: an opaque fill over the text, with the edge and drop of a tooltip. */
 	.palta-button.palta-message-scroller-jump {
 		background-color: var(--palta-color-surface-overlay);
 		box-shadow: var(--palta-shadow-tooltip);
@@ -117,7 +117,7 @@
 	}
 
 	.palta-button.palta-message-scroller-jump:active {
-		box-shadow: var(--palta-shadow-pressed);
+		box-shadow: 0 0 0 1px var(--palta-color-border-default);
 	}
 
 	/* A finger gets 44px of height, the look unchanged. */

@@ -181,7 +181,7 @@
 	}
 
 	.palta-button[data-variant='soft'][data-disabled] {
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.palta-button:is([data-variant='primary'], [data-variant='danger'])[data-disabled] {

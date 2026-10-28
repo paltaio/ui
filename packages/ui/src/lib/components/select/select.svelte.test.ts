@@ -55,7 +55,7 @@ function probe(backgroundColor: string, boxShadow: string) {
 	return node;
 }
 
-test('the trigger is a soft Button by default, and a ghost one is transparent and as wide as its label', async () => {
+test('the trigger is a soft Button with the edge of the Input beside it by default, and a ghost one is transparent and as wide as its label', async () => {
 	const { rerender } = await render(SelectHarness, { value: 'fra', items: regions });
 	// The Input in the row fills the width it can, which would leave none to a ghost label.
 	const input = page.getByTestId('input').element().closest('[data-slot="input"]') as HTMLElement;
@@ -63,7 +63,13 @@ test('the trigger is a soft Button by default, and a ghost one is transparent an
 	const node = trigger().element();
 	expect(node.classList.contains('palta-button')).toBe(true);
 	await expect.element(trigger()).toHaveAttribute('data-variant', 'soft');
-	const soft = probe('var(--palta-color-control-fill)', 'var(--palta-shadow-raised)');
+	// The Input's border as a 1px inset ring, under a clear top line, then the Input's own shadow.
+	const field = await look(input);
+	const edge = getComputedStyle(input).borderTopColor;
+	const soft = probe(
+		'var(--palta-color-control-fill)',
+		`inset 0 1px 0 0 transparent, inset 0 0 0 1px ${edge}, ${field.boxShadow}`
+	);
 	expect(await look(node)).toEqual(await look(soft));
 	const width = box(trigger()).width;
 
@@ -135,7 +141,7 @@ test('an invalid trigger has a danger edge, and a danger focus ring', async () =
 	expect(edge.content).toBe('""');
 	const danger = probe(
 		'',
-		'0 0 0 1px color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)'
+		'inset 0 0 0 1px color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)'
 	);
 	expect(edge.boxShadow).toBe(getComputedStyle(danger).boxShadow);
 

@@ -155,7 +155,7 @@ Renders a `<div>`, which gets the attributes it does not name.
 - `FileTrigger` clears the input after each pick, so picking the same file again calls `onFiles` again.
 - `Attachment` shows a square thumbnail for `src`, and an icon from the type or extension without it, or when the image fails to load. For a Blob whose type is empty or `image/*` it creates an object URL and revokes it when `src` changes and when the chip unmounts; any other Blob shows the icon.
 - A chip is as tall as a medium control and at most 20rem wide. A long name ends in an ellipsis, with the full name in `title`.
-- While uploading, a thin bar along the bottom edge shows `progress`, or sweeps while `progress` is unset. The size gives way to the error message in the `error` status.
+- While uploading, a thin bar just above the bottom edge shows `progress`, or sweeps while `progress` is unset. The size gives way to the error message in the `error` status.
 - Under reduced motion the overlay shows without a fade, and the bar of an unset `progress` rests in the middle of the track.
 
 ## Accessibility

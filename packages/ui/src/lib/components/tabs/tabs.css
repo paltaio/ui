@@ -98,7 +98,7 @@
 	}
 
 	.palta-tabs-list[data-variant='glide'] {
-		padding: 2px;
+		padding: var(--palta-control-inset);
 	}
 
 	/* Keeps a tab that the keyboard scrolls to clear of the edge fade. */
@@ -109,7 +109,7 @@
 	.palta-tabs-list[data-variant='segmented'] {
 		display: inline-flex;
 		align-self: flex-start;
-		padding: 2px;
+		padding: var(--palta-control-inset);
 		border-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-control-fill);
 		box-shadow: var(--palta-shadow-raised);
@@ -156,16 +156,16 @@
 	/* Segments fill the track inside its padding, so the track is one control height. */
 	.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])[data-size='sm']
 		.palta-tabs-trigger {
-		block-size: calc(var(--palta-control-sm) - 4px);
+		block-size: calc(var(--palta-control-sm) - 2 * var(--palta-control-inset));
 	}
 
 	.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])[data-size='md']
 		.palta-tabs-trigger {
-		block-size: calc(var(--palta-control-md) - 4px);
+		block-size: calc(var(--palta-control-md) - 2 * var(--palta-control-inset));
 	}
 
 	.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide']) .palta-tabs-trigger {
-		border-radius: calc(var(--palta-radius-md) - 2px);
+		border-radius: calc(var(--palta-radius-md) - var(--palta-control-inset));
 	}
 
 	.palta-tabs-list[data-orientation='vertical'] .palta-tabs-trigger {
@@ -251,16 +251,17 @@
 
 	/*
 	 * The pill takes the size of the segment rather than a scale, which would stretch its corners
-	 * and its edge. It is out of the flow, so its size changes move nothing else.
+	 * and its lit top edge. It is out of the flow, so its size changes move nothing else. It draws
+	 * no ring and no drop shadow: the track's edge is the only one.
 	 */
 	.palta-tabs-list[data-variant='segmented'] > .palta-tabs-indicator {
 		top: 0;
 		left: 0;
 		inline-size: calc(var(--palta-tabs-indicator-width) * 1px);
 		block-size: calc(var(--palta-tabs-indicator-height) * 1px);
-		border-radius: calc(var(--palta-radius-md) - 2px);
-		background-color: var(--palta-color-control-fill-hover);
-		box-shadow: var(--palta-shadow-raised);
+		border-radius: calc(var(--palta-radius-md) - var(--palta-control-inset));
+		background-color: var(--palta-color-control-fill-on);
+		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
 		translate: calc(var(--palta-tabs-indicator-x) * 1px) calc(var(--palta-tabs-indicator-y) * 1px);
 		transition-property: translate, inline-size, block-size;
 	}
@@ -290,7 +291,7 @@
 		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
 		clip-path: inset(
 			0 calc(100% - var(--palta-tabs-pill-end) * 1px) 0 calc(var(--palta-tabs-pill-start) * 1px)
-				round calc(var(--palta-radius-md) - 2px)
+				round calc(var(--palta-radius-md) - var(--palta-control-inset))
 		);
 	}
 
@@ -307,7 +308,7 @@
 		);
 		clip-path: inset(
 			calc(var(--palta-tabs-pill-start) * 1px) 0 calc(100% - var(--palta-tabs-pill-end) * 1px) 0
-				round calc(var(--palta-radius-md) - 2px)
+				round calc(var(--palta-radius-md) - var(--palta-control-inset))
 		);
 	}
 
@@ -317,6 +318,36 @@
 
 	.palta-tabs-list[data-variant='glide'] > .palta-tabs-indicator[data-instant] {
 		transition-duration: 0ms;
+	}
+
+	/*
+	 * Forced colors drop the fills and shadows, so the track gets an edge, the selected tab is
+	 * Highlight with HighlightText, and the focus ring sits apart from it in CanvasText.
+	 */
+	@media (forced-colors: active) {
+		.palta-tabs-list[data-variant='segmented'],
+		.palta-tabs-track {
+			outline: 1px solid CanvasText;
+		}
+
+		.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])
+			.palta-tabs-trigger[data-state='active'] {
+			forced-color-adjust: none;
+			background-color: Highlight;
+			color: HighlightText;
+		}
+
+		.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])
+			.palta-tabs-trigger[data-state='active']:disabled {
+			background-color: GrayText;
+			color: Canvas;
+		}
+
+		.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])
+			.palta-tabs-trigger:focus-visible {
+			outline-color: CanvasText;
+			outline-offset: 0;
+		}
 	}
 
 	/*

@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { frames } from './animation.js';
+import { frames, waitForStillPage } from './animation.js';
+import { openForced, still } from './forced-colors.js';
 import { open } from './gallery.js';
-import { boxes, center, rect, sameBox, type Box } from './geometry.js';
+import { boxes, center, rect, sameBox, type Box, type Point } from './geometry.js';
 import { click, outerScroll, press, record, ring, type Frame } from './motion.js';
+import { brightnessAlong, lines } from './paint.js';
 import { Finger } from './pointer.js';
 import { tokenColor, tokenDuration } from './tokens.js';
 
@@ -417,6 +419,77 @@ test.describe('sizes', () => {
 			expect((await rect(exportButton)).height, `${size} button`).toBe(px);
 			expect((await rect(segmented)).height, `${size} segmented list`).toBe(px);
 			for (const t of await boxes(line.getByRole('tab'))) expect(t.height, `${size} tab`).toBe(px);
+		}
+	});
+});
+
+test.describe('tracks', () => {
+	test('one edge runs around the track, two pixels or more clear of the selected pill', async ({
+		page
+	}) => {
+		await page.mouse.move(0, 0);
+		/** Lines on a strip and the CSS pixels of fill between each line and the next. */
+		const read = async (from: Point, to: Point) => {
+			const { values, scale } = await brightnessAlong(page, from, to);
+			const found = lines(values);
+			const gaps = found.slice(1).map(([start], i) => (start - found[i][1]) / scale);
+			return { count: found.length, gaps, strip: values.join(' ') };
+		};
+
+		const range = tablist(page, 'Range, md');
+		await range.scrollIntoViewIfNeeded();
+		await waitForStillPage(page);
+		const list = await rect(range);
+		const pill = await indicatorBox(range);
+		// Into the pill from the side, then from the top, stopping before its label.
+		const side = await read(
+			{ x: list.x - 3, y: center(pill).y },
+			{ x: pill.x + 6, y: center(pill).y }
+		);
+		expect(side.count, `segmented, the pill draws no side edge: ${side.strip}`).toBe(1);
+		const top = await read(
+			{ x: center(pill).x, y: list.y - 3 },
+			{ x: center(pill).x, y: pill.y + 4 }
+		);
+		expect(top.count, `segmented, track and pill edges: ${top.strip}`).toBeGreaterThanOrEqual(2);
+		for (const gap of top.gaps)
+			expect(gap, `segmented, from the top: ${top.strip}`).toBeGreaterThanOrEqual(2);
+
+		const deployment = tablist(page, 'Deployment');
+		await deployment.scrollIntoViewIfNeeded();
+		await waitForStillPage(page);
+		const track = await rect(page.locator('.palta-tabs-track').filter({ has: deployment }));
+		const glide = await indicatorBox(deployment);
+		const down = await read(
+			{ x: center(glide).x, y: track.y - 3 },
+			{ x: center(glide).x, y: glide.y + 4 }
+		);
+		expect(down.count, `glide, track and pill edges: ${down.strip}`).toBeGreaterThanOrEqual(2);
+		for (const gap of down.gaps)
+			expect(gap, `glide, from the top: ${down.strip}`).toBeGreaterThanOrEqual(2);
+	});
+});
+
+test.describe('forced colors', () => {
+	test('a selected segmented or glide tab looks different from when it is not selected', async ({
+		page
+	}) => {
+		await openForced(page, '/tabs');
+		for (const [list, name] of [
+			['Range', 'Day'],
+			['Deployment', 'Logs']
+		]) {
+			const target = tab(tablist(page, list), name);
+			await target.scrollIntoViewIfNeeded();
+			await expect(target).toHaveAttribute('aria-selected', 'false');
+			const off = await still(target);
+
+			await target.click();
+			await expect(target).toHaveAttribute('aria-selected', 'true');
+			expect(
+				(await still(target)).equals(off),
+				`${list}: selected and not are the same pixels`
+			).toBe(false);
 		}
 	});
 });

@@ -447,7 +447,7 @@ test('a held row is raised without growing, and the grip is tertiary until its r
 
 	await userEvent.keyboard(' ');
 	expect(getComputedStyle(node).boxShadow).toBe(
-		computed('box-shadow', 'var(--palta-shadow-raised)', node)
+		computed('box-shadow', 'var(--palta-shadow-lifted)', node)
 	);
 	expect(getComputedStyle(node).backgroundImage).toMatch(/^linear-gradient/);
 	expect(getComputedStyle(node).backgroundColor).toBe(

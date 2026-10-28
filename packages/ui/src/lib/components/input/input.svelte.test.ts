@@ -20,9 +20,17 @@ const rect = (element: Element) => element.getBoundingClientRect();
 const mix = (color: string, amount: number, node: Element) =>
 	resolve(`color-mix(in oklab, var(${color}) ${amount}%, transparent)`, node);
 
-/** The raised edge of a soft Button, with the edge of a state laid over it. */
-const raised = (edge: string, node: Element) =>
-	computed('box-shadow', `0 0 0 1px ${edge}, var(--palta-shadow-raised)`, node);
+/** The edge of a field: the color of its 1px border, and the shadow under it. */
+const edge = (node: Element) => {
+	const style = getComputedStyle(node);
+	return [style.borderTopColor, style.boxShadow];
+};
+
+/** The edge of a field at rest, in the color of its state. */
+const fieldEdge = (color: string, node: Element) => [
+	resolve(color, node),
+	computed('box-shadow', 'var(--palta-shadow-field)', node)
+];
 
 /** The focus ring: its style, width, offset, and color. */
 const outline = (node: Element) => {
@@ -69,14 +77,14 @@ test('focus draws the 2px ring of a Button, 1px out, in the accent at 45%, and k
 	await render(InputHarness);
 	const control = field('Small field');
 	const node = box(control.element());
-	const edge = getComputedStyle(node).boxShadow;
+	const rest = edge(node);
 
 	expect(getComputedStyle(node).outlineStyle).toBe('none');
 	(control.element() as HTMLElement).focus();
 	await expect.element(control).toHaveFocus();
 	await settle(node);
 	expect(outline(node)).toEqual(['solid', '2px', '1px', mix('--palta-color-accent', 45, node)]);
-	expect(getComputedStyle(node).boxShadow).toBe(edge);
+	expect(edge(node)).toEqual(rest);
 	expect(getComputedStyle(control.element()).outlineStyle).toBe('none');
 });
 
@@ -103,9 +111,7 @@ test('a disabled field takes no focus or text, and has a flat subtle edge, the f
 
 	await expect.element(control).toBeDisabled();
 	expect(style.backgroundColor).toBe(resolve('var(--palta-color-control-fill)', node));
-	expect(style.boxShadow).toBe(
-		computed('box-shadow', '0 0 0 1px var(--palta-color-border-subtle)', node)
-	);
+	expect(edge(node)).toEqual([resolve('var(--palta-color-border-subtle)', node), 'none']);
 	expect(style.color).toBe(resolve('var(--palta-color-content-disabled)', node));
 	expect(style.cursor).toBe('not-allowed');
 	await userEvent.tab();
@@ -131,13 +137,7 @@ test('a read-only field takes focus but no text, and has a flat edge, no fill, a
 	const style = getComputedStyle(node);
 
 	expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
-	expect(style.boxShadow).toBe(
-		computed(
-			'box-shadow',
-			'0 0 0 1px transparent, 0 0 0 1px var(--palta-color-border-default)',
-			node
-		)
-	);
+	expect(edge(node)).toEqual([resolve('var(--palta-color-border-default)', node), 'none']);
 	expect(style.color).toBe(resolve('var(--palta-color-content-secondary)', node));
 	await control.click();
 	await expect.element(control).toHaveFocus();
@@ -146,16 +146,16 @@ test('a read-only field takes focus but no text, and has a flat edge, no fill, a
 	expect(outline(node)).toEqual(['solid', '2px', '1px', mix('--palta-color-accent', 45, node)]);
 });
 
-test('aria-invalid lays a danger edge over the raised edge, and turns the focus ring to danger', async () => {
+test('aria-invalid turns the edge and the focus ring to danger', async () => {
 	await render(InputHarness);
 	const invalid = field('Hostname');
 	const valid = field('Medium field');
 	const node = box(invalid.element());
-	const danger = 'color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)';
+	const danger = 'color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)';
 
 	await expect.element(invalid).toHaveAttribute('aria-invalid', 'true');
-	expect(getComputedStyle(node).boxShadow).toBe(raised(danger, node));
-	expect(getComputedStyle(box(valid.element())).boxShadow).toBe(raised('transparent', node));
+	expect(edge(node)).toEqual(fieldEdge(danger, node));
+	expect(edge(box(valid.element()))).toEqual(fieldEdge('var(--palta-color-border-default)', node));
 
 	await invalid.click();
 	await expect.element(invalid).toHaveFocus();
@@ -168,26 +168,26 @@ test('aria-invalid lays a danger edge over the raised edge, and turns the focus 
 	]);
 });
 
-test('hover lays the hover overlay over the edge and keeps the fill; an invalid field keeps its danger edge', async (context) => {
+test('hover turns the edge to the hover edge color and keeps the fill; an invalid field keeps its danger edge', async (context) => {
 	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
 	await render(InputHarness);
 	const valid = box(field('Medium field').element());
 	const invalid = box(field('Hostname').element());
 	const fill = getComputedStyle(valid).backgroundColor;
-	const danger = getComputedStyle(invalid).boxShadow;
+	const danger = edge(invalid);
 
 	await userEvent.hover(valid);
 	expect(valid.matches(':hover')).toBe(true);
 	await settle(valid);
-	expect(getComputedStyle(valid).boxShadow).toBe(raised('var(--palta-color-state-hover)', valid));
+	expect(edge(valid)).toEqual(fieldEdge('var(--palta-color-control-edge-hover)', valid));
 	expect(getComputedStyle(valid).backgroundColor).toBe(fill);
 
 	await userEvent.hover(invalid);
 	await settle(invalid);
-	expect(getComputedStyle(invalid).boxShadow).toBe(danger);
+	expect(edge(invalid)).toEqual(danger);
 });
 
-test('fields have the fill and raised edge of a soft Button, outside a transparent 1px border', async () => {
+test('at rest an Input, a Textarea and a native select have the control fill and a 1px border in the default edge color', async () => {
 	await render(SurfacesHarness, { theme: 'carbon', surface: 'card' });
 	const nodes = [
 		box(field('Name').element()),
@@ -200,9 +200,8 @@ test('fields have the fill and raised edge of a soft Button, outside a transpare
 		await settle(node);
 		const style = getComputedStyle(node);
 		expect(style.borderTopWidth).toBe('1px');
-		expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
 		expect(style.backgroundColor).toBe(resolve('var(--palta-color-control-fill)', node));
-		expect(style.boxShadow).toBe(raised('transparent', node));
+		expect(edge(node)).toEqual(fieldEdge('var(--palta-color-border-default)', node));
 	}
 });
 

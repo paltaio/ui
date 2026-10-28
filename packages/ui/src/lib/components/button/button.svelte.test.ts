@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconEdit } from '../../icons/index.js';
 import Input from '../input/Input.svelte';
+import { computed } from '../style.test.utils.js';
 import Button from './Button.svelte';
 import ButtonForm from './ButtonForm.test.svelte';
 import ButtonVariants from './ButtonVariants.test.svelte';
@@ -73,7 +74,9 @@ test('a disabled soft button has the edge of a disabled field, so their edges li
 	const button = page.getByRole('button', { name: 'Save' }).element();
 	const field = page.getByRole('textbox', { name: 'Name' }).element().parentElement!;
 
-	expect(getComputedStyle(button).boxShadow).toBe(getComputedStyle(field).boxShadow);
+	expect(getComputedStyle(button).boxShadow).toBe(
+		computed('box-shadow', `inset 0 0 0 1px ${getComputedStyle(field).borderTopColor}`, button)
+	);
 	expect(button.getBoundingClientRect().height).toBe(field.getBoundingClientRect().height);
 });
 

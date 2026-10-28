@@ -3,7 +3,8 @@
 @layer palta.components {
 	/*
 	 * The fill, edge, sizes, and hover, press, open, focus, and disabled looks come from button.css.
-	 * A soft trigger takes the focus ring of a field from input.css.
+	 * A soft trigger takes the edge of a field at rest and on hover, and its focus ring from
+	 * input.css.
 	 */
 	.palta-select-trigger {
 		text-align: start;
@@ -12,6 +13,26 @@
 
 	.palta-select-trigger[data-variant='soft'] {
 		inline-size: 100%;
+	}
+
+	/*
+	 * The edge is an even 1px line in the field's edge color, with no lit top. The clear top layer
+	 * pairs the shadow with the pressed one layer for layer, so a press or an open eases into it.
+	 * The :not() outranks the soft Button rule, whichever stylesheet loads first.
+	 */
+	.palta-select-trigger[data-variant='soft']:not([data-disabled]) {
+		--palta-input-edge: var(--palta-color-border-default);
+
+		box-shadow:
+			inset 0 1px 0 0 transparent,
+			inset 0 0 0 1px var(--palta-input-edge),
+			var(--palta-shadow-field);
+	}
+
+	@media (hover: hover) {
+		.palta-select-trigger[data-variant='soft']:hover:not([data-disabled]) {
+			--palta-input-edge: var(--palta-color-control-edge-hover);
+		}
 	}
 
 	.palta-select-value {
@@ -31,7 +52,8 @@
 		position: absolute;
 		inset: 0;
 		border-radius: inherit;
-		box-shadow: 0 0 0 1px color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
+		box-shadow: inset 0 0 0 1px
+			color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
 		content: '';
 		pointer-events: none;
 	}

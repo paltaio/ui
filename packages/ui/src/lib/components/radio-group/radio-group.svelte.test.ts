@@ -2,7 +2,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { resolve, settle } from '../style.test.utils.js';
+import { computed, resolve, settle } from '../style.test.utils.js';
 import RadioGroupHarness from './RadioGroupHarness.test.svelte';
 import RadioGroupItem from './RadioGroupItem.svelte';
 import RadioGroupSegmentedHarness from './RadioGroupSegmentedHarness.test.svelte';
@@ -121,8 +121,8 @@ test('Field labels and describes the group, and marks it invalid and required', 
 	await expect.element(group()).toHaveAttribute('aria-invalid', 'true');
 	await expect.element(group()).toHaveAttribute('aria-required', 'true');
 	await expect.element(radio('Low')).toBeRequired();
-	expect(getComputedStyle(input('Low')).boxShadow).toContain(
-		resolve('color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)', input('Low'))
+	expect(getComputedStyle(input('Low')).borderTopColor).toBe(
+		resolve('color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)', input('Low'))
 	);
 });
 
@@ -244,7 +244,7 @@ const segment = (input: HTMLInputElement) => {
 	return label;
 };
 const danger = (within: Element) =>
-	resolve('color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)', within);
+	resolve('color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)', within);
 
 test('a segmented group renders its items as segment radios in a row, each icon before its label', async () => {
 	await render(RadioGroupSegmentedHarness, { value: 'list' });
@@ -303,11 +303,15 @@ test('a Field error marks a segmented group invalid and draws the danger edge ar
 	const root = page.getByTestId('layout');
 	const track = root.element();
 
-	expect(getComputedStyle(track).boxShadow).not.toContain(danger(track));
+	/** The track's shadows, with a 1px edge in `color` inside its own. */
+	const edged = (color: string) =>
+		computed('box-shadow', `inset 0 0 0 1px ${color}, var(--palta-shadow-raised)`, track);
+
+	expect(getComputedStyle(track).boxShadow).toBe(edged('transparent'));
 	await rerender({ error: 'Pick a layout.' });
 	await expect.element(root).toHaveAttribute('aria-invalid', 'true');
 	await settle(track);
-	expect(getComputedStyle(track).boxShadow).toContain(danger(track));
+	expect(getComputedStyle(track).boxShadow).toBe(edged(danger(track)));
 });
 
 test('every segmented state has no axe violations in both themes', async () => {

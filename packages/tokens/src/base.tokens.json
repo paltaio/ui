@@ -116,7 +116,11 @@
 	"control": {
 		"$type": "dimension",
 		"sm": { "$value": { "value": 28, "unit": "px" } },
-		"md": { "$value": { "value": 32, "unit": "px" } }
+		"md": { "$value": { "value": 32, "unit": "px" } },
+		"inset": {
+			"$description": "Space between the edge of a segmented track or button group and the segments or tints inside it, and between segments.",
+			"$value": { "value": 3, "unit": "px" }
+		}
 	},
 	"icon": {
 		"$type": "dimension",

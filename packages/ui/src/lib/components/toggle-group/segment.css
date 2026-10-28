@@ -9,18 +9,16 @@
 @layer palta.components {
 	.palta-segments {
 		--palta-input-edge: transparent;
-		/* The track's padding and the gap between segments: one even inset around every segment. */
-		--palta-segments-inset: 3px;
 
 		display: inline-flex;
-		gap: var(--palta-segments-inset);
+		gap: var(--palta-control-inset);
 		min-inline-size: 0;
 		max-inline-size: 100%;
-		padding: var(--palta-segments-inset);
+		padding: var(--palta-control-inset);
 		border-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-control-fill);
 		box-shadow:
-			0 0 0 1px var(--palta-input-edge),
+			inset 0 0 0 1px var(--palta-input-edge),
 			var(--palta-shadow-raised);
 		font-weight: var(--palta-weight-medium);
 	}
@@ -40,7 +38,7 @@
 		margin: 0;
 		padding: 0;
 		border: 0;
-		border-radius: calc(var(--palta-radius-md) - var(--palta-segments-inset));
+		border-radius: calc(var(--palta-radius-md) - var(--palta-control-inset));
 		background: none;
 		color: var(--palta-segment-label);
 		font: inherit;
@@ -55,7 +53,7 @@
 	.palta-segments[data-size='sm'] > .palta-segment {
 		--palta-segment-padding: var(--palta-space-3);
 
-		block-size: calc(var(--palta-control-sm) - 2 * var(--palta-segments-inset));
+		block-size: calc(var(--palta-control-sm) - 2 * var(--palta-control-inset));
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
 	}
@@ -63,7 +61,7 @@
 	.palta-segments[data-size='md'] > .palta-segment {
 		--palta-segment-padding: var(--palta-space-4);
 
-		block-size: calc(var(--palta-control-md) - 2 * var(--palta-segments-inset));
+		block-size: calc(var(--palta-control-md) - 2 * var(--palta-control-inset));
 		font-size: var(--palta-text-body);
 		line-height: var(--palta-leading-body);
 	}
@@ -88,12 +86,12 @@
 
 	.palta-segments[data-size='sm'] > .palta-segment[data-icon-only] {
 		flex: none;
-		inline-size: calc(var(--palta-control-sm) - 2 * var(--palta-segments-inset));
+		inline-size: calc(var(--palta-control-sm) - 2 * var(--palta-control-inset));
 	}
 
 	.palta-segments[data-size='md'] > .palta-segment[data-icon-only] {
 		flex: none;
-		inline-size: calc(var(--palta-control-md) - 2 * var(--palta-segments-inset));
+		inline-size: calc(var(--palta-control-md) - 2 * var(--palta-control-inset));
 	}
 
 	.palta-segments[data-size='sm'] > .palta-segment > .palta-icon {

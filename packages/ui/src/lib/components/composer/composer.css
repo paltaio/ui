@@ -1,8 +1,8 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 /*
- * The box of the editable has the fill, raised edge and focus ring of a Textarea, and grows a line
- * at a time from its rows to its max rows, then scrolls.
+ * The box of the editable has the fill, border edge, field shadow and focus ring of a Textarea, and
+ * grows a line at a time from its rows to its max rows, then scrolls.
  */
 @layer palta.components {
 	.palta-composer {
@@ -33,26 +33,24 @@
 		);
 		padding: var(--palta-composer-padding) var(--palta-space-3);
 		overflow-y: auto;
-		border: 1px solid transparent;
+		border: 1px solid var(--palta-color-border-default);
 		border-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-control-fill);
-		box-shadow: var(--palta-shadow-raised);
+		box-shadow: var(--palta-shadow-field);
 		color: var(--palta-color-content-primary);
 		font-size: var(--palta-text-body);
 		line-height: var(--palta-leading-body);
 		cursor: text;
 		scrollbar-width: thin;
 		scrollbar-color: var(--palta-color-border-strong) transparent;
-		transition-property: box-shadow;
+		transition-property: border-color;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-standard);
 	}
 
 	@media (hover: hover) {
 		.palta-composer-input:hover {
-			box-shadow:
-				0 0 0 1px var(--palta-color-state-hover),
-				var(--palta-shadow-raised);
+			border-color: var(--palta-color-control-edge-hover);
 		}
 	}
 
@@ -63,8 +61,9 @@
 
 	[data-disabled] > .palta-composer-input,
 	[data-disabled] .palta-composer-input {
+		border-color: var(--palta-color-border-default);
 		background: none;
-		box-shadow: 0 0 0 1px var(--palta-color-border-default);
+		box-shadow: none;
 		color: var(--palta-color-content-secondary);
 		cursor: default;
 	}

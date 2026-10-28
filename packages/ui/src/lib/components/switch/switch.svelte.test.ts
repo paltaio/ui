@@ -63,8 +63,8 @@ test('Field names and describes it, and marks it invalid and required', async ()
 		.toHaveAccessibleDescription('Lets the session reach the network. Required for this kit.');
 	await expect.element(egress()).toHaveAttribute('aria-invalid', 'true');
 	await expect.element(egress()).toBeRequired();
-	expect(getComputedStyle(node()).boxShadow).toContain(
-		resolve('color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)', node())
+	expect(getComputedStyle(node()).borderTopColor).toBe(
+		resolve('color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)', node())
 	);
 });
 

@@ -81,16 +81,16 @@
 		appearance: none;
 		cursor: pointer;
 		transition-property:
-			color, background-color, box-shadow, --palta-checkbox-tick, --palta-checkbox-stem,
-			--palta-checkbox-dash;
+			color, background-color, border-color, box-shadow, --palta-checkbox-tick,
+			--palta-checkbox-stem, --palta-checkbox-dash;
 		transition-duration:
 			var(--palta-duration-hover), var(--palta-duration-hover), var(--palta-duration-hover),
-			calc(var(--palta-checkbox-draw) * 0.4), calc(var(--palta-checkbox-draw) * 0.6),
-			calc(var(--palta-checkbox-draw) * 0.5);
-		transition-delay: 0s, 0s, 0s, calc(var(--palta-checkbox-draw) * 0.6), 0s, 0s;
+			var(--palta-duration-hover), calc(var(--palta-checkbox-draw) * 0.4),
+			calc(var(--palta-checkbox-draw) * 0.6), calc(var(--palta-checkbox-draw) * 0.5);
+		transition-delay: 0s, 0s, 0s, 0s, calc(var(--palta-checkbox-draw) * 0.6), 0s, 0s;
 		transition-timing-function:
-			var(--palta-ease-standard), var(--palta-ease-standard), var(--palta-ease-standard), linear,
-			linear, var(--palta-ease-standard);
+			var(--palta-ease-standard), var(--palta-ease-standard), var(--palta-ease-standard),
+			var(--palta-ease-standard), linear, linear, var(--palta-ease-standard);
 	}
 
 	input.palta-checkbox[data-size='sm'] {
@@ -118,7 +118,7 @@
 		--palta-checkbox-tick: 1;
 		--palta-checkbox-stem: 1;
 
-		transition-delay: 0s, 0s, 0s, 0s, calc(var(--palta-checkbox-draw) * 0.4), 0s;
+		transition-delay: 0s, 0s, 0s, 0s, 0s, calc(var(--palta-checkbox-draw) * 0.4), 0s;
 	}
 
 	input.palta-checkbox:indeterminate {

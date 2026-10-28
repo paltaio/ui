@@ -34,7 +34,7 @@
 
 	.palta-attachment[data-status='error'] {
 		box-shadow:
-			0 0 0 1px color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent),
+			inset 0 0 0 1px color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent),
 			var(--palta-shadow-raised);
 	}
 
@@ -149,13 +149,13 @@
 	}
 
 	/*
-	 * A thin track on the straight part of the bottom edge; right-to-left flips it so the bar grows
-	 * from the start.
+	 * A thin track on the straight part of the bottom, just above the edge; right-to-left flips it
+	 * so the bar grows from the start.
 	 */
 	.palta-attachment-progress {
 		position: absolute;
 		inset-inline: var(--palta-radius-md);
-		inset-block-end: 0;
+		inset-block-end: 1px;
 		block-size: 2px;
 		overflow: hidden;
 		border-radius: 1px;

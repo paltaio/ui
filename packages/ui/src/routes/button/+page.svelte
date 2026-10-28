@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Button, ButtonGroup } from '#lib';
+	import { Button, ButtonGroup, DropdownMenu } from '#lib';
 	import {
 		iconBack,
 		iconClose,
@@ -13,7 +13,7 @@
 	import Example from '../Example.svelte';
 </script>
 
-<ComponentPage name="Button" imports={['Button', 'ButtonGroup']}>
+<ComponentPage name="Button" imports={['Button', 'ButtonGroup', 'DropdownMenu']}>
 	<Example title="Variants">
 		<Button variant="primary">Primary</Button>
 		<Button variant="soft">Soft</Button>
@@ -64,11 +64,34 @@
 	<Example title="Split button">
 		<ButtonGroup aria-label="Deploy" variant="primary">
 			<Button>Deploy</Button>
-			<Button icon={iconDown} aria-label="More deploy options" />
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} icon={iconDown} aria-label="More deploy options" />
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end">
+					<DropdownMenu.Item>Deploy to staging</DropdownMenu.Item>
+					<DropdownMenu.Item>Deploy a preview</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item>Roll back</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		</ButtonGroup>
 		<ButtonGroup aria-label="Export">
 			<Button>Export</Button>
-			<Button icon={iconDown} aria-label="More export options" />
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} icon={iconDown} aria-label="More export options" />
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end">
+					<DropdownMenu.Item>Export as CSV</DropdownMenu.Item>
+					<DropdownMenu.Item>Export as JSON</DropdownMenu.Item>
+					<DropdownMenu.Item>Export as PDF</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		</ButtonGroup>
 	</Example>
 

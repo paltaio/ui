@@ -171,12 +171,29 @@
 			var(--palta-color-surface-card)
 		);
 		background-image: none;
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.palta-switch[data-state='checked']:has(> :disabled)::after {
 		background-color: var(--palta-color-content-disabled);
 		box-shadow: none;
+	}
+
+	/*
+	 * Forced colors paint the thumb's fill as Canvas, the track's color, so it takes CanvasText.
+	 */
+	@media (forced-colors: active) {
+		.palta-switch::after {
+			forced-color-adjust: none;
+			background-color: CanvasText;
+			background-image: none;
+			box-shadow: none;
+		}
+
+		.palta-switch:has(> :disabled)::after,
+		.palta-switch[data-state='checked']:has(> :disabled)::after {
+			background-color: GrayText;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

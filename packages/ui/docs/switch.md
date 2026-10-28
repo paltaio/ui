@@ -81,7 +81,7 @@ Other attributes, such as `name`, `value`, `disabled`, `id`, `aria-describedby`,
 - The thumb springs across, its leading edge ahead of the other, so it stretches a little on the way and settles without a bounce. The timing follows `--palta-duration-moderate`. A toggle while the thumb is moving turns it back from where it is, at the speed it has. A drag released with speed carries that speed on.
 - The track fades to its new fill over `--palta-duration-quick`.
 - Under reduced motion the thumb moves at once and a press does not stretch it.
-- Hover, on a pointer that can hover, lightens the thumb and lays `--palta-color-state-hover` over the edge of the track. Focus from the keyboard draws the focus ring of `Input` around the track.
+- Hover, on a pointer that can hover, lightens the thumb and turns the edge of the track to `--palta-color-control-edge-hover`. Focus from the keyboard draws the focus ring of `Input` around the track.
 - `aria-invalid="true"` turns the edge of the track and the focus ring to danger.
 
 ## Keyboard
@@ -97,6 +97,8 @@ An on switch submits its `value`, or `on` without one, under its `name`; an off 
 ## Accessibility
 
 The control is a native checkbox with `role="switch"` and `aria-checked`, so screen readers announce it as a switch that is on or off. Inside a `Field` the label names it, and the description and the error are read with it. Without a `Field`, wrap it in a `<label>` with the text, or set `aria-label`. Name the setting in the label, not the state: the switch says whether it is on.
+
+In forced colors the thumb is `CanvasText`, and `GrayText` when disabled.
 
 ## Styling hooks
 

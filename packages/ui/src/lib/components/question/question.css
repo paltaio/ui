@@ -12,14 +12,14 @@
 		min-inline-size: 0;
 		padding: var(--palta-space-1);
 		border-radius: calc(var(--palta-radius-md) + var(--palta-space-1));
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.palta-question[data-status='pending'] {
-		box-shadow: 0 0 0 1px var(--palta-color-border-default);
+		box-shadow: inset 0 0 0 1px var(--palta-color-border-default);
 	}
 
-	/* Centered on the ring and covering it, so focus shows one 2px line in the ring's place. */
+	/* Covers the ring and one pixel outside it, so focus shows one 2px line over the edge. */
 	.palta-question:focus-visible {
 		outline-offset: -1px;
 	}

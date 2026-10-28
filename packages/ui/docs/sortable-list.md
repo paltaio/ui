@@ -196,7 +196,7 @@ While the keys hold an item, the list shows it at its new place, and `items` and
 
 A mouse, touch, or pen press on the handle that moves 3 pixels up or down starts a drag. The row lifts and follows the pointer up and down, kept within the list; the rows it passes slide out of its way, and the place it leaves shows as a recessed slot where it will land. Releasing drops it there, and it settles into the slot. Escape, a cancelled pointer, or leaving the window puts it back. A click on the handle without moving changes nothing.
 
-A lifted row takes the overlay fill with a light sheen and the raised shadow, and the popover shadow while a pointer drags it. It keeps its size. A moved row slides from where it showed to its new place over `--palta-sortable-list-time`, and the rows a drag passes slide over `--palta-sortable-list-slide`. Under reduced motion, rows change place at once.
+A lifted row takes the overlay fill with a light sheen and `--palta-shadow-lifted`, and the popover shadow while a pointer drags it. It keeps its size. A moved row slides from where it showed to its new place over `--palta-sortable-list-time`, and the rows a drag passes slide over `--palta-sortable-list-slide`. Under reduced motion, rows change place at once.
 
 ## Announcements
 

@@ -37,6 +37,13 @@
 				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.16 }
 			}
 		},
+		"control-edge-hover": {
+			"$description": "Edge of a field under a hovering pointer.",
+			"$value": "{color.content.primary}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.15 }
+			}
+		},
 		"action": { "$value": "{color.accent}" },
 		"on-action": { "$value": "{color.on-accent}" },
 		"action-hover": {

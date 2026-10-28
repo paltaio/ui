@@ -1,9 +1,9 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 /*
- * A row of slots, each with the fill and raised edge of an Input box, and a transparent <input>
- * over them that takes every key, paste, and autofill. The slots draw the characters, the caret,
- * and the selection from the selection of the <input>.
+ * A row of slots, each with the fill, border edge and field shadow of an Input box, and a
+ * transparent <input> over them that takes every key, paste, and autofill. The slots draw the
+ * characters, the caret, and the selection from the selection of the <input>.
  *
  * The <input> lays its text out so that a click on a slot puts the caret after that slot's
  * character. Its text is the code with a space between groups, in a monospace font sized so that
@@ -23,7 +23,7 @@
 		--palta-code-input-gap: 6px;
 		--palta-code-input-group-gap: var(--palta-space-4);
 		--palta-code-input-pitch: calc(var(--palta-code-input-slot) + var(--palta-code-input-gap));
-		--palta-code-input-edge: transparent;
+		--palta-code-input-edge: var(--palta-color-border-default);
 
 		position: relative;
 		display: flex;
@@ -45,13 +45,11 @@
 		place-items: center;
 		inline-size: var(--palta-code-input-slot);
 		block-size: var(--palta-code-input-slot-height);
-		border: 1px solid transparent;
+		border: 1px solid var(--palta-code-input-edge);
 		border-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-control-fill);
-		box-shadow:
-			0 0 0 1px var(--palta-code-input-edge),
-			var(--palta-shadow-raised);
-		transition-property: color, background-color, box-shadow;
+		box-shadow: var(--palta-shadow-field);
+		transition-property: color, background-color, border-color, box-shadow;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-standard);
 	}
@@ -193,16 +191,16 @@
 	/* Touch screens keep :hover after a tap, so hover needs a hovering pointer. */
 	@media (hover: hover) {
 		.palta-code-input:hover {
-			--palta-code-input-edge: var(--palta-color-state-hover);
+			--palta-code-input-edge: var(--palta-color-control-edge-hover);
 		}
 	}
 
 	/*
-	 * Every slot of an invalid field has a danger edge, at 25% where an Input box has 40%: a row of
+	 * Every slot of an invalid field has a danger edge, at 30% where an Input box has 45%: a row of
 	 * slots draws the edge many times over, and the error message under the field carries the rest.
 	 */
 	.palta-code-input:has(.palta-code-input-control[aria-invalid='true']) {
-		--palta-code-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 25%, transparent);
+		--palta-code-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 30%, transparent);
 	}
 
 	.palta-code-input:has(.palta-code-input-control[aria-invalid='true']:focus-visible)
@@ -216,9 +214,7 @@
 
 	.palta-code-input:has(.palta-code-input-control[readonly]) .palta-code-input-slot {
 		background-color: transparent;
-		box-shadow:
-			0 0 0 1px var(--palta-code-input-edge),
-			0 0 0 1px var(--palta-color-border-default);
+		box-shadow: none;
 	}
 
 	.palta-code-input:has(.palta-code-input-control:disabled) {
@@ -231,7 +227,8 @@
 	}
 
 	.palta-code-input:has(.palta-code-input-control:disabled) .palta-code-input-slot {
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+		border-color: var(--palta-color-border-subtle);
+		box-shadow: none;
 	}
 
 	/*

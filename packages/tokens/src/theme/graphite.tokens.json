@@ -74,11 +74,20 @@
 			"$description": "The thumb of a switch that is on, over the action fill.",
 			"$value": [
 				{
-					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.25 },
+					"color": "{color.edge.solid}",
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 0, "unit": "px" },
 					"blur": { "value": 0, "unit": "px" },
-					"spread": { "value": 0.5, "unit": "px" }
+					"spread": { "value": 1, "unit": "px" },
+					"inset": true
 				},
 				{
 					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.25 },
@@ -93,19 +102,51 @@
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 3, "unit": "px" },
 					"spread": { "value": 0, "unit": "px" }
-				},
+				}
+			]
+		},
+		"raised": {
+			"$description": "Outlined controls without a border of their own: soft buttons, tracks, chips.",
+			"$value": [
 				{
-					"color": "{color.edge.solid}",
+					"color": "{color.edge.light}",
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 0, "unit": "px" },
 					"spread": { "value": 0, "unit": "px" },
 					"inset": true
+				},
+				{
+					"color": "{color.border.default}",
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 0, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 1, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.2 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 2, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
 				}
 			]
 		},
-		"raised": {
-			"$description": "Outlined controls: soft buttons, select triggers, selected segments, text fields, checkboxes.",
+		"field": {
+			"$description": "Fields, whose edge is their border: text fields, checkboxes, radios, switch tracks.",
+			"$value": [
+				{
+					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.2 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 2, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
+				}
+			]
+		},
+		"lifted": {
+			"$description": "A row held or settling over the rows around it.",
 			"$value": [
 				{
 					"color": "{color.edge.light}",
@@ -142,6 +183,14 @@
 					"inset": true
 				},
 				{
+					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 0, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 1, "unit": "px" },
+					"inset": true
+				},
+				{
 					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.3 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
@@ -166,7 +215,15 @@
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 0, "unit": "px" },
 					"blur": { "value": 0, "unit": "px" },
-					"spread": { "value": 1, "unit": "px" }
+					"spread": { "value": 1, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 2, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
 				}
 			]
 		},

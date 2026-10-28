@@ -122,8 +122,15 @@ test('rest, focus, disabled, read-only and invalid look as they do on Input', as
 	const field = (name: string) => page.getByRole('textbox', { name, exact: true }).element();
 	/** A style of the given property, as an element next to the fields computes it. */
 	const beside = (property: string, value: string) => computed(property, value, field('Summary'));
-	const raised = (edge: string) =>
-		beside('box-shadow', `0 0 0 1px ${edge}, var(--palta-shadow-raised)`);
+	/** The edge of a field: the color of its 1px border, and the shadow under it. */
+	const edge = (name: string) => {
+		const style = getComputedStyle(field(name));
+		return [style.borderTopColor, style.boxShadow];
+	};
+	const fieldEdge = (color: string) => [
+		beside('color', color),
+		beside('box-shadow', 'var(--palta-shadow-field)')
+	];
 	const mix = (color: string, amount: number) =>
 		beside('color', `color-mix(in oklab, var(${color}) ${amount}%, transparent)`);
 	const outline = (name: string) => {
@@ -137,22 +144,20 @@ test('rest, focus, disabled, read-only and invalid look as they do on Input', as
 	await userEvent.unhover(release);
 	await Promise.all(release.getAnimations().map((animation) => animation.finished));
 	const rest = getComputedStyle(release);
-	expect(rest.borderTopColor).toBe('rgba(0, 0, 0, 0)');
 	expect(rest.backgroundColor).toBe(beside('background-color', 'var(--palta-color-control-fill)'));
-	expect(rest.boxShadow).toBe(raised('transparent'));
+	expect(edge('Release notes')).toEqual(fieldEdge('var(--palta-color-border-default)'));
 
 	const disabled = getComputedStyle(field('Reason'));
-	expect(disabled.boxShadow).toBe(
-		beside('box-shadow', '0 0 0 1px var(--palta-color-border-subtle)')
-	);
+	expect(edge('Reason')).toEqual([beside('color', 'var(--palta-color-border-subtle)'), 'none']);
 	expect(disabled.color).toBe(beside('color', 'var(--palta-color-content-disabled)'));
 	expect(disabled.resize).toBe('none');
 
 	const readonly = getComputedStyle(field('Rollback plan'));
 	expect(readonly.backgroundColor).toBe('rgba(0, 0, 0, 0)');
-	expect(readonly.boxShadow).toBe(
-		beside('box-shadow', '0 0 0 1px transparent, 0 0 0 1px var(--palta-color-border-default)')
-	);
+	expect(edge('Rollback plan')).toEqual([
+		beside('color', 'var(--palta-color-border-default)'),
+		'none'
+	]);
 	expect(readonly.color).toBe(beside('color', 'var(--palta-color-content-secondary)'));
 	expect(readonly.resize).toBe('none');
 	await userEvent.click(field('Rollback plan'));
@@ -161,10 +166,12 @@ test('rest, focus, disabled, read-only and invalid look as they do on Input', as
 		.element(field('Rollback plan'))
 		.toHaveValue('Restore the snapshot taken before the update.');
 
-	const danger = raised('color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)');
-	expect(getComputedStyle(field('Summary')).boxShadow).toBe(danger);
+	const danger = fieldEdge(
+		'color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)'
+	);
+	expect(edge('Summary')).toEqual(danger);
 	await userEvent.click(field('Summary'));
-	expect(getComputedStyle(field('Summary')).boxShadow).toBe(danger);
+	expect(edge('Summary')).toEqual(danger);
 	expect(outline('Summary')).toEqual(ring(mix('--palta-color-status-danger', 60)));
 	await userEvent.click(release);
 	expect(outline('Release notes')).toEqual(ring(mix('--palta-color-accent', 45)));

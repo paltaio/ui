@@ -69,4 +69,4 @@ A button with `aria-haspopup` and `aria-expanded="true"`, as `DropdownMenu.Trigg
 | `size`    | `'sm' \| 'md'`                               | `'md'`   | Applies to every button inside |
 | `ref`     | `HTMLDivElement`                             |          | Bindable                       |
 
-The group renders `role="group"`; give it an `aria-label` naming what the buttons act on. The group draws the fill, the outline, and the shadow, and the buttons inside are transparent segments with dividers between them.
+The group renders `role="group"`; give it an `aria-label` naming what the buttons act on. The group draws the fill, the outline, and the shadow, and the buttons inside are transparent segments with dividers between them. A hovered or pressed segment, or one whose menu is open, shows a tint inside the group's edge and keeps its size.

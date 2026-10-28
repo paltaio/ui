@@ -6,7 +6,15 @@ import { open } from './gallery.js';
 export async function openForced(page: Page, path: string) {
 	await page.emulateMedia({ forcedColors: 'active' });
 	await open(page, path);
-	const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
+	// WebKit matches the media query but paints the page's own colors.
+	const forced = await page.evaluate(() => {
+		const probe = document.createElement('div');
+		probe.style.backgroundColor = 'rgb(1, 2, 3)';
+		document.body.append(probe);
+		const painted = getComputedStyle(probe).backgroundColor;
+		probe.remove();
+		return matchMedia('(forced-colors: active)').matches && painted !== 'rgb(1, 2, 3)';
+	});
 	test.skip(!forced, 'the engine does not emulate forced colors');
 }
 

@@ -1,9 +1,9 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 /*
- * The box shared by the form controls listed in the first rule: the fill and raised edge of a soft
- * Button. The 1px border is transparent and the edge is a shadow outside the border box.
- * --palta-input-edge colors a 1px ring over that edge for hover, invalid, and checked.
+ * The box shared by the form controls listed in the first rule: a fill and a 1px border in the edge
+ * color. --palta-input-edge is that color, set by hover, invalid and checked. A disabled box sets
+ * border-color itself, so no checked rule can outrank it.
  */
 @layer palta.components {
 	.palta-input,
@@ -13,17 +13,15 @@
 	.palta-radio,
 	.palta-switch-input,
 	.palta-editable-text {
-		--palta-input-edge: transparent;
+		--palta-input-edge: var(--palta-color-border-default);
 
 		margin: 0;
-		border: 1px solid transparent;
+		border: 1px solid var(--palta-input-edge);
 		border-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-control-fill);
-		box-shadow:
-			0 0 0 1px var(--palta-input-edge),
-			var(--palta-shadow-raised);
+		box-shadow: var(--palta-shadow-field);
 		color: var(--palta-color-content-primary);
-		transition-property: color, background-color, box-shadow;
+		transition-property: color, background-color, border-color, box-shadow;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-standard);
 	}
@@ -205,7 +203,7 @@
 			.palta-switch-input
 		):hover,
 		.palta-editable-text[data-state='editing']:hover {
-			--palta-input-edge: var(--palta-color-state-hover);
+			--palta-input-edge: var(--palta-color-control-edge-hover);
 		}
 	}
 
@@ -234,7 +232,7 @@
 	.palta-switch-input[aria-invalid='true'],
 	.palta-radio-group[aria-invalid='true'] .palta-radio,
 	.palta-radio-group.palta-segments[aria-invalid='true'] {
-		--palta-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
+		--palta-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent);
 	}
 
 	.palta-input:has(> .palta-input-control[aria-invalid='true']:focus-visible),
@@ -250,9 +248,7 @@
 	.palta-input:has(> .palta-input-control[readonly]),
 	.palta-textarea[readonly] {
 		background: none;
-		box-shadow:
-			0 0 0 1px var(--palta-input-edge),
-			0 0 0 1px var(--palta-color-border-default);
+		box-shadow: none;
 		color: var(--palta-color-content-secondary);
 	}
 
@@ -263,8 +259,9 @@
 	.palta-radio:disabled,
 	.palta-switch-input:disabled,
 	.palta-editable-text:has(> .palta-editable-text-input:disabled) {
+		border-color: var(--palta-color-border-subtle);
 		background-color: var(--palta-color-control-fill);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+		box-shadow: none;
 		color: var(--palta-color-content-disabled);
 		cursor: not-allowed;
 	}

@@ -7,7 +7,7 @@
 		flex-direction: column;
 		min-inline-size: 0;
 		border-radius: var(--palta-radius-md);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.palta-tool-call-trigger {

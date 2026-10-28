@@ -2,9 +2,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stretchDurations, waitForAnimations } from './animation.js';
 import { highlighted } from './controls.js';
 import { example, open } from './gallery.js';
-import { box, center, within } from './geometry.js';
+import { box, center, rect, within } from './geometry.js';
 import { expectTurnaround, press } from './motion.js';
 import { expectPressThrough } from './overlay.js';
+import { brightnessAlong } from './paint.js';
 import { pixels } from './tokens.js';
 
 const trigger = (page: Page, section: string, name: string) =>
@@ -156,6 +157,66 @@ test.describe('layout', () => {
 		expect(edges).toHaveLength(3);
 		expect(spread(edges.map((e) => e.text)), 'label starts').toBeLessThanOrEqual(0.1);
 		expect(spread(edges.map((e) => e.detail)), 'detail ends').toBeLessThanOrEqual(0.1);
+	});
+});
+
+test.describe('edges at 3x', () => {
+	test.use({ deviceScaleFactor: 3 });
+
+	type Edges = { top: number; bottom: number };
+
+	/**
+	 * How much brighter the 1px edge is than the fill inside it, along the top and the bottom of the
+	 * box, on a column through its middle.
+	 */
+	const edges = async (target: Locator): Promise<Edges> => {
+		const page = target.page();
+		const b = await rect(target);
+		const x = center(b).x;
+		const from = { x, y: b.y - 1 };
+		const { values, scale } = await brightnessAlong(page, from, { x, y: b.y + b.height + 1 });
+		/** The device pixel in the middle of the CSS pixel row that starts at `y`. */
+		const row = (y: number) => values[Math.floor((y + 0.5 - Math.floor(from.y)) * scale)];
+		const bottom = b.y + b.height - 1;
+		return {
+			top: Math.round(row(b.y) - row(b.y + 1)),
+			bottom: Math.round(row(bottom) - row(bottom - 1))
+		};
+	};
+
+	test('a soft trigger draws the edge of the Input beside it, at rest and on hover, and the Button beside them stays lit along its top', async ({
+		page
+	}) => {
+		const row = example(page, 'Sizes next to Input and Button');
+		const select = row.getByRole('combobox').first();
+		const input = row.locator('[data-slot="input"]').first();
+		const button = row.getByRole('button', { name: 'Add', exact: true }).first();
+		await select.scrollIntoViewIfNeeded();
+		const settled = async (target: Locator) => {
+			await waitForAnimations(target);
+			return edges(target);
+		};
+
+		const expectEdgesOf = (trigger: Edges, field: Edges, state: string) => {
+			for (const side of ['top', 'bottom'] as const) {
+				expect(
+					Math.abs(trigger[side] - field[side]),
+					`${state}, ${side} edge: the trigger ${trigger[side]}, the Input ${field[side]}`
+				).toBeLessThanOrEqual(3);
+			}
+		};
+
+		await page.mouse.move(0, 0);
+		const field = await settled(input);
+		expectEdgesOf(await settled(select), field, 'at rest');
+		expect((await settled(button)).top, 'the top edge of the Button').toBeGreaterThan(
+			field.top + 3
+		);
+
+		await input.hover();
+		const hoveredField = await settled(input);
+		await select.hover();
+		expectEdgesOf(await settled(select), hoveredField, 'on hover');
 	});
 });
 

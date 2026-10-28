@@ -53,13 +53,15 @@ function chromeTransitions() {
 				animation instanceof CSSTransition && animation.playState === 'running'
 		)
 		.map((animation) => animation.transitionProperty)
-		.filter((property) => ['background-color', 'box-shadow', 'outline-color'].includes(property))
+		.filter((property) =>
+			['background-color', 'border-top-color', 'box-shadow', 'outline-color'].includes(property)
+		)
 		.sort();
 }
 
 test('the fill, edge and focus ring fade in and back out', async () => {
 	await render(Harness, { panelDuration: '2000ms' });
-	const chrome = ['background-color', 'box-shadow', 'outline-color'];
+	const chrome = ['background-color', 'border-top-color', 'box-shadow', 'outline-color'];
 
 	await userEvent.click(trigger());
 	await expect.element(field()).toHaveFocus();

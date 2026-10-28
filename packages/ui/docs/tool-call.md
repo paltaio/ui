@@ -151,4 +151,4 @@ Each section is a group named "Input", "Output", or "Error". The show-all button
 - Sections: `data-slot="tool-call-input"` or `"tool-call-output"`, `data-error`, `data-capped` while `code` has more than `lines` lines, `data-expanded` while all of them show. Inside: `tool-call-section-header`, `tool-call-label`, `tool-call-show-all`, `tool-call-rest` (the hidden lines, inside the `<code>`), and `tool-call-more` (the note).
 - Actions: `data-slot="tool-call-actions"`; each action `data-slot="tool-call-action"`.
 - The row is `--palta-control-sm` tall, and at least 44px under a coarse pointer, where actions and the show-all button also take taps 44px tall. The status icon takes the status color of its status. The chevron turns over `--palta-duration-panel`.
-- The root has no surface of its own, only a 1px `--palta-color-border-subtle` ring and `--palta-radius-md`.
+- The root has no surface of its own, only a 1px `--palta-color-border-subtle` ring inside its box and `--palta-radius-md`.

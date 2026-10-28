@@ -147,7 +147,7 @@ test('a palta-select is as tall as a medium Input, and its text is 16px on a coa
 	expect(rect(select).height).toBe(rect(input).height);
 });
 
-test('a palta-checkbox has the fill and raised edge of an Input, and the action color for both when checked', async () => {
+test('a palta-checkbox has the fill and edge of an Input, and the action color for both when checked', async () => {
 	await render(FieldHarness, { control: 'checkbox' });
 	const node = control().element() as HTMLInputElement;
 	const settle = () => Promise.all(node.getAnimations().map((animation) => animation.finished));
@@ -157,8 +157,11 @@ test('a palta-checkbox has the fill and raised edge of an Input, and the action 
 	expect(getComputedStyle(node).backgroundColor).toBe(
 		computed('background-color', 'var(--palta-color-control-fill)', node)
 	);
+	expect(getComputedStyle(node).borderTopColor).toBe(
+		computed('border-top-color', 'var(--palta-color-border-default)', node)
+	);
 	expect(getComputedStyle(node).boxShadow).toBe(
-		computed('box-shadow', '0 0 0 1px transparent, var(--palta-shadow-raised)', node)
+		computed('box-shadow', 'var(--palta-shadow-field)', node)
 	);
 
 	await userEvent.click(node);
@@ -167,8 +170,11 @@ test('a palta-checkbox has the fill and raised edge of an Input, and the action 
 	expect(getComputedStyle(node).backgroundColor).toBe(
 		computed('background-color', 'var(--palta-color-action)', node)
 	);
+	expect(getComputedStyle(node).borderTopColor).toBe(
+		computed('border-top-color', 'var(--palta-color-action)', node)
+	);
 	expect(getComputedStyle(node).boxShadow).toBe(
-		computed('box-shadow', '0 0 0 1px var(--palta-color-action), var(--palta-shadow-raised)', node)
+		computed('box-shadow', 'var(--palta-shadow-field)', node)
 	);
 });
 

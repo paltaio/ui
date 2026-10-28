@@ -135,7 +135,7 @@ In a `segmented` group the item is always a `<label>`, with the children in a `<
 
 - A click on a radio or its label checks it.
 - Checking grows the dot from the center over `--palta-duration-quick`. Under reduced motion it shows at once.
-- Hover, on a pointer that can hover, lays `--palta-color-state-hover` over the edge. Focus from the keyboard draws the focus ring of `Input`.
+- Hover, on a pointer that can hover, turns the edge to `--palta-color-control-edge-hover`. Focus from the keyboard draws the focus ring of `Input`.
 - `aria-invalid="true"` on the root turns the edge and the focus ring of every radio to danger. A segmented root draws the danger edge around its track.
 - In forced colors a segmented track has a `CanvasText` edge, the checked segment is `Highlight` with `HighlightText`, a disabled segment is `GrayText`, and the focus ring is `CanvasText` around the segment.
 - In a segmented group, the checked segment takes a fill in `--palta-color-control-fill-on` and primary text, which fade in over `--palta-duration-quick`, and hover, on a pointer that can hover, gives an unchecked segment a faint fill and primary text. Nothing slides between segments, and the text keeps its weight. A disabled segment keeps its place and its look, with disabled text.

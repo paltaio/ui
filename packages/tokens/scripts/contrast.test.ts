@@ -113,16 +113,18 @@ describe('contrast', () => {
 	/*
 	 * Tab text is `content.secondary`, selected tab text `content.primary`, and the line
 	 * `color.accent`. The line variant has no background, so its tabs sit on the surface. The
-	 * segmented list and the glide track are `control-fill` over the surface, and the selected
-	 * tab's pill is `control-fill-hover` over that.
+	 * segmented list and the glide track are `control-fill` over the surface. The selected tab's
+	 * pill is `control-fill-on` over that in the segmented list, and `control-fill-hover` in the
+	 * glide track.
 	 */
 	describe('tabs', () => {
 		const backdrops = (color: (path: string) => Color) =>
 			SURFACES.map((name) => {
 				const plain = surface(color, name);
 				const track = over(color('color.control-fill'), plain);
-				const pill = over(color('color.control-fill-hover'), track);
-				return { name, plain, track, pill };
+				const pill = over(color('color.control-fill-on'), track);
+				const glide = over(color('color.control-fill-hover'), track);
+				return { name, plain, track, pill, glide };
 			});
 
 		test('tab text is at least 8.0:1', () => {
@@ -141,19 +143,27 @@ describe('contrast', () => {
 			expect(failures).toEqual([]);
 		});
 
-		test('selected tab text is at least 10.7:1', () => {
-			const failures = below(10.7, (color) =>
-				backdrops(color).flatMap(({ name, plain, pill }) => [
-					{
-						label: `content.primary on surface.${name}`,
-						ratio: contrast(color('color.content.primary'), plain)
-					},
-					{
-						label: `content.primary on the pill over surface.${name}`,
+		test('selected tab text is at least 10.7:1, and 8.1:1 on the segmented pill', () => {
+			const failures = [
+				...below(10.7, (color) =>
+					backdrops(color).flatMap(({ name, plain, glide }) => [
+						{
+							label: `content.primary on surface.${name}`,
+							ratio: contrast(color('color.content.primary'), plain)
+						},
+						{
+							label: `content.primary on the glide pill over surface.${name}`,
+							ratio: contrast(color('color.content.primary'), glide)
+						}
+					])
+				),
+				...below(8.1, (color) =>
+					backdrops(color).map(({ name, pill }) => ({
+						label: `content.primary on the segmented pill over surface.${name}`,
 						ratio: contrast(color('color.content.primary'), pill)
-					}
-				])
-			);
+					}))
+				)
+			];
 			expect(failures).toEqual([]);
 		});
 
