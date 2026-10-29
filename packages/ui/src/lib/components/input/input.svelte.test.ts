@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { iconSearch } from '../../icons/index.js';
-import { computed, resolve, settle } from '../style.test.utils.js';
+import { computed, outline, resolve, settle } from '../style.test.utils.js';
 import CopyEndHarness from './CopyEndHarness.test.svelte';
 import Input from './Input.svelte';
 import InputHarness from './InputHarness.test.svelte';
@@ -31,12 +31,6 @@ const fieldEdge = (color: string, node: Element) => [
 	resolve(color, node),
 	computed('box-shadow', 'var(--palta-shadow-field)', node)
 ];
-
-/** The focus ring: its style, width, offset, and color. */
-const outline = (node: Element) => {
-	const style = getComputedStyle(node);
-	return [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor];
-};
 
 /** Paints the colors over each other, as the browser composites them, and reads back the pixel. */
 function paint(...colors: string[]) {

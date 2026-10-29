@@ -4,7 +4,7 @@ import { commands, page, server, userEvent, type Locator } from 'vitest/browser'
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { at, focus, frame, parkMouse, press, start, tab } from '../shared.test.utils.js';
-import { transitions } from '../style.test.utils.js';
+import { outline, transitions } from '../style.test.utils.js';
 import SelectHarness from './SelectHarness.test.svelte';
 import SelectItem from './SelectItem.svelte';
 import { content, highlighted, listbox, option, trigger, value } from './select.test.utils.js';
@@ -106,31 +106,25 @@ test('the trigger has aria-haspopup="listbox", and while open takes the look of 
 	expect(await look(node)).toEqual(closed);
 });
 
-/** The focus ring: its style, width, offset, and color. */
-const ring = (node: Element) => {
-	const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(node);
-	return [outlineStyle, outlineWidth, outlineOffset, outlineColor];
-};
-
 test('a soft trigger has the focus ring of the Input next to it, and a ghost one that of the Button', async () => {
 	const { rerender } = await render(SelectHarness);
 	const node = trigger().element();
 	const input = page.getByRole('textbox', { name: 'Host' });
 
 	await tab(trigger());
-	const soft = ring(node);
+	const soft = outline(node);
 	await userEvent.tab();
 	await expect.element(input).toHaveFocus();
-	expect(soft).toEqual(ring(input.element().parentElement!));
+	expect(soft).toEqual(outline(input.element().parentElement!));
 
 	await rerender({ variant: 'ghost' });
 	await tab(trigger());
-	const ghost = ring(node);
+	const ghost = outline(node);
 	await userEvent.tab();
 	await userEvent.tab();
 	const button = page.getByRole('button', { name: 'Add' });
 	await expect.element(button).toHaveFocus();
-	expect(ghost).toEqual(ring(button.element()));
+	expect(ghost).toEqual(outline(button.element()));
 	expect(ghost).not.toEqual(soft);
 });
 
@@ -147,7 +141,7 @@ test('an invalid trigger has a danger edge, and a danger focus ring', async () =
 
 	await tab(trigger());
 	danger.style.color = 'color-mix(in oklab, var(--palta-color-status-danger) 60%, transparent)';
-	expect(ring(node)).toEqual(['solid', '2px', '1px', getComputedStyle(danger).color]);
+	expect(outline(node)).toEqual(['solid', '2px', '1px', getComputedStyle(danger).color]);
 
 	await rerender({ variant: 'ghost' });
 	danger.style.color = 'var(--palta-color-status-danger)';

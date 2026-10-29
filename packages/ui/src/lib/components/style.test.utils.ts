@@ -44,6 +44,20 @@ export const resolve = (color: string, within: Element) => computed('color', col
 
 export const rect = (element: Element) => element.getBoundingClientRect();
 
+/** The focus ring: its style, width, offset, and color. */
+export const outline = (node: Element) => {
+	const style = getComputedStyle(node);
+	return [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor];
+};
+
+/** The focus ring of a list row, `outline: 1px solid var(--palta-focus-line)` at -1px. */
+export const rowRing = (node: Element) => [
+	'solid',
+	'1px',
+	'-1px',
+	resolve('var(--palta-focus-line)', node)
+];
+
 /** The box inside the border and padding of an element, in viewport coordinates. */
 export function contentBox(element: Element) {
 	const box = element.getBoundingClientRect();

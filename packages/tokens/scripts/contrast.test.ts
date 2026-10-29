@@ -110,6 +110,28 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
+	// The ring is drawn inside the row, over its fill.
+	test('the row focus ring is at least 3:1 on every surface, bare and under the hover and selected fills', () => {
+		const failures = below(3, (color) =>
+			SURFACES.flatMap((name) => {
+				const ring = color('focus-line');
+				const plain = surface(color, name);
+				return [
+					{ label: `focus-line on surface.${name}`, ratio: contrast(ring, plain) },
+					{
+						label: `focus-line on surface.${name} under state.hover`,
+						ratio: contrast(ring, over(color('color.state.hover'), plain))
+					},
+					{
+						label: `focus-line on surface.${name} under state.selected`,
+						ratio: contrast(ring, over(color('color.state.selected'), plain))
+					}
+				];
+			})
+		);
+		expect(failures).toEqual([]);
+	});
+
 	/*
 	 * Tab text is `content.secondary`, selected tab text `content.primary`, and the line
 	 * `color.accent`. The line variant has no background, so its tabs sit on the surface. The
