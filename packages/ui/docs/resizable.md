@@ -100,7 +100,7 @@ On a narrow screen a panel can open over the page as a sheet from the end edge i
 
 ```svelte
 <script>
-	import { Breakpoint } from '@palta/ui';
+	import { Breakpoint, Button, Resizable } from '@palta/ui';
 
 	const narrow = new Breakpoint('panel');
 	let collapsed = $state(false);
@@ -112,20 +112,30 @@ On a narrow screen a panel can open over the page as a sheet from the end edge i
 	}
 </script>
 
-<Resizable.Panel
-	defaultSize={288}
-	unit="px"
-	collapsible
-	bind:collapsed
-	sheet={narrow.below}
-	bind:sheetOpen
-	label="Details"
->
-	...
-</Resizable.Panel>
+<Resizable.Group>
+	<Resizable.Panel minSize={240} unit="px">
+		<main>
+			<Button onclick={toggle}>Details</Button>
+			...
+		</main>
+	</Resizable.Panel>
+	<Resizable.Handle class="details-handle" aria-label="Resize details" />
+	<Resizable.Panel
+		class="details"
+		defaultSize={288}
+		unit="px"
+		collapsible
+		bind:collapsed
+		sheet={narrow.below}
+		bind:sheetOpen
+		label="Details"
+	>
+		...
+	</Resizable.Panel>
+</Resizable.Group>
 ```
 
-`narrow.below` is `false` on the server and until the page mounts, so the panel starts in the group. To keep it out of the first paint on a narrow screen, give the panel and its handle a class and hide them below the same width, the `panel` token's 960px:
+`narrow.below` is `false` on the server and until the page mounts, so the panel starts in the group. To keep it out of the first paint on a narrow screen, hide the panel and its handle by their classes below the same width, the `panel` token's 960px:
 
 ```css
 @media not all and (min-width: 960px) {
@@ -230,7 +240,7 @@ Where a change leaves the panel's length as it is, it goes straight to `expanded
 | `grip` | `'off' \| 'always' \| 'near'` | `'off'` | Two lines of three dots centered on the line while open; `near` shows them while the mouse is within 24px |
 | `ref`  | `HTMLDivElement`              |         | Bindable                                                                                                  |
 
-Renders a `<div role="separator">` between two panels, which gets the attributes it does not name, such as `aria-label`. It resizes the panel before it when that panel has a `defaultSize`, and otherwise the panel after it. A panel takes one handle, so the handle after a panel that already has one resizes the panel after it. Put it between the two panels it divides, and give one of them a `defaultSize`. Without a panel to resize it is a plain line, out of the tab order. Its name defaults to the `resizePanel` message of `Config` ("Resize panel"); give it one that names the panel, such as "Resize terminal".
+Renders a `<div role="separator">` between two panels, which gets the attributes it does not name, such as `aria-label`. It resizes the panel before it when that panel has a `defaultSize`, and otherwise the panel after it. A panel takes one handle, so the handle after a panel that already has one resizes the panel after it. Put it between the two panels it divides, and give one of them a `defaultSize`. Without a panel to resize it is a plain line, out of the tab order, with no name unless the app gives one. With a panel, its name defaults to the `resizePanel` message of `Config` ("Resize panel"); give it one that names the panel, such as "Resize terminal".
 
 ## Behavior
 

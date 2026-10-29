@@ -4,7 +4,8 @@
 	let {
 		last = 'fill',
 		middle = false,
-		collapsed = false
+		collapsed = false,
+		unnamed = false
 	}: {
 		/** Whether the last panel fills the space left or has a size of its own. */
 		last?: 'fill' | 'sized';
@@ -12,6 +13,8 @@
 		middle?: boolean;
 		/** Collapses the last panel when it has a size. */
 		collapsed?: boolean;
+		/** Leaves out the aria-label of the handle before the last panel. */
+		unnamed?: boolean;
 	} = $props();
 </script>
 
@@ -28,7 +31,11 @@
 				<p>Outline</p>
 			</Resizable.Panel>
 		{/if}
-		<Resizable.Handle aria-label="Resize c" />
+		{#if unnamed}
+			<Resizable.Handle />
+		{:else}
+			<Resizable.Handle aria-label="Resize c" />
+		{/if}
 		{#if last === 'sized'}
 			<Resizable.Panel
 				defaultSize={100}

@@ -197,6 +197,14 @@ test('between two panels that fill, the handle before a sized panel resizes it, 
 	expect(filled()).toBeCloseTo(401, 1);
 });
 
+test('a handle with no panel to resize gets no label', async () => {
+	await render(ResizableLayout, { unnamed: true });
+	const line = document.querySelectorAll('[data-slot="resizable-handle"]')[1];
+
+	expect(line.hasAttribute('aria-controls')).toBe(false);
+	expect(line.hasAttribute('aria-label')).toBe(false);
+});
+
 test('after a panel that fills, two sized panels in a row each take the handle before them', async () => {
 	await render(ResizableLayout, { last: 'sized' });
 	for (const name of ['b', 'c']) {

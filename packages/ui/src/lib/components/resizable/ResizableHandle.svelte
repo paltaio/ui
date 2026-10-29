@@ -89,7 +89,7 @@ size by double-click. Enter collapses and expands a collapsible panel.
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		bind:this={ref}
-		aria-label={config.messages.resizePanel}
+		aria-label={panel ? config.messages.resizePanel : undefined}
 		{...rest}
 		{@attach handle.attach}
 		{@attach grip === 'near' && proximity}
