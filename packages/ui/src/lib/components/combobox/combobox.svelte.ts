@@ -5,7 +5,8 @@ import type { Direction } from '../../config/context.js';
 import { isComposing } from '../../keys/composition.js';
 import { swallowClick } from '../../overlay/floating.svelte.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
-import { fold, isTouch, reveal } from '../../overlay/list.js';
+import { fold } from '../../overlay/list.js';
+import { ListCore, optionSelector, type ListStart } from '../../overlay/list-core.svelte.js';
 import type { ComboboxFilter } from './types.js';
 
 export interface ComboboxOptions {
@@ -36,15 +37,6 @@ export interface ComboboxOptions {
 	readonly filter: ComboboxFilter | false | undefined;
 }
 
-/**
- * Where the highlight goes when the list opens, and again each time the shown options change until
- * a key or the pointer moves it: `first` and `last` to the option of the value, else to that end;
- * `selected` only to the option of the value; `none` nowhere; `typed` to the first option.
- */
-type Start = 'first' | 'last' | 'selected' | 'none' | 'typed';
-
-const optionSelector = '[role="option"]';
-
 /** Shows an item when its label contains the text in the field, both folded. */
 const contains: ComboboxFilter = (item, inputValue) => fold(item.label).includes(fold(inputValue));
 
@@ -66,8 +58,8 @@ export class ComboboxState {
 	 */
 	anchorNode: HTMLElement | null = $state(null);
 	contentNode: HTMLElement | null = $state(null);
-	/** The option the keyboard acts on, in the open list. */
-	highlighted: HTMLElement | null = $state(null);
+	/** The highlight of the open list, which the keys and the pointer move. */
+	readonly list: ListCore;
 	/** The label of each value whose item has mounted, kept after the list closes. */
 	readonly labels = new SvelteMap<string, string>();
 	/** The items the filter shows, while they are in the DOM. */
@@ -82,8 +74,6 @@ export class ComboboxState {
 	#typed = $state(false);
 	/** The label the combobox last put in the field. */
 	#settled = $state('');
-	/** Where the highlight goes; `null` once the user has moved it. */
-	#start: Start | null = 'first';
 	/**
 	 * Set while the last press started on the anchor, so its click toggles the list: removes the
 	 * listener that clears it at the next press.
@@ -100,6 +90,17 @@ export class ComboboxState {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- rebuilt when items change, never mutated
 		this.#itemLabels = $derived(new Map(options.items?.map((item) => [item.value, item.label])));
 		this.layer = new Layer(getLayer(), () => this.open);
+		this.list = new ListCore({
+			options: () => this.#enabled(),
+			selected: () => {
+				const value = this.value;
+				if (!value) return undefined;
+				return this.#enabled().find((option) => option.dataset.value === value);
+			},
+			active: () => this.open,
+			enabled: (option) => this.#isEnabled(option),
+			choose: (option) => this.choose(option)
+		});
 		// The field starts with the label of the value, or with the text given while there is none.
 		if (options.value) this.#settle(false);
 	}
@@ -188,9 +189,9 @@ export class ComboboxState {
 		};
 	}
 
-	show(start: Start = 'first') {
+	show(start: ListStart = 'first') {
 		if (this.disabled) return;
-		this.#start = start;
+		this.list.start(start);
 		this.#options.setOpen(true);
 	}
 
@@ -237,45 +238,6 @@ export class ComboboxState {
 		this.#settle();
 	}
 
-	/**
-	 * Moves the highlight once the open list is in the DOM, and after the text typed or the shown
-	 * options change. The content calls it.
-	 */
-	sync() {
-		const options = this.#enabled();
-		const start = this.#start;
-		if (start === null) {
-			if (this.highlighted && !options.includes(this.highlighted)) this.highlighted = null;
-			return;
-		}
-		const selected = this.value
-			? options.find((option) => option.dataset.value === this.value)
-			: undefined;
-		let option: HTMLElement | undefined;
-		if (start === 'typed') option = options[0];
-		else if (start === 'first') option = selected ?? options[0];
-		else if (start === 'last') option = selected ?? options.at(-1);
-		else if (start === 'selected') option = selected;
-		this.highlighted = option ?? null;
-		if (option && this.contentNode) reveal(this.contentNode, option);
-	}
-
-	/**
-	 * Scrolls the list so the highlighted option is in its middle. The content calls it once the
-	 * list has its size.
-	 */
-	revealHighlighted() {
-		if (this.highlighted && this.contentNode) reveal(this.contentNode, this.highlighted, true);
-	}
-
-	/** Highlights an option the user moved to, which ends the highlight following the results. */
-	#highlight(option: HTMLElement | undefined) {
-		if (!option) return;
-		this.#start = null;
-		this.highlighted = option;
-		if (this.contentNode) reveal(this.contentNode, option);
-	}
-
 	#enabled(): HTMLElement[] {
 		const node = this.contentNode;
 		if (!node) return [];
@@ -291,7 +253,7 @@ export class ComboboxState {
 
 	#type(text: string) {
 		this.#typed = true;
-		this.#start = 'typed';
+		this.list.start('typed');
 		this.#options.setInputValue(text);
 		if (!this.open) this.show('typed');
 	}
@@ -316,27 +278,14 @@ export class ComboboxState {
 			return;
 		}
 
-		if (key === 'ArrowDown' || key === 'ArrowUp') {
+		if ((key === 'ArrowDown' || key === 'ArrowUp') && !this.open) {
 			// Prevented, so the caret stays where it is.
 			event.preventDefault();
-			if (!this.open) {
-				this.show(event.altKey ? 'none' : key === 'ArrowDown' ? 'first' : 'last');
-				return;
-			}
-			const options = this.#enabled();
-			const index = this.highlighted ? options.indexOf(this.highlighted) : -1;
-			let to: number;
-			if (index === -1) to = key === 'ArrowDown' ? 0 : options.length - 1;
-			else to = key === 'ArrowDown' ? index + 1 : index - 1;
-			this.#highlight(options[Math.max(0, Math.min(options.length - 1, to))]);
+			this.show(event.altKey ? 'none' : key === 'ArrowDown' ? 'first' : 'last');
 			return;
 		}
 
-		if (key === 'Enter' && this.open) {
-			// Prevented, so the form around the field does not submit.
-			event.preventDefault();
-			if (this.highlighted) this.choose(this.highlighted);
-		}
+		this.list.keydown(event);
 	}
 
 	/** Listeners for the text field. */
@@ -421,23 +370,7 @@ export class ComboboxState {
 	/** Listeners for the open list. Presses in it keep focus in the field. */
 	attachContent = (node: HTMLElement) => {
 		this.contentNode = node;
-		const optionOf = (event: Event) => {
-			const target = event.target instanceof Element ? event.target.closest(optionSelector) : null;
-			return target instanceof HTMLElement && node.contains(target) ? target : null;
-		};
-		const off = [
-			this.layer.attach(node),
-			on(node, 'mousedown', (event) => event.preventDefault()),
-			on(node, 'pointermove', (event) => {
-				const option = optionOf(event);
-				if (isTouch(event) || !option || !this.open || option === this.highlighted) return;
-				if (this.#isEnabled(option)) this.#highlight(option);
-			}),
-			on(node, 'click', (event) => {
-				const option = optionOf(event);
-				if (option && this.open) this.choose(option);
-			})
-		];
+		const off = [this.layer.attach(node), this.list.attach(node)];
 		return () => {
 			for (const stop of off) stop();
 			if (this.contentNode === node) this.contentNode = null;
@@ -485,8 +418,7 @@ export class ComboboxState {
 		);
 		return () => {
 			stop();
-			this.#start = 'first';
-			this.highlighted = null;
+			this.list.reset();
 		};
 	}
 }

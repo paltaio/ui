@@ -7,6 +7,7 @@ region that announces the text of `Combobox.Empty`.
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import { getConfig, type Direction } from '../../config/context.js';
+	import { ListStatus } from '../../overlay/list-core.svelte.js';
 	import { ComboboxState, setCombobox } from './combobox.svelte.js';
 	import type { ComboboxFilter } from './types.js';
 	import './combobox.css';
@@ -148,24 +149,18 @@ region that announces the text of `Combobox.Empty`.
 		untrack(() => combobox.follow());
 	});
 
-	/** Milliseconds after the last change before the Empty text is announced. */
-	const announceDelay = 1400;
-	let announcement = $state('');
+	const status = new ListStatus(
+		() => combobox.inputNode !== null && document.activeElement === combobox.inputNode
+	);
 
 	// The region empties at once on any change to the text typed or to the Empty that shows, and
 	// takes the Empty text once typing pauses, so a screen reader reads the result rather than every
-	// keystroke. Emptied first, a message the same as the last one is read again.
+	// keystroke.
 	$effect(() => {
-		announcement = '';
 		void combobox.text;
-		const text = combobox.emptyText;
-		if (!combobox.open || !text) return;
-		const timer = setTimeout(() => {
-			if (combobox.inputNode && document.activeElement === combobox.inputNode) announcement = text;
-		}, announceDelay);
-		return () => clearTimeout(timer);
+		return status.say(combobox.open ? combobox.emptyText : null);
 	});
 </script>
 
 {@render children?.()}
-<span class="palta-combobox-status" data-slot="combobox-status" role="status">{announcement}</span>
+<span class="palta-combobox-status" data-slot="combobox-status" role="status">{status.text}</span>

@@ -70,7 +70,7 @@ and kept in view.
 	function revealOnce() {
 		if (reveal !== 'pending' || !placed) return;
 		reveal = 'done';
-		combobox.revealHighlighted();
+		combobox.list.reveal(true);
 	}
 
 	// The highlight is placed once the open list is in the DOM, and again after the typed text or
@@ -85,7 +85,7 @@ and kept in view.
 		void combobox.query;
 		void combobox.shown.size;
 		untrack(() => {
-			combobox.sync();
+			combobox.list.sync();
 			if (reveal === 'closed') reveal = 'pending';
 			revealOnce();
 		});

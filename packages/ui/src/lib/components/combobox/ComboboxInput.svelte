@@ -88,7 +88,7 @@ the root, or `required` on the input, it also renders the hidden input the form 
 		'aria-autocomplete': 'list',
 		'aria-expanded': combobox.open ? 'true' : 'false',
 		'aria-controls': combobox.contentNode ? combobox.contentId : undefined,
-		'aria-activedescendant': (combobox.open && combobox.highlighted?.id) || undefined,
+		'aria-activedescendant': (combobox.open && combobox.list.highlighted?.id) || undefined,
 		'aria-required': isRequired ? 'true' : undefined,
 		disabled: combobox.disabled,
 		'data-state': combobox.open ? 'open' : 'closed',

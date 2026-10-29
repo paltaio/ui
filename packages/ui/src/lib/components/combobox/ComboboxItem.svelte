@@ -39,7 +39,9 @@ One choice of the combobox, with `role="option"` and a check at the end while se
 	const combobox = getCombobox('Combobox.Item');
 	const group = getComboboxGroup();
 	const selected = $derived(combobox.value === value);
-	const highlighted = $derived(combobox.highlighted !== null && combobox.highlighted === ref);
+	const highlighted = $derived(
+		combobox.list.highlighted !== null && combobox.list.highlighted === ref
+	);
 	const shown = $derived(combobox.shows(value, label ?? combobox.labelOf(value) ?? ''));
 
 	/** Gives the combobox the label of the value, for the field and the filter. */
