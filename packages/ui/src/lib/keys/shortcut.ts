@@ -77,12 +77,22 @@ const isFunctionKey = (key: string) => /^F\d+$/.test(key);
 export function parseShortcut(value: string): ResolvedKeys | { error: string } {
 	const parts = value.toLowerCase().split('+');
 	const last = parts.pop() ?? '';
+	if (parts.includes('')) {
+		return {
+			error: `"${value}" has a "+" with nothing before it; write the + key as "plus", such as "mod+plus"`
+		};
+	}
 	const key = named.get(last) ?? (last.length === 1 ? last : undefined);
 	const unknown = parts.filter((part) => !isModifier(part));
-	if (key === undefined || unknown.length > 0) {
-		if (key === undefined) unknown.push(last || value);
+	if (key === undefined && last !== '' && !isModifier(last)) unknown.push(last);
+	if (unknown.length > 0) {
 		return {
 			error: `"${value}" has parts it does not know (${unknown.join(', ')}); use modifiers mod, ctrl, meta, alt, shift and one key, such as "mod+b"`
+		};
+	}
+	if (key === undefined) {
+		return {
+			error: `"${value}" has no key; end it with one character or key name, such as "mod+b"`
 		};
 	}
 	const has = (modifier: Modifier) => parts.includes(modifier);

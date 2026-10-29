@@ -26,6 +26,27 @@ test('Shift with a character other than a letter, and an unknown part, are error
 	}
 });
 
+test('a shortcut with no key is an error that says it has no key', () => {
+	for (const value of ['', 'shift', 'ctrl+']) {
+		const result = parseShortcut(value);
+		expect(result, value).not.toHaveProperty('key');
+		const { error } = result as { error: string };
+		expect(error, value).toMatch(/has no key/);
+		expect(error, value).not.toMatch(/does not know/);
+	}
+});
+
+test('an empty part is an error that says to write the + key as plus', () => {
+	for (const value of ['+', 'mod++']) {
+		const result = parseShortcut(value);
+		expect(result, value).not.toHaveProperty('key');
+		const { error } = result as { error: string };
+		expect(error, value).toMatch(/plus/);
+		expect(error, value).not.toMatch(/does not know/);
+		expect(error, value).not.toContain('()');
+	}
+});
+
 test('defineHotkey warns in development for keys the browser keeps', () => {
 	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 	onTestFinished(() => warn.mockRestore());

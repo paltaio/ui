@@ -136,7 +136,7 @@ Renders a `<div>` that lays out the panel and the page in a row, as tall as the 
 | `breakpoint`        | `string`                              |           | A breakpoint token's name or a CSS length: below this viewport width the panel is a sheet                                                       |
 | `ref`               | `HTMLDivElement`                      |           | Bindable                                                                                                                                        |
 
-`shortcut` takes the key syntax of [hotkeys](hotkeys.md): modifiers, then one key, joined by `+`, such as `mod+b`, `alt+shift+s` or `mod+arrowleft`. `mod` is Control or Command, so `mod+b` is Ctrl+B and Cmd+B; in a text field it is the platform's key alone (see Behavior). A hotkey definition from `defineHotkey` can be remapped or turned off by its id in `Config`. In development, a shortcut with a part it does not know logs a warning and does nothing.
+`shortcut` takes the key syntax of [hotkeys](hotkeys.md): modifiers, then one key, joined by `+`, such as `mod+b`, `alt+shift+s` or `mod+arrowleft`. `mod` is Control or Command, so `mod+b` is Ctrl+B and Cmd+B; in a text field it is the platform's key alone (see Behavior). A hotkey definition from `defineHotkey` can be remapped or turned off by its id in `Config`. In development, a shortcut it cannot read logs a warning and does nothing.
 
 `breakpoint` takes what `Breakpoint` takes, such as `'panel'` or `'48rem'`, and defaults to the `breakpoint.sidebar` token (768px) from `@palta/tokens/breakpoints`. Setting `--palta-breakpoint-sidebar` in CSS does not move it; pass `breakpoint` instead. The root adds a `<style>` to the page head with a media query on the breakpoint.
 
