@@ -148,7 +148,8 @@ function dispatch(event: KeyboardEvent) {
 			if (!keys || !matchesShortcut(event, keys)) continue;
 			if (where && !allowedInText(keys, where, options?.inText)) continue;
 			if (options?.when && !options.when()) continue;
-			// A held key stays with the shortcut its first press reached, firing only if it repeats.
+			// A repeat of a held key stops at the first binding that matches it, unless that
+			// binding sets `repeat`.
 			if (event.repeat && !options?.repeat) {
 				event.preventDefault();
 				return;
@@ -243,7 +244,7 @@ function checkRegistration(binding: Binding) {
 	const keys = binding.keys();
 	if (keys && binding.scope.bindings.some((other) => sameKeys(other.keys(), keys))) {
 		console.warn(
-			`hotkey: two bindings in one scope take ${keysOf(keys)}; the one bound later fires.`
+			`hotkey: two bindings in one scope take ${keysOf(keys)}; the one bound later is tried first.`
 		);
 	}
 }
@@ -314,7 +315,7 @@ export function bindHotkey(
 			const keys = shown.keys;
 			if (options?.inText && keys && !allowedInText(keys, 'field', undefined)) {
 				console.warn(
-					`hotkey: "${nameOf(untrack(shortcut))}" sets inText, which reaches only Escape, F-keys and shortcuts with Control or Command.`
+					`hotkey: "${nameOf(untrack(shortcut))}" sets inText, which reaches only Escape, F-keys and shortcuts with Control or Command; on Apple platforms Control with a letter does not count.`
 				);
 			}
 		});

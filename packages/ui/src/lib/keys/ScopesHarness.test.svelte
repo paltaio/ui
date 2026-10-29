@@ -1,7 +1,7 @@
 <!--
-Two focus scopes side by side, "Editor" and "Panel", a binding in the document scope, fields
-outside both, and a help list of every definition with its keys. `hotkeys` goes to a `Config`
-around all of it.
+Two focus scopes side by side, "Editor" and "Panel", a binding in the document scope, an
+"Outside" button, a page scope "Pinned" when `page` has bindings, and a help list of every
+definition with its keys. `hotkeys` goes to a `Config` around all of it.
 -->
 <script lang="ts">
 	import Config from '../config/Config.svelte';

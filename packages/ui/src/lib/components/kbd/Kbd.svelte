@@ -1,8 +1,9 @@
 <!--
 @component
 A key cap: renders a `<kbd>` around the name of a key or a short combination. With `hotkey` it
-shows the keys of that shortcut in force, as one `<kbd>` holding a cap per key, and nothing while
-the shortcut is off.
+shows the keys of that shortcut in force as one `<kbd>` holding key caps: one cap for the whole
+combination on Apple platforms, one cap per key elsewhere. It renders nothing while the shortcut is
+off.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

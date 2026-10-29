@@ -18,7 +18,7 @@ import '@palta/ui/base.css';
 
 `styles.css` loads `base.css` and the stylesheet of every component at once, for builds that do not process the CSS imports of the component modules. Its `@import` rules name package exports, and the font files are referenced with relative `url()`, so the bundler must resolve package exports in CSS `@import` and rebase `url()` to the imported file.
 
-All palta styles sit in the cascade layers `palta.reset`, `palta.tokens`, `palta.base`, and `palta.components`, so any unlayered app CSS overrides them.
+All palta styles sit in the cascade layers `palta.reset`, `palta.tokens`, `palta.base`, and `palta.components`, so unlayered app CSS overrides them, except the declarations palta marks `!important`.
 
 ## Appearance
 
@@ -54,7 +54,7 @@ On a theme change `applyAppearance` adds the `palta-theme-swap` class to the roo
 
 - Every part renders `data-slot` with its name, such as `data-slot="button"`, and state as `data-*` attributes.
 - `class` takes a string, an array, or an object, as Svelte's `class` attribute does.
-- `ref` is bindable and holds the rendered element.
+- `ref` is bindable and holds the rendered element. `Icon` has no `ref`.
 - Attributes a component does not name go to its root element.
 - Icons come from `@palta/ui/icons` as `icon<Name>` exports.
 
@@ -66,6 +66,8 @@ To refuse or adjust a change, bind `open` to a getter and a setter. The componen
 
 ```svelte
 <script>
+	import { Collapsible } from '@palta/ui';
+
 	let open = $state(true);
 	let saved = $state(true);
 </script>

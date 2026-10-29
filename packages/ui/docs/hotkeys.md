@@ -135,7 +135,7 @@ A key handler meant to take a key before shortcuts goes on an element or on `doc
 
 ## Text fields
 
-In an `<input>` that takes text, a `<textarea>` or a `<select>`, only shortcuts that hold Control or Command fire, and Escape and F1 to F12. In an editing host, such as a `contenteditable` element or a rich-text editor, only Escape and F-keys fire, so the editor keeps its own Control and Command keys. Plain characters, Shift or Alt with a character, Enter, Tab, Space, arrows and the like never fire in either. `inText: true` adds Control and Command shortcuts in editing hosts; `inText: false` keeps a binding out of both.
+In an `<input>` that takes text, a `<textarea>` or a `<select>`, only shortcuts that hold Control or Command fire, and Escape and F1 to F12. In an editing host, such as a `contenteditable` element or a rich-text editor, only Escape and F-keys fire, so the editor keeps its own Control and Command keys. Plain characters, Shift or Alt with a character, Enter, Tab, Space, arrows and the like never fire in either. `inText: true` adds Control and Command shortcuts in editing hosts; `inText: false` keeps a binding out of both. On Apple platforms, Control with a letter does not count as holding Control.
 
 ## Character keys
 
@@ -145,7 +145,7 @@ No shortcut should be the only way to do something: each acts on a control on sc
 
 ## defineHotkey
 
-`defineHotkey(definition)` returns a frozen copy of the definition. In development it warns for keys it cannot read, for keys the browser keeps, such as Ctrl+W and Ctrl+T, and for keys people rely on, such as Ctrl+C or Command+1.
+`defineHotkey(definition)` returns a frozen copy of the definition. In development it warns for keys it cannot read, for keys the browser keeps, such as Ctrl+W and Ctrl+T, for keys people rely on, such as Ctrl+C, and for Command keys Apple platforms keep, such as Command+1.
 
 | Field   | Type     | Notes                                                    |
 | ------- | -------- | -------------------------------------------------------- |

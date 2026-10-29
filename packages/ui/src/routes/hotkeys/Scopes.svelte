@@ -1,8 +1,8 @@
 <!--
 @component
 Two focus scopes side by side, "Editor" and "Panel", each with a textarea and buttons. With
-`notes` the Editor also holds a "Notes editor" that binds `mod+k`; with `log` the backtick toggles
-the log in the document scope.
+`notes` the Editor also holds a "Notes editor" and binds `mod+k` with `inText`; with `log` the
+backtick toggles the log in the document scope.
 -->
 <script lang="ts">
 	import { Textarea } from '#lib';
