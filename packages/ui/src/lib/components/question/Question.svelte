@@ -44,13 +44,19 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 		return Object.keys(answer).length > 0 ? answer : undefined;
 	}
 
+	/** Whether an error asks for the text of an Other checked with an empty field. */
+	const emptyOther = (message: keyof Messages | undefined) =>
+		message === 'questionTypeOther' || message === 'questionTypeOrUncheckOther';
+
 	/** The message key of what the question still needs, or `undefined` when it can be sent. */
 	function check(question: QuestionItem, answer: Answer): keyof Messages | undefined {
 		if (question.kind === 'text') {
 			return question.optional || asText(answer)?.text.trim() ? undefined : 'questionType';
 		}
 		const { selected, other, notes } = asChoice(answer) ?? {};
-		if (other !== undefined && !other.trim()) return 'questionTypeOther';
+		if (other !== undefined && !other.trim()) {
+			return question.kind === 'single' ? 'questionTypeOther' : 'questionTypeOrUncheckOther';
+		}
 		if ((selected?.length ?? 0) > 0 || other !== undefined) return;
 		// Notes alone are not an answer the agent accepts, so they ask for a pick even when optional.
 		if (question.optional && !notes?.trim()) return;
@@ -191,7 +197,9 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 	let folding = $state(false);
 
 	const title = $derived(
-		source ? config.messages.questionFrom.replace('{source}', source) : config.messages.question
+		source
+			? config.messages.questionFrom.replace('{source}', () => source)
+			: config.messages.question
 	);
 	const statusText = $derived(statusLabel ?? config.messages[statuses[status].message]);
 	const list = $derived(new Intl.ListFormat(config.locale, { type: 'unit' }));
@@ -300,7 +308,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 
 	/** The control of a question's form part that a failed send moves focus to. */
 	function invalidControl(item: Element, question: QuestionItem, message: keyof Messages) {
-		if (message === 'questionTypeOther') return item.querySelector('.palta-question-other');
+		if (emptyOther(message)) return item.querySelector('.palta-question-other');
 		if (question.kind === 'text') return item.querySelector('.palta-question-text');
 		if (question.kind === 'multiple') {
 			return item.querySelector('input[type="checkbox"]:not(:disabled)');
@@ -387,8 +395,8 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 		const labels = [...known.map((option) => option.label), ...unknown];
 		const lines = [];
 		if (labels.length > 0) lines.push(list.format(labels));
-		if (other) lines.push(config.messages.questionOtherValue.replace('{text}', other));
-		if (notes) lines.push(config.messages.questionNotesAnswer.replace('{text}', notes));
+		if (other) lines.push(config.messages.questionOtherValue.replace('{text}', () => other));
+		if (notes) lines.push(config.messages.questionNotesAnswer.replace('{text}', () => notes));
 		return lines.join('\n');
 	}
 </script>
@@ -624,11 +632,11 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 											aria-label={config.messages.questionOtherAnswer}
 											aria-describedby={[
 												props['aria-labelledby'],
-												message === 'questionTypeOther' && props['aria-describedby']
+												emptyOther(message) && props['aria-describedby']
 											]
 												.filter(Boolean)
 												.join(' ')}
-											aria-invalid={message === 'questionTypeOther' ? 'true' : undefined}
+											aria-invalid={emptyOther(message) ? 'true' : undefined}
 											value={otherText(question)}
 											enterkeyhint={enterKeyHint}
 											oninput={(event) => typeOther(question, event.currentTarget.value)}

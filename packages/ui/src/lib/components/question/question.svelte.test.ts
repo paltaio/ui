@@ -400,6 +400,18 @@ test('Other checked and empty asks for the text even when optional, and focuses 
 	await expectError(db.prompt, '');
 });
 
+test('in multiple choice, an empty Other asks to type or uncheck Other, also with another box checked, and clears once unchecked', async () => {
+	await render(QuestionHarness, { questions: [checks] });
+
+	await checkbox('Other').click();
+	await send().click();
+	await checkbox('Lint').click();
+	await expectError(checks.prompt, 'Type your answer, or uncheck Other');
+
+	await checkbox('Other').click();
+	await expectError(checks.prompt, '');
+});
+
 test('asked again with an empty value, the form keeps no Other text or errors from the last round', async () => {
 	const onSubmit = vi.fn();
 	const { rerender } = await render(QuestionHarness, {
@@ -643,6 +655,18 @@ test('the record lists selections in option order, then Other, then notes on a l
 	expect(list('es')).not.toBe(list('en'));
 	await rerender({ locale: 'es' });
 	expect(recordAnswers()[0].startsWith(list('es'))).toBe(true);
+});
+
+test('the title and the record show the source, Other and notes exactly as given', async () => {
+	await render(QuestionHarness, {
+		questions: [checks],
+		source: 'ci $&',
+		status: 'answered',
+		answers: { checks: { other: 'Bench $&', notes: 'Fast $&' } }
+	});
+
+	await expect.element(root()).toHaveAccessibleName('Question from ci $& Answered');
+	expect(recordAnswers()).toEqual(['Other: Bench $&\nNotes: Fast $&']);
 });
 
 test('a record without answers shows the prompts, and an ended question says No answer', async () => {

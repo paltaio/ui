@@ -79,6 +79,9 @@ export const defaultMessages = {
 	questionSend: 'Send answer',
 	questionSendAll: 'Send answers',
 	questionType: 'Type an answer',
+	/** Error of a multiple choice question whose Other is checked with an empty field. */
+	questionTypeOrUncheckOther: 'Type your answer, or uncheck Other',
+	/** Error of a single choice question whose Other is checked with an empty field. */
 	questionTypeOther: 'Type your answer, or pick another option',
 	/** Label of a model's thinking that has no duration. */
 	reasoning: 'Reasoning',
