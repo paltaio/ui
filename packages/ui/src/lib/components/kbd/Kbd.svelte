@@ -15,7 +15,7 @@ off.
 
 	interface Props extends Omit<HTMLAttributes<HTMLElement>, 'class'> {
 		/** Shows the keys of this shortcut after the `Config` settings, in place of `children`. */
-		hotkey?: HotkeyDefinition;
+		hotkey?: HotkeyDefinition | string;
 		class?: ClassValue;
 		children?: Snippet;
 		ref?: HTMLElement | null;
