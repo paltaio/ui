@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames, waitForStillPage } from './animation.js';
 import { scrollTop } from './dom.js';
+import { openForced } from './forced-colors.js';
 import { open } from './gallery.js';
 import { center, line, visibleBox, type Box, type Point } from './geometry.js';
 import { expectInViewport, expectStill, inset, track, viewport, type Side } from './overlay.js';
@@ -314,6 +315,12 @@ test.describe('dialog', () => {
 			expect(returned, `${key} comes back to the first field`).toBe(true);
 		}
 		await expect(dialog).toBeVisible();
+	});
+
+	test('in forced colors the dialog has a 1px border', async ({ page }) => {
+		await openForced(page, '/dialog');
+		const dialog = await openDialog(page, 'Group settings');
+		await expect(dialog).toHaveCSS('border-top-width', '1px');
 	});
 
 	test('the page behind does not scroll or move while it is open', async ({ page }) => {

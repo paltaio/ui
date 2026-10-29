@@ -80,6 +80,16 @@ test('Cancel closes without the action', async () => {
 	await expect.element(trigger()).toHaveFocus();
 });
 
+test('AlertDialog.Content passes onCloseAutoFocus on', async () => {
+	const onCloseAutoFocus = vi.fn();
+	await render(AlertDialogHarness, { onCloseAutoFocus });
+	await trigger().click();
+
+	await cancel().click();
+	await expect.element(content()).not.toBeInTheDocument();
+	expect(onCloseAutoFocus).toHaveBeenCalled();
+});
+
 test('Action runs its click handler, then closes', async () => {
 	const onAction = vi.fn();
 	const onOpenChange = vi.fn();

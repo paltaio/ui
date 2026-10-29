@@ -48,6 +48,11 @@ the theme, font, and direction of its ancestors.
 		 * goes back or closes on a spring easing instead.
 		 */
 		easing?: string;
+		/**
+		 * Called once the dialog has closed, before it returns focus to the element focused before
+		 * it opened, or to the trigger. After `event.preventDefault()` it moves no focus.
+		 */
+		onCloseAutoFocus?: (event: Event) => void;
 		class?: ClassValue;
 		children?: Snippet;
 		ref?: HTMLDialogElement | null;
@@ -61,6 +66,7 @@ the theme, font, and direction of its ancestors.
 		escapeKeydownBehavior = 'close',
 		duration,
 		easing,
+		onCloseAutoFocus,
 		class: className,
 		children,
 		ref = $bindable(null),
@@ -106,6 +112,9 @@ the theme, font, and direction of its ancestors.
 		phase = 'closed';
 		node.inert = false;
 		held = null;
+		const event = new Event('closeautofocus', { cancelable: true });
+		onCloseAutoFocus?.(event);
+		if (event.defaultPrevented) return;
 		const active = document.activeElement;
 		if (active && active !== document.body && !node.contains(active)) return;
 		(opener?.isConnected ? opener : root.triggerNode)?.focus();

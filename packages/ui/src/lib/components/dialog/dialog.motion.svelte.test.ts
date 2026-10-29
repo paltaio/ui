@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frame } from '../shared.test.utils.js';
@@ -203,6 +203,32 @@ test('opening again while the dialog closes keeps it open', async () => {
 	expect(node.matches(':modal')).toBe(true);
 	expect(node.inert).toBe(false);
 	expect(opacity(node)).toBe(1);
+});
+
+test('opening again while the dialog closes does not call onCloseAutoFocus, and the next close calls it', async () => {
+	const onCloseAutoFocus = vi.fn();
+	const { rerender } = await render(DialogHarness, {
+		duration: 10000,
+		open: true,
+		onCloseAutoFocus
+	});
+	const node = dialog();
+	await complete(node);
+	await expect.poll(() => own(node)).toEqual([]);
+
+	await rerender({ open: false });
+	const closing = await transitions(node);
+	seek(closing, 0.5);
+	await rerender({ open: true });
+	await expect.element(content()).toHaveAttribute('data-state', 'open');
+	await complete(node, closing);
+	await expect.poll(() => own(node)).toEqual([]);
+	expect(onCloseAutoFocus).not.toHaveBeenCalled();
+
+	await rerender({ open: false });
+	await complete(node);
+	await expect.element(content()).not.toBeInTheDocument();
+	expect(onCloseAutoFocus).toHaveBeenCalled();
 });
 
 test('duration and easing time the dialog and backdrop transitions in both directions', async () => {

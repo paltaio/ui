@@ -135,16 +135,17 @@ Renders no element.
 
 ## Dialog.Content
 
-| Prop                      | Type                                                         | Default   | Notes                                                                    |
-| ------------------------- | ------------------------------------------------------------ | --------- | ------------------------------------------------------------------------ |
-| `side`                    | `'top' \| 'right' \| 'bottom' \| 'left' \| 'start' \| 'end'` |           | Makes the dialog a sheet along that edge                                 |
-| `swipe`                   | `boolean`                                                    | `true`    | Whether a swipe toward its edge closes a sheet. No effect without `side` |
-| `handle`                  | `boolean`                                                    | `false`   | Shows a grab bar on the inner edge of a `top` or `bottom` sheet          |
-| `interactOutsideBehavior` | `'close' \| 'ignore'`                                        | `'close'` | What a press on the backdrop does                                        |
-| `escapeKeydownBehavior`   | `'close' \| 'ignore'`                                        | `'close'` | What Escape does                                                         |
-| `duration`                | `number`                                                     |           | Milliseconds of the open and close animations                            |
-| `easing`                  | `string`                                                     |           | CSS easing function of the open and close animations                     |
-| `ref`                     | `HTMLDialogElement`                                          |           | Bindable                                                                 |
+| Prop                      | Type                                                         | Default   | Notes                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `side`                    | `'top' \| 'right' \| 'bottom' \| 'left' \| 'start' \| 'end'` |           | Makes the dialog a sheet along that edge                                                                                |
+| `swipe`                   | `boolean`                                                    | `true`    | Whether a swipe toward its edge closes a sheet. No effect without `side`                                                |
+| `handle`                  | `boolean`                                                    | `false`   | Shows a grab bar on the inner edge of a `top` or `bottom` sheet                                                         |
+| `interactOutsideBehavior` | `'close' \| 'ignore'`                                        | `'close'` | What a press on the backdrop does                                                                                       |
+| `escapeKeydownBehavior`   | `'close' \| 'ignore'`                                        | `'close'` | What Escape does                                                                                                        |
+| `duration`                | `number`                                                     |           | Milliseconds of the open and close animations                                                                           |
+| `easing`                  | `string`                                                     |           | CSS easing function of the open and close animations                                                                    |
+| `onCloseAutoFocus`        | `(event: Event) => void`                                     |           | Called once the dialog has closed, before it returns focus. `event.preventDefault()` keeps the dialog from moving focus |
+| `ref`                     | `HTMLDialogElement`                                          |           | Bindable                                                                                                                |
 
 Renders a `<dialog>` while the dialog is open or closing, and nothing while it is closed, so state inside it, such as a typed value, resets on each open. Attributes it does not name go to the `<dialog>`, except `id`, `open`, `role`, `aria-labelledby`, and `aria-describedby`, which it sets.
 
@@ -172,6 +173,7 @@ Renders a `<button type="button">` that closes the dialog. A click handler on it
 - The content is a native `<dialog>` opened with `showModal()`. It sits in the browser's top layer, above every other element whatever their `z-index`, and the rest of the page is inert: it takes no clicks, focus, or page search until the dialog closes.
 - The `<dialog>` renders where `Dialog.Content` is placed, so it takes the theme, font, and `dir` of its ancestors, such as a `data-theme` set on a section.
 - On open, focus moves to the first focusable element inside, in DOM order, or to an element inside with an `autofocus` attribute when there is one. With nothing focusable inside, the dialog itself takes focus. On close it returns to the element that had it before, or to the trigger.
+- `onCloseAutoFocus` runs once per close, after the dialog has left the top layer and the page takes input again, before the dialog returns focus. When it runs, the browser has already tried to return focus to the element focused before opening. After `event.preventDefault()` the dialog moves no focus. The event is never dispatched, so its `target` is `null`. Opening the dialog again during its closing animation cancels the close, and `onCloseAutoFocus` is not called. Removing an open or closing `Dialog.Content` does not call it.
 - Tab from the last focusable element inside moves focus to the first, and Shift+Tab from the first to the last, so focus stays in the dialog while it is open.
 - Escape, a press on the backdrop, `Dialog.Close`, and setting `open` to `false` close the dialog. With nested dialogs, Escape and the backdrop close only the topmost one.
 - With `escapeKeydownBehavior="ignore"`, Escape leaves the dialog open, but browsers limit how often a page can do that: after a few presses of Escape with no other input between, the browser closes the dialog, and `onOpenChange` reports it.
@@ -195,7 +197,7 @@ Keep the title short and specific, such as "Rename snapshot". An icon-only close
 
 - Content: `data-slot="dialog-content"`, `data-state` (`open` or `closed`), `data-side` on a sheet, and `data-dragging` while a drag moves a sheet. The backdrop is its `::backdrop`. While a drag moves a sheet, its `translate` is set inline.
 - Title, description, close button, and the default trigger: `data-slot="dialog-title"`, `"dialog-description"`, `"dialog-close"`, and `"dialog-trigger"`. The trigger also has `data-state`.
-- The content is a flex column with `--palta-space-4` between its children and `--palta-space-5` of padding, on `--palta-color-surface-overlay` with `--palta-shadow-modal` and `--palta-radius-lg`. It is `--palta-measure-dialog` (540px) wide, narrower on small screens, and at most the viewport height less `--palta-space-8` on each side. A description right after the title sits closer to it.
+- The content is a flex column with `--palta-space-4` between its children and `--palta-space-5` of padding, on `--palta-color-surface-overlay` with `--palta-shadow-modal` and `--palta-radius-lg`. It is `--palta-measure-dialog` (540px) wide, narrower on small screens, and at most the viewport height less `--palta-space-8` on each side. A description right after the title sits closer to it. In forced colors it has a 1px `CanvasText` border.
 - A sheet spans the full height of the viewport on the left, right, start, and end edges, at `--palta-measure-sheet` (360px) wide, with square corners. On the top and bottom edges it spans the full width, with `--palta-radius-lg` on its two inner corners.
 - The grab bar, `data-slot="dialog-handle"`, is `--palta-space-8` wide and `--palta-space-1` tall, centered `--palta-space-2` from the inner edge, inside the content's padding. It is `--palta-color-content-tertiary` at 45%, with `--palta-color-edge-solid` along its top.
 - The backdrop is `--palta-color-backdrop`, and 40% of it on a nested dialog.

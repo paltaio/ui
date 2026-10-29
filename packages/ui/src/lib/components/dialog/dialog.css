@@ -241,6 +241,13 @@
 		margin-block-start: calc(var(--palta-space-2) - var(--palta-space-4));
 	}
 
+	/* Forced colors drop the shadow, so a border draws the edge. */
+	@media (forced-colors: active) {
+		.palta-dialog-content {
+			border: 1px solid CanvasText;
+		}
+	}
+
 	@keyframes palta-dialog-exit {
 	}
 

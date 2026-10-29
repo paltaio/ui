@@ -27,9 +27,11 @@
 		escapeKeydownBehavior,
 		duration,
 		easing,
+		onCloseAutoFocus,
 		reducedMotion = false,
 		nested = false,
 		busy = false,
+		form = false,
 		theme,
 		dir,
 		tall = false
@@ -56,12 +58,15 @@
 		/** Without it motion is reduced. */
 		duration?: number;
 		easing?: string;
+		onCloseAutoFocus?: (event: Event) => void;
 		/** Reduces motion even when a duration is set. */
 		reducedMotion?: boolean;
 		/** Puts a second dialog inside the first. */
 		nested?: boolean;
 		/** Puts a spinner, which animates without end, inside the dialog. */
 		busy?: boolean;
+		/** Puts a `<form method="dialog">` with a Save button inside the dialog. */
+		form?: boolean;
 		theme?: string;
 		dir?: 'ltr' | 'rtl';
 		/** Makes the page taller than the viewport. */
@@ -104,6 +109,7 @@
 			{escapeKeydownBehavior}
 			{duration}
 			{easing}
+			{onCloseAutoFocus}
 			data-testid="content"
 		>
 			{#if title}
@@ -143,6 +149,9 @@
 			{/if}
 			{#if busy}
 				<Spinner />
+			{/if}
+			{#if form}
+				<form method="dialog"><button>Save</button></form>
 			{/if}
 			{#if nested}
 				<Dialog.Root>

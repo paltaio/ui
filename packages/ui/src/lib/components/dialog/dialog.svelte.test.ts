@@ -188,6 +188,61 @@ test('Dialog.Close closes the dialog', async () => {
 	await expect.element(trigger()).toHaveFocus();
 });
 
+test('after Dialog.Close, onCloseAutoFocus runs once, out of the top layer', async () => {
+	let modal: boolean | undefined;
+	const onCloseAutoFocus = vi.fn(() => {
+		modal = node.matches(':modal');
+	});
+	await render(DialogHarness, { onCloseAutoFocus });
+	await trigger().click();
+	const node = dialog();
+
+	await close().click();
+	await expect.element(content()).not.toBeInTheDocument();
+	expect(onCloseAutoFocus).toHaveBeenCalledOnce();
+	expect(modal).toBe(false);
+});
+
+/** Opens the dialog from a button outside it, then removes that button. */
+async function openFromGoneButton(rerender: (props: { open: boolean }) => Promise<void>) {
+	const opener = document.createElement('button');
+	document.body.append(opener);
+	opener.focus();
+	await rerender({ open: true });
+	await expect.element(content()).toBeVisible();
+	opener.remove();
+}
+
+test('after an onCloseAutoFocus handler prevents the default, focus stays on the body', async () => {
+	const { rerender } = await render(DialogHarness, {
+		onCloseAutoFocus: (event: Event) => event.preventDefault()
+	});
+	await openFromGoneButton(rerender);
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(content()).not.toBeInTheDocument();
+	expect(document.activeElement).toBe(document.body);
+});
+
+test('when the element focused before opening is gone, focus goes to the trigger', async () => {
+	const { rerender } = await render(DialogHarness);
+	await openFromGoneButton(rerender);
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(content()).not.toBeInTheDocument();
+	await expect.element(trigger()).toHaveFocus();
+});
+
+test('a <form method="dialog"> submit calls onCloseAutoFocus once', async () => {
+	const onCloseAutoFocus = vi.fn();
+	await render(DialogHarness, { form: true, onCloseAutoFocus });
+	await trigger().click();
+
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect.element(content()).not.toBeInTheDocument();
+	expect(onCloseAutoFocus).toHaveBeenCalledOnce();
+});
+
 test('Buttons from the child snippets are the trigger and the close button', async () => {
 	await render(DialogHarness, { button: true });
 
@@ -329,6 +384,15 @@ test('unmounting an open dialog unlocks the page', async () => {
 
 	await unmount();
 	expect(getComputedStyle(html).overflow).toBe(overflow);
+});
+
+test('unmounting an open dialog does not call onCloseAutoFocus', async () => {
+	const onCloseAutoFocus = vi.fn();
+	const { unmount } = await render(DialogHarness, { open: true, onCloseAutoFocus });
+	await expect.element(content()).toBeVisible();
+
+	await unmount();
+	expect(onCloseAutoFocus).not.toHaveBeenCalled();
 });
 
 test('warns in development when the dialog has no title', async () => {

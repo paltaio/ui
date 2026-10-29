@@ -13,7 +13,8 @@
 		keepOpen = false,
 		actionFirst = false,
 		escapeKeydownBehavior,
-		duration
+		duration,
+		onCloseAutoFocus
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
@@ -29,6 +30,7 @@
 		escapeKeydownBehavior?: DialogEscapeKeydownBehavior;
 		/** Without it motion is reduced. */
 		duration?: number;
+		onCloseAutoFocus?: (event: Event) => void;
 	} = $props();
 
 	function act(event: MouseEvent) {
@@ -50,7 +52,12 @@
 		{:else}
 			<AlertDialog.Trigger>Delete</AlertDialog.Trigger>
 		{/if}
-		<AlertDialog.Content {escapeKeydownBehavior} {duration} data-testid="content">
+		<AlertDialog.Content
+			{escapeKeydownBehavior}
+			{duration}
+			{onCloseAutoFocus}
+			data-testid="content"
+		>
 			{#if title}
 				<AlertDialog.Title>Delete the snapshot?</AlertDialog.Title>
 			{/if}

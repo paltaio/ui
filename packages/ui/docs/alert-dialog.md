@@ -179,12 +179,13 @@ The same parts as `Dialog.Trigger`, `Dialog.Title`, and `Dialog.Description`, wi
 
 ## AlertDialog.Content
 
-| Prop                    | Type                  | Default   | Notes                                                |
-| ----------------------- | --------------------- | --------- | ---------------------------------------------------- |
-| `escapeKeydownBehavior` | `'close' \| 'ignore'` | `'close'` | What Escape does                                     |
-| `duration`              | `number`              |           | Milliseconds of the open and close animations        |
-| `easing`                | `string`              |           | CSS easing function of the open and close animations |
-| `ref`                   | `HTMLDialogElement`   |           | Bindable                                             |
+| Prop                    | Type                     | Default   | Notes                                                                                                                   |
+| ----------------------- | ------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `escapeKeydownBehavior` | `'close' \| 'ignore'`    | `'close'` | What Escape does                                                                                                        |
+| `duration`              | `number`                 |           | Milliseconds of the open and close animations                                                                           |
+| `easing`                | `string`                 |           | CSS easing function of the open and close animations                                                                    |
+| `onCloseAutoFocus`      | `(event: Event) => void` |           | Called once the dialog has closed, before it returns focus. `event.preventDefault()` keeps the dialog from moving focus |
+| `ref`                   | `HTMLDialogElement`      |           | Bindable                                                                                                                |
 
 Renders a `<dialog>` with `role="alertdialog"`, sized and animated as a `Dialog.Content`. It has no `side` and no `interactOutsideBehavior`: a press on the backdrop does nothing.
 
