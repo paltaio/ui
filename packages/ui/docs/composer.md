@@ -113,7 +113,16 @@ Files dropped onto the text, or pasted into it, go to `onFiles` and land where t
 `canSubmit` decides whether Enter, `Composer.Send` and `submit()` send. This one waits for every upload:
 
 ```svelte
-<Composer.Root canSubmit={(v) => hasText(v) && !uploading.size}>...</Composer.Root>
+<script>
+	import { Composer } from '@palta/ui/composer';
+	import { SvelteSet } from 'svelte/reactivity';
+
+	// The ids of the labels still uploading: add each in `start`, delete it when its upload ends.
+	const uploading = new SvelteSet();
+	const hasContent = (v) => v.pieces.some((p) => typeof p !== 'string' || /\S/.test(p));
+</script>
+
+<Composer.Root canSubmit={(v) => hasContent(v) && uploading.size === 0}>...</Composer.Root>
 ```
 
 ### A command that acts at once

@@ -8,19 +8,37 @@ import { Breakpoint } from '@palta/ui';
 
 ```svelte
 <script>
-	import { Breakpoint, Resizable } from '@palta/ui';
+	import { Breakpoint, Button, Resizable } from '@palta/ui';
 
 	const narrow = new Breakpoint('panel');
 	let sheetOpen = $state(false);
 </script>
 
-<Resizable.Panel class="details" sheet={narrow.below} bind:sheetOpen label="Details">
-	...
-</Resizable.Panel>
+<Resizable.Group>
+	<Resizable.Panel minSize={240} unit="px">
+		<main>
+			{#if narrow.below}
+				<Button onclick={() => (sheetOpen = true)}>Details</Button>
+			{/if}
+			...
+		</main>
+	</Resizable.Panel>
+	<Resizable.Handle class="details-handle" aria-label="Resize details" />
+	<Resizable.Panel
+		class="details"
+		defaultSize={288}
+		unit="px"
+		sheet={narrow.below}
+		bind:sheetOpen
+		label="Details"
+	>
+		...
+	</Resizable.Panel>
+</Resizable.Group>
 
 <style>
 	@media not all and (min-width: 960px) {
-		:global(.details) {
+		:global(:is(.details, .details-handle)) {
 			display: none;
 		}
 	}

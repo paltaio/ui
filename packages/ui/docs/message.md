@@ -3,7 +3,17 @@
 `Message` is one turn in a transcript: who wrote it, when, what they wrote, and the buttons that act on it, such as copy, retry, and edit. Its parts are `Message.Root`, `Message.Header`, `Message.Author`, `Message.Time`, `Message.Body`, and `Message.Actions`.
 
 ```js
-import { Button, CopyButton, Marker, Message, Prose, Reasoning, ToolCall } from '@palta/ui';
+import {
+	Button,
+	CopyButton,
+	Marker,
+	Message,
+	Prose,
+	Reasoning,
+	StatusBadge,
+	Textarea,
+	ToolCall
+} from '@palta/ui';
 import { iconEdit, iconRefresh } from '@palta/ui/icons';
 ```
 
