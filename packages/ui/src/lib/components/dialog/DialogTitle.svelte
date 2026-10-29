@@ -16,7 +16,7 @@ The dialog's name, as an `<h2>`. The content is labelled by it.
 
 	let { class: className, children, ref = $bindable(null), ...rest }: Props = $props();
 
-	const root = getDialogRoot('Dialog.Title');
+	const root = getDialogRoot('Dialog.Title or AlertDialog.Title');
 
 	function attach() {
 		root.titleMounted = true;

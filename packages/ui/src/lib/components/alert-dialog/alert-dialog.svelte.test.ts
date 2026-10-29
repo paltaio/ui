@@ -1,8 +1,10 @@
 import axe from 'axe-core';
+import type { Component } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import AlertDialogHarness from './AlertDialogHarness.test.svelte';
+import * as AlertDialog from './index.js';
 import { action, content, trigger } from './alert-dialog.test.utils.js';
 
 const cancel = () => page.getByRole('button', { name: 'Keep it' });
@@ -139,6 +141,22 @@ test('warns in development without a title or a description', async () => {
 		expect.stringContaining('add an AlertDialog.Title'),
 		expect.stringContaining('add an AlertDialog.Description')
 	]);
+});
+
+test('a part outside AlertDialog.Root throws an error that names it as an AlertDialog part', async () => {
+	onTestFinished(() => {
+		vi.restoreAllMocks();
+	});
+	vi.spyOn(console, 'error').mockImplementation(() => {});
+	const parts: Record<string, Component> = {
+		Trigger: AlertDialog.Trigger,
+		Content: AlertDialog.Content,
+		Title: AlertDialog.Title,
+		Description: AlertDialog.Description
+	};
+	for (const [name, part] of Object.entries(parts)) {
+		await expect(async () => render(part)).rejects.toThrow(`AlertDialog.${name}`);
+	}
 });
 
 test('an open alert dialog has no axe violations, contrast included', async () => {

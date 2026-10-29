@@ -31,7 +31,7 @@ directly.
 		...rest
 	}: Props = $props();
 
-	const root = getDialogRoot('Dialog.Trigger');
+	const root = getDialogRoot('Dialog.Trigger or AlertDialog.Trigger');
 	const attachmentKey = createAttachmentKey();
 
 	function attach(node: HTMLElement) {

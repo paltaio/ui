@@ -16,7 +16,7 @@ A sentence or two that says what the dialog is for, as a `<p>`. The content is d
 
 	let { class: className, children, ref = $bindable(null), ...rest }: Props = $props();
 
-	const root = getDialogRoot('Dialog.Description');
+	const root = getDialogRoot('Dialog.Description or AlertDialog.Description');
 
 	function attach() {
 		root.descriptionMounted = true;
