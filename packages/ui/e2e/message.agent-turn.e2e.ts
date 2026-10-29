@@ -88,8 +88,11 @@ async function untilApproval(t: AgentTurn) {
 	await expect(t.status).toHaveText('read_file needs approval');
 }
 
-/** Waits for the answer to end and checks the order and timing of the announcements. */
-async function expectReplied(t: AgentTurn) {
+/**
+ * Waits for the answer to end and checks the order and timing of the announcements. `decided` is
+ * the call's status after Approve or Deny.
+ */
+async function expectReplied(t: AgentTurn, decided: 'running' | 'canceled') {
 	await expect(t.last).toBeVisible(step);
 	await expect(t.status).toHaveText('Assistant replied', step);
 	const final = await bodyLength(t);
@@ -97,11 +100,13 @@ async function expectReplied(t: AgentTurn) {
 	expect(said.map((a) => a.text)).toEqual([
 		'Assistant is replying',
 		'read_file needs approval',
+		'Assistant is replying',
 		'Assistant replied'
 	]);
 	expect(said[1].call, 'approval is announced once the call waits').toBe('waiting');
-	expect(said[2].body, 'the whole answer had arrived when it replied').toBe(final);
-	expect(said[2].streaming, 'the message stopped streaming when it replied').toBe(false);
+	expect(said[2].call, 'the reply is announced once the call is decided').toBe(decided);
+	expect(said[3].body, 'the whole answer had arrived when it replied').toBe(final);
+	expect(said[3].streaming, 'the message stopped streaming when it replied').toBe(false);
 }
 
 test.describe('agent turn', () => {
@@ -125,7 +130,7 @@ test.describe('agent turn', () => {
 		expect(await t.marker.count(), 'no marker while the call runs').toBe(0);
 		await expect(t.call).toHaveAttribute('data-status', 'done', step);
 		await expect(t.marker).toBeVisible();
-		await expectReplied(t);
+		await expectReplied(t, 'running');
 		await expect(t.denied).toHaveCount(0);
 
 		const found = await t.assistant.locator('[data-slot="message-body"]').evaluate((body, last) => {
@@ -192,7 +197,7 @@ test.describe('agent turn', () => {
 		await expect(t.approve).toHaveCount(0);
 		await expect(t.marker).toBeVisible();
 		await expect(t.denied).toBeVisible(step);
-		await expectReplied(t);
+		await expectReplied(t, 'canceled');
 	});
 
 	test('Reset stops the turn while it thinks or runs the call, and the next run starts over', async ({

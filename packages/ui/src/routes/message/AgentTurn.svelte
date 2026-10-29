@@ -97,8 +97,8 @@ a child agent. "Motion" animates the parts as they arrive and the question as it
 			idle: '',
 			thinking: 'Assistant is replying',
 			ask: `${source ?? 'Assistant'} asked a question`,
-			call: 'read_file needs approval',
-			answer: 'read_file needs approval',
+			call: call === 'waiting' ? 'read_file needs approval' : 'Assistant is replying',
+			answer: 'Assistant is replying',
 			replied: 'Assistant replied'
 		}[phase]
 	);
