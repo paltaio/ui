@@ -163,24 +163,24 @@ Your own input element, from the `child` snippet. Spread `props` onto an `<input
 
 Renders a visually hidden status region after its children, and no other element.
 
-| Prop                 | Type                                       | Default | Notes                                                                                   |
-| -------------------- | ------------------------------------------ | ------- | --------------------------------------------------------------------------------------- |
-| `value`              | `string`                                   |         | Bindable. The `value` of the selected item; `''` or `undefined` while none is           |
-| `onValueChange`      | `(value: string) => void`                  |         | Called when the user chooses an item with another value, or leaves the field empty      |
-| `inputValue`         | `string`                                   |         | Bindable. The text in the field                                                         |
-| `onInputValueChange` | `(inputValue: string) => void`             |         | Called when the user types, and when choosing or leaving puts a label back in the field |
-| `open`               | `boolean`                                  | `false` | Bindable                                                                                |
-| `onOpenChange`       | `(open: boolean) => void`                  |         | Called when typing, a key, the field, an item, or a press outside opens or closes it    |
-| `filter`             | `((item, inputValue) => boolean) \| false` |         | Whether an item shows for the text. `false` shows every item                            |
-| `name`               | `string`                                   |         | Submits the value with the form under this name                                         |
-| `required`           | `boolean`                                  | `false` | Blocks the form submit while no item is selected                                        |
-| `disabled`           | `boolean`                                  | `false` | Disables the field, which then never opens the list                                     |
-| `dir`                | `'ltr' \| 'rtl'`                           |         | Defaults to the direction set on `Config`                                               |
-| `items`              | `{ value: string; label: string }[]`       |         | The label of each value, for the field                                                  |
+| Prop                 | Type                                       | Default | Notes                                                                                                                                                       |
+| -------------------- | ------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`              | `string`                                   |         | Bindable. The `value` of the selected item; `''` or `undefined` while none is                                                                               |
+| `onValueChange`      | `(value: string) => void`                  |         | Called when the user chooses an item with another value, or leaves the field empty                                                                          |
+| `inputValue`         | `string`                                   |         | Bindable. The text in the field                                                                                                                             |
+| `onInputValueChange` | `(inputValue: string) => void`             |         | Called when the user types, and when choosing, leaving the field, or Escape resets the field to the label of the value, or to empty while there is no value |
+| `open`               | `boolean`                                  | `false` | Bindable                                                                                                                                                    |
+| `onOpenChange`       | `(open: boolean) => void`                  |         | Called when typing, a key, the field, an item, or a press outside opens or closes it, and when `disabled` closes it                                         |
+| `filter`             | `((item, inputValue) => boolean) \| false` |         | Whether an item shows for the text. `false` shows every item                                                                                                |
+| `name`               | `string`                                   |         | Submits the value with the form under this name                                                                                                             |
+| `required`           | `boolean`                                  | `false` | Blocks the form submit while no item is selected                                                                                                            |
+| `disabled`           | `boolean`                                  | `false` | Disables the field, which then never opens the list                                                                                                         |
+| `dir`                | `'ltr' \| 'rtl'`                           |         | Defaults to the direction set on `Config`                                                                                                                   |
+| `items`              | `{ value: string; label: string }[]`       |         | The label of each value, for the field                                                                                                                      |
 
 `onValueChange` and `onInputValueChange` are not called when `value` or `inputValue` changes from your code, or when a form reset puts back the first value.
 
-`inputValue` starts as the label of the value, or as the text you pass while there is no value. It takes the label of the value again when the user chooses an item, presses Escape a second time, or leaves the field, and when `value` or its label changes from outside while the user is not typing. In between it holds what the user types or your code writes.
+`inputValue` starts as the label of the value, or as the text you pass while there is no value. It takes the label of the value again when the user chooses an item, presses Escape while the list is closed, or leaves the field, and when `value` or its label changes from outside while the user is not typing. In between it holds what the user types or your code writes.
 
 Without `items`, a value set from the start shows as the value itself until its item first mounts, which happens when the list opens.
 
@@ -214,7 +214,7 @@ With `name` or `required` on the root, or `required` on the input, it also rende
 | `to`         | `HTMLElement \| string`                  |            | Element, or selector, the content renders at the end of |
 | `ref`        | `HTMLDivElement`                         |            | Bindable                                                |
 
-Renders a `<div role="listbox">` while the list is open or closing. Without `to`, it renders at the end of the open `Dialog.Content` it is in, or else at the end of `document.body`. Content rendered into `document.body` takes the theme and font of the page; set `to` to an element inside a `data-theme` subtree to keep that subtree's. `start` and `end` follow the direction of the root.
+Renders a `<div>` while the list is open or closing, with `role="listbox"` while an item shows. Without `to`, it renders at the end of the open `Dialog.Content` it is in, or else at the end of `document.body`. Content rendered into `document.body` takes the theme and font of the page; set `to` to an element inside a `data-theme` subtree to keep that subtree's. `start` and `end` follow the direction of the root.
 
 The list stays 8px inside the viewport: it flips to the opposite side when its own side has no room and shifts along its side. It is at least as wide as the field, never wider or taller than the room it has, at most 20rem tall, and scrolls inside when its items do not fit.
 

@@ -83,8 +83,10 @@ function change(before: CodeSelection, text: string) {
 /**
  * Turns the raw text of the field after an edit into the formatted text, the caret, and the code.
  * `before` is the text and selection before the edit, `text` and `caret` are after it. Characters
- * typed at a caret replace the characters after it. An edit that would make the code longer than
- * `length` is refused: the result is `before`.
+ * typed at a caret replace the characters after it. When an edit would make the code longer than
+ * `length`, inserted text that normalizes to exactly `length` characters becomes the code; if the
+ * field was empty or the edit replaced the whole code, the first `length` characters are kept; any
+ * other edit is refused, and the result is `before`.
  */
 export function edit(
 	before: CodeSelection,

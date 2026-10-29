@@ -3,7 +3,7 @@
 `Field` gives one form control a label, an optional description, and an optional error message, and wires them to it. The control is yours: render it from the `child` snippet and spread `props` onto it, whether it is an `Input`, a `Textarea`, a `Select.Trigger`, a `Combobox.Input`, a `Checkbox`, a `Switch`, a `RadioGroup.Root`, or a native `<select>` or `<input type="checkbox">`. Put a native select in a `<span class="palta-select">` and give a native checkbox the `palta-checkbox` class, and they take the edge, fill, and states of `Input`.
 
 ```js
-import { Checkbox, Field, Input, RadioGroup, Switch } from '@palta/ui';
+import { Button, Checkbox, Field, Input, RadioGroup, Switch } from '@palta/ui';
 ```
 
 ## Examples
@@ -61,15 +61,15 @@ A native checkbox with the `palta-checkbox` class has the look of `Checkbox`, wi
 </Field>
 ```
 
-| Prop          | Type                   | Default | Notes                                                      |
-| ------------- | ---------------------- | ------- | ---------------------------------------------------------- |
-| `label`       | `string`               |         | Required                                                   |
-| `description` | `string`               |         | Shown under the control                                    |
-| `error`       | `string`               |         | Shown under the control, which is invalid while it is set  |
-| `required`    | `boolean`              | `false` | Marks the label and sets `required` on the control         |
-| `optional`    | `boolean`              | `false` | Ends the label with "Optional", part of the control's name |
-| `child`       | `Snippet<[{ props }]>` |         | Renders the control; spread `props` onto it                |
-| `ref`         | `HTMLDivElement`       |         | Bindable                                                   |
+| Prop          | Type                   | Default | Notes                                                                                         |
+| ------------- | ---------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `label`       | `string`               |         | Required                                                                                      |
+| `description` | `string`               |         | Shown under the control                                                                       |
+| `error`       | `string`               |         | Shown under the control, which is invalid while it is set                                     |
+| `required`    | `boolean`              | `false` | Marks the label and sets `required` on the control                                            |
+| `optional`    | `boolean`              | `false` | Ends the label with the `optional` message, "Optional" by default, part of the control's name |
+| `child`       | `Snippet<[{ props }]>` |         | Renders the control; spread `props` onto it                                                   |
+| `ref`         | `HTMLDivElement`       |         | Bindable                                                                                      |
 
 `props` holds `id`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, and `required`. Other attributes go to the root `<div>`.
 

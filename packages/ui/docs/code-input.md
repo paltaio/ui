@@ -88,9 +88,9 @@ Each edit reads the text of the field as a code:
 - Typing overwrites: a character typed before the end of the code replaces the character in the slot with the focus ring, and the caret moves to the next slot. At the end of a full code typing changes nothing, and text typed over a selection replaces it.
 - After each edit the caret sits after the same code character as before the rewrite.
 - Focus from Tab, the label, or `focus()` puts the caret after the last character. A click or a tap on a filled slot, with focus or to give it, puts the caret after that slot's character, and on an empty slot, after the last character. The slot the next character goes into shows the focus ring and the caret.
-- The arrow keys, Home, and End move the caret, and with Shift the end of the selection, by one slot, across groups too.
+- The arrow keys move the caret, and with Shift the end of the selection, by one slot, across groups too. Home and End move it to the start of the code and past its last character.
 - Backspace at the start of a group deletes the last character of the group before it.
-- An edit that would make the code longer than `length` is handled in one of three ways. Text that holds a full code by itself, such as the same code pasted again, replaces the value. An edit that replaces the whole value, in an empty field or over a full selection, keeps the first `length` characters. Any other edit is undone, and the text and the caret stay where they were.
+- An edit that would make the code longer than `length` is handled in one of three ways. Inserted text that reads as exactly `length` code characters, such as the same code pasted again, replaces the value. An edit that replaces the whole value, in an empty field or over a full selection, keeps the first `length` characters. Any other edit is undone, and the text and the caret stay where they were.
 - Paste, drop, and autofill insert at the caret and follow the rule above for a code that would get too long. Copying gives the text with its spaces, which reads back as the same code.
 - While an input method composes text, the slots show the code the composition would give; the text of the `<input>` is rewritten when the composition ends.
 - Enter submits the form, as in any text field. The field handles no keys of its own.

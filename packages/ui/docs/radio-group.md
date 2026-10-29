@@ -135,7 +135,7 @@ In a `segmented` group the item is always a `<label>`, with the children in a `<
 
 - A click on a radio or its label checks it.
 - Checking grows the dot from the center over `--palta-duration-quick`. Under reduced motion it shows at once.
-- Hover, on a pointer that can hover, turns the edge to `--palta-color-control-edge-hover`. Focus from the keyboard draws the focus ring of `Input`.
+- Outside a segmented group, hover, on a pointer that can hover, turns the edge of an enabled, unchecked radio to `--palta-color-control-edge-hover`; a checked radio, and every radio of an invalid group, keeps its edge. Focus from the keyboard draws the focus ring of `Input`.
 - `aria-invalid="true"` on the root turns the edge and the focus ring of every radio to danger. A segmented root draws the danger edge around its track.
 - In forced colors a segmented track has a `CanvasText` edge, the checked segment is `Highlight` with `HighlightText`, a disabled segment is `GrayText`, and the focus ring is `CanvasText` around the segment.
 - In a segmented group, the checked segment takes a fill in `--palta-color-control-fill-on` and primary text, which fade in over `--palta-duration-quick`, and hover, on a pointer that can hover, gives an unchecked segment a faint fill and primary text. Nothing slides between segments, and the text keeps its weight. A disabled segment keeps its place and its look, with disabled text.
@@ -182,4 +182,4 @@ The root has `role="radiogroup"` and `aria-required` with `required`. A `Field` 
 - Root: `data-slot="radio-group"`, `data-variant`, `data-size`, and `data-orientation`. The items are `--palta-space-2` apart, or `--palta-space-4` across a row, in `--palta-text-small`.
 - Item: `data-slot="radio-group-item"` on the `<label>`, and `data-slot="radio-group-radio"` on the `<input>`. A radio lines up with the first line of its label.
 - The radio is a round 16px box with the fill, edge, hover, and focus ring of `Input`. Checked, it has a 6px dot in `--palta-color-action` and a soft action edge.
-- Segmented: the root also has the class `palta-segments`, each item's `<label>` the class `palta-segment` and `data-icon-only`, and each radio the class `palta-segment-input` in place of `palta-radio`. The checked look keys on `:checked`.
+- Segmented: the root also has the class `palta-segments`; each item's `<label>` has the class `palta-segment`, and `data-icon-only` when it has an icon and no children; and each radio has the class `palta-segment-input` in place of `palta-radio`. The checked look keys on `:checked`.

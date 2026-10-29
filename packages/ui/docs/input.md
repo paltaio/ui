@@ -121,7 +121,7 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 
 - The text never runs under the icon or the `end` content: they sit beside the `<input>` in the box, on the matching sides in a right-to-left page.
 - A press on the box or the icon puts the caret in the field. A press on a button or link in `end` does not.
-- Hover, on a pointer that can hover, turns the edge to `--palta-color-control-edge-hover`.
+- Hover, on a pointer that can hover, turns the edge of an enabled field to `--palta-color-control-edge-hover`; an invalid field keeps its danger edge.
 - Focus, from the keyboard or a click, draws the 2px focus ring of `Button` just outside the edge, in `--palta-color-accent` at 45%. Focus changes no size or position.
 - `aria-invalid="true"` turns the edge and the focus ring to danger. Pair it with a message, such as the `error` of a `Field`.
 - `disabled` gives the field a flat `--palta-color-border-subtle` edge and text in `--palta-color-content-disabled`. `readonly` gives it a flat edge that hover and `aria-invalid` recolor, no fill, and the value in the secondary color.
@@ -134,6 +134,6 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 
 - `data-slot="input"` and `data-size` on the box, `data-slot="input-control"` on the `<input>`, and `data-slot="input-end"` around the `end` content.
 - The box has a `--palta-color-control-fill` fill, a 1px border in `--palta-input-edge` for its edge, `--palta-shadow-field` under it, and `--palta-radius-md`. An `Input` and a `Button` of one size line up edge to edge. The box fills the width of its container.
-- `--palta-input-edge` on the box is the color of the edge: `--palta-color-border-default` at rest, and set by hover, `aria-invalid`, and a checked `Checkbox`, radio, or `Switch`.
+- `--palta-input-edge` on the box is the color of the edge: `--palta-color-border-default` at rest, and set by hover and `aria-invalid`. A checked or indeterminate `Checkbox`, and a checked radio, set it on their own box.
 - An icon `Button` or a `CopyButton` in `end` sits 2px inside the edge at `md` and 1px at `sm`, square, with its corners concentric to the box: 26px and 24px. A `Kbd` at the end sits as far from the end as from the top and bottom.
 - The placeholder and the icon are `--palta-color-content-tertiary`.

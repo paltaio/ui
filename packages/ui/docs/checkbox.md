@@ -85,7 +85,7 @@ Other attributes, such as `name`, `value`, `required`, `disabled`, `id`, `aria-d
 - A click on the box or its label toggles it, as on any checkbox.
 - `indeterminate` is the native property: the box shows a dash and reads as mixed. The user's next toggle clears it and sets `checked`, and `bind:indeterminate` follows.
 - Checking draws the check mark in, the short stroke first, over `--palta-duration-quick`; unchecking erases it in the other order. The dash grows from the start. Under reduced motion the marks show and go at once.
-- Hover, on a pointer that can hover, turns the edge to `--palta-color-control-edge-hover`. Focus from the keyboard draws the focus ring of `Input`.
+- Hover, on a pointer that can hover, turns the edge of an enabled, unchecked box to `--palta-color-control-edge-hover`; a checked, indeterminate, or invalid box keeps its edge. Focus from the keyboard draws the focus ring of `Input`.
 - `aria-invalid="true"` turns the edge of an unchecked box and the focus ring to danger.
 
 ## Keyboard

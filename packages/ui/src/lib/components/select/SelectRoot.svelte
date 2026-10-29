@@ -16,7 +16,10 @@ Holds the value and the open state of one select and connects its `Select.Trigge
 		onValueChange?: (value: string) => void;
 		/** Bindable. */
 		open?: boolean;
-		/** Called when the trigger, an item, a key, or a press outside opens or closes the list. */
+		/**
+		 * Called when the trigger, an item, a key, or a press outside opens or closes the list, and
+		 * when `disabled` closes it.
+		 */
 		onOpenChange?: (open: boolean) => void;
 		/** Submits the value with the form under this name. A form reset puts back the first value. */
 		name?: string;

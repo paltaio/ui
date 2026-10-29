@@ -22,11 +22,17 @@ region that announces the text of `Combobox.Empty`.
 		 * types or the parent writes in between.
 		 */
 		inputValue?: string;
-		/** Called when the user types, or chooses or leaves and the field shows a label again. */
+		/**
+		 * Called when the user types, and when choosing, leaving the field, or Escape resets the field
+		 * to the label of the value, or to empty while there is no value.
+		 */
 		onInputValueChange?: (inputValue: string) => void;
 		/** Bindable. */
 		open?: boolean;
-		/** Called when typing, a key, the field, an item, or a press outside opens or closes the list. */
+		/**
+		 * Called when typing, a key, the field, an item, or a press outside opens or closes the list,
+		 * and when `disabled` closes it.
+		 */
 		onOpenChange?: (open: boolean) => void;
 		/**
 		 * Whether the list shows an item for the text typed. Defaults to showing the items whose

@@ -9,7 +9,7 @@ import { isTouch, reveal, Typeahead } from '../../overlay/list.js';
 
 export interface SelectOptions {
 	readonly value: string | undefined;
-	/** Called when the user chooses an item. */
+	/** Called when the user chooses an item with another value. */
 	setValue(value: string): void;
 	/** The value the select started with. */
 	readonly initial: string | undefined;

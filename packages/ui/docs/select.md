@@ -114,17 +114,17 @@ Your own trigger element, from the `child` snippet. Spread `props` onto a `<butt
 
 Renders no element.
 
-| Prop            | Type                                 | Default | Notes                                                                         |
-| --------------- | ------------------------------------ | ------- | ----------------------------------------------------------------------------- |
-| `value`         | `string`                             |         | Bindable. The `value` of the selected item; `''` or `undefined` while none is |
-| `onValueChange` | `(value: string) => void`            |         | Called when the user chooses an item with another value                       |
-| `open`          | `boolean`                            | `false` | Bindable                                                                      |
-| `onOpenChange`  | `(open: boolean) => void`            |         | Called when the trigger, an item, a key, or a press outside opens or closes   |
-| `name`          | `string`                             |         | Submits the value with the form under this name                               |
-| `required`      | `boolean`                            | `false` | Blocks the form submit while no item is selected                              |
-| `disabled`      | `boolean`                            | `false` | Disables the trigger, which then never opens the list                         |
-| `dir`           | `'ltr' \| 'rtl'`                     |         | Defaults to the direction set on `Config`                                     |
-| `items`         | `{ value: string; label: string }[]` |         | The label of each value, for the trigger                                      |
+| Prop            | Type                                 | Default | Notes                                                                                                         |
+| --------------- | ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `value`         | `string`                             |         | Bindable. The `value` of the selected item; `''` or `undefined` while none is                                 |
+| `onValueChange` | `(value: string) => void`            |         | Called when the user chooses an item with another value                                                       |
+| `open`          | `boolean`                            | `false` | Bindable                                                                                                      |
+| `onOpenChange`  | `(open: boolean) => void`            |         | Called when the trigger, an item, a key, or a press outside opens or closes it, and when `disabled` closes it |
+| `name`          | `string`                             |         | Submits the value with the form under this name                                                               |
+| `required`      | `boolean`                            | `false` | Blocks the form submit while no item is selected                                                              |
+| `disabled`      | `boolean`                            | `false` | Disables the trigger, which then never opens the list                                                         |
+| `dir`           | `'ltr' \| 'rtl'`                     |         | Defaults to the direction set on `Config`                                                                     |
+| `items`         | `{ value: string; label: string }[]` |         | The label of each value, for the trigger                                                                      |
 
 `onValueChange` is not called when `value` changes from your code, or when a form reset puts back the first value.
 
@@ -234,7 +234,7 @@ With `name`, the value submits with the form under that name, and `form.reset()`
 
 ## Accessibility
 
-The trigger has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded`, and `aria-controls` pointing at the list while it is in the DOM, and `aria-activedescendant` pointing at the highlighted item while the list is open. The list has `role="listbox"` and the name of the trigger's label: `aria-labelledby` with the trigger's own `aria-labelledby`, or else with the ids of its `<label>` elements, such as the label of a `Field`, or else the trigger's `aria-label`. The text of the trigger is the value, so a trigger outside a `Field` needs an `aria-label`. Items have `role="option"` and `aria-selected`; disabled items have `aria-disabled`.
+The trigger has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded`, and `aria-controls` pointing at the list while it is in the DOM, and `aria-activedescendant` pointing at the highlighted item while the list is open. The list has `role="listbox"` and the name of the trigger's label: `aria-labelledby` with the trigger's own `aria-labelledby`, or else with the ids of its `<label>` elements, such as the label of a `Field`, or else the trigger's `aria-label`. The text of the trigger is the label of the selected item, the value until that label is known, or the placeholder, so a trigger outside a `Field` needs an `aria-label`. Items have `role="option"` and `aria-selected`; disabled items have `aria-disabled`.
 
 ## Styling hooks
 

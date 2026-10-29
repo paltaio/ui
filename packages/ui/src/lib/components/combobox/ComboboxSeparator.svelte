@@ -1,7 +1,7 @@
 <!--
 @component
 A line between groups of items, hidden from assistive technology, which a listbox allows only
-options and groups in. Hidden while the filter leaves items out. The keys skip it.
+options and groups in. Hidden while the text in the field filters the list. The keys skip it.
 -->
 <script lang="ts">
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';

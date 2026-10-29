@@ -11,7 +11,7 @@ import type { ComboboxFilter } from './types.js';
 export interface ComboboxOptions {
 	/** `''` while no item is selected. */
 	readonly value: string;
-	/** Called when the user chooses an item, or clears the field and leaves it. */
+	/** Called when the user chooses an item with another value, or clears the field and leaves it. */
 	setValue(value: string): void;
 	/** The text in the field. Setting it does not call `onInputValueChange`. */
 	inputValue: string;

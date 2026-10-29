@@ -4,7 +4,7 @@ The text field, with `role="combobox"` and the look of an `Input`, that filters 
 the label of the selected item, with a chevron at the end that opens and closes the list. `class`
 goes to the box; other attributes go to the `<input>`. With a `child` snippet it renders nothing
 itself: spread the snippet's `props` onto an `<input>` of your own. With `name` or `required` on
-the root it also renders the hidden input the form reads.
+the root, or `required` on the input, it also renders the hidden input the form reads.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

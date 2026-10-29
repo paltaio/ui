@@ -3,7 +3,7 @@
 `EmptyState` says that a region has nothing to show and offers the next step: a title, a line of body text, and an action. It sits on the surface of the content it stands in for. `md` centers it in a main area; `sm` start-aligns it in a sidebar group or a panel.
 
 ```js
-import { Button, EmptyState, Input, Sidebar, Table } from '@palta/ui';
+import { Button, EmptyState, Input, Sidebar, Table, Tree } from '@palta/ui';
 import { iconCompose, iconRefresh, iconUpload, iconWarning } from '@palta/ui/icons';
 ```
 
@@ -87,13 +87,15 @@ In `Sidebar.Content` or a `Sidebar.Group`, its text lines up with the row labels
 In the `empty` snippet of a `Tree.Item`:
 
 ```svelte
-{#snippet emptyFolder()}
-	<EmptyState size="sm" title="Empty folder">
-		{#snippet action()}
-			<Button size="sm" icon={iconUpload} onclick={upload}>Upload</Button>
-		{/snippet}
-	</EmptyState>
-{/snippet}
+<Tree.Item value="assets" label="assets">
+	{#snippet empty()}
+		<EmptyState size="sm" title="Empty folder">
+			{#snippet action()}
+				<Button size="sm" icon={iconUpload} onclick={upload}>Upload</Button>
+			{/snippet}
+		</EmptyState>
+	{/snippet}
+</Tree.Item>
 ```
 
 ## Props

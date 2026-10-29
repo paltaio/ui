@@ -2,8 +2,8 @@
 @component
 Renders a `<button type="button">` with `role="combobox"`, with the look of a `Button`, that shows
 the label of the selected item and opens the list. With a `child` snippet it renders nothing itself:
-spread the snippet's `props` onto a button of your own. With `name` or `required` on the root it
-also renders the hidden input the form reads.
+spread the snippet's `props` onto a button of your own. With `name` or `required` on the root, or
+`required` on the trigger, it also renders the hidden input the form reads.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
