@@ -7,16 +7,24 @@ export async function openForced(page: Page, path: string) {
 	await page.emulateMedia({ forcedColors: 'active' });
 	await open(page, path);
 	// WebKit matches the media query but paints the page's own colors.
-	const forced = await page.evaluate(() => {
-		const probe = document.createElement('div');
-		probe.style.backgroundColor = 'rgb(1, 2, 3)';
-		document.body.append(probe);
-		const painted = getComputedStyle(probe).backgroundColor;
-		probe.remove();
-		return matchMedia('(forced-colors: active)').matches && painted !== 'rgb(1, 2, 3)';
-	});
-	test.skip(!forced, 'the engine does not emulate forced colors');
+	const matches = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
+	const { backgroundColor } = await probe(page, 'background-color: rgb(1, 2, 3)');
+	test.skip(
+		!matches || backgroundColor === 'rgb(1, 2, 3)',
+		'the engine does not emulate forced colors'
+	);
 }
+
+/** The background and text colors an element with the inline `style` computes to on the page. */
+export const probe = (page: Page, style: string) =>
+	page.evaluate((css) => {
+		const el = document.createElement('div');
+		el.style.cssText = css;
+		document.body.append(el);
+		const { backgroundColor, color } = getComputedStyle(el);
+		el.remove();
+		return { backgroundColor, color };
+	}, style);
 
 /**
  * A screenshot of the element at rest: nothing focused, the pointer in the corner of the page and

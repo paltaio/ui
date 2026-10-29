@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { waitForStillPage } from './animation.js';
 import { scrollTop } from './dom.js';
+import { openForced, probe } from './forced-colors.js';
 import { open } from './gallery.js';
 import { center, line, visibleBox, type Box } from './geometry.js';
 import {
@@ -107,6 +108,26 @@ test.describe('items', () => {
 		await expect(dialog).toHaveCount(0);
 		await expect(row(page, 'web-02')).toHaveCount(0);
 		await expect(button(page, 'Actions for db-01')).toBeFocused();
+	});
+});
+
+test.describe('forced colors', () => {
+	test('a focused danger item is Highlight with HighlightText', async ({ page }) => {
+		await openForced(page, '/dropdown-menu');
+		const menu = await openByKey(page, 'Actions for web-01');
+		await page.keyboard.press('End');
+		const remove = item(menu, 'Delete...');
+		await expect(remove).toBeFocused();
+		const painted = await remove.evaluate((el) => {
+			const { backgroundColor, color } = getComputedStyle(el);
+			return { backgroundColor, color };
+		});
+		expect(painted).toEqual(
+			await probe(
+				page,
+				'forced-color-adjust: none; background-color: Highlight; color: HighlightText'
+			)
+		);
 	});
 });
 

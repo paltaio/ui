@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stretchDurations, waitForAnimations } from './animation.js';
 import { highlighted } from './controls.js';
+import { openForced, probe } from './forced-colors.js';
 import { example, open } from './gallery.js';
 import { box, center, rect, within } from './geometry.js';
 import { expectTurnaround, press } from './motion.js';
@@ -157,6 +158,32 @@ test.describe('layout', () => {
 		expect(edges).toHaveLength(3);
 		expect(spread(edges.map((e) => e.text)), 'label starts').toBeLessThanOrEqual(0.1);
 		expect(spread(edges.map((e) => e.detail)), 'detail ends').toBeLessThanOrEqual(0.1);
+	});
+});
+
+test.describe('forced colors', () => {
+	const background = (target: Locator) =>
+		target.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+	test('the highlighted option fills with Highlight', async ({ page }) => {
+		await openForced(page, '/select');
+		const select = region(page);
+		await select.focus();
+		await page.keyboard.press('Enter');
+		await expect.poll(() => highlighted(select)).toBe('eu-west');
+		const listbox = list(page, 'Region');
+		const fill = await background(option(listbox, 'eu-west'));
+		expect(fill).toBe((await probe(page, 'background-color: Highlight')).backgroundColor);
+		expect(fill, 'the next option').not.toBe(await background(option(listbox, 'eu-central')));
+	});
+
+	test('a separator fills with CanvasText', async ({ page }) => {
+		await openForced(page, '/select');
+		await trigger(page, 'Groups', 'Location').click();
+		const separator = list(page, 'Location').locator('[data-slot="select-separator"]').first();
+		expect(await background(separator)).toBe(
+			(await probe(page, 'forced-color-adjust: none; background-color: CanvasText')).backgroundColor
+		);
 	});
 });
 

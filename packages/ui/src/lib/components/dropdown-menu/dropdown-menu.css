@@ -54,6 +54,21 @@
 		background-color: color-mix(in oklab, var(--palta-color-status-danger) 14%, transparent);
 	}
 
+	/*
+	 * In forced colors a focused danger item draws like any highlighted row. The danger rules above
+	 * outrank the ones in overlay/list.css.
+	 */
+	@media (forced-colors: active) {
+		.palta-dropdown-menu-item[data-variant='danger']:focus {
+			background-color: Highlight;
+			color: HighlightText;
+		}
+
+		.palta-dropdown-menu-item[data-variant='danger']:focus > .palta-icon {
+			color: inherit;
+		}
+	}
+
 	.palta-dropdown-menu-item[data-disabled] .palta-kbd {
 		color: var(--palta-color-content-disabled);
 	}

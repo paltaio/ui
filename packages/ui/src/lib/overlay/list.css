@@ -214,4 +214,32 @@
 			background-color: var(--palta-color-state-selected);
 		}
 	}
+
+	/*
+	 * Forced colors replace author colors with system colors and compute box shadows and gradient
+	 * backgrounds to none, so the highlighted row looks like the rest and a separator disappears.
+	 * Under forced-color-adjust: none the highlighted row is Highlight with HighlightText, and a
+	 * separator is a full-width CanvasText line.
+	 */
+	@media (forced-colors: active) {
+		.palta-list-item:is(:focus, [data-highlighted], [data-state='open']) {
+			forced-color-adjust: none;
+			background-color: Highlight;
+			box-shadow: none;
+			color: HighlightText;
+		}
+
+		.palta-list-item:is(:focus, [data-highlighted], [data-state='open']) *,
+		.palta-list-option[data-highlighted] > .palta-list-option-detail {
+			background-color: transparent;
+			box-shadow: none;
+			color: inherit;
+		}
+
+		.palta-list-separator {
+			forced-color-adjust: none;
+			background-color: CanvasText;
+			background-image: none;
+		}
+	}
 }
