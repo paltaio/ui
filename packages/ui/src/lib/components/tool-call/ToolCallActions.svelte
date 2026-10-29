@@ -1,7 +1,8 @@
 <!--
 @component
-A row of `ToolCall.Action` buttons, such as Approve and Deny, in a group named by the tool's name.
-It sits outside `ToolCall.Content`, so it shows while the call is closed.
+A row of controls in a group named by the tool's name: `ToolCall.Action` buttons, such as
+Approve, and a `ToolCall.Reason` for Deny. It sits outside `ToolCall.Content`, so it shows while the
+call is closed.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

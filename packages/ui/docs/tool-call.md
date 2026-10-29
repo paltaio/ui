@@ -1,17 +1,17 @@
 # ToolCall
 
-`ToolCall` is one tool invocation in an agent transcript: the tool's name, a line about its input, its status, how long it took, and on demand its input and output. It can ask the reader to approve the call before it runs. Its parts are `ToolCall.Root`, `ToolCall.Trigger`, `ToolCall.Content`, `ToolCall.Input`, `ToolCall.Output`, `ToolCall.Actions`, and `ToolCall.Action`.
+`ToolCall` is one tool invocation in an agent transcript: the tool's name, a line about its input, its status, how long it took, and on demand its input and output. It can ask the reader to approve the call before it runs. Its parts are `ToolCall.Root`, `ToolCall.Trigger`, `ToolCall.Content`, `ToolCall.Input`, `ToolCall.Output`, `ToolCall.Actions`, `ToolCall.Action`, and `ToolCall.Reason`.
 
 ```js
 import { ToolCall } from '@palta/ui';
 ```
 
-The app maps its own events onto the parts: which tool, what input, which status, and the duration. It formats the input and output, and decides what approving and denying do. The component owns the row's layout, the status icon and text, the duration's formatting, the open state, the call opening when it starts waiting for approval, the line limit on long code, and where focus goes after an action.
+The app maps its own events onto the parts: which tool, what input, which status, and the duration. It formats the input and output, and decides what approving and denying do. The component owns the row's layout, the status icon and text, the duration's formatting, the open state, the call opening when it starts waiting for approval, the line limit on long code, the Deny control and its reason field, and where focus goes after an action or a denial.
 
 ## Examples
 
 ```svelte
-<ToolCall.Root status={call.status} data-message={call.id}>
+<ToolCall.Root status={call.status} reason={call.reason} data-message={call.id}>
 	<ToolCall.Trigger name={call.name} duration={call.duration}>{call.path}</ToolCall.Trigger>
 	<ToolCall.Content>
 		<ToolCall.Input code={JSON.stringify(call.input, null, 2)} language="json" />
@@ -22,10 +22,26 @@ The app maps its own events onto the parts: which tool, what input, which status
 	{#if call.status === 'waiting'}
 		<ToolCall.Actions>
 			<ToolCall.Action onclick={() => approve(call)}>Approve</ToolCall.Action>
-			<ToolCall.Action variant="ghost" onclick={() => deny(call)}>Deny</ToolCall.Action>
+			<ToolCall.Reason onDeny={(reason) => deny(call, reason)} />
 		</ToolCall.Actions>
 	{/if}
 </ToolCall.Root>
+```
+
+### Denying with a reason
+
+`ToolCall.Reason` is the Deny button, with an optional field for the reason. Set `status="denied"` and `reason` on `ToolCall.Root` once the denial goes through. While the denial is in flight, `loading` keeps it from being sent twice:
+
+```svelte
+<ToolCall.Reason onDeny={(reason) => deny(call, reason)} loading={call.sending} />
+```
+
+`onDeny` gets `''` when the reader gives no reason; an app can stop the run then, and otherwise pass the reason on to the agent as what to do instead and let the run continue.
+
+With `mode="inline"` the field is always there, before Deny:
+
+```svelte
+<ToolCall.Reason mode="inline" onDeny={(reason) => deny(call, reason)} />
 ```
 
 ### Long output
@@ -76,14 +92,15 @@ Put each call in a `Message.Body` between text blocks, or as its own row in `Mes
 
 Renders a `<div>`, which gets the attributes it does not name.
 
-| Prop           | Type                                                                      | Default                      | Notes                                                                                               |
-| -------------- | ------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| `status`       | `'pending' \| 'running' \| 'waiting' \| 'done' \| 'failed' \| 'canceled'` |                              | Required                                                                                            |
-| `open`         | `boolean`                                                                 | `true` if `waiting` at mount | Bindable                                                                                            |
-| `onOpenChange` | `(open: boolean) => void`                                                 |                              | Called when the trigger or page search changes `open`, and when the call opens as it starts waiting |
-| `ref`          | `HTMLDivElement`                                                          |                              | Bindable                                                                                            |
+| Prop           | Type                                                                                  | Default                      | Notes                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `status`       | `'pending' \| 'running' \| 'waiting' \| 'done' \| 'failed' \| 'canceled' \| 'denied'` |                              | Required                                                                                                                            |
+| `reason`       | `string`                                                                              |                              | The reader's reason for a denial, shown under the row while `status` is `denied` and it is not empty, also while the call is closed |
+| `open`         | `boolean`                                                                             | `true` if `waiting` at mount | Bindable                                                                                                                            |
+| `onOpenChange` | `(open: boolean) => void`                                                             |                              | Called when the trigger or page search changes `open`, and when the call opens as it starts waiting                                 |
+| `ref`          | `HTMLDivElement`                                                                      |                              | Bindable                                                                                                                            |
 
-The statuses: `pending`, known but not started; `running`, started with no result yet; `waiting`, needs the reader's approval before it runs; `done`, finished with a result; `failed`, finished with an error; `canceled`, denied, aborted, or skipped.
+The statuses: `pending`, known but not started; `running`, started with no result yet; `waiting`, needs the reader's approval before it runs; `done`, finished with a result; `failed`, finished with an error; `canceled`, aborted or skipped; `denied`, refused by the reader.
 
 ## ToolCall.Trigger
 
@@ -117,11 +134,33 @@ Each renders a `<div role="group">` named by its label, which gets the attribute
 
 ## ToolCall.Actions
 
-Renders a `<div role="group">` named by the tool's name, which gets the attributes it does not name. It sits outside `ToolCall.Content`, so it shows while the call is closed. Put `ToolCall.Action` buttons in it.
+Renders a `<div role="group">` named by the tool's name, which gets the attributes it does not name. It sits outside `ToolCall.Content`, so it shows while the call is closed. Put `ToolCall.Action` buttons and a `ToolCall.Reason` in it.
 
 ## ToolCall.Action
 
 A `Button` that renders a `<button>`, with the same props apart from `href`: `size="sm"` and `variant="soft"` by default. After its `onclick` runs, focus moves to the trigger, unless the handler called `event.preventDefault()`.
+
+## ToolCall.Reason
+
+Renders a `<div>`, which gets the attributes it does not name. Put it in `ToolCall.Actions` after Approve. It holds the Deny button and, when shown, the reason field and its buttons.
+
+| Prop          | Type                                     | Default                      | Notes                                                                                                                                                                   |
+| ------------- | ---------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onDeny`      | `(reason: string, event: Event) => void` |                              | Required. Called once per denial with the field's text, trimmed, or `''`, and the click or keydown that denied                                                          |
+| `loading`     | `boolean`                                | `false`                      | A denial is in flight: the button that denies shows a spinner and ignores presses, Cancel is disabled, and in the field Enter does not deny and Escape does not go back |
+| `mode`        | `'on-deny' \| 'inline'`                  | `'on-deny'`                  | `on-deny` shows the field after a press on Deny; `inline` always shows it                                                                                               |
+| `label`       | `string`                                 | "Reason"                     | The field's visible label and name, from the `toolReason` message                                                                                                       |
+| `placeholder` | `string`                                 | "What should it do instead?" | From the `toolReasonPlaceholder` message                                                                                                                                |
+| `ref`         | `HTMLDivElement`                         |                              | Bindable                                                                                                                                                                |
+
+With `mode="on-deny"`, Deny shows the field, a confirm button named "Deny", and Cancel in its place, with focus in the field. Cancel goes back to Deny with focus on it. Going back keeps the text, which shows again on the next press, with the caret at the end; the text is dropped when the component unmounts. After a denial the field stays with its text until the status changes, so a denial that fails can be sent again by clearing `loading` and leaving the call `waiting`.
+
+| Key in the field | Action                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enter            | Denies with the field's text, empty or not                                                                                                  |
+| Escape           | `on-deny` only: back to Deny, keeping the text. The event is prevented and stopped, so an enclosing dialog stays open, also while `loading` |
+
+Keys that end an input method composition are left to the input method.
 
 ## Behavior
 
@@ -133,7 +172,7 @@ A `Button` that renders a `<button>`, with the same props apart from `href`: `si
 - Showing and hiding lines is instant. The button sits above the code, so away from the transcript's end the lines below it appear without moving it. At the end, while the transcript follows, the view goes to the end of the output.
 - Output that streams in grows the code until it passes the limit; then the shown lines stay put, the rest grows hidden, and the count in the button and the note follows. The header keeps one height, so the button's arrival moves nothing.
 - Page search finds text in the hidden lines where the browser supports `hidden="until-found"`, and the section shows all lines before the browser scrolls to the match. Elsewhere the hidden lines are skipped by page search.
-- After an action, focus moves to the trigger, whose name now reads the new status. An approve or deny usually removes the actions.
+- After an action's `onclick` or `onDeny` runs, focus moves to the trigger, whose name now reads the new status, unless the handler called `event.preventDefault()`. An approve or deny usually removes the actions.
 
 ## Accessibility
 
@@ -143,6 +182,8 @@ No part is a live region. The `CodeBlock` copy button keeps its own "Copied" ann
 
 Each section is a group named "Input", "Output", or "Error". The show-all button says how many lines it shows and reports its state with `aria-expanded`; hidden lines are out of the accessibility tree until shown. The actions are a group named by the tool's name and follow the content in the tab order.
 
+The reason field has a visible label that is also its name. A denied call's trigger reads "Denied" and is described by its reason.
+
 ## Styling hooks
 
 - Root: `data-slot="tool-call"`, `data-status`, `data-state` (`open` or `closed`), and `data-entering` while it fades in, in a `MessageScroller` with `motion`.
@@ -150,5 +191,8 @@ Each section is a group named "Input", "Output", or "Error". The show-all button
 - Content: Collapsible's `data-slot="collapsible-content"`, `data-state`, `data-animating`, `data-settled`, around `data-slot="tool-call-content"`.
 - Sections: `data-slot="tool-call-input"` or `"tool-call-output"`, `data-error`, `data-capped` while `code` has more than `lines` lines, `data-expanded` while all of them show. Inside: `tool-call-section-header`, `tool-call-label`, `tool-call-show-all`, `tool-call-rest` (the hidden lines, inside the `<code>`), and `tool-call-more` (the note).
 - Actions: `data-slot="tool-call-actions"`; each action `data-slot="tool-call-action"`.
-- The row is `--palta-control-sm` tall, and at least 44px under a coarse pointer, where actions and the show-all button also take taps 44px tall. The status icon takes the status color of its status. The chevron turns over `--palta-duration-panel`.
+- Reason: `data-slot="tool-call-reason"`, `data-mode`, and in `on-deny` mode `data-step` (`deny` or `reason`). Inside: `tool-call-deny` (Deny, and the button that denies inline), `tool-call-reason-field` (the label and the `Input`), `tool-call-deny-confirm` and `tool-call-deny-cancel`. While `loading`, the button that denies has `data-loading` and `aria-busy`, and Cancel is disabled.
+- The denied call's line: `data-slot="tool-call-denial"`.
+- With the field, the reason form takes the width beside Approve; while the actions are narrower than 30rem, Approve, the field, then the form's buttons take a line each.
+- The row is `--palta-control-sm` tall, and at least 44px under a coarse pointer, where actions, the reason field's buttons and box, and the show-all button also take taps 44px tall. The status icon takes the status color of its status. The chevron turns over `--palta-duration-panel`.
 - The root has no surface of its own, only a 1px `--palta-color-border-subtle` ring inside its box and `--palta-radius-md`.

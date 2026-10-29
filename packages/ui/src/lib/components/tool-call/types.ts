@@ -1,1 +1,8 @@
-export type ToolCallStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'canceled';
+export type ToolCallStatus =
+	| 'pending'
+	| 'running'
+	| 'waiting'
+	| 'done'
+	| 'failed'
+	| 'canceled'
+	| 'denied';

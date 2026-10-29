@@ -5,7 +5,7 @@
 
 <div class="calls">
 	{#each statusCalls as call (call.status)}
-		<ToolCall.Root status={call.status}>
+		<ToolCall.Root status={call.status} reason={call.status === 'denied' ? call.reason : undefined}>
 			<ToolCall.Trigger name={call.name} duration={call.duration}>{call.summary}</ToolCall.Trigger>
 			<ToolCall.Content>
 				{#if call.input !== undefined}

@@ -15,6 +15,8 @@ One tool invocation in an agent transcript: a `ToolCall.Trigger` row that opens 
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
 		status: ToolCallStatus;
+		/** The reader's reason for a denial, shown under the trigger while `status` is `denied`. */
+		reason?: string;
 		/** Bindable. Defaults to `true` when `status` is `waiting` at mount. */
 		open?: boolean;
 		/**
@@ -29,6 +31,7 @@ One tool invocation in an agent transcript: a `ToolCall.Trigger` row that opens 
 
 	let {
 		status,
+		reason,
 		// A fallback that reads `status` would follow it and drop the reader's toggles.
 		open = $bindable(untrack(() => status === 'waiting')),
 		onOpenChange,
@@ -68,6 +71,10 @@ One tool invocation in an agent transcript: a `ToolCall.Trigger` row that opens 
 			return status;
 		},
 		nameId: `palta-tool-call-${uid}-name`,
+		get reason() {
+			return status === 'denied' && reason ? reason : null;
+		},
+		reasonId: `palta-tool-call-${uid}-reason`,
 		trigger: null
 	});
 

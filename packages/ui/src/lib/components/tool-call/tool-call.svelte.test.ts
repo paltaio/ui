@@ -1,6 +1,7 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { slot } from '../shared.test.utils.js';
 import { computed, near, rect, resolve } from '../style.test.utils.js';
 import ToolCallHarness from './ToolCallHarness.test.svelte';
@@ -11,7 +12,8 @@ const statuses = [
 	['waiting', 'Waiting for approval'],
 	['done', 'Done'],
 	['failed', 'Failed'],
-	['canceled', 'Canceled']
+	['canceled', 'Canceled'],
+	['denied', 'Denied']
 ] as const;
 
 /** `count` numbered lines joined by line breaks, with no break at the end. */
@@ -34,6 +36,10 @@ const approve = () => page.getByRole('button', { name: 'Approve', exact: true })
 const state = () => page.getByTestId('state');
 const group = (name: string) => page.getByRole('group', { name, exact: true });
 const named = (name: string) => page.getByRole('button', { name, exact: true });
+/** Deny in the first step, the button that confirms in the second, or Deny beside the inline field. */
+const deny = () => named('Deny');
+const field = () => page.getByRole('textbox', { name: 'Reason', exact: true });
+const reasonForm = () => slot('tool-call-reason');
 
 /** Fails unless the element is in the page and its text contains `text`. */
 async function expectText(locator: Locator, text: string) {
@@ -119,7 +125,11 @@ test('each status sets data-status, an icon of its own and its text; statusLabel
 });
 
 test('no status makes a part a live region or busy', async () => {
-	const { rerender } = await render(ToolCallHarness, { status: 'pending', outputChildren: true });
+	const { rerender } = await render(ToolCallHarness, {
+		status: 'pending',
+		reason: 'Use the cache',
+		outputChildren: true
+	});
 	await trigger().click();
 
 	for (const [status] of statuses) {
@@ -450,4 +460,167 @@ test('beforematch on the hidden rest shows all lines', async () => {
 
 	await expect.element(named('Show fewer lines')).toHaveAttribute('aria-expanded', 'true');
 	expect(rest.hasAttribute('hidden')).toBe(false);
+});
+
+test('a denied call with a reason shows it under the trigger while closed, and it describes the trigger', async () => {
+	const { rerender } = await render(ToolCallHarness, {
+		status: 'denied',
+		reason: 'Use the cache',
+		input: '{"path": "src/app.ts"}'
+	});
+	const line = () => document.querySelector<HTMLElement>('[data-slot="tool-call-denial"]');
+
+	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+	await expect.element(content()).not.toBeVisible();
+	const shown = line();
+	if (!shown) throw new Error('no reason line');
+	await expect.element(shown).toBeVisible();
+	expect(shown.textContent).toContain('Reason');
+	expect(shown.textContent).toContain('Use the cache');
+	expect(content().element().contains(shown), 'outside the content').toBe(false);
+	await expect.element(trigger()).toHaveAccessibleDescription(/Use the cache/);
+
+	await rerender({ reason: '' });
+	await expect.poll(line, { message: 'an empty reason' }).toBeNull();
+	expect(trigger().element().hasAttribute('aria-describedby')).toBe(false);
+
+	for (const [status] of statuses.filter(([status]) => status !== 'denied')) {
+		await rerender({ status, reason: 'Use the cache' });
+		await expect.element(root()).toHaveAttribute('data-status', status);
+		expect(line(), status).toBeNull();
+		expect(trigger().element().hasAttribute('aria-describedby'), status).toBe(false);
+	}
+});
+
+test('Deny asks for a reason with focus in the field; Escape and Cancel go back to Deny and keep the text', async () => {
+	const onDeny = vi.fn();
+	await render(ToolCallHarness, { status: 'waiting', onDeny });
+	await expect.element(deny()).toBeVisible();
+	expect(reasonForm().dataset.mode).toBe('on-deny');
+	expect(reasonForm().dataset.step).toBe('deny');
+	await expect.element(field()).not.toBeInTheDocument();
+
+	await deny().click();
+	await expect.element(field()).toHaveFocus();
+	await expect.element(field()).toHaveAttribute('placeholder', 'What should it do instead?');
+	expect(reasonForm().dataset.step).toBe('reason');
+	await userEvent.keyboard('Use the cache');
+
+	let reached = false;
+	const listen = () => (reached = true);
+	document.addEventListener('keydown', listen);
+	onTestFinished(() => document.removeEventListener('keydown', listen));
+	const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+	field().element().dispatchEvent(escape);
+	expect(escape.defaultPrevented, 'Escape is prevented').toBe(true);
+	expect(reached, 'Escape is stopped before the document').toBe(false);
+	await expect.element(deny()).toHaveFocus();
+	expect(reasonForm().dataset.step).toBe('deny');
+	await expect.element(field()).not.toBeInTheDocument();
+
+	await userEvent.keyboard('{Enter}');
+	await expect.element(field()).toHaveFocus();
+	await expect.element(field()).toHaveValue('Use the cache');
+
+	await named('Cancel').click();
+	await expect.element(deny()).toHaveFocus();
+	expect(reasonForm().dataset.step).toBe('deny');
+	expect(onDeny).not.toHaveBeenCalled();
+});
+
+test('Enter in the field and the confirm button each deny once with the trimmed text, then focus the trigger', async () => {
+	const onDeny = vi.fn();
+	const { rerender } = await render(ToolCallHarness, { status: 'waiting', onDeny });
+
+	for (const press of ['Enter', 'click'] as const) {
+		for (const [typed, sent] of [
+			['  Use the cache  ', 'Use the cache'],
+			['', '']
+		]) {
+			const label = `${press}, ${JSON.stringify(typed)}`;
+			onDeny.mockClear();
+			await rerender({ status: 'waiting' });
+			await deny().click();
+			await expect.element(field()).toHaveFocus();
+			if (typed) await userEvent.keyboard(typed);
+			if (press === 'Enter') await userEvent.keyboard('{Enter}');
+			else await deny().click();
+
+			await expect.element(root()).toHaveAttribute('data-status', 'denied');
+			expect(onDeny, label).toHaveBeenCalledExactlyOnceWith(sent, expect.any(Event));
+			await expect.element(trigger()).toHaveFocus();
+		}
+	}
+});
+
+test('an onDeny that prevents the default keeps focus in the field and the reason step with its text', async () => {
+	const onDeny = vi.fn();
+	await render(ToolCallHarness, { status: 'waiting', onDeny, prevent: true });
+
+	await deny().click();
+	await expect.element(field()).toHaveFocus();
+	await userEvent.keyboard('Use the cache{Enter}');
+
+	expect(onDeny).toHaveBeenCalledExactlyOnceWith('Use the cache', expect.any(Event));
+	await expect.element(field()).toHaveFocus();
+	await expect.element(field()).toHaveValue('Use the cache');
+	expect(reasonForm().dataset.step).toBe('reason');
+});
+
+test('while loading, Enter and the confirm button deny nothing, Escape and Cancel do not go back, and the confirm button is busy', async () => {
+	const onDeny = vi.fn();
+	await render(ToolCallHarness, { status: 'waiting', onDeny, loading: true });
+
+	await deny().click();
+	await expect.element(field()).toHaveFocus();
+	await userEvent.keyboard('Use the cache{Enter}');
+	await deny().click();
+	await field().click();
+	await userEvent.keyboard('{Escape}');
+
+	expect(reasonForm().dataset.step, 'Escape keeps the reason step').toBe('reason');
+	await expect.element(field()).toHaveValue('Use the cache');
+	await expect.element(named('Cancel')).toBeDisabled();
+	await expect.element(deny()).toHaveAttribute('aria-busy', 'true');
+	expect(onDeny).not.toHaveBeenCalled();
+});
+
+test('the Enter and Escape that end an input method composition neither deny nor go back', async () => {
+	const onDeny = vi.fn();
+	await render(ToolCallHarness, { status: 'waiting', onDeny });
+	await deny().click();
+	await expect.element(field()).toHaveFocus();
+	await userEvent.keyboard('Use the cache');
+
+	for (const as of ['safari', 'composing'] as const) {
+		for (const key of ['Enter', 'Escape']) {
+			const event = composingKeydown(field().element(), key, as);
+			expect.soft(event.defaultPrevented, `${as} ${key}`).toBe(false);
+		}
+	}
+	await expect.element(field()).toHaveFocus();
+	expect(reasonForm().dataset.step).toBe('reason');
+	expect(onDeny).not.toHaveBeenCalled();
+});
+
+test('inline, the field shows before Deny, and Deny and Enter in the field deny with its text', async () => {
+	const onDeny = vi.fn();
+	const { rerender } = await render(ToolCallHarness, { status: 'waiting', onDeny, mode: 'inline' });
+	await expect.element(field()).toBeVisible();
+	expect(reasonForm().dataset.mode).toBe('inline');
+	expect(reasonForm().hasAttribute('data-step')).toBe(false);
+	await expect.element(named('Cancel')).not.toBeInTheDocument();
+	const order = field().element().compareDocumentPosition(deny().element());
+	expect(order & Node.DOCUMENT_POSITION_FOLLOWING, 'Deny after the field').toBeTruthy();
+
+	await field().click();
+	await userEvent.keyboard('Use the cache{Enter}');
+	expect(onDeny).toHaveBeenCalledExactlyOnceWith('Use the cache', expect.any(Event));
+
+	onDeny.mockClear();
+	await rerender({ status: 'waiting' });
+	await field().click();
+	await userEvent.keyboard('Run it in a copy');
+	await deny().click();
+	expect(onDeny).toHaveBeenCalledExactlyOnceWith('Run it in a copy', expect.any(Event));
 });

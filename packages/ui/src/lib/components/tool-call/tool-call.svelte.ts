@@ -5,6 +5,10 @@ export interface ToolCallRootState {
 	readonly status: ToolCallStatus;
 	/** Id of the trigger's name element, which also names the actions group. */
 	readonly nameId: string;
+	/** The denial's reason while `status` is `denied` and it is not empty. */
+	readonly reason: string | null;
+	/** Id of the line that shows `reason`, which describes the trigger. */
+	readonly reasonId: string;
 	/** The trigger element, while it is mounted. */
 	trigger: HTMLElement | null;
 }

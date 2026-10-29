@@ -39,8 +39,12 @@ function approval(page: Page) {
 		call,
 		trigger: call.locator('[data-slot="tool-call-trigger"]'),
 		approve: button('Approve'),
+		/** Deny, then the button that confirms the denial. */
+		deny: button('Deny'),
+		field: region.getByRole('textbox', { name: 'Reason', exact: true }),
 		request: button('Request approval'),
-		reset: button('Reset')
+		reset: button('Reset'),
+		denyLog: region.getByText(/^Last onDeny: /)
 	};
 }
 
@@ -147,6 +151,30 @@ async function expectLine17BelowLine16(output: Locator) {
 	expect(Math.abs(seventeenth.left - first.left), 'line 17 starts its line').toBeLessThanOrEqual(1);
 }
 
+/**
+ * The run of points, half a pixel apart down the middle of `target`, where a tap lands on it, in
+ * viewport coordinates.
+ */
+async function tapSpan(target: Locator) {
+	const box = await visibleBox(target);
+	const x = box.x + box.width / 2;
+	const [top, bottom] = await target.evaluate(
+		(el, [x, middle]) => {
+			const hits = (y: number) => {
+				const hit = document.elementFromPoint(x, y);
+				return hit !== null && el.contains(hit);
+			};
+			let top = middle;
+			while (hits(top - 0.5)) top -= 0.5;
+			let bottom = middle;
+			while (hits(bottom + 0.5)) bottom += 0.5;
+			return [top, bottom];
+		},
+		[x, box.y + box.height / 2] as const
+	);
+	return { box, x, top, bottom };
+}
+
 /** Moves Tab on from `from` until `target` has focus, at most `limit` presses. */
 async function tabTo(page: Page, from: Locator, target: Locator, limit = 8) {
 	await from.focus();
@@ -159,7 +187,7 @@ async function tabTo(page: Page, from: Locator, target: Locator, limit = 8) {
 
 test.describe('accessibility', () => {
 	for (const theme of ['carbon', 'graphite']) {
-		test(`every example has no axe violations in ${theme}, closed, open and with all lines shown`, async ({
+		test(`every example has no axe violations in ${theme}, closed, open, with all lines shown, and asking for a reason`, async ({
 			page
 		}) => {
 			await open(page, '/tool-call');
@@ -191,6 +219,14 @@ test.describe('accessibility', () => {
 			}
 			await expect(longOutput(page).fewer).toBeVisible();
 			await expectNoViolations('open, with all lines shown');
+
+			const a = approval(page);
+			await a.deny.click();
+			await expect(a.field).toBeFocused();
+			expect(
+				await axeViolations(page, example(page, 'Approval')),
+				'Approval, asking for a reason'
+			).toEqual([]);
 		});
 	}
 });
@@ -369,22 +405,7 @@ test.describe('on a touch screen', () => {
 		test.skip(!(await coarse(page)), 'the primary pointer is not coarse here');
 		const t = longOutput(page);
 		await headerInView(t);
-		const box = await visibleBox(t.showAll);
-		const x = box.x + box.width / 2;
-
-		// The run of points, half a pixel apart down the button's middle, where a tap lands on it.
-		const [top, bottom] = await page.evaluate(
-			([x, middle]) => {
-				const hits = (y: number) =>
-					Boolean(document.elementFromPoint(x, y)?.closest('[data-slot="tool-call-show-all"]'));
-				let top = middle;
-				while (hits(top - 0.5)) top -= 0.5;
-				let bottom = middle;
-				while (hits(bottom + 0.5)) bottom += 0.5;
-				return [top, bottom];
-			},
-			[x, box.y + box.height / 2] as const
-		);
+		const { box, x, top, bottom } = await tapSpan(t.showAll);
 		expect(
 			bottom - top,
 			`taps land from ${top - box.y} to ${bottom - box.y} px`
@@ -395,3 +416,60 @@ test.describe('on a touch screen', () => {
 		await expect(t.fewer, 'a tap outside its box').toHaveAttribute('aria-expanded', 'true');
 	});
 });
+
+test(
+	'on a touch screen, the field and the confirm button take 44 px taps, and taps in the text and on the button deny with the reason',
+	{ tag: '@touch' },
+	async ({ page }) => {
+		await open(page, '/tool-call');
+		const a = await requestApproval(page);
+
+		await a.deny.tap();
+		await expect(a.field, 'Deny puts focus in the field').toBeFocused();
+		await a.field.scrollIntoViewIfNeeded();
+		const box = a.field.locator('..');
+		expect(
+			Math.abs((await rect(box)).height - (await rect(a.deny)).height),
+			'the field as tall as the confirm button'
+		).toBeLessThanOrEqual(0.5);
+		const taps = (span: { top: number; bottom: number }) => span.bottom - span.top;
+		expect(taps(await tapSpan(box)), 'the field takes taps 44 px tall').toBeGreaterThanOrEqual(
+			43.5
+		);
+		await page.keyboard.type('Use the cache');
+
+		const inText = await a.field.evaluate((input: HTMLInputElement) => {
+			const style = getComputedStyle(input);
+			const context = document.createElement('canvas').getContext('2d');
+			if (!context) throw new Error('no canvas context');
+			context.font = style.font;
+			const box = input.getBoundingClientRect();
+			return {
+				x: box.left + parseFloat(style.paddingLeft) + context.measureText(input.value).width / 2,
+				y: box.top + box.height / 2
+			};
+		});
+		await page.touchscreen.tap(inText.x, inText.y);
+		await expect(a.field).toBeFocused();
+		expect(
+			await a.field.evaluate((input: HTMLInputElement) => input.selectionStart),
+			'a tap in the text puts the caret there'
+		).toBeLessThan('Use the cache'.length);
+
+		expect(
+			taps(await tapSpan(a.deny)),
+			'the confirm button takes taps 44 px tall'
+		).toBeGreaterThanOrEqual(43.5);
+		await a.deny.tap();
+
+		await expect(a.call).toHaveAttribute('data-status', 'denied');
+		await expect(a.trigger, 'focus moves to the trigger').toBeFocused();
+		const line = a.call.locator('[data-slot="tool-call-denial"]');
+		await expect(line).toContainText('Use the cache');
+		const row = await rect(a.trigger);
+		expect((await rect(line)).y, 'the reason under the row').toBeGreaterThanOrEqual(
+			row.y + row.height - 0.5
+		);
+		await expect(a.denyLog).toHaveText('Last onDeny: "Use the cache"');
+	}
+);

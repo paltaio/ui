@@ -3,6 +3,7 @@ export const defaultMessages = {
 	breadcrumb: 'Breadcrumb',
 	/** `{count}` is the number of items in the menu, always 2 or more. */
 	breadcrumbMore: 'Show {count} more',
+	cancel: 'Cancel',
 	/** Name of a code block that has no language. */
 	code: 'Code',
 	/** Name of a code block. `{language}` is its language label. */
@@ -117,6 +118,8 @@ export const defaultMessages = {
 	thoughtFor: 'Thought for {duration}',
 	toggleSidebar: 'Toggle sidebar',
 	toolCanceled: 'Canceled',
+	toolDenied: 'Denied',
+	toolDeny: 'Deny',
 	toolDone: 'Done',
 	/** Label of a tool call's output when the call failed. */
 	toolError: 'Error',
@@ -124,6 +127,10 @@ export const defaultMessages = {
 	toolInput: 'Input',
 	toolOutput: 'Output',
 	toolPending: 'Pending',
+	/** Label of the reason for denying a tool call, on its field and under the denied call. */
+	toolReason: 'Reason',
+	/** Placeholder of the field that takes the reason for denying a tool call. */
+	toolReasonPlaceholder: 'What should it do instead?',
 	toolRunning: 'Running',
 	toolWaiting: 'Waiting for approval',
 	uploadFailed: 'Upload failed',

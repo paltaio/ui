@@ -25,4 +25,4 @@ The icon is `1em` square and fills with `currentColor`, so it follows the surrou
 
 `@palta/ui/icons/manifest.json` lists the name, iconify id, viewBox, and file of every icon, and `@palta/ui/icons/svg/<name>.svg` holds each icon as a standalone SVG.
 
-Status icons: `iconStatusSuccess`, `iconStatusInfo`, `iconStatusWarning`, `iconStatusDanger`, `iconStatusNeutral`, `iconStatusDisabled`.
+Status icons: `iconStatusSuccess`, `iconStatusInfo`, `iconStatusWarning`, `iconStatusDanger`, `iconStatusNeutral`, `iconStatusDisabled`, `iconStatusDenied`.

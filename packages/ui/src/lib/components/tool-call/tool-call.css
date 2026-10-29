@@ -81,7 +81,7 @@
 		rotate: 0deg;
 	}
 
-	.palta-tool-call-icon[data-status='pending'] {
+	.palta-tool-call-icon:is([data-status='pending'], [data-status='denied']) {
 		color: var(--palta-color-status-neutral);
 	}
 
@@ -149,6 +149,24 @@
 		margin-inline-start: auto;
 		color: var(--palta-color-content-tertiary);
 		font-variant-numeric: tabular-nums;
+	}
+
+	.palta-tool-call-denial {
+		margin: 0;
+		padding: 0 var(--palta-space-2) var(--palta-space-2);
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+		overflow-wrap: anywhere;
+	}
+
+	.palta-tool-call-denial-label {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	/* A reason in the other direction keeps its own order, with the label still first. */
+	.palta-tool-call-denial-text {
+		unicode-bidi: plaintext;
 	}
 
 	.palta-tool-call-content {
@@ -220,15 +238,61 @@
 		align-items: center;
 		gap: var(--palta-space-2);
 		padding: 0 var(--palta-space-2) var(--palta-space-2);
+		container-type: inline-size;
 	}
 
-	/* A finger gets 44px around each button, the look unchanged. */
+	/* As wide as Deny; with the field, it takes the width beside the buttons before it. */
+	.palta-tool-call-reason {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--palta-space-2);
+		min-inline-size: 0;
+	}
+
+	.palta-tool-call-reason:is([data-step='reason'], [data-mode='inline']) {
+		flex: 1 1 20rem;
+	}
+
+	.palta-tool-call-reason-field {
+		display: flex;
+		flex: 1 1 12rem;
+		align-items: center;
+		gap: var(--palta-space-2);
+		min-inline-size: 0;
+	}
+
+	.palta-tool-call-reason-label {
+		flex: none;
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+	}
+
+	/* Narrow: the buttons before the form, then the field, then the form's buttons, a line each. */
+	@container (inline-size < 30rem) {
+		.palta-tool-call-reason:is([data-step='reason'], [data-mode='inline']),
+		.palta-tool-call-reason-field {
+			flex-basis: 100%;
+		}
+	}
+
+	/* A finger gets 44px around each button and the reason field, the look unchanged. */
 	@media (pointer: coarse) {
-		.palta-tool-call-actions {
+		.palta-tool-call-actions,
+		.palta-tool-call-reason {
 			gap: var(--palta-space-4);
 		}
 
+		/* The text paints above the box's hit area, so a tap in it places the caret there. */
+		.palta-tool-call-reason-field > .palta-input,
+		.palta-tool-call-reason-field > .palta-input > .palta-input-control {
+			position: relative;
+		}
+
 		.palta-tool-call-actions > .palta-button::before,
+		.palta-tool-call-reason > .palta-button::before,
+		.palta-tool-call-reason-field > .palta-input::before,
 		.palta-tool-call-show-all::before {
 			position: absolute;
 			inset-block: min(0px, calc((100% - 44px) / 2));

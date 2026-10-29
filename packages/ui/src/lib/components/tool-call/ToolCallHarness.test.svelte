@@ -1,6 +1,7 @@
 <!--
-One tool call after a field. While `status` is `waiting` it shows Approve and Deny; Approve sets
-`status` to `running`, which removes them, unless `prevent` is set, when it only calls
+One tool call after a field. While `status` is `waiting` it shows Approve, and with `onDeny` a
+`ToolCall.Reason` in `mode`. Approve sets `status` to `running` and a denial sets it to `denied`
+with the reason, which removes the actions, unless `prevent` is set, when they only call
 `preventDefault()`. `binding` picks how the parent holds `open`: not at all, in its own state, or
 through a setter that refuses every change.
 -->
@@ -11,6 +12,7 @@ through a setter that refuses every change.
 
 	let {
 		status = $bindable('done'),
+		reason = $bindable(),
 		binding = 'none',
 		open = $bindable(false),
 		onOpenChange,
@@ -25,9 +27,13 @@ through a setter that refuses every change.
 		outputChildren = false,
 		highlighted = false,
 		onApprove,
+		onDeny,
+		mode,
+		loading = false,
 		prevent = false
 	}: {
 		status?: ToolCallStatus;
+		reason?: string;
 		binding?: 'none' | 'state' | 'refuse';
 		/** The parent's open state when `binding` is `state` or `refuse`. */
 		open?: boolean;
@@ -47,6 +53,9 @@ through a setter that refuses every change.
 		/** Renders the output's code through a highlight snippet that marks each piece it is given. */
 		highlighted?: boolean;
 		onApprove?: (event: MouseEvent) => void;
+		onDeny?: (reason: string, event: Event) => void;
+		mode?: 'on-deny' | 'inline';
+		loading?: boolean;
 		prevent?: boolean;
 	} = $props();
 
@@ -54,6 +63,16 @@ through a setter that refuses every change.
 		onApprove?.(event);
 		if (prevent) event.preventDefault();
 		else status = 'running';
+	}
+
+	function deny(text: string, event: Event) {
+		onDeny?.(text, event);
+		if (prevent) {
+			event.preventDefault();
+		} else {
+			status = 'denied';
+			reason = text;
+		}
 	}
 </script>
 
@@ -82,7 +101,9 @@ through a setter that refuses every change.
 	{#if status === 'waiting'}
 		<ToolCall.Actions>
 			<ToolCall.Action onclick={approve}>Approve</ToolCall.Action>
-			<ToolCall.Action variant="ghost">Deny</ToolCall.Action>
+			{#if onDeny}
+				<ToolCall.Reason onDeny={deny} {mode} {loading} />
+			{/if}
 		</ToolCall.Actions>
 	{/if}
 {/snippet}
@@ -92,15 +113,21 @@ through a setter that refuses every change.
 <Config {locale}>
 	<div style="inline-size: 480px; padding: 16px; background-color: var(--palta-color-surface-base)">
 		{#if binding === 'state'}
-			<ToolCall.Root {status} bind:open {onOpenChange} data-testid="root">
+			<ToolCall.Root {status} {reason} bind:open {onOpenChange} data-testid="root">
 				{@render parts()}
 			</ToolCall.Root>
 		{:else if binding === 'refuse'}
-			<ToolCall.Root {status} bind:open={() => open, () => {}} {onOpenChange} data-testid="root">
+			<ToolCall.Root
+				{status}
+				{reason}
+				bind:open={() => open, () => {}}
+				{onOpenChange}
+				data-testid="root"
+			>
 				{@render parts()}
 			</ToolCall.Root>
 		{:else}
-			<ToolCall.Root {status} {onOpenChange} data-testid="root">
+			<ToolCall.Root {status} {reason} {onOpenChange} data-testid="root">
 				{@render parts()}
 			</ToolCall.Root>
 		{/if}

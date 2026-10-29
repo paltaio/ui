@@ -103,6 +103,7 @@
 	"snapshot": "ph:camera",
 	"spinner": "ph:circle-notch",
 	"status-danger": "ph:warning-octagon",
+	"status-denied": "ph:hand-palm",
 	"status-disabled": "ph:prohibit",
 	"status-info": "ph:info",
 	"status-neutral": "ph:circle-dashed",

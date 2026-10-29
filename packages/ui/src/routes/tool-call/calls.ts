@@ -1,13 +1,16 @@
 import type { ToolCallStatus } from '#lib';
 
-export interface Call {
-	status: ToolCallStatus;
+interface CallBase {
 	name: string;
 	summary: string;
 	duration?: number;
 	input?: string;
 	output?: string;
 }
+
+export type Call =
+	| (CallBase & { status: Exclude<ToolCallStatus, 'denied'> })
+	| (CallBase & { status: 'denied'; reason: string });
 
 export const json = (value: unknown) => JSON.stringify(value, null, 2);
 
@@ -61,6 +64,13 @@ export const statusCalls: Call[] = [
 		name: 'search_files',
 		summary: 'formatSize in src/',
 		input: json({ pattern: 'formatSize', path: 'src/' })
+	},
+	{
+		status: 'denied',
+		name: 'run_command',
+		summary: 'git push --force',
+		input: json({ command: 'git push --force' }),
+		reason: 'Push to a new branch instead.'
 	}
 ];
 

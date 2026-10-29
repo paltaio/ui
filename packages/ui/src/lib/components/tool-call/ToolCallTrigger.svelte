@@ -2,13 +2,15 @@
 @component
 The call's header row, a `<button type="button">` that opens and closes `ToolCall.Content`: a
 chevron, the status icon, the tool's name, the summary, and the duration. Its accessible name is
-the name, the summary, the status text and the duration.
+the name, the summary, the status text and the duration. A denied call with a reason shows the
+reason on a line after the row, which describes the button.
 -->
 <script module lang="ts">
 	import type { Messages } from '../../config/messages.js';
 	import {
 		iconSpinner,
 		iconStatusDanger,
+		iconStatusDenied,
 		iconStatusDisabled,
 		iconStatusNeutral,
 		iconStatusSuccess,
@@ -23,7 +25,8 @@ the name, the summary, the status text and the duration.
 		waiting: { icon: iconStatusWarning, message: 'toolWaiting' },
 		done: { icon: iconStatusSuccess, message: 'toolDone' },
 		failed: { icon: iconStatusDanger, message: 'toolFailed' },
-		canceled: { icon: iconStatusDisabled, message: 'toolCanceled' }
+		canceled: { icon: iconStatusDisabled, message: 'toolCanceled' },
+		denied: { icon: iconStatusDenied, message: 'toolDenied' }
 	};
 </script>
 
@@ -60,6 +63,7 @@ the name, the summary, the status text and the duration.
 		children,
 		duration,
 		statusLabel,
+		'aria-describedby': describedBy,
 		class: className,
 		ref = $bindable(null),
 		...rest
@@ -69,6 +73,10 @@ the name, the summary, the status text and the duration.
 	const root = getToolCallRoot('ToolCall.Trigger');
 
 	const statusText = $derived(statusLabel ?? config.messages[statuses[root.status].message]);
+	const description = $derived(
+		[describedBy, root.reason === null ? undefined : root.reasonId].filter(Boolean).join(' ') ||
+			undefined
+	);
 
 	function register(node: HTMLButtonElement) {
 		root.trigger = node;
@@ -85,6 +93,7 @@ the name, the summary, the status text and the duration.
 			{...rest}
 			{...props}
 			{@attach register}
+			aria-describedby={description}
 			type="button"
 			class={['palta-plain-button', 'palta-tool-call-trigger', className]}
 			data-slot="tool-call-trigger"
@@ -119,3 +128,9 @@ the name, the summary, the status text and the duration.
 		</button>
 	{/snippet}
 </Collapsible.Trigger>
+{#if root.reason !== null}
+	<p class="palta-tool-call-denial" id={root.reasonId} data-slot="tool-call-denial">
+		<span class="palta-tool-call-denial-label">{config.messages.toolReason}</span>
+		<span class="palta-tool-call-denial-text">{root.reason}</span>
+	</p>
+{/if}
