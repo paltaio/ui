@@ -24,6 +24,7 @@ export interface SortableListHandleChildProps {
 	'aria-label': string;
 	'aria-describedby': string;
 	disabled: boolean;
+	'aria-disabled': 'true' | undefined;
 	'data-state': 'dragging' | undefined;
 	'data-disabled': '' | undefined;
 	'data-sortable-list-handle': '';

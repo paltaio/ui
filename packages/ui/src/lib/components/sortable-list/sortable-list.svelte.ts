@@ -265,7 +265,7 @@ export class SortableListState {
 		this.#announce(this.#options.messages.reorderCanceled, key, preview.from);
 	}
 
-	#keydown(event: KeyboardEvent, key: string) {
+	#keydown(event: KeyboardEvent, key: string, disabled: boolean) {
 		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
 		if (this.#gesture?.moved) {
 			// A press focuses the handle, so Escape during a drag reaches it, and goes no further: an
@@ -281,7 +281,7 @@ export class SortableListState {
 		const preview = this.picked === key ? this.preview : null;
 		const press = event.key === ' ' || event.key === 'Enter';
 		if (!preview) {
-			if (!press) return;
+			if (!press || disabled) return;
 			event.preventDefault();
 			const index = keys.indexOf(key);
 			if (event.repeat || index < 0) return;
@@ -325,7 +325,7 @@ export class SortableListState {
 		this.#announce(messages.reorderMoved, key, to);
 	}
 
-	#down(event: PointerEvent, key: string, node: HTMLElement) {
+	#down(event: PointerEvent, key: string, node: HTMLElement, disabled: boolean) {
 		if (event.button !== 0 || !event.isPrimary || this.disabled || this.#gesture || !this.node) {
 			return;
 		}
@@ -334,6 +334,7 @@ export class SortableListState {
 		if (this.picked !== null) this.#drop();
 		// Safari does not focus a pressed button, and the keys work from the handle afterwards.
 		node.focus({ preventScroll: true, focusVisible: false });
+		if (disabled) return;
 		try {
 			node.setPointerCapture(event.pointerId);
 		} catch {
@@ -503,17 +504,20 @@ export class SortableListState {
 		};
 	}
 
-	/** Adds a row's handle and its listeners until the returned function runs. */
-	attachHandle(row: SortableRow, node: HTMLElement, label: () => string) {
+	/**
+	 * Adds a row's handle and its listeners until the returned function runs. While `disabled`
+	 * returns true, the handle neither drags the row nor lets the keys pick it up.
+	 */
+	attachHandle(row: SortableRow, node: HTMLElement, label: () => string, disabled: () => boolean) {
 		const { key } = row;
 		row.label = label;
 		const off = [
-			on(node, 'pointerdown', (event) => this.#down(event, key, node)),
+			on(node, 'pointerdown', (event) => this.#down(event, key, node, disabled())),
 			on(node, 'pointermove', (event) => this.#move(event)),
 			on(node, 'pointerup', (event) => this.#up(event, true)),
 			on(node, 'pointercancel', (event) => this.#up(event, false)),
 			on(node, 'lostpointercapture', (event) => this.#up(event, false)),
-			on(node, 'keydown', (event) => this.#keydown(event, key)),
+			on(node, 'keydown', (event) => this.#keydown(event, key, disabled())),
 			// Focus that leaves the handle drops the item, unless a reorder moved the row under it.
 			on(node, 'blur', () => {
 				if (this.picked === key && !this.#moving) this.#drop();

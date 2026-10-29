@@ -82,7 +82,7 @@
 					class="queue"
 				>
 					{#snippet item(message, { index, move })}
-						<SortableList.Handle label={short(message.text)} />
+						<SortableList.Handle label={short(message.text)} disabled={editing === message.id} />
 						<EditableText.Root
 							bind:value={message.text}
 							bind:editing={() => editing === message.id, (on) => setEditing(message, on)}

@@ -102,8 +102,11 @@
 		transition: color var(--palta-duration-hover) var(--palta-ease-standard);
 	}
 
-	/* A touch on a handle, the library's or the app's own, drags the row rather than scrolling. */
-	[data-sortable-list-handle] {
+	/*
+	 * A touch on an enabled handle, the library's or the app's own, drags the row rather than
+	 * scrolling.
+	 */
+	[data-sortable-list-handle]:not([data-disabled]) {
 		touch-action: none;
 	}
 
@@ -135,6 +138,16 @@
 	.palta-sortable-list-handle[data-disabled] {
 		color: var(--palta-color-content-disabled);
 		cursor: default;
+	}
+
+	/*
+	 * Forced colors paint a natively disabled button GrayText; the grip of a handle disabled on its
+	 * own matches.
+	 */
+	@media (forced-colors: active) {
+		.palta-sortable-list-handle[data-disabled] > .palta-icon {
+			color: GrayText;
+		}
 	}
 
 	/* A touch target as tall as the row. */

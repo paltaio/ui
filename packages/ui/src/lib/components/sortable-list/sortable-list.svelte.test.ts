@@ -380,6 +380,7 @@ test('disabled turns off the handles, the keys, drags, and move', async () => {
 
 	for (const name of steps) await expect.element(handle(name)).toBeDisabled();
 	await expect.element(list()).toHaveAttribute('data-disabled', '');
+	expect(getComputedStyle(handle('Alpha').element()).touchAction).toBe('auto');
 	await mouse(handle('Alpha').element(), 0.5, 0.5, 'down');
 	await mouse(row('Charlie'), 0.5, 0.9);
 	await commands.mouse({ button: 'up' });
@@ -387,6 +388,37 @@ test('disabled turns off the handles, the keys, drags, and move', async () => {
 	expect(order()).toEqual(steps);
 	expect(onReorder).not.toHaveBeenCalled();
 	expect(list().element().hasAttribute('data-dragging')).toBe(false);
+});
+
+test('a disabled handle takes focus but picks up and drags nothing; move and the other handles still work', async () => {
+	await render(SortableListHarness, { items: entries().slice(0, 3), disabledHandles: ['bravo'] });
+
+	(page.getByRole('button', { name: 'Move Alpha to top' }).element() as HTMLElement).focus();
+	await userEvent.tab();
+	await expect.element(handle('Bravo')).toHaveFocus();
+	await expect.element(handle('Bravo')).toHaveAttribute('aria-disabled', 'true');
+	expect(getComputedStyle(handle('Bravo').element()).touchAction).toBe('auto');
+
+	await userEvent.keyboard(' ');
+	await userEvent.keyboard('{Enter}');
+	expect(status()).toBe('');
+
+	await press('Bravo');
+	await mouse(row('Charlie'), 0.5, 0.9);
+	// A drag that started would reach its slot on the next frame, so wait one before the release.
+	await new Promise(requestAnimationFrame);
+	await commands.mouse({ button: 'up' });
+	expect(order()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+
+	focusHandle('Alpha');
+	await userEvent.keyboard(' ');
+	expect(status()).toBe('Alpha picked up at position 1 of 3.');
+	await press('Bravo');
+	await expect.element(handle('Bravo')).toHaveFocus();
+	await commands.mouse({ button: 'up' });
+
+	await userEvent.click(page.getByRole('button', { name: 'Move Bravo to top' }));
+	expect(order()).toEqual(['Bravo', 'Alpha', 'Charlie']);
 });
 
 test('reduced motion moves rows at once, even with a duration set', async () => {

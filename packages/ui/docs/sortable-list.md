@@ -149,6 +149,12 @@ A drag near the top or bottom edge of the nearest element that scrolls, or of th
 </SortableList.Root>
 ```
 
+`disabled` on a `SortableList.Handle` keeps its row from being dragged by the handle or picked up with the keys; the other rows still move. The handle stays focusable, and `move` still moves the row. A queued message being edited:
+
+```svelte
+<SortableList.Handle label={message.text} disabled={editing === message.id} />
+```
+
 ## SortableList.Root
 
 | Prop              | Type                                                       | Default | Notes                                                               |
@@ -167,16 +173,17 @@ Renders a `<ul role="list">` in the small text size, with one `<li>` per item, k
 
 ## SortableList.Handle
 
-| Prop    | Type                   | Default | Notes                                                                                                                                         |
-| ------- | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label` | `string`               |         | Required. Names the handle, as "Reorder {label}", and the item in each announcement                                                           |
-| `child` | `Snippet<[{ props }]>` |         | Renders your own button; spread `props` onto it. Other attributes go unused, except `aria-describedby`, which is added after the instructions |
-| `class` | `ClassValue`           |         | Goes to the button, after `palta-sortable-list-handle`                                                                                        |
-| `ref`   | `HTMLElement`          |         | Bindable. The handle element, with or without `child`                                                                                         |
+| Prop       | Type                   | Default | Notes                                                                                                                                         |
+| ---------- | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`    | `string`               |         | Required. Names the handle, as "Reorder {label}", and the item in each announcement                                                           |
+| `disabled` | `boolean`              | `false` | Keeps the row from being dragged by this handle or picked up with its keys. Sets `aria-disabled="true"` and `data-disabled`                   |
+| `child`    | `Snippet<[{ props }]>` |         | Renders your own button; spread `props` onto it. Other attributes go unused, except `aria-describedby`, which is added after the instructions |
+| `class`    | `ClassValue`           |         | Goes to the button, after `palta-sortable-list-handle`                                                                                        |
+| `ref`      | `HTMLElement`          |         | Bindable. The handle element, with or without `child`                                                                                         |
 
-Renders a `<button type="button">` with a grip icon, described by the keyboard instructions, and other attributes on it; an `aria-describedby` you pass is added after the instructions. Place it in the `item` snippet, once per row. Only the handle starts a drag, and a touch on it drags the row rather than scrolling the page.
+Renders a `<button type="button">` with a grip icon, described by the keyboard instructions, and other attributes on it; an `aria-describedby` you pass is added after the instructions. Place it in the `item` snippet, once per row. Only the handle starts a drag. A touch on an enabled handle drags the row; on a disabled one it scrolls the page.
 
-The grip is in the tertiary color, the secondary color while the row is hovered, has focus inside it, or is lifted, and the primary color while the handle is hovered, held, or dragged. While the keys hold the item, the grip turns into up and down arrows. On a coarse pointer the handle is a square as tall as the row.
+The grip is in the tertiary color, the secondary color while the row is hovered, has focus inside it, or is lifted, and the primary color while the handle is hovered, held, or dragged. A disabled handle's grip is in the disabled color, and GrayText in forced colors. While the keys hold the item, the grip turns into up and down arrows. On a coarse pointer the handle is a square as tall as the row.
 
 ## Keyboard
 
@@ -222,5 +229,5 @@ The list is a native list, so screen readers announce its name, its length, and 
 - `data-slot` on each part: `sortable-list`, `sortable-list-item` (each `<li>`), `sortable-list-handle`, `sortable-list-instructions`, and `sortable-list-status`.
 - Root: `data-dragging` while a pointer drags a row, and `data-disabled`.
 - Items: `data-lifted` while held, dragged, or settling after a drop, and `data-dragging` while a pointer drags it.
-- Handles: `data-state="dragging"` while held or dragged, `data-disabled`, and `data-sortable-list-handle` on every handle, a `child` element too, which sets `touch-action: none`.
+- Handles: `data-state="dragging"` while held or dragged, `data-disabled` while the root or the handle is disabled, and `data-sortable-list-handle` on every handle, a `child` element too, which sets `touch-action: none` unless `data-disabled` is set.
 - `--palta-sortable-list-time` sets how long a moved row takes to settle, `--palta-duration-moderate` by default, and `--palta-sortable-list-slide` how long the rows a drag passes take to slide, `--palta-duration-quick` by default. Set them on the root.

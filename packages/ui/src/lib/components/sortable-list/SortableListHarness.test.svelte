@@ -13,6 +13,7 @@
 		items = $bindable(steps.map((label) => ({ id: label.toLowerCase(), label }))),
 		onReorder,
 		disabled = false,
+		disabledHandles = [],
 		theme,
 		time,
 		reducedMotion = false,
@@ -22,6 +23,8 @@
 		items?: Entry[];
 		onReorder?: (items: Entry[], move: SortableListMove) => void;
 		disabled?: boolean;
+		/** The keys of the items whose handles are disabled. */
+		disabledHandles?: string[];
 		theme?: string;
 		/** Sets the duration tokens. Without it motion is reduced. */
 		time?: string;
@@ -57,7 +60,7 @@
 			{style}
 		>
 			{#snippet item(entry, { index, dragging, move })}
-				<SortableList.Handle label={entry.label} />
+				<SortableList.Handle label={entry.label} disabled={disabledHandles.includes(entry.id)} />
 				<span data-testid="label" style:flex="1">{entry.label}</span>
 				<input
 					aria-label={`Note for ${entry.label}`}

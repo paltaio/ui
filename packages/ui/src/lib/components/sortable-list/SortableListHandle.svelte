@@ -20,10 +20,15 @@ a `Button`, and put that element's attributes on it directly.
 
 	interface Props extends Omit<
 		HTMLButtonAttributes,
-		'class' | 'children' | 'disabled' | 'aria-label'
+		'class' | 'children' | 'disabled' | 'aria-label' | 'aria-disabled'
 	> {
 		/** The item's label, which names the handle and the announcements of its moves. */
 		label: string;
+		/**
+		 * Keeps the row from being dragged by this handle or picked up with its keys. The handle
+		 * stays focusable, and `move` from the item context still moves the row.
+		 */
+		disabled?: boolean;
 		/**
 		 * Renders the handle onto an element of your own. Other attributes then go unused, except
 		 * `aria-describedby`, which is added after the instructions.
@@ -35,6 +40,7 @@ a `Button`, and put that element's attributes on it directly.
 
 	let {
 		label,
+		disabled = false,
 		child,
 		class: className,
 		ref = $bindable(null),
@@ -49,7 +55,14 @@ a `Button`, and put that element's attributes on it directly.
 	const attachmentKey = createAttachmentKey();
 	function attach(node: HTMLElement) {
 		ref = node;
-		const detach = untrack(() => list.attachHandle(item, node, () => label));
+		const detach = untrack(() =>
+			list.attachHandle(
+				item,
+				node,
+				() => label,
+				() => disabled
+			)
+		);
 		return () => {
 			detach();
 			if (ref === node) ref = null;
@@ -60,8 +73,9 @@ a `Button`, and put that element's attributes on it directly.
 		'aria-label': config.messages.reorderItem.replace('{item}', () => label),
 		'aria-describedby': [list.instructionsId, describedBy].filter(Boolean).join(' '),
 		disabled: list.disabled,
+		'aria-disabled': disabled ? 'true' : undefined,
 		'data-state': list.dragging(item.key) ? 'dragging' : undefined,
-		'data-disabled': list.disabled ? '' : undefined,
+		'data-disabled': list.disabled || disabled ? '' : undefined,
 		'data-sortable-list-handle': '',
 		[attachmentKey]: attach
 	});
