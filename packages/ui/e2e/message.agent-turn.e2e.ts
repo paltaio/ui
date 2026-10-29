@@ -24,6 +24,7 @@ function agentTurn(page: Page) {
 		thought: region.getByRole('button', { name: /^Thought for \d+ seconds?$/ }),
 		approve: call.getByRole('button', { name: 'Approve', exact: true }),
 		deny: call.getByRole('button', { name: 'Deny', exact: true }),
+		field: call.getByRole('textbox', { name: 'Reason', exact: true }),
 		marker: assistant.locator('[data-slot="marker"]', { hasText: 'Switched to the larger model' }),
 		denied: assistant.getByText(deniedSentence),
 		last: assistant.getByText(lastSentence)
@@ -92,7 +93,7 @@ async function untilApproval(t: AgentTurn) {
  * Waits for the answer to end and checks the order and timing of the announcements. `decided` is
  * the call's status after Approve or Deny.
  */
-async function expectReplied(t: AgentTurn, decided: 'running' | 'canceled') {
+async function expectReplied(t: AgentTurn, decided: 'running' | 'denied') {
 	await expect(t.last).toBeVisible(step);
 	await expect(t.status).toHaveText('Assistant replied', step);
 	const final = await bodyLength(t);
@@ -179,7 +180,7 @@ test.describe('agent turn', () => {
 		}
 	});
 
-	test('Deny reached by keyboard cancels the call, and the answer says it went without the file', async ({
+	test('Deny reached by keyboard and confirmed in the reason field denies the call, and the answer says it went without the file', async ({
 		page
 	}) => {
 		const t = agentTurn(page);
@@ -192,12 +193,14 @@ test.describe('agent turn', () => {
 		}
 		await expect(t.deny, 'Tab reaches Deny').toBeFocused();
 		await page.keyboard.press('Enter');
+		await expect(t.field, 'Deny asks for a reason').toBeFocused();
+		await page.keyboard.press('Enter');
 
-		await expect(t.call).toHaveAttribute('data-status', 'canceled');
+		await expect(t.call).toHaveAttribute('data-status', 'denied');
 		await expect(t.approve).toHaveCount(0);
 		await expect(t.marker).toBeVisible();
 		await expect(t.denied).toBeVisible(step);
-		await expectReplied(t, 'canceled');
+		await expectReplied(t, 'denied');
 	});
 
 	test('Reset stops the turn while it thinks or runs the call, and the next run starts over', async ({

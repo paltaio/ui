@@ -1,10 +1,11 @@
 <!--
 @component
 An agent turn in a transcript. "Run turn" streams the assistant's thinking, then asks to read a
-file and waits. Approve runs the call for 1.5 s; Deny cancels it. Either way a model switch note
-and the answer follow. "Reset" leaves only the question. With "Ask a question first", the turn
-asks which log to read before the call, and "From a child agent" puts that question in the name of
-a child agent. "Motion" animates the parts as they arrive and the question as it settles.
+file and waits. Approve runs the call for 1.5 s; Deny asks for an optional reason, and confirming
+denies the call with it. Either way a model switch note and the answer follow. "Reset" leaves only
+the question. With "Ask a question first", the turn asks which log to read before the call, and
+"From a child agent" puts that question in the name of a child agent. "Motion" animates the parts
+as they arrive and the question as it settles.
 -->
 <script lang="ts">
 	import {
@@ -82,7 +83,10 @@ a child agent. "Motion" animates the parts as they arrive and the question as it
 	/** Counts the turns started, so each run mounts a new turn. */
 	let turn = $state(0);
 	let phase: Phase = $state('idle');
-	let call: ToolCallStatus | undefined = $state();
+	const call: { status: ToolCallStatus | null; reason: string | null } = $state({
+		status: null,
+		reason: null
+	});
 	let duration: number | undefined = $state();
 	let path = $state('logs/link.log');
 	let question: QuestionStatus | undefined = $state();
@@ -91,13 +95,13 @@ a child agent. "Motion" animates the parts as they arrive and the question as it
 	let source: string | undefined = $state();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
-	const answer = $derived(call === 'canceled' ? denied : approved);
+	const answer = $derived(call.status === 'denied' ? denied : approved);
 	const status = $derived(
 		{
 			idle: '',
 			thinking: 'Assistant is replying',
 			ask: `${source ?? 'Assistant'} asked a question`,
-			call: call === 'waiting' ? 'read_file needs approval' : 'Assistant is replying',
+			call: call.status === 'waiting' ? 'read_file needs approval' : 'Assistant is replying',
 			answer: 'Assistant is replying',
 			replied: 'Assistant replied'
 		}[phase]
@@ -116,7 +120,7 @@ a child agent. "Motion" animates the parts as they arrive and the question as it
 				phase = 'ask';
 				return;
 			}
-			call = 'waiting';
+			call.status = 'waiting';
 			phase = 'call';
 		});
 	}
@@ -126,7 +130,7 @@ a child agent. "Motion" animates the parts as they arrive and the question as it
 		path = picked.selected?.[0] ?? picked.other ?? path;
 		answers = sent;
 		question = 'answered';
-		call = 'waiting';
+		call.status = 'waiting';
 		phase = 'call';
 	}
 
@@ -136,15 +140,16 @@ a child agent. "Motion" animates the parts as they arrive and the question as it
 	}
 
 	function approve() {
-		call = 'running';
+		call.status = 'running';
 		timer = setTimeout(() => {
-			call = 'done';
+			call.status = 'done';
 			reply();
 		}, runMs);
 	}
 
-	function deny() {
-		call = 'canceled';
+	function deny(text: string) {
+		call.status = 'denied';
+		call.reason = text;
 		reply();
 	}
 
@@ -154,7 +159,8 @@ a child agent. "Motion" animates the parts as they arrive and the question as it
 		approved.clear();
 		denied.clear();
 		phase = 'idle';
-		call = undefined;
+		call.status = null;
+		call.reason = null;
 		duration = undefined;
 		path = 'logs/link.log';
 		question = undefined;
@@ -202,7 +208,9 @@ a child agent. "Motion" animates the parts as they arrive and the question as it
 				</Message.Root>
 				{#key turn}
 					{#if phase !== 'idle'}
-						<Message.Root streaming={phase !== 'replied' && phase !== 'ask' && call !== 'waiting'}>
+						<Message.Root
+							streaming={phase !== 'replied' && phase !== 'ask' && call.status !== 'waiting'}
+						>
 							<Message.Header>
 								<Message.Author>Assistant</Message.Author>
 							</Message.Header>
@@ -223,22 +231,26 @@ a child agent. "Motion" animates the parts as they arrive and the question as it
 										data-message="ask"
 									/>
 								{/if}
-								{#if call}
-									<ToolCall.Root status={call} data-message="call">
+								{#if call.status}
+									<ToolCall.Root
+										status={call.status}
+										reason={call.reason ?? undefined}
+										data-message="call"
+									>
 										<ToolCall.Trigger
 											name="read_file"
-											duration={call === 'done' ? runMs : undefined}>{path}</ToolCall.Trigger
+											duration={call.status === 'done' ? runMs : undefined}>{path}</ToolCall.Trigger
 										>
 										<ToolCall.Content>
 											<ToolCall.Input code={json({ path })} language="json" />
-											{#if call === 'done'}
+											{#if call.status === 'done'}
 												<ToolCall.Output code={output} wrap />
 											{/if}
 										</ToolCall.Content>
-										{#if call === 'waiting'}
+										{#if call.status === 'waiting'}
 											<ToolCall.Actions>
 												<ToolCall.Action onclick={approve}>Approve</ToolCall.Action>
-												<ToolCall.Action variant="ghost" onclick={deny}>Deny</ToolCall.Action>
+												<ToolCall.Reason onDeny={deny} />
 											</ToolCall.Actions>
 										{/if}
 									</ToolCall.Root>
