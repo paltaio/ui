@@ -41,7 +41,7 @@ keyboard can scroll it.
 	const config = getConfig();
 	let overflows = $state(false);
 	const name = $derived(
-		language ? config.messages.codeIn.replace('{language}', language) : config.messages.code
+		language ? config.messages.codeIn.replace('{language}', () => language) : config.messages.code
 	);
 
 	/** Tracks whether the code is larger than the `<pre>`, as either one resizes. */

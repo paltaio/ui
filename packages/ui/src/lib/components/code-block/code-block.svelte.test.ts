@@ -112,6 +112,12 @@ test('the pre is a named tab stop only while the code overflows', async () => {
 	await expect.poll(() => parts().pre.hasAttribute('tabindex')).toBe(false);
 });
 
+test('the scrolling pre is named with the language exactly as given', async () => {
+	await render(CodeBlockHarness, { code: longLine, language: 'C$&' });
+
+	await expect.element(page.getByRole('region')).toHaveAccessibleName('C$& code');
+});
+
 test('code that streams past the edge is a named tab stop only while it overflows', async () => {
 	const { rerender } = await render(CodeBlockHarness, { code: 'curl', language: 'sh' });
 	const state = () => {
