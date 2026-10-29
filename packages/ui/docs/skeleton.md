@@ -70,7 +70,7 @@ Paragraphs of a transcript or an article, with `lines`:
 ## When to use it
 
 - A load of about 1 to 10 seconds, for content with a known layout: a Skeleton.
-- A load under a second: nothing. The show delay covers this when the time is not known in advance.
+- A load under a second: nothing. When the time is not known in advance, the show delay, 300ms by default, keeps a load shorter than it from showing shapes.
 - A load past 10 seconds: a progress bar with the time or the steps left.
 - A single small part, such as one value or a button: a `Spinner`.
 

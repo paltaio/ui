@@ -19,8 +19,10 @@ size by double-click. Enter collapses and expands a collapsible panel.
 		'class' | 'children' | 'role' | 'tabindex'
 	> {
 		/**
-		 * Shows a grip of dots centered on the line while the panel is open: always, or while the
-		 * mouse is within 24px of the line.
+		 * A grip of dots centered on the line, shown only while the panel is open. `off` renders none,
+		 * and `always` shows it. `near` shows it while the pointer is within 24px of the line, the
+		 * handle has keyboard focus, or a drag is on, and all the time where the primary pointer is
+		 * coarse.
 		 */
 		grip?: ResizableGrip;
 		class?: ClassValue;

@@ -126,13 +126,13 @@ Renders a `<div>`, which gets the attributes it does not name.
 
 ## Tabs.List
 
-| Prop       | Type                               | Default  | Notes                                                                                     |
-| ---------- | ---------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
-| `variant`  | `'line' \| 'segmented' \| 'glide'` | `'line'` | A line under the selected tab, a raised pill in a track, or a pill in a track that slides |
-| `size`     | `'sm' \| 'md'`                     | `'md'`   | Tabs 28px and 32px tall, the `Button` heights                                             |
-| `duration` | `number`                           |          | Milliseconds the indicator slides to a newly selected tab                                 |
-| `easing`   | `string`                           |          | CSS easing function of the slide. Not used by `glide`                                     |
-| `ref`      | `HTMLDivElement`                   |          | Bindable. The `role="tablist"` element                                                    |
+| Prop       | Type                               | Default  | Notes                                                                                                                                                      |
+| ---------- | ---------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`  | `'line' \| 'segmented' \| 'glide'` | `'line'` | A line under the selected tab, a raised pill in a track, or a pill in a track that slides                                                                  |
+| `size`     | `'sm' \| 'md'`                     | `'md'`   | Tabs 28px and 32px tall, the `Button` heights                                                                                                              |
+| `duration` | `number`                           |          | Milliseconds the indicator slides to a newly selected tab. In `glide`, the base the pill and the slide scale from, in place of `--palta-duration-moderate` |
+| `easing`   | `string`                           |          | CSS easing function of the slide. Not used by `glide`                                                                                                      |
+| `ref`      | `HTMLDivElement`                   |          | Bindable. The `role="tablist"` element                                                                                                                     |
 
 Attributes it does not name, such as `aria-label` and `class`, go to the `role="tablist"` element. A horizontal `line` list renders inside a `ScrollArea` that fills the width of its container, and a `glide` list renders inside one in either orientation.
 
@@ -192,7 +192,7 @@ In forced colors a segmented list and a `glide` track have a `CanvasText` edge, 
 
 - Root: `data-slot="tabs"`, `data-orientation`. It is a flex column, or a row when vertical, and each panel grows to fill the rest of it. The list keeps its size whatever the panels hold.
 - List: `data-slot="tabs-list"`, `data-variant`, `data-size`, `data-orientation`.
-- Indicator: `data-slot="tabs-indicator"`, and `data-instant` while it moves without sliding.
+- Indicator: `data-slot="tabs-indicator"`, and `data-instant` before its first placement and from a jump to its tab without sliding, as on a resize, until the selected tab changes.
 - Trigger: `data-state` (`active` or `inactive`), `data-disabled`; the default `<button>` has `data-slot="tabs-trigger"`.
 - Content: `data-slot="tabs-content"`, `data-state`. A `display` set on a panel does not show it while another tab is selected.
 - The default trigger inherits the font family and has no background or border; its height, inline padding, and font size follow `size`. Disabled, it takes `--palta-color-content-disabled`.

@@ -24,7 +24,10 @@ a `Button`, and put that element's attributes on it directly.
 	> {
 		/** The item's label, which names the handle and the announcements of its moves. */
 		label: string;
-		/** Renders the handle onto an element of your own. Other attributes then go unused. */
+		/**
+		 * Renders the handle onto an element of your own. Other attributes then go unused, except
+		 * `aria-describedby`, which is added after the instructions.
+		 */
 		child?: Snippet<[{ props: SortableListHandleChildProps }]>;
 		class?: ClassValue;
 		ref?: HTMLElement | null;

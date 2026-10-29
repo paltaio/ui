@@ -245,14 +245,14 @@ Comfortable rows are as tall as `--palta-row-h`, and compact rows as tall as `--
 
 ## Table.Head
 
-| Prop      | Type                                    | Default   | Notes                                                        |
-| --------- | --------------------------------------- | --------- | ------------------------------------------------------------ |
-| `align`   | `'start' \| 'center' \| 'end'`          | `'start'` | `end` also sets tabular digits                               |
-| `sort`    | `'ascending' \| 'descending' \| 'none'` |           | Sets `aria-sort`. Leave it unset on columns that do not sort |
-| `onSort`  | `() => void`                            |           | Renders the label as a button that calls it                  |
-| `actions` | `boolean`                               | `false`   | Heads a column of row actions, see Row menu                  |
-| `colspan` | `number`                                | `1`       | Counts as that many columns for `Table.Empty`                |
-| `ref`     | `HTMLTableCellElement`                  |           | Bindable                                                     |
+| Prop      | Type                                    | Default   | Notes                                                                             |
+| --------- | --------------------------------------- | --------- | --------------------------------------------------------------------------------- |
+| `align`   | `'start' \| 'center' \| 'end'`          | `'start'` | `end` also sets tabular digits                                                    |
+| `sort`    | `'ascending' \| 'descending' \| 'none'` |           | Sets `aria-sort`. Leave it unset on columns that do not sort                      |
+| `onSort`  | `() => void`                            |           | Renders the label as a button that calls it                                       |
+| `actions` | `boolean`                               | `false`   | Heads a column of row actions, see Row menu                                       |
+| `colspan` | `number`                                | `1`       | Counts as that many columns for `Table.Empty`, read once when the head is created |
+| `ref`     | `HTMLTableCellElement`                  |           | Bindable                                                                          |
 
 Renders a `<th scope="col">` with the label in the small size and the secondary color. With `onSort`, the label is a `<button type="button">` with an indicator after it: a caret up while `ascending`, a caret down while `descending`, and up and down carets otherwise. At `align="end"` the indicator goes before the label. The header of the sorted column is in the primary color. On a device that hovers, the indicator of a column that is not sorted shows only while the pointer is over the button or it has keyboard focus.
 

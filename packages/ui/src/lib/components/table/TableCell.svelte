@@ -2,8 +2,9 @@
 @component
 A data cell. Renders a `<td>`. Text stays on one line and ends in an ellipsis past the cell's
 `max-inline-size`. With `actions` it holds the row's actions: the column fits its content, set at
-the end edge, and in `Table.Body` with a fine pointer the content shows only while the row is
-hovered or has keyboard focus.
+the end edge, and in `Table.Body` with a mouse or trackpad the content shows only while the
+pointer is over the row, a control in the row has keyboard focus, a control in the cell has
+focus, or a menu opened from the cell is open.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

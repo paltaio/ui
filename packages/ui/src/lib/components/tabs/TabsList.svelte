@@ -17,8 +17,9 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 		/** Tabs as tall as the `sm` or `md` control height. */
 		size?: 'sm' | 'md';
 		/**
-		 * Milliseconds the indicator slides to a newly selected tab. Defaults to the quick duration,
-		 * and in `glide` to timing that follows the moderate duration. Reduced motion still makes it 0.
+		 * Milliseconds the indicator slides to a newly selected tab. Defaults to the quick duration. In
+		 * `glide` it replaces the moderate duration as the base the pill and the slide scale from.
+		 * Reduced motion still makes it 0.
 		 */
 		duration?: number;
 		/** CSS easing function of the slide. Defaults to the standard easing. Not used by `glide`. */

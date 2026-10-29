@@ -77,8 +77,8 @@
 	}
 
 	/*
-	 * Content that mounts open, or shows from display: none, opens from height 0, and with `fade`
-	 * from opacity 0.
+	 * Content that mounts as it opens, or shows from display: none as it opens, starts from height
+	 * 0, and with `fade` from opacity 0. Content open on the first render is settled and skips this.
 	 */
 	@starting-style {
 		.palta-collapsible-content[data-state='open']:not([data-settled]) {

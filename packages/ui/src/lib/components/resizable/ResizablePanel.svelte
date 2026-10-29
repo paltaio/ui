@@ -16,8 +16,9 @@ One panel of a `Resizable.Group`. With `defaultSize` it keeps a size of its own,
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
 		/**
-		 * The size the panel starts at, and that a double-click on its handle restores. Without it
-		 * the panel fills the space left.
+		 * The size of the panel until `size` is given or changes, and the size a double-click on its
+		 * handle restores, both kept within `minSize` and `maxSize`. Without it the panel fills the
+		 * space left.
 		 */
 		defaultSize?: number;
 		/** Bindable. The size, in `unit`. It holds while the panel is collapsed. */
@@ -31,7 +32,7 @@ One panel of a `Resizable.Group`. With `defaultSize` it keeps a size of its own,
 		/** The unit of the sizes: pixels, or percent of the group. */
 		unit?: ResizableUnit;
 		/**
-		 * Lets a drag past halfway from `collapsedSize` to the minimum, and Enter on the handle,
+		 * Lets a drag past halfway from `collapsedSize` to the minimum, Enter, and Home on the handle
 		 * collapse the panel.
 		 */
 		collapsible?: boolean;
@@ -42,7 +43,7 @@ One panel of a `Resizable.Group`. With `defaultSize` it keeps a size of its own,
 		 * the panel clips it, so a header at its start stays in view and in use.
 		 */
 		collapsedSize?: number;
-		/** Called when a drag, Enter, Home, End, an arrow key, or a double-click collapses or expands it. */
+		/** Called when the handle collapses or expands it. */
 		onCollapsedChange?: (collapsed: boolean) => void;
 		/**
 		 * Bindable, read-only. What the panel is doing: `expanded` or `collapsed` at rest,
@@ -194,9 +195,13 @@ One panel of a `Resizable.Group`. With `defaultSize` it keeps a size of its own,
 				console.warn(
 					`Resizable.Panel: minSize ${minSize} is above maxSize ${max}; the panel keeps minSize`
 				);
-			} else if (defaultSize !== undefined && (defaultSize < minSize || defaultSize > max)) {
+			} else if (defaultSize !== undefined && defaultSize < minSize) {
 				console.warn(
-					`Resizable.Panel: defaultSize ${defaultSize} is outside minSize ${minSize} and maxSize ${max}; the panel starts at the nearest of the two`
+					`Resizable.Panel: defaultSize ${defaultSize} is below minSize ${minSize}; minSize is used in its place`
+				);
+			} else if (defaultSize !== undefined && defaultSize > max) {
+				console.warn(
+					`Resizable.Panel: defaultSize ${defaultSize} is above maxSize ${max}; maxSize is used in its place`
 				);
 			}
 			if (collapsible && collapsedSize > 0 && collapsedSize >= minSize) {

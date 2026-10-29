@@ -167,12 +167,12 @@ Renders a `<ul role="list">` in the small text size, with one `<li>` per item, k
 
 ## SortableList.Handle
 
-| Prop    | Type                   | Default | Notes                                                                               |
-| ------- | ---------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `label` | `string`               |         | Required. Names the handle, as "Reorder {label}", and the item in each announcement |
-| `child` | `Snippet<[{ props }]>` |         | Renders your own button; spread `props` onto it. Other attributes go unused         |
-| `class` | `ClassValue`           |         | Goes to the button, after `palta-sortable-list-handle`                              |
-| `ref`   | `HTMLElement`          |         | Bindable. The handle element, with or without `child`                               |
+| Prop    | Type                   | Default | Notes                                                                                                                                         |
+| ------- | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label` | `string`               |         | Required. Names the handle, as "Reorder {label}", and the item in each announcement                                                           |
+| `child` | `Snippet<[{ props }]>` |         | Renders your own button; spread `props` onto it. Other attributes go unused, except `aria-describedby`, which is added after the instructions |
+| `class` | `ClassValue`           |         | Goes to the button, after `palta-sortable-list-handle`                                                                                        |
+| `ref`   | `HTMLElement`          |         | Bindable. The handle element, with or without `child`                                                                                         |
 
 Renders a `<button type="button">` with a grip icon, described by the keyboard instructions, and other attributes on it; an `aria-describedby` you pass is added after the instructions. Place it in the `item` snippet, once per row. Only the handle starts a drag, and a touch on it drags the row rather than scrolling the page.
 

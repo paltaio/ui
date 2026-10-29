@@ -27,7 +27,8 @@ the page.
 		sheetOpen?: boolean;
 		/**
 		 * Called when the trigger or the shortcut opens the sheet, or Escape, the backdrop, a link, the
-		 * shortcut, or a trigger inside the panel closes it.
+		 * shortcut, a trigger inside the panel, or a viewport at least as wide as the breakpoint closes
+		 * it.
 		 */
 		onSheetOpenChange?: (open: boolean) => void;
 		/**

@@ -89,7 +89,7 @@ An item with neither `href` nor `onSelect` is plain text. The last item is text 
 
 The trail is a navigation landmark holding an ordered list. The current item carries `aria-current` and is read as the current page or location. Separators are hidden from assistive technology.
 
-A status is in the item's name in words, as `Test writer, Failed`; the icon and its color repeat it. Truncation never shortens the name, and the tooltip shows the full text to mouse and keyboard users. Each menu button is named for the number of items it holds, such as "Show 4 more".
+A status is in the item's name in words, as `Test writer, Failed`; the icon and its color repeat it. Truncation never shortens the name. On link and button items, a tooltip shows the full text to mouse and keyboard users unless `tooltips` is `false`. Each menu button is named for the number of items it holds, such as "Show 4 more".
 
 ## Styling hooks
 

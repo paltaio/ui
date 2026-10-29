@@ -126,15 +126,15 @@ A different shortcut, or none, and a different timing:
 
 Renders a `<div>` that lays out the panel and the page in a row, as tall as the viewport (`100dvh`). Give it a `block-size` to fit it in a page of your own. Attributes it does not name go to the `<div>`.
 
-| Prop                | Type                                  | Default   | Notes                                                                                                                                           |
-| ------------------- | ------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open`              | `boolean`                             | `true`    | Bindable. Expanded beside the page, or collapsed to icons                                                                                       |
-| `onOpenChange`      | `(open: boolean) => void`             |           | Called when the trigger or the shortcut expands or collapses the panel                                                                          |
-| `sheetOpen`         | `boolean`                             | `false`   | Bindable. Whether the sheet is open, below the breakpoint                                                                                       |
-| `onSheetOpenChange` | `(open: boolean) => void`             |           | Called when the trigger or the shortcut opens the sheet, or Escape, the backdrop, a link, the shortcut, or a trigger inside the panel closes it |
-| `shortcut`          | `string \| HotkeyDefinition \| false` | `'mod+b'` | Keys that toggle the panel; `false` turns them off                                                                                              |
-| `breakpoint`        | `string`                              |           | A breakpoint token's name or a CSS length: below this viewport width the panel is a sheet                                                       |
-| `ref`               | `HTMLDivElement`                      |           | Bindable                                                                                                                                        |
+| Prop                | Type                                  | Default   | Notes                                                                                                                                                                                          |
+| ------------------- | ------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`              | `boolean`                             | `true`    | Bindable. Expanded beside the page, or collapsed to icons                                                                                                                                      |
+| `onOpenChange`      | `(open: boolean) => void`             |           | Called when the trigger or the shortcut expands or collapses the panel                                                                                                                         |
+| `sheetOpen`         | `boolean`                             | `false`   | Bindable. Whether the sheet is open, below the breakpoint                                                                                                                                      |
+| `onSheetOpenChange` | `(open: boolean) => void`             |           | Called when the trigger or the shortcut opens the sheet, or Escape, the backdrop, a link, the shortcut, a trigger inside the panel, or a viewport at least as wide as the breakpoint closes it |
+| `shortcut`          | `string \| HotkeyDefinition \| false` | `'mod+b'` | Keys that toggle the panel; `false` turns them off                                                                                                                                             |
+| `breakpoint`        | `string`                              |           | A breakpoint token's name or a CSS length: below this viewport width the panel is a sheet                                                                                                      |
+| `ref`               | `HTMLDivElement`                      |           | Bindable                                                                                                                                                                                       |
 
 `shortcut` takes the key syntax of [hotkeys](hotkeys.md): modifiers, then one key, joined by `+`, such as `mod+b`, `alt+shift+s` or `mod+arrowleft`. `mod` is Control or Command, so `mod+b` is Ctrl+B and Cmd+B; in a text field it is the platform's key alone (see Behavior). A hotkey definition from `defineHotkey` can be remapped or turned off by its id in `Config`. In development, a shortcut it cannot read logs a warning and does nothing.
 
@@ -159,14 +159,14 @@ The three parts of the panel, top to bottom. `Sidebar.Header` and `Sidebar.Foote
 
 ## Sidebar.Group
 
-| Prop           | Type                      | Default | Notes                                                   |
-| -------------- | ------------------------- | ------- | ------------------------------------------------------- |
-| `label`        | `string`                  |         | Required. Names the group                               |
-| `collapsible`  | `boolean`                 | `false` | Makes the label a button that opens and closes the rows |
-| `open`         | `boolean`                 | `true`  | Bindable. Whether a collapsible group shows its rows    |
-| `onOpenChange` | `(open: boolean) => void` |         | Called when the label or page search opens or closes it |
-| `action`       | `Snippet`                 |         | Controls at the end of the label row                    |
-| `ref`          | `HTMLDivElement`          |         | Bindable                                                |
+| Prop           | Type                      | Default | Notes                                                             |
+| -------------- | ------------------------- | ------- | ----------------------------------------------------------------- |
+| `label`        | `string`                  |         | Required. Names the group                                         |
+| `collapsible`  | `boolean`                 | `false` | Makes the label a button that opens and closes the rows           |
+| `open`         | `boolean`                 | `true`  | Bindable. Whether a collapsible group shows its rows              |
+| `onOpenChange` | `(open: boolean) => void` |         | Called when the label opens or closes it, or page search opens it |
+| `action`       | `Snippet`                 |         | Controls at the end of the label row                              |
+| `ref`          | `HTMLDivElement`          |         | Bindable                                                          |
 
 Renders a `<div role="group">` named by its label, which gets the attributes it does not name. A collapsible group is a `Collapsible`: its rows stay in the DOM while closed, and page search opens it.
 
@@ -211,13 +211,13 @@ Renders a `<div>` for the page beside the panel, after `Sidebar.Panel` in `Sideb
 - The trigger and the shortcut collapse the panel to its icons and expand it again, and the width animates. The page beside it narrows and widens with the panel on every frame. Under reduced motion the change is instant, also with `duration` set.
 - The shortcut works anywhere on the page outside a modal dialog other than its own sheet, also in an `<input>` that takes text and a `<textarea>`, which keep their focus and value. There `mod` is only Command on Apple platforms and only Control elsewhere, so Control+B still moves the caret back in a macOS text field. In a `contenteditable` element, `plaintext-only` included, the editor keeps the key, for example for bold. It ignores held keys, keys pressed during text composition, and keys the page has already handled with `preventDefault()`.
 - Collapsed, each row shows its icon on the same line as when expanded. Its label stays in the DOM as its accessible name, and a tooltip with the label opens on hover and on keyboard focus. Badges and actions give way, and so does everything in the header, the footer, the content, and a group other than menus, groups, and `Sidebar.Trigger`: it fades out and leaves the tab order. A group label turns into a hairline.
-- Below the breakpoint the panel is a sheet: a modal `Dialog.Content` that slides in from the start edge, with the full panel whatever `open` is. Focus moves into it on open. Escape, a press on the backdrop, the shortcut, a trigger inside the panel, and following a link inside it close it; the rest of the page, with a trigger outside the panel, is inert while it is open. Focus then goes back to the element that had it before, such as the trigger. A link opened in a new tab or window leaves it open. Growing past the breakpoint closes the sheet and puts the panel back beside the page.
+- Below the breakpoint the panel is a sheet: a modal `Dialog.Content` that slides in from the start edge, with the full panel whatever `open` is. Focus moves into it on open. Escape, a press on the backdrop, the shortcut, a trigger inside the panel, and following a link inside it close it; the rest of the page, with a trigger outside the panel, is inert while it is open. Focus then goes back to the element that had it before, such as the trigger. A link opened in a new tab or window leaves it open. Growing to the breakpoint closes the sheet and puts the panel back beside the page.
 - A page rendered on the server lays out for the window's width from the first paint. Below the breakpoint the panel is hidden and the page fills the root; the trigger opens the sheet once the page hydrates.
 - Tab moves through the rows in page order. Arrow keys do nothing.
 
 ## Accessibility
 
-The panel is a navigation landmark named by `label`. Give it a name that says what it lists, such as "Projects", when the page has other navigation. Rows are links in lists: the active one has `aria-current="page"`. A collapsible group's label is a button with `aria-expanded`, and each group is a `group` named by its label. The trigger has `aria-expanded`, `aria-controls` pointing at the panel while it is in the DOM, and `aria-keyshortcuts` with the shortcut.
+The panel is a navigation landmark named by `label`. Give it a name that says what it lists, such as "Projects", when the page has other navigation. Rows are links or buttons in lists; an active link has `aria-current="page"`. A collapsible group's label is a button with `aria-expanded`, and each group is a `group` named by its label. The trigger has `aria-expanded`, `aria-controls` pointing at the panel while it is in the DOM, and `aria-keyshortcuts` with the shortcut.
 
 A row's accessible name is its label, then its badge, such as "Migrate the invoices table Failed", so put text in a badge, not only a color. An icon-only `Button` in an action or a group action needs an `aria-label` that names its row, such as "Pin Deploy 4f2a1c to production".
 

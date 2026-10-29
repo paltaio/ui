@@ -133,7 +133,7 @@ test('with grip always, the grip shows wherever the mouse is', async () => {
 	expect(handle().element().hasAttribute('data-near')).toBe(false);
 });
 
-test('with grip near, the grip shows only while the mouse is within 24px of the line, and fades unless motion is reduced', async () => {
+test('with grip near, the grip shows only while the pointer is within 24px of the line, and fades unless motion is reduced', async () => {
 	const { rerender } = await render(ResizableHarness, { grip: 'near' });
 	await expect.element(handle()).toHaveAttribute('data-grip', 'near');
 	await beside(-100);

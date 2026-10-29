@@ -323,8 +323,8 @@
 	}
 
 	/*
-	 * With `near` the grip shows while the mouse is within 24px of the line, with keyboard focus, and
-	 * during a drag. A finger cannot point near the line, so on a coarse pointer it always shows.
+	 * With `near` the grip shows while the pointer is within 24px of the line, with keyboard focus,
+	 * and during a drag. A finger cannot point near the line, so on a coarse pointer it always shows.
 	 */
 	@media not all and (pointer: coarse) {
 		.palta-resizable-handle[data-grip='near']:not(
