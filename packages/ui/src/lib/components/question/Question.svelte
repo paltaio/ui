@@ -128,7 +128,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 		source?: string;
 		/** Replaces the status text from the `Config` messages. */
 		statusLabel?: string;
-		/** Extra content at the end of the header, before the status text. */
+		/** Extra content in the header, between the title and the status text. */
 		header?: Snippet;
 		/** Buttons before the send button, while pending. */
 		actions?: Snippet;

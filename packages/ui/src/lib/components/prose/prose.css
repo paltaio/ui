@@ -215,7 +215,10 @@
 		white-space: nowrap;
 	}
 
-	/* The align attribute of a markdown table still applies, as it ranks below any author rule. */
+	/*
+	 * A header cell with an align attribute, as in a markdown table, keeps that alignment: the
+	 * attribute ranks below any author rule, so this rule skips it.
+	 */
 	:where(.palta-prose th:not([data-slot], [align])) {
 		text-align: start;
 	}

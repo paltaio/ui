@@ -1,10 +1,10 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 @layer palta.components {
-	/* A column whose parts sit on the message's side, sized to their content. */
 	/*
-	 * Each message sets the reveal of the hover rows inside it, so in nested messages a row follows
-	 * the nearest one.
+	 * A column whose parts sit on the message's side, sized to their content; the body of a plain
+	 * message spans it. Each message sets the reveal of the hover rows inside it, so in nested
+	 * messages a row follows the nearest one.
 	 */
 	.palta-message {
 		--palta-message-reveal: 0;

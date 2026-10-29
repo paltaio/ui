@@ -4,7 +4,10 @@ import { example, open, pageFits } from './gallery.js';
 
 const answer = (page: Page) => example(page, 'A chat answer').locator('[data-slot="prose"]');
 
-/** Whether every element in the root lies within the root's width, apart from those that scroll. */
+/**
+ * The elements in the root that reach past its width, as `tag left..right`. The content of tables
+ * and pres, which scroll, is left out.
+ */
 const staysInColumn = (root: Locator) =>
 	root.evaluate((root) => {
 		const box = root.getBoundingClientRect();

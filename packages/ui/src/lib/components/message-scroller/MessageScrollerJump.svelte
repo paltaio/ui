@@ -23,7 +23,10 @@ snippet's `props` onto a button of your own.
 		 * wheel and keyboard scrolling do not stop the glide.
 		 */
 		behavior?: 'instant' | 'smooth';
-		/** Renders the control onto an element of your own. Other attributes then go unused. */
+		/**
+		 * Renders the control onto an element of your own. `class` goes into its `props`; `label`,
+		 * `onclick`, and any other props or attributes go unused.
+		 */
 		child?: Snippet<[{ props: MessageScrollerJumpChildProps }]>;
 		class?: ClassValue;
 		ref?: HTMLElement | null;

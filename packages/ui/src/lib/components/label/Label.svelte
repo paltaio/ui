@@ -82,7 +82,8 @@ takes no tab stop.
 	}
 </script>
 
-<!-- No whitespace between the parts: the label's text content is its text. -->
+<!-- No whitespace between the parts: the label's text content is its text, followed by the failure
+message when an upload outside an editor failed. -->
 {#snippet content()}
 	{#if shownIcon}<Icon icon={shownIcon} />{/if}<span class="palta-label-name" title={text}
 		>{text}</span

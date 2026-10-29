@@ -259,7 +259,7 @@ for (const mode of modes) {
 				await stopStream(t);
 			});
 
-			test('it is a soft small button: the icon is hidden, and it lies over the bottom center of the viewport', async ({
+			test('it is a small control that reads Jump to latest: the icon is hidden, and it lies over the bottom center of the viewport', async ({
 				page
 			}) => {
 				const t = transcript(page, 'streaming');

@@ -227,7 +227,7 @@ Renders a `<div>` below the body, a row on the message's side.
 - The time's text is `Intl.DateTimeFormat` with the `Config` locale and `format`, and updates when either changes. For a relative time such as "2m ago", use `Time` with `relative` and set `now` on `Config`; see Format.
 - While `streaming` is set, the body ends with a small dot on a line of its own whose opacity pulses. Under reduced motion it stays still.
 - `reveal="hover"` applies where the primary pointer is a mouse or a trackpad and no touch screen is present. There the row is transparent until the pointer is over the message, fading in and out over `--palta-duration-hover`, or until keyboard focus is inside the message, which shows it at once. A click on an action leaves no focus ring, so the row hides again when the pointer leaves. The row keeps its space and its buttons stay in the tab order. Everywhere else it shows at all times.
-- Where the primary pointer is coarse, each button or link directly in the actions row gets a 44 by 44 pixel hit area at the same visual size, and the gap between buttons grows so the areas do not overlap.
+- Where the primary pointer is coarse, each `Button` directly in the actions row, also one rendered as a link with `href`, gets a hit area of at least 44 by 44 pixels at the same visual size, and the gap between buttons grows so the areas do not overlap.
 
 ## Accessibility
 
@@ -244,4 +244,4 @@ The message has no tab stop and handles no keys. Tab moves through the controls 
 - Body: `data-slot="message-body"`. As a bubble it has `--palta-color-surface-card`, an inset top edge and a subtle ring, and `--palta-radius-md`.
 - Streaming mark: `data-slot="message-streaming"`, `aria-hidden`.
 - Actions: `data-slot="message-actions"`, `data-reveal`.
-- `--palta-message-bubble-max`: the bubble's maximum width, read on the root.
+- `--palta-message-bubble-max`: the bubble's maximum width, inherited from the root or any element around it.

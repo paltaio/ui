@@ -40,35 +40,43 @@ A `DropZone` around the composer takes drops and pastes, a `FileTrigger` on a `B
 	}
 
 	const remove = (id) => (files = files.filter((item) => item.id !== id));
+
+	function submit(event) {
+		event.preventDefault();
+		// The app's send of the message and its files.
+		sendMessage(files);
+	}
 </script>
 
 <DropZone onFiles={add} class="composer">
-	<ul aria-label="Attachments to send">
-		{#each files as item (item.id)}
-			<li>
-				<Attachment
-					name={item.file.name}
-					size={item.file.size}
-					type={item.file.type}
-					src={item.file}
-					status={item.status}
-					progress={item.progress}
-					error={item.error}
-					onRetry={() => upload(item)}
-					onRemove={() => remove(item.id)}
-				/>
-			</li>
-		{/each}
-	</ul>
-	<div class="row">
-		<FileTrigger onFiles={add}>
-			{#snippet child({ props })}
-				<Button {...props} variant="ghost" icon={iconAttach} aria-label="Attach files" />
-			{/snippet}
-		</FileTrigger>
-		<Textarea rows={1} maxRows={6} aria-label="Message" />
-		<Button type="submit" variant="primary" icon={iconSend} aria-label="Send message" />
-	</div>
+	<form onsubmit={submit}>
+		<ul aria-label="Attachments to send">
+			{#each files as item (item.id)}
+				<li>
+					<Attachment
+						name={item.file.name}
+						size={item.file.size}
+						type={item.file.type}
+						src={item.file}
+						status={item.status}
+						progress={item.progress}
+						error={item.error}
+						onRetry={() => upload(item)}
+						onRemove={() => remove(item.id)}
+					/>
+				</li>
+			{/each}
+		</ul>
+		<div class="row">
+			<FileTrigger onFiles={add}>
+				{#snippet child({ props })}
+					<Button {...props} variant="ghost" icon={iconAttach} aria-label="Attach files" />
+				{/snippet}
+			</FileTrigger>
+			<Textarea rows={1} maxRows={6} aria-label="Message" />
+			<Button type="submit" variant="primary" icon={iconSend} aria-label="Send message" />
+		</div>
+	</form>
 </DropZone>
 ```
 
@@ -90,8 +98,11 @@ In a message that is already sent, pass the server URL as `href`, so the name op
 <DropZone accept="image/*" multiple={false} onFiles={([file]) => (avatar = file)} onReject={reject}>
 	<p>
 		Drop an image here, or
-		<FileTrigger accept="image/*" multiple={false} onFiles={([file]) => (avatar = file)}
-			>choose one</FileTrigger
+		<FileTrigger
+			accept="image/*"
+			multiple={false}
+			onFiles={([file]) => (avatar = file)}
+			onReject={reject}>choose one</FileTrigger
 		>.
 	</p>
 </DropZone>

@@ -329,6 +329,8 @@ Renders a `<span>` that keeps line breaks and runs of spaces as typed. A label `
 | Shift+F10, the Menu key      | With a label that has actions selected, opens its menu              | Same                                                                 |
 | Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y | Undo, redo                                                          | Same                                                                 |
 
+With no option highlighted, Enter, Ctrl+Enter, Cmd+Enter and Tab act as with the picker closed.
+
 Keys that confirm or cancel an input method composition are left to the input method: they never send, break the line, or commit. Other keys go on to your app. In the label's menu, Escape or a choice closes it and puts focus back in the text with the label selected.
 
 ## Behavior

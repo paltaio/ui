@@ -157,7 +157,7 @@ In `value`, a question the reader has not touched has no key, and `other` is the
 
 On a button, such as send, a digit picks in the form's only choice question, and does nothing with two or more.
 
-Tab moves through each question in order: its radio group as one stop, or each checkbox, or the text field, then its Other field and its notes field; after the last question, the `actions` buttons, then send. Keys that confirm or cancel an input method composition never send. A keydown your app prevented does not send.
+Tab moves through each question in order: its radio group as one stop, or each checkbox, or the text field, with the controls of a shown preview right after their option, then its Other field and its notes field; after the last question, the `actions` buttons, then send. Keys that confirm or cancel an input method composition never send. A keydown your app prevented does not send.
 
 ## Digits
 
@@ -178,7 +178,7 @@ The `questionPickOption` message ("Pick option {n}") names them in the app's loc
 ## Behavior
 
 - A click or tap anywhere on an option row checks it. Typing in an Other field checks Other; in single choice, that unchecks the option that was checked. Picking another option or unchecking Other keeps the typed text in the field, and checking Other again brings it back into the answer.
-- A send checks every question. A question that is not `optional` needs a checked option, Other with text, or text; Other checked with an empty field needs text even on an optional question. Each question that fails shows its error under it, focus moves to the first one, and `onSubmit` is not called. An error goes as soon as its question has an answer.
+- A send checks every question. A question that is not `optional` needs a checked option, Other with text, or text; Other checked with an empty field needs text even on an optional question. Notes with no option or Other checked ask for one, even on an optional question. Each question that fails shows its error under it, focus moves to the first one, and `onSubmit` is not called. An error goes as soon as its question has an answer.
 - The send button reads "Send answer" with one question and "Send answers" with more. It is never disabled.
 - When `status` leaves `pending` while focus is in the form, the root takes focus without scrolling, and its name reads the outcome. Focus elsewhere stays where it is.
 - When `status` leaves `pending`, the form becomes inert and gives way to the record. Text typed in an Other field and the errors stay in the form until it is gone, and clear when `status` goes back to `pending`.

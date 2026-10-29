@@ -118,7 +118,8 @@ export interface EndFrame {
 /**
  * For `record` on a transcript viewport: the page time, the distance from the end, `data-at-end`,
  * the jump control's `data-state`, whether the example says the reader is reading earlier
- * messages, and the scroll writes so far.
+ * messages, the scroll writes so far, whether the vertical scrollbar shows, and the thumb's top in
+ * its scrollbar.
  */
 export const endFrame = (el: Element): EndFrame => {
 	const root = el.closest('[data-slot="message-scroller"]');

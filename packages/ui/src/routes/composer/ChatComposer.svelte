@@ -32,7 +32,7 @@ file picker, simulated uploads, and the messages it sent. The value and the last
 	interface Props {
 		label?: string;
 		placeholder?: string;
-		/** The heading of the sent messages and of the value. */
+		/** The name of the region of sent messages. */
 		sentLabel?: string;
 		value?: ComposerValue;
 	}

@@ -67,7 +67,7 @@ Renders a `<div>`, which gets the attributes it does not name.
 - Spacing: each block starts `--palta-space-3` below the one before it (`--palta-space-2` at `small`). A heading starts `--palta-space-5` below the block before it (`--palta-space-4` at `small`), and the block after a heading starts `--palta-space-2` below it. The first block has no space above it and the last none below.
 - Headings: `h1` in the title size and `h2` in the heading size; `h3` to `h6` in the body size, all in the strong weight and the primary color. At `small`, `h1` is in the heading size and `h2` in the body size.
 - Lists: indented by `--palta-space-5`, with the markers in the tertiary color and the numbers of an ordered list in tabular digits. A nested list starts `--palta-space-1` below its item's text, and items are `--palta-space-1` apart.
-- Links: in `--palta-color-link`, with a thin underline that turns solid on hover and on keyboard focus, and the focus ring 1px outside the text.
+- Links: in `--palta-color-link`, with a thin, faint underline that turns to the full link color on hover and on keyboard focus, and the focus ring 1px outside the text.
 - Inline code: on a raised chip with a lit top edge, in the mono font at 0.9 times the text around it.
 - `pre`: the sunken surface, lit lower edge, radius, mono font, and terminal text color of a `CodeBlock`. Long lines scroll sideways.
 - `blockquote`: indented, in the secondary color, with a 2px edge in `--palta-color-border-default` at the start.

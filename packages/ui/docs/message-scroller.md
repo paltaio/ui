@@ -41,7 +41,7 @@ Streaming needs nothing from the component: add the text to the last message as 
 ### What the app does
 
 - Mark each part of the transcript that should hold still with `data-message`: a message, or a smaller part of one such as a tool-call row. The marked elements must not nest, and they stack top to bottom. Wrappers around them, such as a centered column, are fine.
-- Call `scrollToEnd()` when the user sends a message, or for anything else that should show the latest. A write to `viewportRef` works too, but without the check that keeps following after a write that interrupts a smooth scroll.
+- Call `scrollToEnd()` when the user sends a message, or for anything else that should show the latest. A write to `viewportRef` works too, but without the check that keeps following after a write that interrupts a smooth scroll. With `motion`, a row added right after the write, while the reader was away from the end, does not animate; after `scrollToEnd()` it does.
 - Put the root in a `{#key}` on the transcript's id, so another session or agent mounts at its end with a fresh state. One root whose messages are swapped for another transcript keeps the old scroll position.
 - Set `status` to announce an event, and call `announce(text)` to announce the same text again.
 - Don't position elements in a `scroll` listener on the viewport, such as floating-ui's `computePosition` on a fixed element; position them in an animation frame instead. In WebKit that turns scroll anchoring off for the transcript for good: it stops following and holding its place. Reading layout there is fine in every engine. The library's overlays position in a frame.
@@ -248,12 +248,12 @@ Renders a vertical `ScrollArea`, named by the root's `label`, with the start reg
 
 Renders a small `<button type="button">` with a down arrow and its label.
 
-| Prop       | Type                    | Default                    | Notes                                                                        |
-| ---------- | ----------------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| `label`    | `string`                | the `jumpToLatest` message | The visible text, which is also its name                                     |
-| `behavior` | `'instant' \| 'smooth'` | `'instant'`                | How it goes to the end, see Behavior                                         |
-| `child`    | `Snippet<[{ props }]>`  |                            | Renders your own element; spread `props` onto it. Other attributes go unused |
-| `ref`      | `HTMLElement`           |                            | Bindable                                                                     |
+| Prop       | Type                    | Default                    | Notes                                                                                                                                        |
+| ---------- | ----------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`    | `string`                | the `jumpToLatest` message | The visible text, which is also its name                                                                                                     |
+| `behavior` | `'instant' \| 'smooth'` | `'instant'`                | How it goes to the end, see Behavior                                                                                                         |
+| `child`    | `Snippet<[{ props }]>`  |                            | Renders your own element; spread `props` onto it. `class` goes into `props`; `label`, `onclick`, and any other props or attributes go unused |
+| `ref`      | `HTMLElement`           |                            | Bindable                                                                                                                                     |
 
 `props` holds `type`, `onclick`, `class`, `data-slot`, `data-state`, and an attachment.
 
@@ -277,7 +277,7 @@ Renders a small `<button type="button">` with a down arrow and its label.
 
 ## Accessibility
 
-The viewport is a `region` named by `label`. While the content overflows it is a tab stop, so arrows, Page Up, Page Down, Space, Shift+Space, Home, and End scroll it. End reaches the end and follows again; Home reaches the start, which calls `onReachStart`. An empty or short transcript is not a tab stop.
+The viewport is a `region` named by `label`. While the content overflows it is a tab stop, so arrows, Page Up, Page Down, Space, Shift+Space, Home, and End scroll it. End reaches the end and follows again; Home reaches the start, which calls `onReachStart` unless it already ran for the same messages. An empty or short transcript is not a tab stop.
 
 The transcript is not a live region: it has no `role="log"`, `aria-live`, or `aria-busy`, so screen readers do not read streamed text as it arrives. The status region announces what the app puts in `status`; it is in the server markup, empty or not, so it is registered before its text changes. The messages block has no role. Give the messages their own structure, such as an `article` each with headings and lists. The reading order, the tab order, and the visual order are the DOM order.
 
@@ -288,4 +288,4 @@ The jump button is a real button, named by its visible text, with the icon hidde
 - Root: `data-slot="message-scroller"`, `data-at-end` while the end is in view, `data-gliding` while a smooth jump glides, `data-align`. It is a flex column with `position: relative` that may shrink to zero.
 - Viewport: the `ScrollArea` slots, and `data-following` on the `ScrollArea` root while the view follows. Start region: `data-slot="message-scroller-start"`. Messages block: `data-slot="message-scroller-messages"`, a flex column that fills a viewport taller than the transcript; the margins of the messages do not collapse in it, so space them with padding or a `gap`. End marker: `data-slot="message-scroller-end"`, first in the DOM and last on screen, 2px tall over the bottom of the messages, with `pointer-events: none`. Status region: `data-slot="message-scroller-status"`.
 - Jump: `data-slot="message-scroller-jump"`, `data-state` (`visible` or `hidden`). It lies over the bottom center of the root and takes no space. It fades and slides in over `--palta-duration-fast` with `--palta-ease-enter`, and out with `--palta-ease-exit`; under reduced motion it shows and hides at once.
-- The default jump button has the size, edge, and press of a small soft `Button` on the overlay surface, so text under it stays covered.
+- The default jump button has the size of a small `Button`, an opaque `--palta-color-surface-overlay` fill that covers the text under it, and `--palta-shadow-tooltip`.

@@ -15,7 +15,7 @@ keyboard can scroll it.
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> {
 		/** The code. The copy button copies it, and it renders when there are no children. */
 		code: string;
-		/** Label in the header, and the name of the scrolling `<pre>`. */
+		/** Label in the header, and part of the name of the scrolling `<pre>`. */
 		language?: string | undefined;
 		/** Wraps long lines instead of scrolling them. */
 		wrap?: boolean;
