@@ -57,6 +57,12 @@ test('renders a named list of items, each with a named handle described by the i
 	expect(status()).toBe('');
 });
 
+test('a handle is named with its label exactly as given', async () => {
+	await render(SortableListHarness, { items: [{ id: 'pay', label: 'Pay $&' }] });
+
+	await expect.element(handle('Pay $&')).toBeInTheDocument();
+});
+
 test('Space picks up, the arrows move, and Enter drops, keeping focus on the handle', async () => {
 	const onReorder = vi.fn();
 	const original = entries();
@@ -395,10 +401,13 @@ test('reduced motion moves rows at once, even with a duration set', async () => 
 	expect(list().element().getAnimations({ subtree: true })).toEqual([]);
 });
 
-test('prefers-reduced-motion moves rows at once, and a drop settles at once', async () => {
+test('prefers-reduced-motion moves rows at once, and a drop settles at once, with times the app set on the root', async () => {
 	onTestFinished(() => commands.emulateReducedMotion(false));
 	await commands.emulateReducedMotion(true);
-	await render(SortableListHarness, { time: '10s' });
+	await render(SortableListHarness, {
+		time: '10s',
+		style: '--palta-sortable-list-time: 10s; --palta-sortable-list-slide: 10s'
+	});
 
 	await press('Alpha');
 	await mouse(row('Charlie'), 0.5, 0.9);

@@ -210,7 +210,7 @@ export class SortableListState {
 		}
 		if (reveal !== undefined) this.#find(reveal)?.node.scrollIntoView({ block: 'nearest' });
 		const style = getComputedStyle(list);
-		const time = milliseconds(style.getPropertyValue('--palta-sortable-list-time'));
+		const time = milliseconds(style.getPropertyValue('--palta-sortable-list-settle'));
 		const after = tops();
 		let settling: Animation | null = null;
 		for (const [index, { row, node }] of rows.entries()) {

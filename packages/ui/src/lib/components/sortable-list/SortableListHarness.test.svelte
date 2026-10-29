@@ -16,7 +16,8 @@
 		theme,
 		time,
 		reducedMotion = false,
-		height
+		height,
+		style
 	}: {
 		items?: Entry[];
 		onReorder?: (items: Entry[], move: SortableListMove) => void;
@@ -28,6 +29,8 @@
 		reducedMotion?: boolean;
 		/** Scrolls the list in a box this tall. */
 		height?: string;
+		/** The style attribute of the Root. */
+		style?: string;
 	} = $props();
 </script>
 
@@ -45,7 +48,14 @@
 	style:overflow-y={height && 'auto'}
 >
 	<div data-rm={time === undefined || reducedMotion ? '' : undefined}>
-		<SortableList.Root label="Steps" bind:items key={(entry) => entry.id} {onReorder} {disabled}>
+		<SortableList.Root
+			label="Steps"
+			bind:items
+			key={(entry) => entry.id}
+			{onReorder}
+			{disabled}
+			{style}
+		>
 			{#snippet item(entry, { index, dragging, move })}
 				<SortableList.Handle label={entry.label} />
 				<span data-testid="label" style:flex="1">{entry.label}</span>

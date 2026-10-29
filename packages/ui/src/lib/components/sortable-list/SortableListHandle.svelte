@@ -54,7 +54,7 @@ a `Button`, and put that element's attributes on it directly.
 	}
 
 	const handleProps: SortableListHandleChildProps = $derived({
-		'aria-label': config.messages.reorderItem.replace('{item}', label),
+		'aria-label': config.messages.reorderItem.replace('{item}', () => label),
 		'aria-describedby': [list.instructionsId, describedBy].filter(Boolean).join(' '),
 		disabled: list.disabled,
 		'data-state': list.dragging(item.key) ? 'dragging' : undefined,

@@ -2,9 +2,14 @@
 
 @layer palta.components {
 	.palta-sortable-list {
-		/* How long a moved row takes to settle into its place, and the rows a drag passes to slide. */
-		--palta-sortable-list-time: var(--palta-duration-moderate);
-		--palta-sortable-list-slide: var(--palta-duration-quick);
+		/*
+		 * How long a moved row takes to settle into its place, and the rows a drag passes to slide.
+		 * The app sets time and slide; settle and shift are the times used.
+		 */
+		--palta-sortable-list-time: initial;
+		--palta-sortable-list-slide: initial;
+		--palta-sortable-list-settle: var(--palta-sortable-list-time, var(--palta-duration-moderate));
+		--palta-sortable-list-shift: var(--palta-sortable-list-slide, var(--palta-duration-quick));
 
 		position: relative;
 		display: flex;
@@ -18,16 +23,17 @@
 		line-height: var(--palta-leading-small);
 	}
 
+	/* A set time drops to 0 under reduced motion, as the duration tokens do. */
 	@media (prefers-reduced-motion: reduce) {
 		.palta-sortable-list {
-			--palta-sortable-list-time: 0ms;
-			--palta-sortable-list-slide: 0ms;
+			--palta-sortable-list-settle: 0ms;
+			--palta-sortable-list-shift: 0ms;
 		}
 	}
 
 	[data-rm] .palta-sortable-list {
-		--palta-sortable-list-time: 0ms;
-		--palta-sortable-list-slide: 0ms;
+		--palta-sortable-list-settle: 0ms;
+		--palta-sortable-list-shift: 0ms;
 	}
 
 	/* The slot a dragged row drops into, recessed in the gap the row leaves. */
@@ -40,7 +46,7 @@
 		translate: 0 var(--palta-sortable-list-slot);
 		border-radius: var(--palta-radius-md);
 		background-color: color-mix(in oklch, var(--palta-color-surface-base) 60%, transparent);
-		transition: translate var(--palta-sortable-list-slide) var(--palta-ease-standard);
+		transition: translate var(--palta-sortable-list-shift) var(--palta-ease-standard);
 	}
 
 	.palta-sortable-list-item {
@@ -53,13 +59,13 @@
 		border-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-control-fill);
 		transition:
-			background-color var(--palta-sortable-list-time) var(--palta-ease-standard),
-			box-shadow var(--palta-sortable-list-time) var(--palta-ease-standard);
+			background-color var(--palta-sortable-list-settle) var(--palta-ease-standard),
+			box-shadow var(--palta-sortable-list-settle) var(--palta-ease-standard);
 	}
 
 	/* The rows a drag passes slide out of its way; the dragged row follows the pointer at once. */
 	.palta-sortable-list[data-dragging] > .palta-sortable-list-item:not([data-dragging]) {
-		transition: translate var(--palta-sortable-list-slide) var(--palta-ease-standard);
+		transition: translate var(--palta-sortable-list-shift) var(--palta-ease-standard);
 	}
 
 	/* Held, dragged, or settling after a drop: raised over the rows around it. */
