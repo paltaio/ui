@@ -1,7 +1,7 @@
 <!--
 @component
-The tooltip text, with `role="tooltip"`. While open it renders at the end of `to`, the dialog it is
-in, or `document.body`, placed next to the trigger and kept in view.
+The tooltip text, with `role="tooltip"`. While open or closing it renders at the end of `to`, the
+dialog it is in, or `document.body`, placed next to the trigger and kept in view.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

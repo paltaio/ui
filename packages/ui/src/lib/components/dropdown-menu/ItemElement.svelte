@@ -1,7 +1,8 @@
 <!--
 @component
-The element behind every menu item: a `<div>`, or an `<a>` with `href`, with an icon or a check
-indicator, the label, a shortcut, and a chevron for a submenu trigger.
+The element behind every menu item: a `<div>`, or an `<a>` when `href` is set and the item is
+enabled, with an icon or a check indicator, the label, a shortcut, and a chevron for a submenu
+trigger.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

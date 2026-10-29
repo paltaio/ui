@@ -168,14 +168,14 @@ To keep the dialog open while the action runs, call `event.preventDefault()` in 
 
 Renders no element.
 
-| Prop           | Type                      | Default | Notes                                                                 |
-| -------------- | ------------------------- | ------- | --------------------------------------------------------------------- |
-| `open`         | `boolean`                 | `false` | Bindable                                                              |
-| `onOpenChange` | `(open: boolean) => void` |         | Called when the trigger, Cancel, Action, or Escape opens or closes it |
+| Prop           | Type                      | Default | Notes                                                                                                |
+| -------------- | ------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `open`         | `boolean`                 | `false` | Bindable                                                                                             |
+| `onOpenChange` | `(open: boolean) => void` |         | Called when the trigger opens it, or Cancel, Action, Escape, or a `<form method="dialog">` closes it |
 
 ## AlertDialog.Trigger, AlertDialog.Title, AlertDialog.Description
 
-The same parts as `Dialog.Trigger`, `Dialog.Title`, and `Dialog.Description`, with `alert-dialog` in their `data-slot`. The title and the description are both required: in development the content logs a warning for each one that is missing.
+The same parts as `Dialog.Trigger`, `Dialog.Title`, and `Dialog.Description`, with `alert-dialog` in their `data-slot`. The description is required, and so is the title unless the content has an `aria-label`: in development the content logs a warning for each one that is missing.
 
 ## AlertDialog.Content
 
@@ -199,7 +199,7 @@ Each renders a `<button type="button">` that closes the dialog after the click h
 
 ## Behavior
 
-- Everything in the Behavior section of `Dialog` applies, except that a press on the backdrop does not close an alert dialog.
+- The Behavior section of `Dialog` applies, except that an alert dialog has no sheet and a press on the backdrop does not close it.
 - Escape closes it, as Cancel does, unless `escapeKeydownBehavior` is `'ignore'`.
 - Focus starts on Cancel, so pressing Enter right after the dialog opens takes the safe answer.
 

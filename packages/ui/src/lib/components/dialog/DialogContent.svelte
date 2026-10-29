@@ -44,7 +44,8 @@ the theme, font, and direction of its ancestors.
 		duration?: number;
 		/**
 		 * CSS easing function of the animations, opening and closing, such as `linear`. Defaults to
-		 * the enter easing to open and the standard easing to close.
+		 * the enter easing to open and the standard easing to close. A sheet released after a drag
+		 * goes back or closes on a spring easing instead.
 		 */
 		easing?: string;
 		class?: ClassValue;

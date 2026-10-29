@@ -116,7 +116,7 @@ The content is at most `--palta-measure-tooltip` (280px) wide and wraps longer t
 - After one tooltip closes, the next one opens without the delay for `skipDelayDuration`. One tooltip per provider is open at a time.
 - It closes when the pointer leaves the trigger and the content, when the trigger loses focus, when the trigger is pressed, when Escape is pressed, and when a container of the trigger scrolls.
 - The pointer can move from the trigger onto the content without closing it, so its text can be read and selected. The gap of `sideOffset` between them counts as part of the content: the pointer can rest there, and leaving the trigger in any other direction closes the tooltip at once.
-- While closed, the content is not in the DOM. On close it stays until its exit animation ends. Listeners and position updates stop when it closes or unmounts.
+- While closed, the content is not in the DOM. On close it stays until its exit animation ends. The tooltip's Escape and scroll listeners stop when it closes, and position updates stop when the content leaves the DOM.
 
 ## Accessibility
 

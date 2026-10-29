@@ -1,7 +1,7 @@
 <!--
 @component
-The popover panel, with `role="dialog"`. While open it renders at the end of `to`, the dialog it is
-in, or `document.body`, placed next to the trigger and kept in view. It is named by
+The popover panel, with `role="dialog"`. While open or closing it renders at the end of `to`, the
+dialog it is in, or `document.body`, placed next to the trigger and kept in view. It is named by
 `Popover.Title`, or else by the `aria-label` passed to it.
 -->
 <script lang="ts">

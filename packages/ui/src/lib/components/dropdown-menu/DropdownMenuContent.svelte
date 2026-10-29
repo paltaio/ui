@@ -1,7 +1,7 @@
 <!--
 @component
-The menu, with `role="menu"`. While open it renders at the end of `to`, the dialog it is in, or
-`document.body`, placed next to the trigger and kept in view.
+The menu, with `role="menu"`. While open or closing it renders at the end of `to`, the dialog it
+is in, or `document.body`, placed next to the trigger and kept in view.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';

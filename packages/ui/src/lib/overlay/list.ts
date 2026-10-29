@@ -81,9 +81,10 @@ export class Typeahead {
 	}
 
 	/**
-	 * The next option after the one at `index` whose label starts with the letters typed so far,
-	 * going on from the start after the last. The same letter typed again goes on to the next
-	 * option that starts with it.
+	 * The first option whose label starts with the letters typed so far, from the one at `index`
+	 * on (from the first when `index` is -1), going on from the start after the last. A single
+	 * letter, or one letter typed again, starts after the option at `index`, so it goes on to the
+	 * next option that starts with it.
 	 */
 	match<T>(options: readonly T[], index: number, label: (option: T) => string): T | undefined {
 		const search = this.#search;

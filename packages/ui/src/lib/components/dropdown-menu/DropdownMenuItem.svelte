@@ -1,7 +1,7 @@
 <!--
 @component
-One action in the menu, with `role="menuitem"`: a `<div>`, or an `<a>` when `href` is set.
-Choosing it calls `onSelect`, then closes the menu unless `onSelect` called
+One action in the menu, with `role="menuitem"`: a `<div>`, or an `<a>` when `href` is set and the
+item is enabled. Choosing it calls `onSelect`, then closes the menu unless `onSelect` called
 `event.preventDefault()`.
 -->
 <script lang="ts">
@@ -25,7 +25,7 @@ Choosing it calls `onSelect`, then closes the menu unless `onSelect` called
 		 * show and go to `aria-keyshortcuts`.
 		 */
 		shortcut?: string | readonly string[] | HotkeyDefinition;
-		/** Makes the item a link. */
+		/** Makes the item a link while it is enabled. */
 		href?: string;
 		class?: ClassValue;
 		children?: Snippet;

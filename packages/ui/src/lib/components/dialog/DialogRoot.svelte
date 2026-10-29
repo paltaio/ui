@@ -9,7 +9,10 @@ Holds the open state of one dialog or sheet and connects its parts. Renders no e
 	interface Props {
 		/** Bindable. */
 		open?: boolean;
-		/** Called when the trigger opens the dialog, or a close button, Escape, or the backdrop closes it. */
+		/**
+		 * Called when the trigger opens the dialog, or a close button, Escape, the backdrop, a swipe,
+		 * or a `<form method="dialog">` closes it.
+		 */
 		onOpenChange?: (open: boolean) => void;
 		children?: Snippet;
 	}

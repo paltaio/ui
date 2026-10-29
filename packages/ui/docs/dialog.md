@@ -119,10 +119,10 @@ A different timing for one dialog:
 
 Renders no element.
 
-| Prop           | Type                      | Default | Notes                                                                                           |
-| -------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `open`         | `boolean`                 | `false` | Bindable                                                                                        |
-| `onOpenChange` | `(open: boolean) => void` |         | Called when the trigger opens it, or a close button, Escape, the backdrop, or a swipe closes it |
+| Prop           | Type                      | Default | Notes                                                                                                                       |
+| -------------- | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `open`         | `boolean`                 | `false` | Bindable                                                                                                                    |
+| `onOpenChange` | `(open: boolean) => void` |         | Called when the trigger opens it, or a close button, Escape, the backdrop, a swipe, or a `<form method="dialog">` closes it |
 
 ## Dialog.Trigger
 
@@ -148,7 +148,7 @@ Renders no element.
 
 Renders a `<dialog>` while the dialog is open or closing, and nothing while it is closed, so state inside it, such as a typed value, resets on each open. Attributes it does not name go to the `<dialog>`, except `id`, `open`, `role`, `aria-labelledby`, and `aria-describedby`, which it sets.
 
-Without `duration` and `easing` a dialog opens over `--palta-duration-dialog` with `--palta-ease-enter`, a sheet over `--palta-duration-panel`, and both close over `--palta-duration-quick` with `--palta-ease-standard`. Set, each applies to opening and closing, and to the backdrop.
+Without `duration` and `easing` a dialog opens over `--palta-duration-dialog` with `--palta-ease-enter`, a sheet over `--palta-duration-panel`, and both close over `--palta-duration-quick` with `--palta-ease-standard`. Set, each applies to opening and closing, and to the backdrop. A sheet released after a drag goes back or closes on a spring easing instead.
 
 ## Dialog.Title
 
