@@ -81,7 +81,7 @@ const [x1, y1, x2, y2] = easings.standard; // 0.2, 0, 0, 1
 const ms = durations.jump; // 400
 ```
 
-Each has the same value in every context. These values do not follow reduced motion; check `prefers-reduced-motion` before animating.
+Each has the same value in every context. These values do not follow reduced motion; check `prefers-reduced-motion` and a `data-rm` attribute on the element or an ancestor before animating.
 
 ## Appearance
 

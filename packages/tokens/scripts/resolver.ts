@@ -406,13 +406,14 @@ export function resolve(tokens: Map<string, SourceToken>): Map<string, ResolvedT
 export function permutations(steps: Step[]) {
 	const all = inputs(steps).map((input) => ({ input, tokens: resolve(merge(steps, input)) }));
 	const [first, ...rest] = all;
+	const base = JSON.stringify(first.input);
 	for (const { input, tokens } of rest) {
 		const where = JSON.stringify(input);
 		for (const [path, token] of tokens) {
 			const expected = first.tokens.get(path);
-			if (!expected) fail(path, `only declared for ${where}`);
+			if (!expected) fail(path, `declared for ${where} but not for ${base}`);
 			if (expected.type !== token.type)
-				fail(path, `is ${token.type} for ${where}, ${expected.type} by default`);
+				fail(path, `is ${token.type} for ${where}, ${expected.type} for ${base}`);
 		}
 		for (const path of first.tokens.keys()) {
 			if (!tokens.has(path)) fail(path, `missing for ${where}`);
