@@ -132,6 +132,20 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
+	test('status count text over an icon is at least 4.5:1 on its fill', () => {
+		const failures = below(4.5, (color) => {
+			const overlay = color('color.surface.overlay');
+			return ['info', 'warning', 'danger'].map((tone) => {
+				const text = color(`color.status.${tone}`);
+				return {
+					label: `status.${tone} on its 16% mix over surface.overlay`,
+					ratio: contrast(text, srgb(mix(text, overlay, 0.16, 'oklab')))
+				};
+			});
+		});
+		expect(failures).toEqual([]);
+	});
+
 	/*
 	 * Tab text is `content.secondary`, selected tab text `content.primary`, and the line
 	 * `color.accent`. The line variant has no background, so its tabs sit on the surface. The

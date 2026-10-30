@@ -70,9 +70,9 @@ export function contentBox(element: Element) {
 	return { left, top, right, bottom, width: right - left, height: bottom - top };
 }
 
-/** Fails unless `a` is within a pixel of `b`. */
-export const near = (a: number, b: number, what: string) =>
-	expect(Math.abs(a - b), `${what}: ${a} vs ${b}`).toBeLessThanOrEqual(1);
+/** Fails unless `a` is within `tolerance` pixels of `b`. */
+export const near = (a: number, b: number, what: string, tolerance = 1) =>
+	expect(Math.abs(a - b), `${what}: ${a} vs ${b}`).toBeLessThanOrEqual(tolerance);
 
 /** Waits for the animations of the element and everything in it to finish. */
 export const settle = (element: Element) =>

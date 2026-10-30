@@ -12,6 +12,8 @@ export const defaultMessages = {
 	copied: 'Copied',
 	copy: 'Copy',
 	copyFailed: 'Copy failed',
+	/** {count} is the largest count shown, already formatted. */
+	countOver: '{count}+',
 	dropFiles: 'Drop files to attach',
 	/** How to edit text that a double click turns into a field. */
 	editOnDoubleClick: 'Double-click, or press Enter or F2, to edit',
@@ -133,6 +135,9 @@ export const defaultMessages = {
 	toolReasonPlaceholder: 'What should it do instead?',
 	toolRunning: 'Running',
 	toolWaiting: 'Waiting for approval',
+	unread: 'Unread',
+	/** {count} is the number of unread items, always 1 or more. */
+	unreadCount: '{count} unread',
 	uploadFailed: 'Upload failed',
 	/** `{name}` is the file name. */
 	uploading: 'Uploading {name}'

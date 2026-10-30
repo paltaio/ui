@@ -6,8 +6,9 @@ control inside has `aria-expanded="true"` or `data-state="open"`; on screens wit
 on the active row. Renders a `<div>`; put a small `Button` inside it.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { getSidebarMenu } from './sidebar.svelte.js';
 	import './sidebar.css';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
@@ -17,11 +18,20 @@ on the active row. Renders a `<div>`; put a small `Button` inside it.
 	}
 
 	let { class: className, children, ref = $bindable(null), ...rest }: Props = $props();
+
+	const menu = getSidebarMenu();
+
+	// Controls rendered while focus is outside the row leave the tab order too.
+	function hold(node: HTMLDivElement) {
+		void children;
+		if (menu) untrack(() => menu.refresh(node));
+	}
 </script>
 
 <div
 	bind:this={ref}
 	{...rest}
+	{@attach hold}
 	class={['palta-sidebar-action', className]}
 	data-slot="sidebar-action"
 >

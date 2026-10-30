@@ -54,12 +54,17 @@
 
 	@media (hover: hover) {
 		.palta-tree-item:not([data-disabled], [aria-selected='true']) > .palta-tree-row:hover {
+			--palta-list-row-icon: var(--palta-color-content-primary);
+
 			background-color: var(--palta-color-state-hover);
 		}
 	}
 
 	/* The selected row, hovered or not: the selected fill, lit along its top edge. */
 	.palta-tree-item[aria-selected='true'] > .palta-tree-row {
+		--palta-list-row-icon: var(--palta-color-content-primary);
+		--palta-list-row-detail: var(--palta-color-content-secondary);
+
 		background-color: var(--palta-color-state-selected);
 		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
 	}
@@ -67,6 +72,11 @@
 	.palta-tree-item[data-disabled] > .palta-tree-row,
 	.palta-tree-item[data-disabled] > .palta-tree-row .palta-icon {
 		color: var(--palta-color-content-disabled);
+	}
+
+	/* A ListRowContent in a row takes the disabled color over its status and unread colors. */
+	.palta-tree-item[data-disabled] > .palta-tree-row {
+		--palta-list-row-disabled: var(--palta-color-content-disabled);
 	}
 
 	/*

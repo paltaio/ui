@@ -3,8 +3,18 @@
 `Sidebar` is an app's left navigation beside the page, holding groups of rows such as projects and their sessions. It collapses to its icons, and below a breakpoint opens over the page as a sheet. Its parts are `Sidebar.Root`, `Sidebar.Panel`, `Sidebar.Header`, `Sidebar.Content`, `Sidebar.Footer`, `Sidebar.Group`, `Sidebar.Menu`, `Sidebar.Item`, `Sidebar.Button`, `Sidebar.Action`, `Sidebar.Trigger`, and `Sidebar.Inset`.
 
 ```js
-import { Badge, Button, EmptyState, Sidebar } from '@palta/ui';
-import { iconCompose, iconHome, iconMore, iconRuns } from '@palta/ui/icons';
+import {
+	Badge,
+	Button,
+	CountBadge,
+	CountDot,
+	EmptyState,
+	ListRowContent,
+	Sidebar,
+	Time,
+	formatCount
+} from '@palta/ui';
+import { iconCompose, iconHome, iconInbox, iconMore, iconRuns } from '@palta/ui/icons';
 ```
 
 ## Examples
@@ -67,6 +77,54 @@ A status or a count at the end of a row goes in the `badge` snippet, and a contr
 			aria-label="More for the invoices migration"
 		/>
 	</Sidebar.Action>
+</Sidebar.Item>
+```
+
+A session row with a status, a second line, a time and an unread count holds a `ListRowContent` with `size="sm"` as its label. The row sets the content's colors as it is hovered, active or disabled; two lines make it 46px tall. Collapsed, the row shows the content's status icon in the icon column and nothing else, so leave out `icon`, and pass the title to `tooltip`, since the tooltip would otherwise show the whole content:
+
+```svelte
+<Sidebar.Item>
+	<Sidebar.Button href="/s/41" active={id === '41'} tooltip="Fix the tooltip gap">
+		<ListRowContent
+			size="sm"
+			title="Fix the tooltip gap"
+			description="web"
+			status="warning"
+			statusLabel="Waiting for you"
+			unread={3}
+		>
+			{#snippet meta()}<Time value={updatedAt} relative />{/snippet}
+		</ListRowContent>
+	</Sidebar.Button>
+	<Sidebar.Action>
+		<Button
+			size="sm"
+			variant="ghost"
+			icon={iconMore}
+			aria-label="Actions for Fix the tooltip gap"
+		/>
+	</Sidebar.Action>
+</Sidebar.Item>
+```
+
+See [ListRow](list-row.md) for the content's parts.
+
+A row that keeps its count in view while the panel is collapsed puts a `CountBadge` or `CountDot` in `indicator`, which shows on the corner of the icon only while collapsed. The indicator is hidden from screen readers, so pass the formatted count to `badge` as text, or say it in the label. Pass `max={9}` to a count in `indicator`:
+
+```svelte
+<Sidebar.Item>
+	<Sidebar.Button href="/runs" icon={iconRuns}>
+		Runs
+		{#snippet badge()}{formatCount(runs, locale)}{/snippet}
+		{#snippet indicator()}<CountBadge count={runs} max={9} />{/snippet}
+	</Sidebar.Button>
+</Sidebar.Item>
+<Sidebar.Item>
+	<Sidebar.Button href="/inbox" icon={iconInbox}>
+		Inbox
+		{#snippet badge()}{formatCount(unread, locale)}{/snippet}
+		{#snippet indicator()}<CountDot />{/snippet}
+	</Sidebar.Button>
 </Sidebar.Item>
 ```
 
@@ -174,24 +232,31 @@ Renders a `<div role="group">` named by its label, which gets the attributes it 
 
 `Sidebar.Menu` renders a `<ul>` and `Sidebar.Item` an `<li>`. An item holds one `Sidebar.Button` and an optional `Sidebar.Action`.
 
+Each menu is one Tab stop, with the arrow keys between its rows; Behavior lists the keys.
+
 ## Sidebar.Button
 
-| Prop       | Type                            | Default | Notes                                                                           |
-| ---------- | ------------------------------- | ------- | ------------------------------------------------------------------------------- |
-| `href`     | `string`                        |         | Renders an `<a>`; without it a `<button type="button">`                         |
-| `icon`     | icon data or `Snippet`          |         | Shown before the label, and alone while the panel is collapsed                  |
-| `active`   | `boolean`                       | `false` | The current row: `aria-current="page"` on a link, and `data-active`             |
-| `disabled` | `boolean`                       | `false` | A disabled link drops its `href` and leaves the tab order                       |
-| `badge`    | `Snippet`                       |         | A count, a time, or a `Badge` at the end of the row                             |
-| `tooltip`  | `string`                        |         | Tooltip text while the panel is collapsed. Defaults to the children             |
-| `child`    | `Snippet<[{ props, content }]>` |         | Renders your own element; spread `props` onto it and render `content` inside it |
-| `ref`      | `HTMLElement`                   |         | Bindable                                                                        |
+| Prop        | Type                            | Default | Notes                                                                           |
+| ----------- | ------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `href`      | `string`                        |         | Renders an `<a>`; without it a `<button type="button">`                         |
+| `icon`      | icon data or `Snippet`          |         | Shown before the label, and alone while the panel is collapsed                  |
+| `active`    | `boolean`                       | `false` | The current row: `aria-current="page"` on a link, and `data-active`             |
+| `disabled`  | `boolean`                       | `false` | A link drops its `href`, a button its clicks; see below                         |
+| `badge`     | `Snippet`                       |         | A count, a time, or a `Badge` at the end of the row                             |
+| `indicator` | `Snippet`                       |         | A `CountBadge` or `CountDot` on the icon's corner while collapsed. Needs `icon` |
+| `tooltip`   | `string`                        |         | Tooltip text while the panel is collapsed. Defaults to the children             |
+| `child`     | `Snippet<[{ props, content }]>` |         | Renders your own element; spread `props` onto it and render `content` inside it |
+| `ref`       | `HTMLElement`                   |         | Bindable                                                                        |
 
 The children are the label, which ends in an ellipsis when it does not fit. Attributes it does not name go to the `<a>` or `<button>`, such as `onclick`, or `aria-pressed` on a row that toggles a filter. `props` from `child` holds the class, `data-slot`, `data-active`, `data-disabled`, `aria-current` when active, and the tooltip's attributes and listeners; a disabled row from `child` needs its own `aria-disabled`.
 
+A disabled row in a `Sidebar.Menu` still takes focus (Behavior): a button gets `aria-disabled="true"` in place of `disabled` and does not call `onclick`, and a link keeps the menu's `tabindex`. Outside a menu a disabled link leaves the tab order and a button is `disabled`.
+
+A label that holds a `ListRowContent` stays in place while collapsed, and the content's parts other than its start column fade out. On a row with a `Sidebar.Action`, the content fades its meta and unread mark under the action and keeps its text clear of it, as the badge and label do.
+
 ## Sidebar.Action
 
-Renders a `<div>` over the end of the row; put a small ghost `Button` inside it, or a menu trigger. It takes no room in the row. It shows while the pointer is over the row, while the row or the control has focus, and while a control inside has `aria-expanded="true"` or `data-state="open"`; on screens without hover, also on the active row. Shown, it covers the end of the row: the badge fades out under it, and a label that runs to the end fades where the action covers it. The label keeps its width and its ellipsis.
+Renders a `<div>` over the end of the row; put a small ghost `Button` inside it, or a menu trigger. It takes no room in the row, and its controls are out of the tab order while focus is outside the row. It shows while the pointer is over the row, while the row or the control has focus, and while a control inside has `aria-expanded="true"` or `data-state="open"`; on screens without hover, also on the active row. Shown, it covers the end of the row: the badge fades out under it, and a label that runs to the end fades where the action covers it. The label keeps its width and its ellipsis.
 
 ## Sidebar.Trigger
 
@@ -210,16 +275,16 @@ Renders a `<div>` for the page beside the panel, after `Sidebar.Panel` in `Sideb
 
 - The trigger and the shortcut collapse the panel to its icons and expand it again, and the width animates. The page beside it narrows and widens with the panel on every frame. Under reduced motion the change is instant, also with `duration` set.
 - The shortcut works anywhere on the page outside a modal dialog other than its own sheet, also in an `<input>` that takes text and a `<textarea>`, which keep their focus and value. There `mod` is only Command on Apple platforms and only Control elsewhere, so Control+B still moves the caret back in a macOS text field. In a `contenteditable` element, `plaintext-only` included, the editor keeps the key, for example for bold. It ignores held keys, keys pressed during text composition, and keys the page has already handled with `preventDefault()`.
-- Collapsed, each row shows its icon on the same line as when expanded. Its label stays in the DOM as its accessible name, and a tooltip with the label opens on hover and on keyboard focus. Badges and actions give way, and so does everything in the header, the footer, the content, and a group other than menus, groups, and `Sidebar.Trigger`: it fades out and leaves the tab order. A group label turns into a hairline.
+- Collapsed, each row shows its icon on the same line as when expanded. Its label stays in the DOM as its accessible name, and a tooltip with the label opens on hover and on keyboard focus. Badges and actions give way, and so does everything in the header, the footer, the content, and a group other than menus, groups, and `Sidebar.Trigger`: it fades out and leaves the tab order. A row's `indicator` shows on the corner of its icon. A group label turns into a hairline.
 - Below the breakpoint the panel is a sheet: a modal `Dialog.Content` that slides in from the start edge, with the full panel whatever `open` is. Focus moves into it on open. Escape, a press on the backdrop, the shortcut, a trigger inside the panel, and following a link inside it close it; the rest of the page, with a trigger outside the panel, is inert while it is open. Focus then goes back to the element that had it before, such as the trigger. A link opened in a new tab or window leaves it open. Growing to the breakpoint closes the sheet and puts the panel back beside the page.
 - A page rendered on the server lays out for the window's width from the first paint. Below the breakpoint the panel is hidden and the page fills the root; the trigger opens the sheet once the page hydrates.
-- Tab moves through the rows in page order. Arrow keys do nothing.
+- Each `Sidebar.Menu` is one Tab stop, so Tab goes from a menu's rows to the next group's label or the next menu. One row's button is in the tab order: the row focused last, else the active row, else the first row. Up and Down move to the next or previous row and Home and End to the first or last, with nothing at the ends, while collapsed and in the sheet too. A disabled row takes focus and can be the Tab stop. A row's `Sidebar.Action` controls are in the tab order only while focus is in that row, so Tab from a row goes to its action, then out of the menu. A control added later inside a `Sidebar.Action` that is already rendered stays in the tab order until focus next leaves its row, so render it always and turn an action button off with `disabled`. Keep a link action rendered and enabled: a link `Button` that is disabled and enabled again is back in the tab order.
 
 ## Accessibility
 
 The panel is a navigation landmark named by `label`. Give it a name that says what it lists, such as "Projects", when the page has other navigation. Rows are links or buttons in lists; an active link has `aria-current="page"`. A collapsible group's label is a button with `aria-expanded`, and each group is a `group` named by its label. The trigger has `aria-expanded`, `aria-controls` pointing at the panel while it is in the DOM, and `aria-keyshortcuts` with the shortcut.
 
-A row's accessible name is its label, then its badge, such as "Migrate the invoices table Failed", so put text in a badge, not only a color. An icon-only `Button` in an action or a group action needs an `aria-label` that names its row, such as "Pin Deploy 4f2a1c to production".
+A row's accessible name is its label, then its badge, such as "Migrate the invoices table Failed", so put text in a badge, not only a color. An indicator is not in the name. An icon-only `Button` in an action or a group action needs an `aria-label` that names its row, such as "Pin Deploy 4f2a1c to production".
 
 ## Styling hooks
 
@@ -228,6 +293,8 @@ A row's accessible name is its label, then its badge, such as "Migrate the invoi
 - `data-sheet` is on the root and the panel while the panel is a sheet, from hydration on. To style the sheet layout, use the container query below, which also applies before hydration.
 - `data-slot` on the other parts: `sidebar-header`, `sidebar-content`, `sidebar-footer`, `sidebar-group` (with `data-collapsible`), `sidebar-group-label`, `sidebar-group-action`, `sidebar-menu`, `sidebar-item`, `sidebar-button` (with `data-active` and `data-disabled`), `sidebar-badge`, `sidebar-action`, `sidebar-trigger` (with `data-state`), and `sidebar-inset`.
 - The panel sits on `--palta-color-surface-base`. Rows are `--palta-control-md` tall, and `--palta-row-h` on a coarse pointer (40px, or 34px with `data-density="compact"`), with `--palta-text-small` labels in `--palta-color-content-secondary`; the active row takes `--palta-color-state-selected` and a lit top edge, and hover `--palta-color-state-hover` on devices with hover. Group labels are `--palta-text-caption` in `--palta-color-content-tertiary`.
+- For a `ListRowContent` in its label, the row sets `--palta-list-row-icon` on hover and when active, `--palta-list-row-detail` when active, and `--palta-list-row-disabled` when disabled; a row with an action sets `--palta-list-row-reach` and `--palta-list-row-cover`.
+- With an `indicator`, the icon sits in a `CountAnchor` (`data-slot="count-anchor"`). The row sets `--palta-count-badge-ring` to `--palta-color-surface-base`, `--palta-count-badge-tint` to its hover or selected fill, and `--palta-count-badge-pull` to 3px.
 
 ### The sheet layout
 

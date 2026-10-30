@@ -181,6 +181,9 @@
 	}
 
 	.palta-sidebar-button {
+		--palta-count-badge-ring: var(--palta-color-surface-base);
+		--palta-count-badge-pull: 3px;
+
 		display: flex;
 		align-items: center;
 		gap: var(--palta-space-2);
@@ -204,7 +207,7 @@
 		transition-timing-function: var(--palta-ease-standard);
 	}
 
-	.palta-sidebar-button > .palta-icon {
+	:is(.palta-sidebar-button, .palta-sidebar-button > .palta-count-anchor) > .palta-icon {
 		inline-size: var(--palta-icon-md);
 		block-size: var(--palta-icon-md);
 		color: var(--palta-color-content-tertiary);
@@ -238,23 +241,35 @@
 
 	@media (hover: hover) {
 		.palta-sidebar-button:hover:not([data-disabled]) {
+			--palta-count-badge-tint: var(--palta-color-state-hover);
+			--palta-list-row-icon: var(--palta-color-content-primary);
+
 			background-color: var(--palta-color-state-hover);
 			color: var(--palta-color-content-primary);
 		}
 
-		.palta-sidebar-button:hover:not([data-disabled]) > .palta-icon {
+		:is(
+				.palta-sidebar-button:hover:not([data-disabled]),
+				.palta-sidebar-button:hover:not([data-disabled]) > .palta-count-anchor
+			)
+			> .palta-icon {
 			color: var(--palta-color-content-primary);
 		}
 	}
 
 	/* The current row: the selected fill, lit along its top edge. */
 	.palta-sidebar-button[data-active] {
+		--palta-count-badge-tint: var(--palta-color-state-selected);
+		--palta-list-row-icon: var(--palta-color-content-primary);
+		--palta-list-row-detail: var(--palta-color-content-secondary);
+
 		background-color: var(--palta-color-state-selected);
 		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
 		color: var(--palta-color-content-primary);
 	}
 
-	.palta-sidebar-button[data-active] > .palta-icon {
+	:is(.palta-sidebar-button[data-active], .palta-sidebar-button[data-active] > .palta-count-anchor)
+		> .palta-icon {
 		color: var(--palta-color-content-primary);
 	}
 
@@ -263,11 +278,18 @@
 	}
 
 	.palta-sidebar-button[data-disabled] {
+		--palta-list-row-disabled: var(--palta-color-content-disabled);
+
 		color: var(--palta-color-content-disabled);
 		cursor: not-allowed;
 	}
 
-	.palta-sidebar-button[data-disabled] > :is(.palta-icon, .palta-sidebar-badge) {
+	.palta-sidebar-button[data-disabled] > .palta-sidebar-badge,
+	:is(
+			.palta-sidebar-button[data-disabled],
+			.palta-sidebar-button[data-disabled] > .palta-count-anchor
+		)
+		> .palta-icon {
 		color: inherit;
 	}
 
@@ -323,6 +345,12 @@
 		transition: opacity var(--palta-duration-hover) var(--palta-ease-standard);
 	}
 
+	/* A ListRowContent in the row gives way to the action the same way. */
+	.palta-sidebar-item:has(> .palta-sidebar-action) {
+		--palta-list-row-reach: var(--palta-sidebar-action-reach);
+		--palta-list-row-cover: var(--palta-sidebar-shown);
+	}
+
 	.palta-sidebar-item:has(> .palta-sidebar-action) > .palta-sidebar-button > .palta-sidebar-badge {
 		min-inline-size: calc(var(--palta-sidebar-action-reach) - var(--palta-space-2));
 		opacity: calc(1 - var(--palta-sidebar-shown));
@@ -331,7 +359,7 @@
 
 	.palta-sidebar-item:has(> .palta-sidebar-action)
 		> .palta-sidebar-button:not(:has(> .palta-sidebar-badge))
-		> .palta-sidebar-label {
+		> .palta-sidebar-label:not(:has(> .palta-list-row-content)) {
 		mask-image: linear-gradient(
 			to var(--palta-sidebar-end),
 			transparent calc(var(--palta-sidebar-action-reach) * var(--palta-sidebar-shown)),
@@ -368,6 +396,41 @@
 	}
 
 	.palta-sidebar-panel[data-state='collapsed'] .palta-sidebar-action {
+		display: none;
+	}
+
+	/*
+	 * A label holding a ListRowContent stays opaque, since a child cannot undo its opacity, and
+	 * every part but the start column fades instead. The start column holds still in the icon
+	 * column, and the label clips anything over its edge, so no unread mark shows.
+	 */
+	.palta-sidebar-panel[data-state='collapsed'] .palta-sidebar-label:has(> .palta-list-row-content) {
+		opacity: 1;
+	}
+
+	.palta-sidebar-label > .palta-list-row-content > :not(.palta-list-row-start) {
+		transition: opacity var(--palta-sidebar-pace);
+	}
+
+	.palta-sidebar-item:has(> .palta-sidebar-action)
+		.palta-sidebar-label
+		> .palta-list-row-content
+		> :is(.palta-list-row-meta, .palta-list-row-unread, .palta-list-row-end) {
+		transition: opacity var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	.palta-sidebar-panel[data-state='collapsed']
+		.palta-sidebar-label
+		> .palta-list-row-content
+		> :not(.palta-list-row-start) {
+		opacity: 0;
+	}
+
+	/* The indicator stands in for the badge on the icon. Expanded, the badge shows instead. */
+	.palta-sidebar-panel:not([data-state='collapsed'])
+		.palta-sidebar-button
+		> .palta-count-anchor
+		> :is(.palta-count-badge, .palta-count-dot) {
 		display: none;
 	}
 
@@ -426,6 +489,20 @@
 		> .palta-empty-state[data-size='sm'][data-icon] {
 		column-gap: var(--palta-sidebar-empty-icon-inset);
 		padding-inline-start: var(--palta-sidebar-empty-icon-inset);
+	}
+
+	/*
+	 * A two-line ListRowContent makes the row 46px with small text, and the row's icon sits on
+	 * its title's line.
+	 */
+	.palta-sidebar-button:has(> .palta-sidebar-label > .palta-list-row-content[data-lines='2']) {
+		padding-block: calc(var(--palta-space-1) * 1.5);
+	}
+
+	.palta-sidebar-button:has(> .palta-sidebar-label > .palta-list-row-content[data-lines='2'])
+		> :is(.palta-icon, .palta-count-anchor) {
+		align-self: flex-start;
+		margin-block-start: calc((var(--palta-leading-small) - var(--palta-icon-md)) / 2);
 	}
 
 	/* A group label turns into a hairline of the same height. */

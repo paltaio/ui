@@ -1,0 +1,428 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * The content cannot see its host's state, so the host sets these, and the content reads them
+	 * with its own defaults:
+	 * --palta-list-row-icon: the start icon without a status.
+	 * --palta-list-row-detail: the second line and the meta.
+	 * --palta-list-row-disabled: every part's color, over unread and status colors.
+	 * --palta-list-row-reach: how far controls over the end of the row reach into the content box.
+	 * --palta-list-row-cover: 1 while those controls show, 0 while they are hidden.
+	 * The parts are spaced with margins, so a part not given leaves no gap.
+	 */
+	.palta-list-row-content {
+		--palta-list-row-gap: var(--palta-space-3);
+		--palta-list-row-line: var(--palta-leading-body);
+		--palta-list-row-end-side: left;
+
+		display: grid;
+		/* In a flex row, such as a tree row, it takes the free space, so the meta ends the row. */
+		flex: 1 1 auto;
+		grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+		grid-template-areas: 'start title meta mark end';
+		align-items: center;
+		min-inline-size: 0;
+		text-align: start;
+	}
+
+	.palta-list-row-content:dir(rtl) {
+		--palta-list-row-end-side: right;
+	}
+
+	.palta-list-row-content[data-size='sm'] {
+		--palta-list-row-gap: var(--palta-space-2);
+		--palta-list-row-line: var(--palta-leading-small);
+	}
+
+	.palta-list-row-content[data-lines='2'] {
+		grid-template-areas:
+			'start title meta meta end'
+			'start description description mark end';
+	}
+
+	/* As tall as the title's line, so the icon sits on that line. */
+	.palta-list-row-start {
+		display: flex;
+		grid-area: start;
+		align-self: start;
+		align-items: center;
+		justify-content: center;
+		block-size: var(--palta-list-row-line);
+		/* The reset's `max-inline-size: 100%` on svg gives an icon a min-content width of 0. */
+		min-inline-size: max-content;
+		margin-inline-end: var(--palta-list-row-gap);
+		color: var(
+			--palta-list-row-disabled,
+			var(--palta-list-row-icon, var(--palta-color-content-tertiary))
+		);
+		transition: color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	.palta-list-row-start[data-status] {
+		color: var(--palta-list-row-disabled, var(--palta-list-row-status));
+	}
+
+	.palta-list-row-start[data-status='neutral'] {
+		--palta-list-row-status: var(--palta-color-status-neutral);
+	}
+
+	.palta-list-row-start[data-status='success'] {
+		--palta-list-row-status: var(--palta-color-status-success);
+	}
+
+	.palta-list-row-start[data-status='info'] {
+		--palta-list-row-status: var(--palta-color-status-info);
+	}
+
+	.palta-list-row-start[data-status='warning'] {
+		--palta-list-row-status: var(--palta-color-status-warning);
+	}
+
+	.palta-list-row-start[data-status='danger'] {
+		--palta-list-row-status: var(--palta-color-status-danger);
+	}
+
+	.palta-list-row-start[data-status='disabled'] {
+		--palta-list-row-status: var(--palta-color-status-disabled);
+	}
+
+	.palta-list-row-start > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+	}
+
+	.palta-list-row-title,
+	.palta-list-row-description {
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.palta-list-row-title {
+		grid-area: title;
+		align-self: baseline;
+		color: var(--palta-list-row-disabled, currentColor);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	.palta-list-row-content[data-unread] > .palta-list-row-title {
+		color: var(--palta-list-row-disabled, var(--palta-color-content-primary));
+	}
+
+	.palta-list-row-description,
+	.palta-list-row-meta {
+		color: var(
+			--palta-list-row-disabled,
+			var(--palta-list-row-detail, var(--palta-color-content-tertiary))
+		);
+	}
+
+	.palta-list-row-description {
+		grid-area: description;
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-list-row-meta {
+		grid-area: meta;
+		align-self: baseline;
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+		text-align: end;
+		white-space: nowrap;
+	}
+
+	.palta-list-row-content[data-size='sm'] > .palta-list-row-title {
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-list-row-content[data-size='sm'] > :is(.palta-list-row-description, .palta-list-row-meta) {
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+	}
+
+	.palta-list-row-unread,
+	.palta-list-row-end {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+	}
+
+	.palta-list-row-unread {
+		grid-area: mark;
+	}
+
+	.palta-list-row-unread > :is(.palta-count-badge, .palta-count-dot) {
+		--palta-count-badge-tone: var(--palta-list-row-disabled, var(--palta-color-content-primary));
+	}
+
+	.palta-list-row-end {
+		grid-area: end;
+	}
+
+	.palta-list-row-meta,
+	.palta-list-row-unread {
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* The trailing parts fade under the controls a host lays over the end of the row. */
+	.palta-list-row-meta,
+	.palta-list-row-unread,
+	.palta-list-row-end {
+		margin-inline-start: var(--palta-list-row-gap);
+		opacity: calc(1 - var(--palta-list-row-cover, 0));
+		transition: opacity var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	/* A part that alone ends its line keeps the text before it clear of those controls. */
+	.palta-list-row-content > [data-trail] {
+		min-inline-size: calc(var(--palta-list-row-reach, 0px) - var(--palta-list-row-gap));
+	}
+
+	/* A line that no part ends fades its text where the controls cover it. */
+	.palta-list-row-content > [data-mask] {
+		mask-image: linear-gradient(
+			to var(--palta-list-row-end-side),
+			transparent calc(var(--palta-list-row-reach, 0px) * var(--palta-list-row-cover, 0)),
+			#000
+				calc(
+					(var(--palta-list-row-reach, 0px) + var(--palta-list-row-gap)) *
+						var(--palta-list-row-cover, 0)
+				)
+		);
+	}
+
+	.palta-list-row-content[data-wrap] > :is(.palta-list-row-title, .palta-list-row-description) {
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+
+	@supports (text-wrap: pretty) {
+		.palta-list-row-content[data-wrap] > :is(.palta-list-row-title, .palta-list-row-description) {
+			text-wrap: pretty;
+		}
+	}
+
+	.palta-list-row-hidden {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* The list */
+
+	.palta-list-row-list {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* The row */
+
+	.palta-list-row {
+		--palta-list-row-shown: 0;
+		--palta-list-row-pad-block: calc((var(--palta-row-h) - var(--palta-leading-body)) / 2);
+		--palta-list-row-pad-inline: var(--palta-space-3);
+		--palta-list-row-space: var(--palta-space-3);
+		--palta-list-row-min: var(--palta-row-h);
+		/* The actions sit as far from the end as from the top of a one-line row. */
+		--palta-list-row-inset: calc((var(--palta-row-h) - var(--palta-control-sm)) / 2);
+		--palta-list-row-actions-reach: calc(
+			var(--palta-list-row-inset) + var(--palta-control-sm) - var(--palta-list-row-pad-inline)
+		);
+
+		position: relative;
+		border-radius: var(--palta-radius-md);
+		color: var(--palta-color-content-secondary);
+		list-style: none;
+		transition-property: background-color, color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-list-row[data-size='sm'] {
+		--palta-list-row-pad-block: calc(var(--palta-space-1) * 1.5);
+		--palta-list-row-pad-inline: var(--palta-space-2);
+		--palta-list-row-space: var(--palta-space-2);
+		--palta-list-row-min: var(--palta-control-md);
+		--palta-list-row-inset: calc((var(--palta-control-md) - var(--palta-control-sm)) / 2);
+	}
+
+	/* The box that holds the content: the link or button, or a plain row itself. */
+	.palta-list-row-target,
+	.palta-list-row[data-kind='plain'] {
+		display: grid;
+		align-content: center;
+		box-sizing: border-box;
+		min-block-size: var(--palta-list-row-min);
+		padding-block: var(--palta-list-row-pad-block);
+		padding-inline: var(--palta-list-row-pad-inline);
+	}
+
+	.palta-list-row-target {
+		inline-size: 100%;
+		border-radius: inherit;
+		color: inherit;
+		font: inherit;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.palta-list-row-target:focus-visible {
+		outline: 1px solid var(--palta-focus-line);
+		outline-offset: -1px;
+	}
+
+	@media (hover: hover) {
+		.palta-list-row:not([data-kind='plain'], [data-disabled], [data-selected]):hover {
+			--palta-list-row-icon: var(--palta-color-content-primary);
+
+			background-color: var(--palta-color-state-hover);
+			color: var(--palta-color-content-primary);
+		}
+	}
+
+	/* The selected row, hovered or not: the selected fill, lit along its top edge. */
+	.palta-list-row[data-selected] {
+		--palta-list-row-icon: var(--palta-color-content-primary);
+		--palta-list-row-detail: var(--palta-color-content-secondary);
+
+		background-color: var(--palta-color-state-selected);
+		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
+		color: var(--palta-color-content-primary);
+	}
+
+	.palta-list-row[data-disabled] {
+		--palta-list-row-disabled: var(--palta-color-content-disabled);
+
+		color: var(--palta-color-content-disabled);
+	}
+
+	.palta-list-row[data-disabled] > .palta-list-row-target {
+		cursor: not-allowed;
+	}
+
+	/*
+	 * The actions take no room in the row: they sit over its end, and the content gives way to
+	 * them while they show. `--palta-list-row-shown` is 1 while they show.
+	 */
+	.palta-list-row-actions {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: var(--palta-list-row-inset);
+		display: flex;
+		align-items: center;
+		opacity: var(--palta-list-row-shown);
+		transition: opacity var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	.palta-list-row:has(> .palta-list-row-actions) {
+		--palta-list-row-reach: var(--palta-list-row-actions-reach);
+		--palta-list-row-cover: var(--palta-list-row-shown);
+	}
+
+	/* Shown while anything in the row has focus, and while a menu from the actions is open. */
+	.palta-list-row:is(
+		:focus-within,
+		:has(> .palta-list-row-actions :is([aria-expanded='true'], [data-state='open']))
+	) {
+		--palta-list-row-shown: 1;
+	}
+
+	@media (hover: hover) {
+		.palta-list-row:hover {
+			--palta-list-row-shown: 1;
+		}
+	}
+
+	/* Without hover the actions always show, and the content keeps clear of them. */
+	@media (hover: none) {
+		.palta-list-row {
+			--palta-list-row-shown: 1;
+		}
+
+		.palta-list-row:has(> .palta-list-row-actions) > .palta-list-row-target,
+		.palta-list-row[data-kind='plain']:has(> .palta-list-row-actions) {
+			--palta-list-row-reach: 0px;
+			--palta-list-row-cover: 0;
+
+			padding-inline-end: calc(
+				var(--palta-list-row-pad-inline) + var(--palta-list-row-actions-reach) +
+					var(--palta-list-row-space)
+			);
+		}
+	}
+
+	/* Touch targets: rows as tall as the density's rows, and 40px of hit area on each action. */
+	@media (pointer: coarse) {
+		.palta-list-row,
+		.palta-list-row[data-size='sm'] {
+			--palta-list-row-min: var(--palta-row-h);
+		}
+
+		.palta-list-row-actions .palta-button::after {
+			content: '';
+			position: absolute;
+			inset-block: -6px;
+			inset-inline: 0;
+		}
+	}
+
+	/*
+	 * Forced colors drop the fills, so the selected row is filled with the system highlight, and
+	 * its parts take the highlight's text color. The focus ring stays in
+	 * CanvasText, which shows against the Canvas around the row, and the actions' buttons keep
+	 * their own face over the fill.
+	 */
+	@media (forced-colors: active) {
+		.palta-list-row[data-selected] > .palta-list-row-target,
+		.palta-list-row[data-selected][data-kind='plain'] {
+			--palta-list-row-icon: HighlightText;
+			--palta-list-row-detail: HighlightText;
+
+			forced-color-adjust: none;
+			background-color: Highlight;
+			color: HighlightText;
+		}
+
+		.palta-list-row[data-selected] .palta-list-row-start[data-status] {
+			--palta-list-row-status: HighlightText;
+		}
+
+		.palta-list-row[data-selected] .palta-list-row-content[data-unread] > .palta-list-row-title {
+			color: HighlightText;
+		}
+
+		.palta-list-row[data-selected]
+			.palta-list-row-unread
+			> :is(.palta-count-badge, .palta-count-dot) {
+			--palta-count-badge-tone: HighlightText;
+		}
+
+		.palta-list-row[data-selected] .palta-list-row-unread > .palta-count-dot {
+			background-color: HighlightText;
+		}
+
+		.palta-list-row[data-selected][data-kind='plain'] > .palta-list-row-actions {
+			forced-color-adjust: auto;
+		}
+
+		.palta-list-row[data-selected] > .palta-list-row-actions .palta-button {
+			background-color: ButtonFace;
+		}
+
+		.palta-list-row[data-selected] > .palta-list-row-target:focus-visible {
+			outline-color: CanvasText;
+		}
+	}
+}

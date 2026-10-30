@@ -32,9 +32,17 @@ export { default as StatusBadge } from './components/status-badge/StatusBadge.sv
 export { default as Meter } from './components/meter/Meter.svelte';
 export { default as Progress } from './components/meter/Progress.svelte';
 export type { BadgeTone } from './components/badge/types.js';
+export { default as CountAnchor } from './components/count-badge/CountAnchor.svelte';
+export { default as CountBadge } from './components/count-badge/CountBadge.svelte';
+export { default as CountDot } from './components/count-badge/CountDot.svelte';
+export type { CountBadgeTone, CountDotTone } from './components/count-badge/types.js';
 export { default as Marker } from './components/marker/Marker.svelte';
 export { default as Breadcrumb } from './components/breadcrumb/Breadcrumb.svelte';
 export type { BreadcrumbItem, BreadcrumbVariant } from './components/breadcrumb/types.js';
+export { default as ListRow } from './components/list-row/ListRow.svelte';
+export { default as ListRowContent } from './components/list-row/ListRowContent.svelte';
+export { default as ListRowList } from './components/list-row/ListRowList.svelte';
+export type { ListRowSize } from './components/list-row/types.js';
 export { default as EmptyState } from './components/empty-state/EmptyState.svelte';
 export type { EmptyStateSize } from './components/empty-state/types.js';
 export { default as Kbd } from './components/kbd/Kbd.svelte';

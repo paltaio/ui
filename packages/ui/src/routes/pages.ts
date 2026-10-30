@@ -1,6 +1,7 @@
 import { resolve } from '$app/paths';
 import type { RouteId } from '$app/types';
 import {
+	iconActivity,
 	iconAlert,
 	iconAttach,
 	iconChart,
@@ -82,6 +83,7 @@ const entries: Record<PageId, Entry> = {
 	'/collapsible': { label: 'Collapsible', icon: iconUpdown },
 	'/combobox': { label: 'Combobox', icon: iconSearch },
 	'/composer': { label: 'Composer', icon: iconCompose },
+	'/count-badge': { label: 'CountBadge', icon: iconActivity },
 	'/dialog': { label: 'Dialog', icon: iconWindow },
 	'/dropdown-menu': { label: 'DropdownMenu', icon: iconList },
 	'/editable-text': { label: 'EditableText', icon: iconEdit },
@@ -92,6 +94,7 @@ const entries: Record<PageId, Entry> = {
 	'/icons': { label: 'Icons', icon: iconShapes },
 	'/input': { label: 'Input', icon: iconRename },
 	'/kbd': { label: 'Kbd', icon: iconKeyboard },
+	'/list-row': { label: 'ListRow', icon: iconList },
 	'/marker': { label: 'Marker', icon: iconHistory },
 	'/message': { label: 'Message', icon: iconSend },
 	'/message-scroller': { label: 'MessageScroller', icon: iconFollow },

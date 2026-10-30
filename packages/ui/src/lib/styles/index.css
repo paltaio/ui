@@ -16,6 +16,7 @@
 @import '../components/combobox/combobox.css';
 @import '../components/composer/composer.css';
 @import '../components/copy-button/copy-button.css';
+@import '../components/count-badge/count-badge.css';
 @import '../components/dialog/dialog.css';
 @import '../components/drop-zone/drop-zone.css';
 @import '../components/dropdown-menu/dropdown-menu.css';
@@ -26,6 +27,7 @@
 @import '../components/input/input.css';
 @import '../components/kbd/kbd.css';
 @import '../components/label/label.css';
+@import '../components/list-row/list-row.css';
 @import '../components/marker/marker.css';
 @import '../components/message/message.css';
 @import '../components/message-scroller/message-scroller.css';

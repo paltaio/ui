@@ -1,4 +1,5 @@
 import { createContext } from 'svelte';
+import { Roving } from '../../focus/roving.svelte.js';
 import type { HotkeyDefinition } from '../../keys/shortcut.js';
 
 export interface SidebarRootOptions {
@@ -77,4 +78,22 @@ export function getSidebarRoot(component: string): SidebarRootState {
 	} catch {
 		throw new Error(`${component} must be inside Sidebar.Root`);
 	}
+}
+
+/** Roving focus over the rows of a `Sidebar.Menu`. */
+export function menuRoving() {
+	return new Roving({
+		row: '.palta-sidebar-item',
+		target: '.palta-sidebar-button',
+		stop: '[data-active]'
+	});
+}
+
+const [getMenuContext, setMenuContext, hasMenuContext] = createContext<Roving>();
+
+export { setMenuContext as setSidebarMenu };
+
+/** The roving focus of the `Sidebar.Menu` the calling part is in, if any. */
+export function getSidebarMenu(): Roving | undefined {
+	return hasMenuContext() ? getMenuContext() : undefined;
 }

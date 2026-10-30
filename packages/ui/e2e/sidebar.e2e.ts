@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { focusedName, shownAmount } from './dom.js';
 import { example, open, serverRendered } from './gallery.js';
 import { boxes, boxesIn, center, rect } from './geometry.js';
-import { click, record, ring } from './motion.js';
+import { click, record } from './motion.js';
 import { pixels, tokenDuration } from './tokens.js';
 
 const shell = (page: Page) => example(page, 'App shell');
@@ -195,18 +195,31 @@ test.describe('beside the page', () => {
 			.toBe(0);
 	});
 
-	test('collapsed, Tab reaches only the rows', async ({ page }) => {
+	test('collapsed, Tab stops once in each menu, Down reaches each of its rows, and nothing else takes focus', async ({
+		page
+	}) => {
 		const scope = collapsed(page);
 		const nav = navOf(scope);
 		await row(nav, 'Harbor ops').focus();
+		const stops: string[] = [];
 		const reached: string[] = [];
 		for (let i = 0; i < 20; i++) {
 			const inside = await nav.evaluate((el) => el.contains(document.activeElement));
 			if (!inside) break;
-			reached.push(await focusedName(page));
+			const stop = await focusedName(page);
+			stops.push(stop);
+			for (let name = stop, step = 0; step < 20; step++) {
+				reached.push(name);
+				await page.keyboard.press('ArrowDown');
+				const next = await focusedName(page);
+				if (next === name) break;
+				name = next;
+			}
 			await page.keyboard.press('Tab');
 		}
-		expect(reached.length).toBeGreaterThan(5);
+		expect(stops).toHaveLength(await nav.locator('[data-slot="sidebar-menu"]').count());
+		expect(new Set(reached).size).toBe(reached.length);
+		expect(reached).toHaveLength(await nav.locator('[data-slot="sidebar-button"]').count());
 		for (const name of reached) {
 			expect(name, 'no action, group label or group button').not.toMatch(
 				/^(Pin |Unpin |New deployment|storefront$|billing-api$|edge-cache$)/
@@ -235,18 +248,6 @@ test.describe('beside the page', () => {
 		await page.keyboard.up('Control');
 		await expect(root, 'held keys toggle once').toHaveAttribute('data-state', 'collapsed');
 		await panelWidth(shell(page), 48);
-	});
-
-	test('a row focused from the keyboard shows a focus ring', async ({ page }) => {
-		const nav = navOf(shell(page));
-		const link = nav.getByRole('button', { name: /^Needs attention/ });
-		const rest = await ring(link);
-		await row(nav, 'Harbor ops').focus();
-		await page.keyboard.press('Tab');
-		await expect(link).toBeFocused();
-		const focused = await ring(link);
-		expect(focused.outline !== 'none' || focused.shadow !== 'none').toBe(true);
-		expect(focused).not.toEqual(rest);
 	});
 
 	test('attributes pass through to the row, such as aria-pressed', async ({ page }) => {

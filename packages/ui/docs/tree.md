@@ -3,7 +3,7 @@
 `Tree` is a hierarchy the user moves through with the keyboard and picks one row from, such as a file browser panel, a run and the runs it started, or settings sections. The app keeps the data, the selected row, and the open rows; the tree renders the rows it is given. Its parts are `Tree.Root` and `Tree.Item`.
 
 ```js
-import { Button, DropdownMenu, Icon, StatusBadge, Tree } from '@palta/ui';
+import { Button, DropdownMenu, Icon, ListRowContent, StatusBadge, Time, Tree } from '@palta/ui';
 import { iconEntry, iconFiles, iconMore } from '@palta/ui/icons';
 ```
 
@@ -35,6 +35,18 @@ The `row` snippet holds the row content after the chevron: an `Icon`, the text, 
 		<Icon icon={iconEntry} />
 		<span class="palta-tree-label" title={file.name}>{file.name}</span>
 		<StatusBadge variant="ghost" status="success">Synced</StatusBadge>
+	{/snippet}
+</Tree.Item>
+```
+
+A row with a status and a time at its end can hold a one-line `ListRowContent` in place of the label and badges; the row brightens its icon on hover and when selected, lifts its meta to the secondary color when selected, and grays every part when disabled (see [ListRow](list-row.md)):
+
+```svelte
+<Tree.Item value={run.id} label={run.name}>
+	{#snippet row()}
+		<ListRowContent title={run.name} status="info" statusLabel="Running">
+			{#snippet meta()}<Time value={run.startedAt} relative />{/snippet}
+		</ListRowContent>
 	{/snippet}
 </Tree.Item>
 ```

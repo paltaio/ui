@@ -1,0 +1,119 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-count-badge,
+	.palta-count-dot {
+		--palta-count-badge-tone: var(--palta-color-content-primary);
+	}
+
+	:is(.palta-count-badge, .palta-count-dot)[data-tone='info'] {
+		--palta-count-badge-tone: var(--palta-color-status-info);
+	}
+
+	:is(.palta-count-badge, .palta-count-dot)[data-tone='warning'] {
+		--palta-count-badge-tone: var(--palta-color-status-warning);
+	}
+
+	:is(.palta-count-badge, .palta-count-dot)[data-tone='danger'] {
+		--palta-count-badge-tone: var(--palta-color-status-danger);
+	}
+
+	.palta-count-badge {
+		color: var(--palta-count-badge-tone);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+		font-weight: var(--palta-weight-medium);
+		white-space: nowrap;
+	}
+
+	.palta-count-dot {
+		--palta-count-badge-size: 6px;
+
+		display: inline-block;
+		inline-size: var(--palta-count-badge-size);
+		block-size: var(--palta-count-badge-size);
+		border-radius: var(--palta-radius-full);
+		background-color: var(--palta-count-badge-tone);
+		vertical-align: middle;
+	}
+
+	/*
+	 * The mark straddles the top end corner of the child, pulled out by half its block size unless
+	 * the host sets a smaller pull. The ring is the host's state fill painted over its surface.
+	 */
+	.palta-count-anchor {
+		position: relative;
+		display: inline-grid;
+		/* reset.css gives the icon a min-content width of 0, and its flex-shrink stops at the anchor. */
+		flex-shrink: 0;
+	}
+
+	.palta-count-anchor > :is(.palta-count-badge, .palta-count-dot) {
+		--palta-count-badge-offset: calc(
+			var(--palta-count-badge-pull, calc(var(--palta-count-badge-size) / 2)) * -1
+		);
+
+		position: absolute;
+		inset-block-start: var(--palta-count-badge-offset);
+		inset-inline-end: var(--palta-count-badge-offset);
+		box-shadow:
+			inset 0 0 0 1px var(--palta-count-badge-edge, transparent),
+			0 0 0 2px var(--palta-count-badge-tint, transparent),
+			0 0 0 2px var(--palta-count-badge-ring, var(--palta-color-surface-canvas));
+		pointer-events: none;
+	}
+
+	.palta-count-anchor > .palta-count-badge {
+		--palta-count-badge-size: 14px;
+		--palta-count-badge-fill: var(--palta-color-surface-overlay);
+
+		block-size: var(--palta-count-badge-size);
+		min-inline-size: var(--palta-count-badge-size);
+		padding-inline: 3px;
+		border-radius: var(--palta-radius-full);
+		background-color: var(--palta-count-badge-fill);
+		line-height: var(--palta-count-badge-size);
+		text-align: center;
+	}
+
+	.palta-count-anchor > .palta-count-badge:not([data-tone='strong']) {
+		--palta-count-badge-edge: var(--palta-color-border-default);
+	}
+
+	/* Opaque, so the icon under the mark never shows through. */
+	.palta-count-anchor
+		> .palta-count-badge:is([data-tone='info'], [data-tone='warning'], [data-tone='danger']) {
+		--palta-count-badge-fill: color-mix(
+			in oklab,
+			var(--palta-count-badge-tone) 16%,
+			var(--palta-color-surface-overlay)
+		);
+	}
+
+	.palta-count-anchor > .palta-count-badge[data-tone='strong'] {
+		--palta-count-badge-fill: var(--palta-color-content-primary);
+
+		color: var(--palta-color-surface-base);
+	}
+
+	/* With keyboard focus on the control, the ring takes the focus ring's color and joins it. */
+	.palta-count-anchor:has(:focus-visible) > :is(.palta-count-badge, .palta-count-dot) {
+		--palta-count-badge-tint: var(--palta-color-accent);
+	}
+
+	@media (forced-colors: active) {
+		.palta-count-dot,
+		.palta-count-anchor > .palta-count-badge {
+			forced-color-adjust: none;
+			background-color: CanvasText;
+		}
+
+		.palta-count-anchor > .palta-count-badge[data-tone] {
+			color: Canvas;
+		}
+
+		.palta-count-anchor > :is(.palta-count-badge, .palta-count-dot)[data-tone] {
+			box-shadow: 0 0 0 2px Canvas;
+		}
+	}
+}

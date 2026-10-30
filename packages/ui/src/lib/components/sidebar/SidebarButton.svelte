@@ -2,17 +2,19 @@
 @component
 The row: an `<a>` when `href` is set, else a `<button type="button">`, with an icon, the children as
 its label, and an optional `badge` at the end. While the panel is collapsed it shows the icon only,
-keeps the label as its accessible name, and shows the label in a tooltip.
+with the `indicator` on its corner, keeps the label and badge as its accessible name, and shows
+the label in a tooltip.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import type { ClassValue, HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
 	import type { IconData } from '../../icons/types.js';
+	import CountAnchor from '../count-badge/CountAnchor.svelte';
 	import Icon from '../icon/Icon.svelte';
 	import * as Tooltip from '../tooltip/index.js';
-	import { getSidebarRoot } from './sidebar.svelte.js';
+	import { getSidebarMenu, getSidebarRoot } from './sidebar.svelte.js';
 	import type { SidebarButtonChildProps } from './types.js';
 	import './sidebar.css';
 
@@ -21,9 +23,18 @@ keeps the label as its accessible name, and shows the label in a tooltip.
 		icon?: IconData | Snippet;
 		/** The current page or item: `aria-current="page"` on a link, and `data-active`. */
 		active?: boolean;
+		/**
+		 * A disabled link loses its `href`. In a `Sidebar.Menu` the row still takes focus, and a button
+		 * gets `aria-disabled` and drops its clicks.
+		 */
 		disabled?: boolean;
 		/** Text at the end of the row: a count, a time, or a `StatusBadge`. */
 		badge?: Snippet;
+		/**
+		 * A `CountBadge` or `CountDot` on the corner of the icon, shown while the panel is collapsed.
+		 * Needs an `icon`. Hidden from assistive technology: say the count in `badge` or the label.
+		 */
+		indicator?: Snippet;
 		/** Tooltip text while the panel is collapsed. Defaults to the children. */
 		tooltip?: string;
 		/**
@@ -61,6 +72,7 @@ keeps the label as its accessible name, and shows the label in a tooltip.
 		active = false,
 		disabled = false,
 		badge,
+		indicator,
 		tooltip,
 		// Renamed: inside `Tooltip.Trigger`, `child` names the snippet passed to it.
 		child: ownChild,
@@ -72,11 +84,14 @@ keeps the label as its accessible name, and shows the label in a tooltip.
 	}: Props = $props();
 
 	const root = getSidebarRoot('Sidebar.Button');
+	const menu = getSidebarMenu();
 	const config = getConfig();
 	const attachmentKey = createAttachmentKey();
 
 	function attach(node: HTMLElement) {
 		ref = node;
+		// A new link or button takes the menu's roving tabindex.
+		if (menu) untrack(() => menu.update(node));
 		return () => {
 			if (ref === node) ref = null;
 		};
@@ -90,13 +105,32 @@ keeps the label as its accessible name, and shows the label in a tooltip.
 		'aria-current': active && (rest.href !== undefined || ownChild) ? ('page' as const) : undefined,
 		[attachmentKey]: attach
 	});
+
+	// The tab stop follows the active row while no row in the menu had focus.
+	$effect(() => {
+		void active;
+		if (menu) untrack(() => menu.update());
+	});
+
+	/** A disabled button in a menu stays focusable, so it drops its clicks and their default itself. */
+	const dropClicks = $derived(
+		menu && disabled ? { onclick: (event: MouseEvent) => event.preventDefault() } : {}
+	);
 </script>
 
-{#snippet content()}
+{#snippet glyph()}
 	{#if typeof icon === 'function'}
 		{@render icon()}
 	{:else if icon}
 		<Icon {icon} />
+	{/if}
+{/snippet}
+
+{#snippet content()}
+	{#if indicator && icon}
+		<CountAnchor mark={indicator} aria-hidden="true">{@render glyph()}</CountAnchor>
+	{:else}
+		{@render glyph()}
 	{/if}
 	<span class="palta-sidebar-label">{@render children?.()}</span>
 	{#if badge}
@@ -117,12 +151,20 @@ keeps the label as its accessible name, and shows the label in a tooltip.
 					href={disabled ? undefined : rest.href}
 					role={disabled ? 'link' : undefined}
 					aria-disabled={disabled ? 'true' : undefined}
-					tabindex={disabled ? -1 : rest.tabindex}
+					tabindex={menu ? undefined : disabled ? -1 : rest.tabindex}
 				>
 					{@render content()}
 				</a>
 			{:else}
-				<button {...rest} {...tip} {...own} {type} {disabled}>
+				<button
+					{...rest}
+					{...tip}
+					{...own}
+					{...dropClicks}
+					{type}
+					disabled={!menu && disabled}
+					aria-disabled={menu && disabled ? 'true' : undefined}
+				>
 					{@render content()}
 				</button>
 			{/if}
