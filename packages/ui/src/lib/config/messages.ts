@@ -3,6 +3,11 @@ export const defaultMessages = {
 	breadcrumb: 'Breadcrumb',
 	/** `{count}` is the number of items in the menu, always 2 or more. */
 	breadcrumbMore: 'Show {count} more',
+	/** The tone of a callout, which screen readers read before its title, or its body without one. */
+	calloutDanger: 'Error',
+	calloutInfo: 'Info',
+	calloutSuccess: 'Success',
+	calloutWarning: 'Warning',
 	cancel: 'Cancel',
 	/** Name of a code block that has no language. */
 	code: 'Code',
@@ -14,6 +19,7 @@ export const defaultMessages = {
 	copyFailed: 'Copy failed',
 	/** {count} is the largest count shown, already formatted. */
 	countOver: '{count}+',
+	dismiss: 'Dismiss',
 	dropFiles: 'Drop files to attach',
 	/** How to edit text that a double click turns into a field. */
 	editOnDoubleClick: 'Double-click, or press Enter or F2, to edit',

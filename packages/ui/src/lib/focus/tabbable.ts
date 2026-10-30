@@ -6,6 +6,17 @@ const isRadio = (element: Element): element is HTMLInputElement =>
 	element instanceof HTMLInputElement && element.type === 'radio' && element.name !== '';
 
 /**
+ * A test that keeps each radio group to one stop: it returns false for an unchecked radio when a
+ * radio with its name in `elements` is checked, and true for every other element.
+ */
+export function radioStops(elements: HTMLElement[]): (element: HTMLElement) => boolean {
+	const checked = new Set(
+		elements.filter(isRadio).flatMap((radio) => (radio.checked ? [radio.name] : []))
+	);
+	return (element) => !(isRadio(element) && !element.checked && checked.has(element.name));
+}
+
+/**
  * Whether the element's `tabindex` takes it out of the tab order. Without the attribute, an element
  * that matches `focusableSelector` is in it, though `tabIndex` reads -1 for some, such as an
  * editable element.
@@ -30,14 +41,12 @@ export function inTabOrder(element: HTMLElement): boolean {
  */
 export function tabbables(node: HTMLElement): HTMLElement[] {
 	const elements = [...node.querySelectorAll<HTMLElement>(focusableSelector)];
-	const checked = new Set(
-		elements.filter(isRadio).flatMap((radio) => (radio.checked ? [radio.name] : []))
-	);
+	const stops = radioStops(elements);
 	return elements.filter(
 		(element) =>
 			inTabOrder(element) &&
 			element.closest('[inert]') === null &&
 			element.checkVisibility({ visibilityProperty: true }) &&
-			!(isRadio(element) && !element.checked && checked.has(element.name))
+			stops(element)
 	);
 }
