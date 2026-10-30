@@ -1,11 +1,14 @@
 <!--
 @component
 Renders the `role="tablist"` element around the triggers, with an indicator on the selected one.
-A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its tabs do not fit.
+A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its tabs do not fit. A
+horizontal `line` or `glide` list sits in a bar that also holds its `end` content.
 -->
 <script lang="ts">
+	import { DEV } from 'esm-env';
 	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { getConfig } from '../../config/context.js';
 	import ScrollArea from '../scroll-area/ScrollArea.svelte';
 	import { boxOf, Glide, type Box } from './glide.svelte.js';
 	import { getTabs } from './tabs.svelte.js';
@@ -24,6 +27,12 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 		duration?: number;
 		/** CSS easing function of the slide. Defaults to the standard easing. Not used by `glide`. */
 		easing?: string;
+		/**
+		 * Content after the tabs, outside the tab list, such as a button that adds a tab. It follows
+		 * the last tab, and stays at the end while the tabs scroll. Horizontal `line` and `glide` lists
+		 * only.
+		 */
+		end?: Snippet;
 		class?: ClassValue;
 		children?: Snippet;
 		ref?: HTMLDivElement | null;
@@ -34,6 +43,7 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 		size = 'md',
 		duration,
 		easing,
+		end,
 		class: className,
 		children,
 		ref = $bindable(null),
@@ -41,18 +51,26 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 	}: Props = $props();
 
 	const root = getTabs('Tabs.List');
-	const scrolls = $derived(
-		variant === 'glide' || (variant === 'line' && root.orientation === 'horizontal')
-	);
+	const config = getConfig();
+	root.list = {
+		get variant() {
+			return variant;
+		}
+	};
+	const horizontal = $derived(root.orientation === 'horizontal');
+	const scrolls = $derived(variant === 'glide' || (variant === 'line' && horizontal));
 
 	/** The layout box of the selected trigger in the list. */
 	let box: Box | null = $state(null);
 	/** Set when the indicator jumps to `box` instead of sliding there. */
 	let instant = $state(true);
 	const glide = new Glide(root);
+	/** The trigger the indicator was last placed on. */
+	let placed: HTMLElement | null = null;
 
 	function place(slide: boolean) {
 		const node = root.selectedTrigger;
+		placed = node;
 		instant = !slide;
 		box = node && boxOf(node);
 		if (variant === 'glide') glide.aim(box, slide);
@@ -63,9 +81,28 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 	$effect(() => {
 		const node = root.selectedTrigger;
 		untrack(() => {
-			if (node) root.reveal(node, box !== null);
-			place(true);
+			// While `value` names a tab that has not registered, the indicator stays where it is, so it
+			// slides from there once the tab registers.
+			if (!node && placed?.isConnected) return;
+			// From a tab that has closed there is nothing to slide from.
+			const slide = placed === null || placed.isConnected;
+			if (node) root.reveal(node, box !== null && slide);
+			place(slide);
 		});
+	});
+
+	if (DEV) {
+		$effect(() => {
+			if (end && !(horizontal && scrolls)) {
+				root.warn('Tabs.List: end is for horizontal line and glide lists only');
+			}
+		});
+	}
+
+	/** The `closeTab` message around the selected tab's name, which is joined in by reference. */
+	const closeName = $derived.by(() => {
+		const [before, after] = config.messages.closeTab.split('{tab}');
+		return { before: before.trim(), after: after?.trim() ?? '', joins: after !== undefined };
 	});
 
 	/**
@@ -140,17 +177,67 @@ A horizontal `line` list sits in a `ScrollArea` and scrolls sideways when its ta
 	</div>
 {/snippet}
 
-{#if scrolls}
-	<ScrollArea
-		orientation={root.orientation}
-		fade
-		focusable={false}
-		class={['palta-tabs-scroll', variant === 'glide' && 'palta-tabs-track']}
-		viewportClass="palta-tabs-viewport"
-		bind:viewportRef={root.viewport}
-	>
+{#snippet tabs()}
+	{#if scrolls}
+		<ScrollArea
+			orientation={root.orientation}
+			fade
+			focusable={false}
+			class={['palta-tabs-scroll', variant === 'glide' && 'palta-tabs-track']}
+			viewportClass="palta-tabs-viewport"
+			bind:viewportRef={root.viewport}
+		>
+			{@render list()}
+		</ScrollArea>
+	{:else}
 		{@render list()}
-	</ScrollArea>
+	{/if}
+	<!--
+		Outside the tab list, whose children can only be tabs. Tab skips it; a screen reader reaches
+		it by swiping or in browse mode.
+	-->
+	{#if root.selectedCloses}
+		<button
+			bind:this={root.closeButton}
+			type="button"
+			id={root.closeButtonId}
+			class="palta-tabs-close-button"
+			data-slot="tabs-close-button"
+			tabindex="-1"
+			aria-labelledby={[
+				closeName.before && `${root.closeButtonId}-before`,
+				closeName.joins && root.triggerId(root.value),
+				closeName.after && `${root.closeButtonId}-after`
+			]
+				.filter(Boolean)
+				.join(' ')}
+			onclick={() => root.closeSelected()}
+		>
+			{#if closeName.before}
+				<span id="{root.closeButtonId}-before" hidden>{closeName.before}</span>
+			{/if}
+			{#if closeName.after}
+				<span id="{root.closeButtonId}-after" hidden>{closeName.after}</span>
+			{/if}
+		</button>
+	{/if}
+{/snippet}
+
+<!-- The bar is there with or without `end`, so setting `end` does not remount the tabs. -->
+{#if horizontal && scrolls}
+	<div
+		class="palta-tabs-bar"
+		data-slot="tabs-bar"
+		data-variant={variant}
+		data-end={end ? '' : undefined}
+	>
+		{@render tabs()}
+		{#if end}
+			<div bind:this={root.end} class="palta-tabs-end" data-slot="tabs-end">
+				{@render end()}
+			</div>
+		{/if}
+	</div>
 {:else}
-	{@render list()}
+	{@render tabs()}
 {/if}

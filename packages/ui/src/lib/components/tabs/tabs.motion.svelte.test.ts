@@ -9,6 +9,7 @@ import {
 	expectUnder,
 	indicator,
 	list,
+	offset,
 	rect,
 	state,
 	tab,
@@ -529,4 +530,94 @@ test('without registered properties a press does not reach the glide pill', asyn
 	expect(pill()).toEqual(on('host-01'));
 	await commands.mouse({ button: 'up' });
 	await expect.poll(() => pill()).toEqual(on('host-02'));
+});
+
+test('a tab added and selected in one handler slides the line, and the glide pill and row, to it', async () => {
+	const add = page.getByRole('button', { name: 'New terminal' });
+
+	// The tabs fit before and after the add, so the add only widens the track.
+	const line = await render(TabsHarness, {
+		terminals: 1,
+		value: 'terminal-1',
+		duration: 1000,
+		easing: 'linear',
+		width: '640px'
+	});
+	await expectUnder('Terminal 1');
+	await add.click();
+	await expect.element(tab('Terminal 2')).toHaveAttribute('aria-selected', 'true');
+	// Read after the click, which may scroll the page to the button.
+	const from = rect(tab('Terminal 1').element()).left;
+	await frame();
+	await frame();
+	expect(indicator().hasAttribute('data-instant')).toBe(false);
+	seek(await running(), 0.5);
+	expect(left()).toBeGreaterThan(from + 1);
+	expect(left()).toBeLessThan(rect(tab('Terminal 2').element()).left - 1);
+	expect(range(viewport())).toBe(0);
+	await line.unmount();
+
+	// The tabs fit before the add and the new one does not, so the row has somewhere to slide.
+	const glide = await render(TabsHarness, {
+		terminals: 1,
+		value: 'terminal-1',
+		variant: 'glide',
+		duration: 1000,
+		width: '1000px'
+	});
+	await document.fonts.load(getComputedStyle(tab('Terminal 1').element()).font);
+	const bar = document.querySelector('[data-slot="tabs-bar"]');
+	const end = document.querySelector('[data-slot="tabs-end"]');
+	if (!bar || !end) throw new Error('the list renders no bar with end content');
+	// The tabs, the gap and the end content side by side, wherever the end content sits.
+	const inset = parseFloat(getComputedStyle(list().element()).paddingInlineEnd);
+	const gap = parseFloat(getComputedStyle(bar).columnGap);
+	const last = rect(tab('Terminal 1').element()).right;
+	const natural = last + inset + gap + rect(end).width - rect(bar).left;
+	await glide.rerender({ width: `${natural + rect(tab('Terminal 1').element()).width / 2}px` });
+	await frame();
+	await frame();
+	expect(range(viewport())).toBe(0);
+
+	await add.click();
+	await expect.element(tab('Terminal 2')).toHaveAttribute('aria-selected', 'true');
+	await frame();
+	await frame();
+	const animations = indicator().getAnimations();
+	const edges = animations.filter(
+		(animation) =>
+			animation instanceof CSSTransition &&
+			animation.transitionProperty.startsWith('--palta-tabs-pill-') &&
+			animation.playState === 'running'
+	);
+	expect(edges).toHaveLength(2);
+	const row = animations.find((animation) => !(animation instanceof CSSTransition));
+	expect(row?.playState).toBe('running');
+});
+
+test('a value set before its tab is added keeps the line on the old tab, then slides it to the new one', async () => {
+	const { rerender } = await render(TabsHarness, {
+		terminals: 1,
+		value: 'terminal-1',
+		duration: 1000,
+		easing: 'linear',
+		width: '640px'
+	});
+	await expectUnder('Terminal 1');
+	// The list's first size reports land before the value changes.
+	await frame();
+	await frame();
+
+	await rerender({ value: 'terminal-2' });
+	await frame();
+	await frame();
+	expect(indicator().hidden).toBe(false);
+	expect(offset('Terminal 1', true)).toBeLessThan(1);
+
+	await page.getByRole('button', { name: 'New terminal' }).click();
+	await expect.element(tab('Terminal 2')).toHaveAttribute('aria-selected', 'true');
+	const from = rect(tab('Terminal 1').element()).left;
+	seek(await running(), 0.5);
+	expect(left()).toBeGreaterThan(from + 1);
+	expect(left()).toBeLessThan(rect(tab('Terminal 2').element()).left - 1);
 });

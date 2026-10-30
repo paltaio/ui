@@ -4,7 +4,7 @@
 
 ```js
 import { Badge, Button, Icon, Tabs } from '@palta/ui';
-import { iconConsole, iconFiles } from '@palta/ui/icons';
+import { iconConsole, iconFiles, iconPlus } from '@palta/ui/icons';
 ```
 
 ## Examples
@@ -96,6 +96,60 @@ To use a `Button`, or another button of your own, render it from the `child` sni
 </Tabs.Trigger>
 ```
 
+Tabs that close, and a button that adds one. `onClose` asks the app to close a tab; the tab closes when the app removes it, or stays, such as a terminal that asks first while its process runs. Render closable tabs in an `{#each}` keyed by value: a close is matched to the trigger that leaves, and an unkeyed `{#each}` would give the closed tab's element to the next tab.
+
+```svelte
+<script>
+	let panel = $state('files');
+	const terminals = $state([{ value: 'terminal-1', label: 'Terminal 1' }]);
+	let opened = 1;
+
+	function add() {
+		opened += 1;
+		const value = `terminal-${opened}`;
+		terminals.push({ value, label: `Terminal ${opened}` });
+		panel = value;
+	}
+
+	function close(value) {
+		const index = terminals.findIndex((terminal) => terminal.value === value);
+		if (index !== -1) terminals.splice(index, 1);
+	}
+</script>
+
+{#snippet newTerminal()}
+	<Button variant="ghost" size="sm" icon={iconPlus} aria-label="New terminal" onclick={add} />
+{/snippet}
+
+<Tabs.Root bind:value={panel} onClose={close}>
+	<Tabs.List size="sm" end={newTerminal} aria-label="Panel">
+		<Tabs.Trigger value="files">Files</Tabs.Trigger>
+		{#each terminals as terminal (terminal.value)}
+			<Tabs.Trigger value={terminal.value} closable>{terminal.label}</Tabs.Trigger>
+		{/each}
+	</Tabs.List>
+	<Tabs.Content value="files">...</Tabs.Content>
+	{#each terminals as terminal (terminal.value)}
+		<Tabs.Content value={terminal.value}>...</Tabs.Content>
+	{/each}
+</Tabs.Root>
+```
+
+When the selected tab closes, the next enabled tab is selected, or the previous one when no enabled tab follows, and `onValueChange` is called. To pick another, such as the tab used before it, set `value` in `onClose`. When the only tab left closes with focus in it, focus moves to the first control in `end`; without one, move focus in `onClose`.
+
+A closable trigger rendered from `child` also gets `closeMark`. Render it inside your element, after the label:
+
+```svelte
+<Tabs.Trigger value={terminal.value} closable>
+	{#snippet child({ props, closeMark })}
+		<button {...props} class="tab">
+			<span class="label">{terminal.label}</span>
+			{@render closeMark?.()}
+		</button>
+	{/snippet}
+</Tabs.Trigger>
+```
+
 A different timing for the indicator:
 
 ```svelte
@@ -116,13 +170,14 @@ The list draws no rule beside the tabs. Draw one on the element around it, such 
 
 Renders a `<div>`, which gets the attributes it does not name.
 
-| Prop            | Type                         | Default        | Notes                                                              |
-| --------------- | ---------------------------- | -------------- | ------------------------------------------------------------------ |
-| `value`         | `string`                     |                | Required. Bindable. The `value` of the selected tab                |
-| `onValueChange` | `(value: string) => void`    |                | Called when a click or a key selects another tab                   |
-| `orientation`   | `'horizontal' \| 'vertical'` | `'horizontal'` | A vertical list moves with Up and Down and sits beside the panels  |
-| `activation`    | `'automatic' \| 'manual'`    | `'automatic'`  | Whether the arrow keys select the tab they reach, or only focus it |
-| `ref`           | `HTMLDivElement`             |                | Bindable                                                           |
+| Prop            | Type                         | Default        | Notes                                                                       |
+| --------------- | ---------------------------- | -------------- | --------------------------------------------------------------------------- |
+| `value`         | `string`                     |                | Required. Bindable. The `value` of the selected tab                         |
+| `onValueChange` | `(value: string) => void`    |                | Called when a click, a key, or closing the selected tab selects another tab |
+| `orientation`   | `'horizontal' \| 'vertical'` | `'horizontal'` | A vertical list moves with Up and Down and sits beside the panels           |
+| `activation`    | `'automatic' \| 'manual'`    | `'automatic'`  | Whether the arrow keys select the tab they reach, or only focus it          |
+| `onClose`       | `(value: string) => void`    |                | Called when a closable tab asks to close. Remove the tab to close it        |
+| `ref`           | `HTMLDivElement`             |                | Bindable                                                                    |
 
 ## Tabs.List
 
@@ -132,20 +187,26 @@ Renders a `<div>`, which gets the attributes it does not name.
 | `size`     | `'sm' \| 'md'`                     | `'md'`   | Tabs 28px and 32px tall, the `Button` heights                                                                                                              |
 | `duration` | `number`                           |          | Milliseconds the indicator slides to a newly selected tab. In `glide`, the base the pill and the slide scale from, in place of `--palta-duration-moderate` |
 | `easing`   | `string`                           |          | CSS easing function of the slide. Not used by `glide`                                                                                                      |
+| `end`      | `Snippet`                          |          | Content after the tabs, outside the tab list, such as an add button. Horizontal `line` and `glide` lists only                                              |
 | `ref`      | `HTMLDivElement`                   |          | Bindable. The `role="tablist"` element                                                                                                                     |
 
 Attributes it does not name, such as `aria-label` and `class`, go to the `role="tablist"` element. A horizontal `line` list renders inside a `ScrollArea` that fills the width of its container, and a `glide` list renders inside one in either orientation.
 
+A horizontal `line` or `glide` list renders in a bar that fills the width of its container and holds the `end` content after the list. With `end`, the scroll area is as wide as its tabs, so the content follows the last tab, and stays at the end of the bar once the tabs scroll. Setting `end` or clearing it keeps the tabs mounted. A `segmented` list and a vertical list ignore `end` and warn in development.
+
 ## Tabs.Trigger
 
-| Prop       | Type                   | Default | Notes                                                                        |
-| ---------- | ---------------------- | ------- | ---------------------------------------------------------------------------- |
-| `value`    | `string`               |         | Required. The `value` of the panel it selects                                |
-| `disabled` | `boolean`              | `false` | Skipped by the arrow keys and not selected by a click                        |
-| `child`    | `Snippet<[{ props }]>` |         | Renders your own element; spread `props` onto it. Other attributes go unused |
-| `ref`      | `HTMLElement`          |         | Bindable. The trigger element, with or without `child`                       |
+| Prop       | Type                              | Default | Notes                                                                                           |
+| ---------- | --------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `value`    | `string`                          |         | Required. The `value` of the panel it selects                                                   |
+| `disabled` | `boolean`                         | `false` | Skipped by the arrow keys and not selected by a click                                           |
+| `closable` | `boolean`                         | `false` | Shows a close mark; Delete, Backspace, the mark and the middle button ask `onClose` to close it |
+| `child`    | `Snippet<[{ props, closeMark }]>` |         | Renders your own element; spread `props` onto it. Other attributes go unused                    |
+| `ref`      | `HTMLElement`                     |         | Bindable. The trigger element, with or without `child`                                          |
 
-`props` holds `id`, `role`, `aria-selected`, `aria-controls`, `tabindex`, `disabled`, `data-state`, `data-disabled`, and an attachment that adds the click and key listeners. Your element keeps its own event handlers. Spread `props` onto a `<button>`, or a component that renders one, so Enter and Space work.
+`props` holds `id`, `role`, `aria-selected`, `aria-controls`, `tabindex`, `disabled`, `data-state`, `data-disabled`, `data-closable`, `aria-keyshortcuts`, `aria-actions`, and an attachment that adds the click, key, mouse and pointer listeners. Your element keeps its own event handlers. Spread `props` onto a `<button>`, or a component that renders one, so Enter and Space work. `closeMark` is the close mark while the tab is closable, and `undefined` otherwise.
+
+`closable` works only with `onClose` on the root, and has no effect on a disabled tab or in a `segmented` list. In development, `closable` without `onClose` on the root, or in a `segmented` list, warns once. A closable default trigger's label is one line, cut with an ellipsis once the trigger reaches `--palta-tabs-trigger-max`, 192px by default; its name keeps the whole text. An element from `child` gets no maximum width or ellipsis; the app styles its own label.
 
 ## Tabs.Content
 
@@ -164,7 +225,7 @@ Attributes it does not name go to the panel `<div>`, except `id`, `role`, `tabin
 - Arrow Right and Arrow Left move to the next and previous tab, Arrow Down and Arrow Up in a vertical list, and both wrap around at the ends. Home and End move to the first and last tab. Disabled tabs are skipped. With Alt, Control, or Meta held, the keys are left to the browser.
 - In right-to-left text Arrow Left moves to the next tab, which is laid out to the left. The direction comes from the `dir` attribute on the list or an ancestor.
 - With `automatic` activation, the tab the arrow keys reach is selected. With `manual`, it only takes focus.
-- `onValueChange` is called when a click or a key selects another tab. Setting `value` from outside does not call it.
+- `onValueChange` is called when a click, a key, or closing the selected tab selects another tab. Setting `value` from outside does not call it.
 - Only the selected tab's panel is in the DOM, so state inside a panel, such as a typed value or a scroll position, resets each time it shows. A panel with `keepMounted` stays in the DOM with `hidden` and keeps its state.
 - A panel that holds nothing Tab stops on has `tabindex="0"`, so Tab reaches it. A panel that holds a link, a button, a field, or other tabbable content has no `tabindex`, and Tab goes to that content. The panel updates this as its content changes.
 - The indicator is a 2px line under the selected tab in `line`, beside it at the inline start in a vertical list, and a pill behind it in `segmented`, in `--palta-color-control-fill-on` with a lit top edge and no ring of its own. It slides to a newly selected tab over `--palta-duration-quick` with `--palta-ease-standard`; `duration` and `easing` on `Tabs.List` change them. A change during the slide continues from where the indicator is.
@@ -174,6 +235,14 @@ Attributes it does not name go to the panel `<div>`, except `id`, `role`, `tabin
 - The timing of `glide` follows `--palta-duration-moderate`. `duration` replaces it and scales the pill and the slide alike, and the curves keep their shape. Under reduced motion the pill and the row move at once, and a press does not reach.
 - A `glide` track shows no scrollbar. Touch and a trackpad still scroll it, as does the wheel in a vertical list and Shift with the wheel in a horizontal one.
 - When the list or a tab changes size, from a resized container, a font that loads, or a label that changes, the indicator moves to the tab at once; in `glide`, a slide under way goes on to the tab's new place. Under reduced motion it always moves at once. It is out of the flow, so it moves no tab and no panel, and the first render shows it in place.
+- Delete or Backspace on a focused closable tab asks to close it. With Alt, Control, or Meta held, the keys are left to the browser.
+- A click or a tap on a tab's close mark asks to close it, without selecting the tab or moving focus.
+- The middle button pressed and released on a closable tab asks to close it; pressed on one tab and released elsewhere, it closes nothing. A closable tab cancels the middle button's autoscroll and paste.
+- After a close by key, focus moves to the next enabled tab, or the previous one when no enabled tab follows; when the selected tab closed and `onClose` set `value`, it moves to that tab. After a close by the mark or the middle button, focus stays where it is, unless it was in the closed tab or its panel, then it moves to the selected tab. Focus moves only if nothing took it while the tab was closing, so a confirmation dialog opened from `onClose` keeps it.
+- A request the app does not carry out is dropped when a click or a key next selects a tab, or at the next close request.
+- With a mouse, the close mark shows on the selected tab and on a tab under the pointer or focused from the keyboard, and takes its space on every closable tab, so showing it moves nothing. On a device with a touch screen every mark shows.
+- When the selected tab closes, the indicator, the pill and the row move at once to the tab selected after it. Closing or adding another tab moves the indicator with its tab at once. A tab added and selected slides the indicator to it as any selection does.
+- On a coarse pointer, `line` tabs, the `glide` track and the Buttons in `end` are as tall as `--palta-row-h`, 40px at the default density, and `glide` tabs are that height less twice the track's inset. Segmented tabs keep their height.
 - A horizontal `line` list scrolls sideways when its tabs do not fit, with the fades of a `ScrollArea` and its scrollbar at 8px, below the labels. The viewport stays out of the tab order. A tab that the arrow keys, Home, or End reach scrolls into view clear of the edge fade, and so does a newly selected tab. Only the list scrolls, never the page. Segmented lists and vertical `line` lists do not scroll.
 
 ## Accessibility
@@ -186,13 +255,20 @@ Disabled tabs have the `disabled` attribute. They stay in the list for screen re
 
 Tab text is the secondary text color, and the primary text color when selected; the line indicator is the accent color. Against every theme surface, tab text is at least 8.0:1, selected tab text at least 10.7:1, or 8.1:1 on the segmented pill, and the line at least 14:1.
 
-In forced colors a segmented list and a `glide` track have a `CanvasText` edge, the selected tab in either is `Highlight` with `HighlightText`, a disabled selected tab is `GrayText`, and the focus ring is `CanvasText` around the tab.
+In forced colors a segmented list and a `glide` track have a `CanvasText` edge, the selected tab in either is `Highlight` with `HighlightText`, a disabled selected tab is `GrayText`, and the focus ring is `CanvasText` around the tab, and around a Button in a `glide` list's `end`. A close mark takes the tab's text color, and the mark under the pointer has a 1px edge.
+
+A tab's children are presentational, so the close mark is hidden from assistive technology and takes no focus. A closable tab has `aria-keyshortcuts="Delete"`. While the selected tab is closable, a visually hidden button after the tab list closes it. Tab skips it; screen readers reach it by swiping and in browse mode. Its name is the `closeTab` message, "Close {tab}", with the selected tab's name in place of `{tab}`. The selected tab's `aria-actions` names it, which screen readers that support the attribute announce on the tab.
+
+The close mark is `--palta-color-content-tertiary`, at least 3:1 on every surface, on the `glide` track and on its pill. Its target reaches the tab's end edge and is at least 24px either way.
 
 ## Styling hooks
 
 - Root: `data-slot="tabs"`, `data-orientation`. It is a flex column, or a row when vertical, and each panel grows to fill the rest of it. The list keeps its size whatever the panels hold.
 - List: `data-slot="tabs-list"`, `data-variant`, `data-size`, `data-orientation`.
 - Indicator: `data-slot="tabs-indicator"`, and `data-instant` before its first placement and from a jump to its tab without sliding, as on a resize, until the selected tab changes.
-- Trigger: `data-state` (`active` or `inactive`), `data-disabled`; the default `<button>` has `data-slot="tabs-trigger"`.
+- Bar, around a horizontal `line` or `glide` list: `data-slot="tabs-bar"`, the list's `data-variant`, and `data-end` while `end` is set; the end content: `data-slot="tabs-end"`.
+- Trigger: `data-state` (`active` or `inactive`), `data-disabled`, `data-closable`; the default `<button>` has `data-slot="tabs-trigger"`. A closable default trigger holds its children in `data-slot="tabs-label"`, then the mark, `data-slot="tabs-close"`.
+- Close button for screen readers: `data-slot="tabs-close-button"`.
+- `--palta-tabs-trigger-max` on the root: the widest a closable default trigger grows.
 - Content: `data-slot="tabs-content"`, `data-state`. A `display` set on a panel does not show it while another tab is selected.
 - The default trigger inherits the font family and has no background or border; its height, inline padding, and font size follow `size`. Disabled, it takes `--palta-color-content-disabled`.

@@ -5,9 +5,12 @@ snippet it renders nothing itself: spread the snippet's `props` onto a button of
 a `Button`, and put that element's attributes on it directly.
 -->
 <script lang="ts">
+	import { DEV } from 'esm-env';
 	import { untrack, type Snippet } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
+	import { iconClose } from '../../icons/index.js';
+	import Icon from '../icon/Icon.svelte';
 	import { getTabs, type TriggerHandle } from './tabs.svelte.js';
 	import type { TabsTriggerChildProps } from './types.js';
 	import './tabs.css';
@@ -20,8 +23,17 @@ a `Button`, and put that element's attributes on it directly.
 		value: string;
 		/** Skipped by the arrow keys and not selected by a click, but still shown. */
 		disabled?: boolean;
-		/** Renders the trigger onto an element of your own. Other attributes then go unused. */
-		child?: Snippet<[{ props: TabsTriggerChildProps }]>;
+		/**
+		 * Shows a close mark, and lets Delete, Backspace and the middle button request the close
+		 * through `onClose` on `Tabs.Root`. Needs `onClose`; has no effect when disabled or in a
+		 * `segmented` list.
+		 */
+		closable?: boolean;
+		/**
+		 * Renders the trigger onto an element of your own. Other attributes then go unused. Render
+		 * `closeMark`, set while the tab is closable, inside that element.
+		 */
+		child?: Snippet<[{ props: TabsTriggerChildProps; closeMark: Snippet | undefined }]>;
 		children?: Snippet;
 		class?: ClassValue;
 		ref?: HTMLElement | null;
@@ -30,6 +42,7 @@ a `Button`, and put that element's attributes on it directly.
 	let {
 		value,
 		disabled = false,
+		closable = false,
 		child,
 		children,
 		class: className,
@@ -40,14 +53,28 @@ a `Button`, and put that element's attributes on it directly.
 
 	const root = getTabs('Tabs.Trigger');
 	const attachmentKey = createAttachmentKey();
+	const closes = $derived(closable && root.closes && root.variant !== 'segmented' && !disabled);
 	const handle: TriggerHandle = {
 		get value() {
 			return value;
 		},
 		get disabled() {
 			return disabled;
+		},
+		get closable() {
+			return closes;
 		}
 	};
+
+	if (DEV) {
+		$effect(() => {
+			if (!closable) return;
+			if (!root.closes) root.warn('Tabs.Trigger: closable needs onClose on Tabs.Root');
+			else if (root.variant === 'segmented') {
+				root.warn('Tabs.Trigger: closable has no effect in a segmented list');
+			}
+		});
+	}
 
 	function attach(node: HTMLElement) {
 		ref = node;
@@ -68,12 +95,21 @@ a `Button`, and put that element's attributes on it directly.
 		disabled,
 		'data-state': selected ? 'active' : 'inactive',
 		'data-disabled': disabled ? '' : undefined,
+		'data-closable': closes ? '' : undefined,
+		'aria-keyshortcuts': closes ? 'Delete' : undefined,
+		'aria-actions': closes && selected && root.selectedCloses ? root.closeButtonId : undefined,
 		[attachmentKey]: attach
 	});
 </script>
 
+{#snippet mark()}
+	<span class="palta-tabs-close" data-slot="tabs-close" aria-hidden="true">
+		<Icon icon={iconClose} />
+	</span>
+{/snippet}
+
 {#if child}
-	{@render child({ props: triggerProps })}
+	{@render child({ props: triggerProps, closeMark: closes ? mark : undefined })}
 {:else}
 	<button
 		{...rest}
@@ -82,6 +118,11 @@ a `Button`, and put that element's attributes on it directly.
 		class={['palta-tabs-trigger', className]}
 		data-slot="tabs-trigger"
 	>
-		{@render children?.()}
+		{#if closes}
+			<span class="palta-tabs-label" data-slot="tabs-label">{@render children?.()}</span>
+			{@render mark()}
+		{:else}
+			{@render children?.()}
+		{/if}
 	</button>
 {/if}

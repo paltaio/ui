@@ -24,5 +24,9 @@ export interface TabsTriggerChildProps {
 	disabled: boolean;
 	'data-state': 'active' | 'inactive';
 	'data-disabled': '' | undefined;
+	'data-closable': '' | undefined;
+	'aria-keyshortcuts': 'Delete' | undefined;
+	/** The id of the close button for screen readers, on the selected closable tab. */
+	'aria-actions': string | undefined;
 	[key: symbol]: Attachment<HTMLElement>;
 }

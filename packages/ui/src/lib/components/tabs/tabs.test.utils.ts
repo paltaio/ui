@@ -11,6 +11,17 @@ export function indicator() {
 	return node;
 }
 
+/** The close mark inside a tab. */
+export function mark(name: string) {
+	const node = tab(name).element().querySelector<HTMLElement>('[data-slot="tabs-close"]');
+	if (!node) throw new Error(`${name} renders no close mark`);
+	return node;
+}
+
+/** The close button for screen readers, or null while there is none. */
+export const closeButton = () =>
+	document.querySelector<HTMLButtonElement>('[data-slot="tabs-close-button"]');
+
 /** Moves focus into the harness from its first field, so Tab starts from a known place. */
 export async function tabIn() {
 	await page.getByRole('textbox', { name: 'Start' }).click();
@@ -23,7 +34,7 @@ export const rect = (node: Element) => node.getBoundingClientRect();
  * The farthest, in pixels, that an edge of the indicator is from where it belongs: on the tab, or
  * for a line, along its bottom 2px. Layout offsets are whole pixels, so up to one is in place.
  */
-function offset(name: string, line: boolean) {
+export function offset(name: string, line: boolean) {
 	const box = rect(indicator());
 	const target = rect(tab(name).element());
 	const top = line ? target.bottom - 2 : target.top;

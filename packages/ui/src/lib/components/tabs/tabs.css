@@ -28,6 +28,8 @@
 	}
 
 	.palta-tabs {
+		--palta-tabs-trigger-max: calc(4 * var(--palta-space-12));
+
 		display: flex;
 		flex-direction: column;
 		min-inline-size: 0;
@@ -68,9 +70,57 @@
 	 * The list keeps its size whatever the panel holds: beside the panels it never resizes, and
 	 * above a panel in a box of fixed height it does not shrink.
 	 */
+	.palta-tabs-bar,
 	.palta-tabs-list,
 	.palta-tabs-scroll {
 		flex: none;
+	}
+
+	/* A horizontal `line` or `glide` list's scroll area, and after it the list's `end` content. */
+	.palta-tabs-bar {
+		display: flex;
+		gap: var(--palta-space-1);
+		inline-size: 100%;
+	}
+
+	/*
+	 * With end content the scroll area is as wide as its tabs, so the content follows the last tab,
+	 * and shrinks once they do not fit. ScrollArea's containment would size it as if empty; the bar
+	 * takes it over, so the tabs still widen no ancestor.
+	 */
+	.palta-tabs-bar[data-end] {
+		align-items: center;
+		contain: inline-size;
+	}
+
+	.palta-tabs-bar[data-end] > .palta-tabs-scroll {
+		flex: 0 1 auto;
+		min-inline-size: 0;
+		inline-size: auto;
+		contain: none;
+	}
+
+	.palta-tabs-end {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: var(--palta-space-1);
+	}
+
+	/* The tabs' ring, so the bar shows one ring style. */
+	.palta-tabs-end .palta-button:focus-visible {
+		outline-offset: -2px;
+	}
+
+	.palta-tabs-close-button {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		padding: 0;
+		border: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	/*
@@ -99,6 +149,14 @@
 
 	.palta-tabs-list[data-variant='glide'] {
 		padding: var(--palta-control-inset);
+	}
+
+	/*
+	 * Just after a tab closes, the line can still lie on it, past the last tab; clipped, it adds
+	 * nothing to the scroll range.
+	 */
+	.palta-tabs-list[data-variant='line'][data-orientation='horizontal'] {
+		overflow: clip;
 	}
 
 	/* Keeps a tab that the keyboard scrolls to clear of the edge fade. */
@@ -173,12 +231,12 @@
 		text-align: start;
 	}
 
-	.palta-tabs-list[data-size='sm'] .palta-tabs-trigger > .palta-icon {
+	.palta-tabs-list[data-size='sm'] :is(.palta-tabs-trigger, .palta-tabs-label) > .palta-icon {
 		inline-size: var(--palta-icon-sm);
 		block-size: var(--palta-icon-sm);
 	}
 
-	.palta-tabs-list[data-size='md'] .palta-tabs-trigger > .palta-icon {
+	.palta-tabs-list[data-size='md'] :is(.palta-tabs-trigger, .palta-tabs-label) > .palta-icon {
 		inline-size: var(--palta-icon-md);
 		block-size: var(--palta-icon-md);
 	}
@@ -205,6 +263,106 @@
 
 	.palta-tabs-trigger:focus-visible {
 		outline-offset: -2px;
+	}
+
+	/* Closable triggers */
+
+	.palta-tabs-list .palta-tabs-trigger[data-closable] {
+		gap: var(--palta-space-1);
+		max-inline-size: var(--palta-tabs-trigger-max);
+		padding-inline-end: var(--palta-space-1);
+	}
+
+	/* A block, since text-overflow does not reach text in a flex container. */
+	.palta-tabs-label {
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.palta-tabs-label > .palta-icon {
+		margin-inline-end: var(--palta-space-2);
+		vertical-align: middle;
+	}
+
+	/* A gap of one space above, below and after the mark, at any trigger height. */
+	.palta-tabs-close {
+		position: relative;
+		display: flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		block-size: calc(100% - 2 * var(--palta-space-1));
+		aspect-ratio: 1;
+		color: var(--palta-color-content-tertiary);
+		transition-property: opacity, color, background-color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-tabs-close > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	/* The target reaches the tab's end edge and is at least 24px either way. */
+	.palta-tabs-close::after {
+		content: '';
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline-end: calc(-1 * var(--palta-space-1));
+		inline-size: max(24px, 100% + 2 * var(--palta-space-1));
+		block-size: max(24px, 100% + 2 * var(--palta-space-1));
+		translate: 0 -50%;
+	}
+
+	/* A mouse shows the mark on the selected tab, and on a tab under the pointer or focused. */
+	@media (hover: hover) and (pointer: fine) {
+		:where([data-closable]:not([data-state='active'], :hover, :focus-visible)) .palta-tabs-close {
+			opacity: 0;
+		}
+	}
+
+	/* Any touch screen shows every mark, so a tap is on a mark that shows. */
+	@media (any-pointer: coarse) {
+		.palta-tabs-close {
+			opacity: 1;
+		}
+	}
+
+	@media (hover: hover) {
+		.palta-tabs-close:hover {
+			color: var(--palta-color-content-primary);
+		}
+
+		/* A chip nested at the mark's gap in the trigger's corner. */
+		.palta-tabs-list[data-variant='line'] .palta-tabs-close:hover {
+			border-radius: calc(var(--palta-radius-md) - var(--palta-space-1));
+			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	/*
+	 * On a coarse pointer, line tabs, the glide track and the end Buttons are as tall as the
+	 * density's rows.
+	 */
+	@media (pointer: coarse) {
+		.palta-tabs-list[data-variant='line'][data-size] .palta-tabs-trigger {
+			block-size: var(--palta-row-h);
+		}
+
+		.palta-tabs-list[data-variant='glide'][data-size] .palta-tabs-trigger {
+			block-size: calc(var(--palta-row-h) - 2 * var(--palta-control-inset));
+		}
+
+		.palta-tabs-end .palta-button[data-size] {
+			block-size: var(--palta-row-h);
+		}
+
+		.palta-tabs-end .palta-button[data-icon-only][data-size] {
+			inline-size: var(--palta-row-h);
+		}
 	}
 
 	/* Indicator */
@@ -322,7 +480,8 @@
 
 	/*
 	 * Forced colors drop the fills and shadows, so the track gets an edge, the selected tab is
-	 * Highlight with HighlightText, and the focus ring sits apart from it in CanvasText.
+	 * Highlight with HighlightText, and the focus ring sits apart from it in CanvasText. The end
+	 * Buttons take the same ring.
 	 */
 	@media (forced-colors: active) {
 		.palta-tabs-list[data-variant='segmented'],
@@ -344,9 +503,23 @@
 		}
 
 		.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])
-			.palta-tabs-trigger:focus-visible {
+			.palta-tabs-trigger:focus-visible,
+		.palta-tabs-bar[data-variant='glide'] > .palta-tabs-end .palta-button:focus-visible {
 			outline-color: CanvasText;
 			outline-offset: 0;
+		}
+
+		.palta-tabs-close,
+		.palta-tabs-close:hover {
+			color: currentColor;
+		}
+
+		/* The hover's fill and color do not show, so it draws an edge. */
+		@media (hover: hover) {
+			.palta-tabs-close:hover {
+				outline: 1px solid currentColor;
+				outline-offset: -1px;
+			}
 		}
 	}
 

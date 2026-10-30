@@ -4,7 +4,7 @@ Holds the selected tab and connects the `Tabs.List`, its `Tabs.Trigger`s, and th
 panels. Renders a `<div>`.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { setTabs, TabsState } from './tabs.svelte.js';
 	import type { TabsActivation, TabsOrientation } from './types.js';
@@ -13,8 +13,15 @@ panels. Renders a `<div>`.
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
 		/** Bindable. The `value` of the selected tab. */
 		value: string;
-		/** Called when a click or a key selects another tab. */
+		/** Called when a click, a key, or closing the selected tab selects another tab. */
 		onValueChange?: (value: string) => void;
+		/**
+		 * Called with the value of a closable tab that Delete, Backspace, its close mark, the middle
+		 * button or the close button for screen readers asks to close. Remove the tab to close it.
+		 * When the selected tab leaves, the next enabled tab is selected, or the previous one when no
+		 * enabled tab follows; set `value` here to select another.
+		 */
+		onClose?: (value: string) => void;
 		/** The arrow keys that move between tabs, and whether the list sits above or beside the panels. */
 		orientation?: TabsOrientation;
 		/** Whether the arrow keys select the tab they move to, or only focus it. */
@@ -27,6 +34,7 @@ panels. Renders a `<div>`.
 	let {
 		value = $bindable(),
 		onValueChange,
+		onClose,
 		orientation = 'horizontal',
 		activation = 'automatic',
 		class: className,
@@ -49,9 +57,19 @@ panels. Renders a `<div>`.
 		},
 		get activation() {
 			return activation;
+		},
+		get onClose() {
+			return onClose;
 		}
 	});
 	setTabs(root);
+
+	// After a closed tab leaves, focus moves once the DOM has updated, so it can tell whether the
+	// app moved focus elsewhere.
+	$effect(() => {
+		const closed = root.closed;
+		if (closed) untrack(() => root.settle(closed));
+	});
 </script>
 
 <div

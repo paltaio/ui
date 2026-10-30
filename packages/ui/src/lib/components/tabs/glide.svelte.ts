@@ -208,14 +208,17 @@ export class Glide {
 	};
 
 	/**
-	 * Reaches the pill toward another tab while the pointer presses it. Release ends the reach,
-	 * and on the tab its click selects it. Escape, or a release elsewhere, takes the pill back.
+	 * Reaches the pill toward another tab while the pointer presses it, except on its close mark.
+	 * Release ends the reach, and on the tab its click selects it. Escape, or a release
+	 * elsewhere, takes the pill back.
 	 */
 	#pointerdown = (event: PointerEvent) => {
 		const box = this.#box;
 		const indicator = this.#indicator;
-		const tab = event.target instanceof Element ? event.target.closest('[role="tab"]') : null;
+		const target = event.target instanceof Element ? event.target : null;
+		const tab = target?.closest('[role="tab"]');
 		if (event.button !== 0 || !box || !indicator || !(tab instanceof HTMLElement)) return;
+		if (target?.closest('[data-slot="tabs-close"]')) return;
 		if (tab.getAttribute('aria-selected') === 'true' || tab.matches(':disabled')) return;
 		// Under reduced motion, or where the glide moves at once, the pill does not reach.
 		if (!durations(getComputedStyle(indicator))?.lead) return;

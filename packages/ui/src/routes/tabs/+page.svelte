@@ -7,6 +7,7 @@
 	import Panel from './Panel.svelte';
 	import PanelExample from './PanelExample.svelte';
 	import SettingsExample from './SettingsExample.svelte';
+	import TerminalsExample from './TerminalsExample.svelte';
 
 	let range = $state('week');
 	let host = $state('web-01');
@@ -124,6 +125,10 @@
 
 		<Example title="Glide">
 			<GlideExample />
+		</Example>
+
+		<Example title="Terminals">
+			<TerminalsExample />
 		</Example>
 	</div>
 </ComponentPage>

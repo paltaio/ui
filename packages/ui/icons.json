@@ -76,6 +76,7 @@
 	"phone": "ph:device-mobile",
 	"pin": "ph:push-pin",
 	"pip": "ph:picture-in-picture",
+	"plus": "ph:plus",
 	"popin": "ph:arrow-square-in",
 	"pos": "ph:cash-register",
 	"project": "ph:folders",

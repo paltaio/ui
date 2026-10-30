@@ -9,6 +9,8 @@ export const defaultMessages = {
 	calloutSuccess: 'Success',
 	calloutWarning: 'Warning',
 	cancel: 'Cancel',
+	/** `{tab}` is the tab's name. */
+	closeTab: 'Close {tab}',
 	/** Name of a code block that has no language. */
 	code: 'Code',
 	/** Name of a code block. `{language}` is its language label. */

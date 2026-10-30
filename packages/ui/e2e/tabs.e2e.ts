@@ -1,12 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames, waitForStillPage } from './animation.js';
 import { openForced, still } from './forced-colors.js';
-import { open } from './gallery.js';
-import { boxes, center, rect, sameBox, type Box, type Point } from './geometry.js';
+import { example, open } from './gallery.js';
+import { boxes, center, rect, sameBox, within, type Box, type Point } from './geometry.js';
 import { click, outerScroll, press, record, ring, type Frame } from './motion.js';
 import { brightnessAlong, lines } from './paint.js';
 import { Finger } from './pointer.js';
-import { tokenColor, tokenDuration } from './tokens.js';
+import { pixels, tokenColor, tokenDuration } from './tokens.js';
 
 const tablist = (page: Page, name: string) => page.getByRole('tablist', { name, exact: true });
 const tab = (list: Locator, name: string) => list.getByRole('tab', { name, exact: true });
@@ -423,6 +423,31 @@ test.describe('sizes', () => {
 	});
 });
 
+test.describe('layout', () => {
+	test('a segmented list in a row takes the width of its tabs; the button beside it keeps its own', async ({
+		page
+	}) => {
+		const region = example(page, 'Segmented');
+		const list = await rect(tablist(page, 'Range'));
+		const exportButton = region.getByRole('button', { name: 'Export', exact: true });
+		const button = await rect(exportButton);
+		// The toolbar puts space-3 between its items.
+		const gap = button.x - (list.x + list.width);
+		expect(gap, 'the button follows the list').toBeCloseTo(
+			await pixels(page, '--palta-space-3'),
+			0
+		);
+		const content = await exportButton.evaluate((el) => {
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			const r = range.getBoundingClientRect();
+			return { x: r.x, y: r.y, width: r.width, height: r.height };
+		});
+		expect(within(content, button), 'the button holds its icon and label').toBe(true);
+		expect(within(button, await rect(region)), 'the button is inside the example').toBe(true);
+	});
+});
+
 test.describe('tracks', () => {
 	test('one edge runs around the track, two pixels or more clear of the selected pill', async ({
 		page
@@ -817,6 +842,133 @@ test.describe('touch', () => {
 			await settled(deployment, covers, logs);
 			const track = await rect(viewportOf(deployment));
 			expect(Math.abs(center(await rect(logs)).x - center(track).x)).toBeLessThanOrEqual(2);
+		}
+	);
+});
+
+test.describe('closable tabs', () => {
+	/** The Terminals example: its tab list, its closable tabs and its add button. */
+	async function terminals(page: Page) {
+		const region = example(page, 'Terminals');
+		await expect(region).toBeVisible();
+		const list = region.getByRole('tablist', { name: 'Terminals', exact: true });
+		await list.scrollIntoViewIfNeeded();
+		return {
+			region,
+			list,
+			closable: list.locator('[role="tab"][data-closable]'),
+			add: region.getByRole('button', { name: 'New terminal', exact: true }),
+			bar: region.locator('[data-slot="tabs-bar"]')
+		};
+	}
+
+	const markOf = (t: Locator) => t.locator('[data-slot="tabs-close"]');
+	const opacity = (l: Locator) => l.evaluate((el) => getComputedStyle(el).opacity);
+
+	/** Presses the middle button at `from` and releases it at `to`. */
+	async function middle(page: Page, from: Point, to: Point) {
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down({ button: 'middle' });
+		await page.mouse.move(to.x, to.y, { steps: 4 });
+		await page.mouse.up({ button: 'middle' });
+		await frames(page, 2);
+	}
+
+	test('hovering an unselected terminal tab shows its mark', async ({ page }) => {
+		const { list } = await terminals(page);
+		const target = tab(list, 'Terminal 2');
+		await expect(target).toHaveAttribute('aria-selected', 'false');
+		await page.mouse.move(0, 0);
+		await expect.poll(() => opacity(markOf(target))).toBe('0');
+		await target.hover();
+		await expect.poll(() => opacity(markOf(target))).toBe('1');
+	});
+
+	test('the middle button closes the tab it is pressed and released on, and only that', async ({
+		page
+	}) => {
+		const { region, list } = await terminals(page);
+		const tabs = list.getByRole('tab');
+
+		const second = center(await rect(tab(list, 'Terminal 2')));
+		await middle(page, second, second);
+		await expect(tab(list, 'Terminal 2')).toHaveCount(0);
+		const count = await tabs.count();
+
+		// Pressed on one tab and released on another.
+		const first = tab(list, 'Terminal 1');
+		await middle(page, center(await rect(first)), center(await rect(tab(list, 'Events'))));
+		await expect(tabs).toHaveCount(count);
+
+		// Released outside the list, then pressed outside it and released on the tab.
+		const outside = center(await rect(region.getByRole('heading', { name: 'Terminals' })));
+		await middle(page, center(await rect(first)), outside);
+		await middle(page, outside, center(await rect(first)));
+		await expect(tabs).toHaveCount(count);
+		await expect(first).toBeVisible();
+	});
+
+	test('each press of the add button selects a new tab in view, 390px wide', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		const { list, add, bar } = await terminals(page);
+		const tabs = list.getByRole('tab');
+		const track = viewportOf(list);
+		await add.scrollIntoViewIfNeeded();
+		for (let press = 1; press <= 8; press++) {
+			const count = await tabs.count();
+			await add.click();
+			await expect(tabs).toHaveCount(count + 1);
+			// The new tab goes before Events, the last tab.
+			const added = tabs.nth(count - 1);
+			await expect(added, `press ${press}`).toHaveAttribute('aria-selected', 'true');
+			await expect(tabs.last()).toHaveAccessibleName('Events');
+			await expect
+				.poll(async () => within(await rect(added), await rect(track)), `press ${press}`)
+				.toBe(true);
+			expect(within(await rect(add), await rect(bar)), `press ${press}`).toBe(true);
+		}
+	});
+
+	test('with two tabs left the add button follows the last tab', async ({ page }) => {
+		const { list, add, closable } = await terminals(page);
+		await tab(list, 'Terminal 1').click();
+		for (let i = 0; i < 3; i++) await page.keyboard.press('Delete');
+		await expect(closable).toHaveCount(0);
+		await expect(list.getByRole('tab')).toHaveCount(2);
+		const last = await rect(list.getByRole('tab').last());
+		const gap = (await rect(add)).x - (last.x + last.width);
+		expect(gap).toBeGreaterThanOrEqual(-0.5);
+		expect(gap).toBeLessThanOrEqual((await pixels(page, '--palta-space-1')) + 1);
+	});
+
+	test('in a glide sm list a click 3px above the mark closes the tab', async ({ page }) => {
+		const { region, list } = await terminals(page);
+		await region.getByRole('switch', { name: 'Glide', exact: true }).check();
+		await region.getByRole('switch', { name: 'Small', exact: true }).check();
+		await expect(list).toHaveAttribute('data-variant', 'glide');
+		await expect(list).toHaveAttribute('data-size', 'sm');
+		const target = tab(list, 'Terminal 1');
+		await settled(list, covers, tab(list, 'Files'));
+		const t = await rect(target);
+		const m = await rect(markOf(target));
+		const point = { x: m.x + m.width / 2, y: m.y - 3 };
+		expect(point.y, 'the point is on the tab').toBeGreaterThan(t.y);
+		await page.mouse.click(point.x, point.y);
+		await expect(target).toHaveCount(0);
+	});
+
+	test(
+		'on touch every closable tab shows its mark and tabs are row height',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const { list, add, closable } = await terminals(page);
+			const marks = closable.locator('[data-slot="tabs-close"]');
+			await expect(marks).toHaveCount(3);
+			for (const m of await marks.all()) await expect.poll(() => opacity(m)).toBe('1');
+
+			const row = await pixels(page, '--palta-row-h');
+			expect((await rect(tab(list, 'Terminal 1'))).height).toBe(row);
+			expect((await rect(add)).height).toBe(row);
 		}
 	);
 });

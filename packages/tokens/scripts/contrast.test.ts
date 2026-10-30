@@ -151,7 +151,8 @@ describe('contrast', () => {
 	 * `color.accent`. The line variant has no background, so its tabs sit on the surface. The
 	 * segmented list and the glide track are `control-fill` over the surface. The selected tab's
 	 * pill is `control-fill-on` over that in the segmented list, and `control-fill-hover` in the
-	 * glide track.
+	 * glide track. The close mark of a closable tab is `content.tertiary` on all of them but the
+	 * segmented pill.
 	 */
 	describe('tabs', () => {
 		const backdrops = (color: (path: string) => Color) =>
@@ -200,6 +201,26 @@ describe('contrast', () => {
 					}))
 				)
 			];
+			expect(failures).toEqual([]);
+		});
+
+		test('the close mark is at least 3:1 on every surface, on the track and on the glide pill', () => {
+			const failures = below(3, (color) =>
+				backdrops(color).flatMap(({ name, plain, track, glide }) => [
+					{
+						label: `content.tertiary on surface.${name}`,
+						ratio: contrast(color('color.content.tertiary'), plain)
+					},
+					{
+						label: `content.tertiary on the track over surface.${name}`,
+						ratio: contrast(color('color.content.tertiary'), track)
+					},
+					{
+						label: `content.tertiary on the glide pill over surface.${name}`,
+						ratio: contrast(color('color.content.tertiary'), glide)
+					}
+				])
+			);
 			expect(failures).toEqual([]);
 		});
 

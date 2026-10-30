@@ -2,10 +2,15 @@ import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { frame } from '../shared.test.utils.js';
 import {
+	closeButton,
 	expectOn,
 	expectUnder,
+	indicator,
 	list,
+	mark,
+	offset,
 	rect,
 	state,
 	tab,
@@ -402,5 +407,328 @@ test('both variants have no axe violations, contrast included, in both themes', 
 			}
 			await unmount();
 		}
+	}
+});
+
+test('Delete and Backspace request the close of a focused closable tab, and leave other tabs and modified keys to the browser', async () => {
+	const onClose = vi.fn();
+	await render(TabsHarness, { terminals: 3, keep: 'terminal-1', onClose });
+	await tabIn();
+	/** The keys pressed from here on, with whether the page prevented each. */
+	const keys: [string, boolean][] = [];
+	const record = (event: KeyboardEvent) => keys.push([event.key, event.defaultPrevented]);
+	document.addEventListener('keydown', record);
+	onTestFinished(() => document.removeEventListener('keydown', record));
+
+	await userEvent.keyboard('{Delete}{Backspace}');
+	expect(onClose).not.toHaveBeenCalled();
+	expect(keys).toEqual([
+		['Delete', false],
+		['Backspace', false]
+	]);
+
+	await userEvent.keyboard('{ArrowRight}');
+	await expect.element(tab('Terminal 1')).toHaveFocus();
+	keys.length = 0;
+	await userEvent.keyboard('{Delete}');
+	expect(onClose).toHaveBeenCalledExactlyOnceWith('terminal-1');
+	await userEvent.keyboard('{Backspace}');
+	expect(onClose.mock.calls).toEqual([['terminal-1'], ['terminal-1']]);
+	expect(keys).toEqual([
+		['Delete', true],
+		['Backspace', true]
+	]);
+
+	keys.length = 0;
+	await userEvent.keyboard('{Control>}{Delete}{Backspace}{/Control}');
+	expect(onClose).toHaveBeenCalledTimes(2);
+	expect(keys.filter(([key]) => key !== 'Control')).toEqual([
+		['Delete', false],
+		['Backspace', false]
+	]);
+});
+
+test('closing the selected tab selects and focuses the next enabled tab, else the previous one', async () => {
+	const onValueChange = vi.fn();
+	const screen = await render(TabsHarness, { terminals: 3, value: 'terminal-2', onValueChange });
+	await tabIn();
+	await userEvent.keyboard('{Delete}');
+	await expect.element(tab('Terminal 2')).not.toBeInTheDocument();
+	await expect.element(tab('Terminal 3')).toHaveFocus();
+	await expect.element(tab('Terminal 3')).toHaveAttribute('aria-selected', 'true');
+	expect(onValueChange).toHaveBeenCalledExactlyOnceWith('terminal-3');
+
+	// The right-most tab has no next one.
+	await userEvent.keyboard('{Delete}');
+	await expect.element(tab('Terminal 1')).toHaveFocus();
+	await expect.element(state()).toHaveTextContent('terminal-1');
+	await screen.unmount();
+
+	await render(TabsHarness, { terminals: 4, value: 'terminal-2', disabled: 'terminal-3' });
+	await tabIn();
+	await userEvent.keyboard('{Delete}');
+	await expect.element(tab('Terminal 4')).toHaveFocus();
+	await expect.element(state()).toHaveTextContent('terminal-4');
+});
+
+test('a tab the app selects in onClose stays selected and takes focus', async () => {
+	await render(TabsHarness, { terminals: 3, value: 'terminal-2', choose: 'files' });
+	await tabIn();
+	await userEvent.keyboard('{Delete}');
+	await expect.element(tab('Terminal 2')).not.toBeInTheDocument();
+	await expect.element(state()).toHaveTextContent('files');
+	await expect.element(tab('Files')).toHaveFocus();
+});
+
+test('a close the app refuses changes nothing, and the next close follows its own tab', async () => {
+	const onClose = vi.fn();
+	// Under manual activation the arrow key moves focus and leaves the selection as it is.
+	await render(TabsHarness, {
+		terminals: 3,
+		value: 'terminal-2',
+		keep: 'terminal-2',
+		activation: 'manual',
+		onClose
+	});
+	await tabIn();
+	const before = page.getByRole('tab').elements();
+
+	await userEvent.keyboard('{Delete}');
+	expect(onClose).toHaveBeenCalledExactlyOnceWith('terminal-2');
+	await frame();
+	await expect.element(state()).toHaveTextContent('terminal-2');
+	await expect.element(tab('Terminal 2')).toHaveFocus();
+	expect(page.getByRole('tab').elements()).toEqual(before);
+
+	await userEvent.keyboard('{ArrowRight}{Delete}');
+	await expect.element(tab('Terminal 3')).not.toBeInTheDocument();
+	await expect.element(state()).toHaveTextContent('terminal-2');
+	await expect.element(tab('Terminal 2')).toHaveFocus();
+});
+
+test('closing the only tab left focuses the button in end', async () => {
+	await render(TabsHarness, { terminals: 1, files: false, value: 'terminal-1' });
+	await tabIn();
+	await userEvent.keyboard('{Delete}');
+	await expect.element(tab('Terminal 1')).not.toBeInTheDocument();
+	await expect.element(page.getByRole('button', { name: 'New terminal' })).toHaveFocus();
+});
+
+test('a click on the mark of an unselected tab requests its close without selecting it or taking focus', async () => {
+	const onClose = vi.fn();
+	await render(TabsHarness, { terminals: 3, keep: 'terminal-2', onClose });
+	const start = page.getByRole('textbox', { name: 'Start' });
+	await start.click();
+
+	await page.elementLocator(mark('Terminal 2')).click();
+	expect(onClose).toHaveBeenCalledExactlyOnceWith('terminal-2');
+	await expect.element(tab('Terminal 2')).toHaveAttribute('aria-selected', 'false');
+	await expect.element(state()).toHaveTextContent('files');
+	await expect.element(start).toHaveFocus();
+});
+
+test('a click on the mark of the selected tab while focus is in its panel focuses the tab selected next', async () => {
+	await render(TabsHarness, { terminals: 3, value: 'terminal-2' });
+	await page.getByRole('textbox', { name: 'Command' }).click();
+
+	await page.elementLocator(mark('Terminal 2')).click();
+	await expect.element(tab('Terminal 2')).not.toBeInTheDocument();
+	await expect.element(tab('Terminal 3')).toHaveAttribute('aria-selected', 'true');
+	await expect.element(tab('Terminal 3')).toHaveFocus();
+});
+
+test('the screen reader button is named for the selected tab and closes it with a click that does not focus it', async () => {
+	const onClose = vi.fn();
+	const { rerender, unmount } = await render(TabsHarness, { terminals: 3, onClose });
+	await rerender({ value: 'terminal-2' });
+	await expect.poll(closeButton).not.toBeNull();
+	await expect
+		.element(page.elementLocator(closeButton()!))
+		.toHaveAccessibleName('Close Terminal 2');
+	await unmount();
+
+	await render(TabsHarness, {
+		terminals: 3,
+		value: 'terminal-2',
+		closeTab: '{tab} schließen',
+		onClose
+	});
+	await expect.poll(closeButton).not.toBeNull();
+	const button = closeButton()!;
+	await expect.element(page.elementLocator(button)).toHaveAccessibleName('Terminal 2 schließen');
+
+	await page.getByRole('textbox', { name: 'Command' }).click();
+	button.click();
+	expect(onClose).toHaveBeenCalledExactlyOnceWith('terminal-2');
+	await expect.element(tab('Terminal 2')).not.toBeInTheDocument();
+	await expect.element(tab('Terminal 3')).toHaveAttribute('aria-selected', 'true');
+	await expect.element(tab('Terminal 3')).toHaveFocus();
+});
+
+test('closable glide tabs and a button in end have no axe violations, contrast included', async () => {
+	const { container } = await render(TabsHarness, {
+		variant: 'glide',
+		terminals: 3,
+		value: 'terminal-2'
+	});
+	await expect.poll(closeButton).not.toBeNull();
+	expect((await axe.run(container)).violations).toEqual([]);
+});
+
+test('closing a tab moves the line to the selected tab at once', async () => {
+	await render(TabsHarness, { terminals: 3, value: 'terminal-3', duration: 5000 });
+	await expectUnder('Terminal 3');
+
+	await page.elementLocator(mark('Terminal 1')).click();
+	await expect.element(tab('Terminal 1')).not.toBeInTheDocument();
+	await frame();
+	await frame();
+	expect(offset('Terminal 3', true)).toBeLessThan(1);
+
+	await tabIn();
+	await userEvent.keyboard('{Delete}');
+	await expect.element(tab('Terminal 3')).not.toBeInTheDocument();
+	await expect.element(state()).toHaveTextContent('terminal-2');
+	expect(indicator().hasAttribute('data-instant')).toBe(true);
+	await expectUnder('Terminal 2');
+	expect(transitions()).toEqual([]);
+});
+
+test('a press on the mark of an unselected glide tab does not reach the pill toward it', async () => {
+	await render(TabsHarness, { terminals: 3, variant: 'glide', duration: 1000 });
+	await expect.element(tab('Terminal 2')).toBeVisible();
+	const files = tab('Files').element() as HTMLElement;
+	/** The edges the pill aims at, as the list writes them. */
+	const aim = () => [
+		parseFloat(indicator().style.getPropertyValue('--palta-tabs-pill-start')),
+		parseFloat(indicator().style.getPropertyValue('--palta-tabs-pill-end'))
+	];
+	const rest = [files.offsetLeft, files.offsetLeft + files.offsetWidth];
+	await expect.poll(aim).toEqual(rest);
+
+	onTestFinished(() => commands.mouse({ button: 'up' }));
+	await commands.mouse({
+		to: {
+			selector: `[id="${tab('Terminal 2').element().id}"] [data-slot="tabs-close"]`,
+			x: 0.5,
+			y: 0.5
+		},
+		button: 'down'
+	});
+	await frame();
+	await frame();
+	expect(aim()).toEqual(rest);
+	expect(transitions().filter((animation) => animation instanceof CSSTransition)).toEqual([]);
+});
+
+test('aria-actions on the selected closable tab names the screen reader button, and is on no other tab', async () => {
+	const { rerender } = await render(TabsHarness, { terminals: 3, value: 'terminal-2' });
+	await expect.poll(closeButton).not.toBeNull();
+	await expect.element(tab('Terminal 2')).toHaveAttribute('aria-actions', closeButton()!.id);
+	for (const name of ['Files', 'Terminal 1', 'Terminal 3']) {
+		await expect.element(tab(name)).not.toHaveAttribute('aria-actions');
+	}
+
+	await rerender({ value: 'files' });
+	await expect.poll(closeButton).toBeNull();
+	for (const node of page.getByRole('tab').elements()) {
+		expect(node.hasAttribute('aria-actions')).toBe(false);
+	}
+});
+
+test('a closable tab cancels the middle mousedown and mouseup but not the middle pointerdown or pointerup', async () => {
+	await render(TabsHarness, { terminals: 3, keep: 'terminal-2' });
+	/** Sends a middle click's events in the order a browser does, and reports which were canceled. */
+	const middleClick = (node: Element) => {
+		const canceled: Record<string, boolean> = {};
+		for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+			const init = {
+				bubbles: true,
+				cancelable: true,
+				button: 1,
+				buttons: type.endsWith('down') ? 4 : 0
+			};
+			const event = type.startsWith('pointer')
+				? new PointerEvent(type, { ...init, pointerId: 1, pointerType: 'mouse', isPrimary: true })
+				: new MouseEvent(type, init);
+			node.dispatchEvent(event);
+			canceled[type] = event.defaultPrevented;
+		}
+		return canceled;
+	};
+
+	expect(middleClick(tab('Terminal 2').element())).toEqual({
+		pointerdown: false,
+		mousedown: true,
+		pointerup: false,
+		mouseup: true
+	});
+	expect(middleClick(tab('Files').element())).toEqual({
+		pointerdown: false,
+		mousedown: false,
+		pointerup: false,
+		mouseup: false
+	});
+});
+
+test('focus the app moves in onClose stays where the app put it', async () => {
+	await render(TabsHarness, { terminals: 3, value: 'terminal-2', moveFocus: true });
+	await tabIn();
+	await userEvent.keyboard('{Delete}');
+	await expect.element(tab('Terminal 2')).not.toBeInTheDocument();
+	await frame();
+	await expect.element(page.getByRole('button', { name: 'After' })).toHaveFocus();
+});
+
+test('a closable tab that is disabled, in a segmented list, or under a root with no onClose is a plain tab', async () => {
+	const plain = (name: string) => {
+		const node = tab(name).element();
+		expect(node.querySelector('[data-slot="tabs-close"]'), name).toBeNull();
+		expect(node.querySelector('[data-slot="tabs-label"]'), name).toBeNull();
+		expect(node.hasAttribute('data-closable'), name).toBe(false);
+		expect(node.hasAttribute('aria-keyshortcuts'), name).toBe(false);
+		const del = new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true });
+		node.dispatchEvent(del);
+		expect(del.defaultPrevented, name).toBe(false);
+	};
+
+	let screen = await render(TabsHarness, { terminals: 3, disabled: 'terminal-2' });
+	await expect.element(tab('Terminal 1')).toHaveAttribute('data-closable');
+	plain('Terminal 2');
+	await screen.unmount();
+
+	screen = await render(TabsHarness, { terminals: 3, variant: 'segmented' });
+	plain('Terminal 2');
+	await screen.unmount();
+
+	await render(TabsHarness, { terminals: 3, unhandled: true });
+	plain('Terminal 2');
+});
+
+test('end added to a line list and taken away keeps the focused tab; a segmented or vertical list ignores it', async () => {
+	const newTerminal = page.getByRole('button', { name: 'New terminal' });
+	const { rerender, unmount } = await render(TabsHarness, { terminals: 3, end: false });
+	await tabIn();
+	const files = tab('Files').element();
+
+	await rerender({ end: true });
+	await expect.element(newTerminal).toBeInTheDocument();
+	expect(tab('Files').element()).toBe(files);
+	expect(document.activeElement).toBe(files);
+
+	await rerender({ end: false });
+	await expect.element(newTerminal).not.toBeInTheDocument();
+	expect(tab('Files').element()).toBe(files);
+	expect(document.activeElement).toBe(files);
+	await unmount();
+
+	for (const props of [{ variant: 'segmented' }, { orientation: 'vertical' }] as const) {
+		const screen = await render(TabsHarness, { terminals: 3, ...props });
+		await expect.element(tab('Terminal 1')).toBeInTheDocument();
+		const name = Object.values(props).join();
+		expect(newTerminal.query(), name).toBeNull();
+		const panel = page.getByTestId('files').element().getBoundingClientRect();
+		expect(panel.width, name).toBeGreaterThan(0);
+		await screen.unmount();
 	}
 });
