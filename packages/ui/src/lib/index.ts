@@ -47,6 +47,7 @@ export { default as EmptyState } from './components/empty-state/EmptyState.svelt
 export type { EmptyStateSize } from './components/empty-state/types.js';
 export { default as Callout } from './components/callout/Callout.svelte';
 export type { CalloutTone } from './components/callout/types.js';
+export { default as PageHeader } from './components/page-header/PageHeader.svelte';
 export { default as Kbd } from './components/kbd/Kbd.svelte';
 export { default as Input } from './components/input/Input.svelte';
 export { default as Textarea } from './components/textarea/Textarea.svelte';

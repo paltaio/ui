@@ -33,6 +33,7 @@
 @import '../components/message/message.css';
 @import '../components/message-scroller/message-scroller.css';
 @import '../components/meter/meter.css';
+@import '../components/page-header/page-header.css';
 @import '../components/popover/popover.css';
 @import '../components/prose/prose.css';
 @import '../components/question/question.css';
