@@ -4,16 +4,14 @@
 </script>
 
 <div class="stack">
-	<Callout title="Session paused">Send a message to pick it up again.</Callout>
-	<Callout tone="info" title="An update is ready">Restart the app to install it.</Callout>
-	<Callout tone="success" title="Settings saved">
-		They apply to sessions you start from now on.
+	<Callout title="Session archived">It is read-only. Restore it to send messages.</Callout>
+	<Callout tone="info" title="Kit updated">Sessions you start from now on use kit v14.</Callout>
+	<Callout tone="success" title="build-02 paired">
+		It has the default kit and can run sessions.
 	</Callout>
-	<Callout tone="warning" title="Disk almost full">
-		Clear old logs to keep sessions running.
-	</Callout>
-	<Callout tone="danger" title="Connection lost">
-		Check the network. Sessions pick up again once it is back.
+	<Callout tone="warning" title="Weekly quota 92% used">It resets Monday at 09:00.</Callout>
+	<Callout tone="danger" title="build-01 is offline">
+		Sessions on it are paused until it reconnects.
 	</Callout>
 </div>
 

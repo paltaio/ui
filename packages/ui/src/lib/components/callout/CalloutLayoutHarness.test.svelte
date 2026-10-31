@@ -1,7 +1,8 @@
 <!--
-A callout with a title, a body and an action, in a box `width` pixels wide. With `dismiss` it has
-a dismiss button; with `center` the box is a flex column that centers its children. `body` and
-`action` set to false leave those parts out.
+A callout titled "Rate limited" with the text `body` and a Retry now action, in a box `width`
+pixels wide. `second` adds a second action with that name. `paragraphs` replaces the body text with one `<p>` each. With `dismiss` it has a
+dismiss button; with `center` the box is a flex column that centers its children; `action` set to
+false leaves the action out.
 -->
 <script lang="ts">
 	import Button from '../button/Button.svelte';
@@ -9,25 +10,38 @@ a dismiss button; with `center` the box is a flex column that centers its childr
 
 	let {
 		width,
+		body = 'Requests resume at 2:05 PM.',
+		paragraphs,
 		dismiss = false,
 		center = false,
-		body = true,
-		action = true
+		action = true,
+		second
 	}: {
 		width: number;
+		body?: string;
+		paragraphs?: string[];
 		dismiss?: boolean;
 		center?: boolean;
-		body?: boolean;
 		action?: boolean;
+		second?: string;
 	} = $props();
 </script>
 
 {#snippet text()}
-	Requests resume at 2:05 PM.
+	{#if paragraphs}
+		{#each paragraphs as paragraph (paragraph)}
+			<p>{paragraph}</p>
+		{/each}
+	{:else}
+		{body}
+	{/if}
 {/snippet}
 
 {#snippet actions()}
 	<Button size="sm">Retry now</Button>
+	{#if second}
+		<Button size="sm">{second}</Button>
+	{/if}
 {/snippet}
 
 <div
@@ -39,7 +53,7 @@ a dismiss button; with `center` the box is a flex column that centers its childr
 	<Callout
 		title="Rate limited"
 		onDismiss={dismiss ? () => {} : undefined}
-		children={body ? text : undefined}
+		children={text}
 		actions={action ? actions : undefined}
 	/>
 </div>

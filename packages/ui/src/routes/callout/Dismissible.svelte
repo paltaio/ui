@@ -5,6 +5,7 @@ The output counts how many times the first callout was dismissed.
 -->
 <script lang="ts">
 	import { Button, Callout, Input } from '#lib';
+	import { iconBellFill } from '#lib/icons/index.js';
 
 	const shown = $state({ notify: true, search: true, drafts: true });
 	let calls = $state(0);
@@ -19,6 +20,7 @@ The output counts how many times the first callout was dismissed.
 	{#if shown.notify}
 		<Callout
 			title="Get notified when a session needs you"
+			icon={iconBellFill}
 			onDismiss={() => {
 				calls++;
 				shown.notify = false;

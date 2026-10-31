@@ -2,6 +2,7 @@
 	import { Button, Callout, Config, Dialog } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import AmongControls from './AmongControls.svelte';
 	import Dismissible from './Dismissible.svelte';
 	import Tones from './Tones.svelte';
 	import WithActions from './WithActions.svelte';
@@ -12,6 +13,10 @@
 </script>
 
 <ComponentPage name="Callout" imports={['Button', 'Callout']}>
+	<Example title="Among controls" align="start">
+		<AmongControls />
+	</Example>
+
 	<Example title="Tones" align="start">
 		<Tones />
 	</Example>
@@ -45,9 +50,9 @@
 			<p class="visually-hidden" role="status">{status}</p>
 			{#if failed}
 				<Callout tone="danger" alert title="Message not sent">
-					The connection closed before the server replied.
+					build-01 closed the connection before the turn started.
 					{#snippet actions()}
-						<Button size="sm" onclick={() => (failed = false)}>Try again</Button>
+						<Button size="sm" onclick={() => (failed = false)}>Send again</Button>
 					{/snippet}
 				</Callout>
 			{/if}

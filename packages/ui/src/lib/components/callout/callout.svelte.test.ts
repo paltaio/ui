@@ -2,6 +2,13 @@ import { createRawSnippet } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import {
+	iconStatusDangerFill,
+	iconStatusInfoFill,
+	iconStatusSuccessFill,
+	iconStatusWarningFill
+} from '../../icons/index.js';
+import type { IconData } from '../../icons/types.js';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { focus, slot } from '../shared.test.utils.js';
 import { near, rect, resolve } from '../style.test.utils.js';
@@ -16,6 +23,30 @@ const button = (name: string) =>
 const dismiss = () => page.getByRole('button', { name: 'Dismiss', exact: true });
 const field = (name: string) => page.getByRole('textbox', { name, exact: true });
 const words = (node: Element) => node.textContent?.replace(/\s+/g, ' ').trim();
+const retry = () => page.getByRole('button', { name: 'Retry now', exact: true });
+
+const tones = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
+/** Fits on one line beside the action at 600px, and not at 320px. */
+const medium = 'Requests to the engine resume at 2:05 PM today.';
+/** Too long for one line beside the action at 600px. */
+const long =
+	'The hub lost its connection at 14:02. Sessions on build-01 are paused until it reconnects.';
+
+/** The markup of an icon as the browser serializes it, to compare with a rendered icon. */
+function markup(icon: IconData) {
+	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	svg.innerHTML = icon.body;
+	return svg.innerHTML;
+}
+
+/** The alpha of a color, drawn onto a transparent pixel. */
+function alpha(color: string) {
+	const context = new OffscreenCanvas(1, 1).getContext('2d');
+	if (!context) throw new Error('no 2d context');
+	context.fillStyle = color;
+	context.fillRect(0, 0, 1, 1);
+	return context.getImageData(0, 0, 1, 1).data[3] / 255;
+}
 
 async function pressDismiss() {
 	(dismiss().element() as HTMLElement).focus();
@@ -72,17 +103,49 @@ test('the tone word starts the title, which is a heading only with heading; neut
 	expect(words(slot('callout-body'))).toBe('Error: Requests resume at 2:05 PM.');
 });
 
-test('the icon takes the tone color, and icon={null} renders no icon', async () => {
-	const { rerender } = await render(Callout, { tone: 'danger', title: 'Message not sent' });
-	const glyph = slot('callout-icon').querySelector('svg');
-	if (!glyph) throw new Error('the icon part has no svg');
+test('each tone shows its filled glyph, the danger glyph in the danger color, and icon={null} renders no icon', async () => {
+	const { rerender } = await render(Callout, { title: 'Rate limited' });
+	const glyph = () => slot('callout-icon').querySelector('svg');
+	const shown: Record<string, string | undefined> = {};
+	for (const tone of tones) {
+		await rerender({ tone });
+		shown[tone] = glyph()?.innerHTML;
+	}
 
-	expect(getComputedStyle(glyph).color).toBe(resolve('var(--palta-color-status-danger)', glyph));
+	expect(shown).toEqual({
+		neutral: markup(iconStatusInfoFill),
+		info: markup(iconStatusInfoFill),
+		success: markup(iconStatusSuccessFill),
+		warning: markup(iconStatusWarningFill),
+		danger: markup(iconStatusDangerFill)
+	});
+	const danger = glyph();
+	if (!danger) throw new Error('the icon part has no svg');
+	expect(getComputedStyle(danger).color).toBe(resolve('var(--palta-color-status-danger)', danger));
 
 	await rerender({ icon: null });
 	expect(document.querySelector('[data-slot="callout-icon"]')).toBeNull();
 });
 
+test('every tone but danger has the neutral fill, and a soft action is opaque only on danger', async () => {
+	await render(CalloutTones, { action: true });
+	const callout = (tone: (typeof tones)[number]) => {
+		const node = document.querySelector(`[data-slot="callout"][data-tone="${tone}"]`);
+		if (!node) throw new Error(`no ${tone} callout`);
+		return node;
+	};
+	const fill = (tone: (typeof tones)[number]) => getComputedStyle(callout(tone)).backgroundColor;
+	const soft = (tone: (typeof tones)[number]) => {
+		const action = callout(tone).querySelector('[data-slot="callout-actions"] button');
+		if (!action) throw new Error(`the ${tone} callout has no action`);
+		return alpha(getComputedStyle(action).backgroundColor);
+	};
+
+	expect([fill('info'), fill('success'), fill('warning')]).toEqual(Array(3).fill(fill('neutral')));
+	expect(fill('danger')).not.toBe(fill('neutral'));
+	expect(soft('warning')).toBeLessThan(1);
+	expect(soft('danger')).toBe(1);
+});
 test('onDismiss adds a Dismiss button described by the title, called once per click, and the callout stays', async () => {
 	const onDismiss = vi.fn();
 	const { rerender } = await render(Callout, {
@@ -174,50 +237,130 @@ test('focusAfterDismiss={false} leaves focus on the dismiss button', async () =>
 	await expect.element(dismiss()).toHaveFocus();
 });
 
-test('at 600px the actions trail the text, level with the dismiss button', async () => {
-	await render(CalloutLayoutHarness, { width: 600, dismiss: true });
-	const action = page.getByRole('button', { name: 'Retry now', exact: true }).element();
+test('at 600px a one-line callout is 36px tall with or without its buttons, each 4px from the top and the bottom, and the last 4px from the end', async () => {
+	const { rerender } = await render(CalloutLayoutHarness, { width: 600, action: false });
+	const measure = () => {
+		const root = rect(slot('callout'));
+		const buttons = [...slot('callout').querySelectorAll('button')].map(rect);
+		const last = buttons.at(-1);
+		return {
+			height: Math.round(root.height),
+			insets: buttons.map((box) => [box.top - root.top, root.bottom - box.bottom].map(Math.round)),
+			end: last ? Math.round(root.right - last.right) : null
+		};
+	};
+	const measured = [measure()];
+	await rerender({ action: true });
+	measured.push(measure());
+	await rerender({ action: false, dismiss: true });
+	measured.push(measure());
+	await rerender({ action: true });
+	measured.push(measure());
 
-	expect(rect(slot('callout-actions')).top).toBeLessThan(rect(slot('callout-body')).bottom);
-	near(rect(action).top, rect(dismiss().element()).top, 'action top vs dismiss top');
+	expect(measured).toEqual([
+		{ height: 36, insets: [], end: null },
+		{ height: 36, insets: [[4, 4]], end: 4 },
+		{ height: 36, insets: [[4, 4]], end: 4 },
+		{
+			height: 36,
+			insets: [
+				[4, 4],
+				[4, 4]
+			],
+			end: 4
+		}
+	]);
 });
 
-test('at 320px the actions drop under the text, which ends 12px from the callout edge', async () => {
-	await render(CalloutLayoutHarness, { width: 320 });
+test('an action that does not fit beside the text drops 8px under it at its start, 4px from the bottom, at 600px and 1100px', async () => {
+	const { rerender } = await render(CalloutLayoutHarness, {
+		width: 600,
+		body: long,
+		dismiss: true
+	});
+	const measure = () => {
+		const root = rect(slot('callout'));
+		const text = rect(slot('callout-text'));
+		const action = rect(retry().element());
+		const close = rect(dismiss().element());
+		return {
+			underText: Math.round(action.top - text.bottom),
+			start: Math.round(action.left - text.left),
+			bottom: Math.round(root.bottom - action.bottom),
+			dismissTop: Math.round(close.top - root.top),
+			dismissEnd: Math.round(root.right - close.right)
+		};
+	};
+	const narrow = measure();
+	await rerender({ width: 1100, body: `${long} ${long}` });
 
+	const dropped = { underText: 8, start: 0, bottom: 4, dismissTop: 4, dismissEnd: 4 };
+	expect({ 600: narrow, 1100: measure() }).toEqual({ 600: dropped, 1100: dropped });
+});
+
+test('at 600px the body runs on from the title and wraps to the title start; at 320px it starts under the title', async () => {
+	const { rerender } = await render(CalloutLayoutHarness, {
+		width: 600,
+		body: long,
+		action: false
+	});
+	const title = slot('callout-title').getClientRects()[0];
+	const lines = [...slot('callout-body').getClientRects()];
+
+	near(lines[0].top, title.top, 'first body line top vs title top');
+	expect(lines[0].left).toBeGreaterThanOrEqual(title.right);
+	expect(lines.length).toBeGreaterThan(1);
+	near(lines[1].left, title.left, 'second body line start vs title start');
+
+	await rerender({ width: 320 });
+	expect(rect(slot('callout-body')).top).toBeGreaterThanOrEqual(
+		rect(slot('callout-title')).bottom - 0.5
+	);
+});
+
+test('a body of two paragraphs starts on the line under the title and keeps the 18px line', async () => {
+	await render(CalloutLayoutHarness, {
+		width: 600,
+		paragraphs: ['The hub lost its connection at 14:02.', 'Sessions on it are paused.'],
+		action: false
+	});
+	const text = rect(slot('callout-text'));
+	const title = rect(slot('callout-title'));
+	const paragraphs = [...slot('callout-body').querySelectorAll('p')].map(rect);
+
+	expect({
+		height: Math.round(rect(slot('callout')).height),
+		firstTop: Math.round(paragraphs[0].top - text.top),
+		starts: paragraphs.map((box) => Math.round(box.left - title.left))
+	}).toEqual({ height: 72, firstTop: 18, starts: [0, 0] });
+});
+
+test('an action beside a body at 600px drops under it at 320px, where the text ends 12px from the callout edge', async () => {
+	const { rerender } = await render(CalloutLayoutHarness, { width: 600, body: medium });
+	expect(rect(slot('callout-actions')).top).toBeLessThan(rect(slot('callout-body')).bottom);
+
+	await rerender({ width: 320 });
 	expect(rect(slot('callout-actions')).top).toBeGreaterThanOrEqual(
 		rect(slot('callout-body')).bottom
 	);
 	near(rect(slot('callout')).right - rect(slot('callout-text')).right, 12, 'text end inset');
 });
 
-test('at 320px in a dismissible callout, the actions drop under the body', async () => {
-	await render(CalloutLayoutHarness, { width: 320, dismiss: true });
-
-	expect(rect(slot('callout-actions')).top).toBeGreaterThanOrEqual(
-		rect(slot('callout-body')).bottom
-	);
-});
-
-test('a dismiss button leaves the height of a one-line callout unchanged, with or without an action', async () => {
-	const height = () => rect(slot('callout')).height;
-	const { rerender } = await render(CalloutLayoutHarness, {
-		width: 600,
-		body: false,
-		action: false
+test('at 320px two actions wider than the line wrap inside the callout, the second under the first', async () => {
+	await render(CalloutLayoutHarness, {
+		width: 320,
+		second: 'Open notification settings on this device'
 	});
-	const titleOnly = height();
-	await rerender({ dismiss: true });
-	const titleOnlyDismissible = height();
-	await rerender({ action: true, dismiss: false });
-	const withAction = height();
-	await rerender({ dismiss: true });
-	const withActionDismissible = height();
+	const root = rect(slot('callout'));
+	const [first, second] = [
+		retry(),
+		page.getByRole('button', { name: 'Open notification settings on this device' })
+	].map((locator) => rect(locator.element()));
 
-	expect([titleOnlyDismissible, withActionDismissible]).toEqual([
-		expect.closeTo(titleOnly, 0),
-		expect.closeTo(withAction, 0)
-	]);
+	expect([first, second].every((box) => box.left >= root.left && box.right <= root.right)).toBe(
+		true
+	);
+	expect(second.top).toBeGreaterThanOrEqual(first.bottom);
 });
 
 test('in a 400px flex column that centers its children, the callout is 400px wide', async () => {

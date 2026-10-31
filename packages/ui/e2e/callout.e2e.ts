@@ -84,3 +84,24 @@ test('in forced colors the edge of a callout shows', async ({ page }) => {
 
 	expect(await colorAt(page, { x, y })).not.toEqual(await colorAt(page, { x: x + 2, y }));
 });
+
+test('in forced colors a callout the app focuses shows the focus ring outside its edge', async ({
+	page
+}) => {
+	await openForced(page, '/callout');
+	const callout = example(page, 'Tones').locator('[data-slot="callout"]').first();
+	await callout.scrollIntoViewIfNeeded();
+	await page.mouse.move(0, 0);
+	await page.keyboard.press('Shift');
+	const visible = await callout.evaluate((node: HTMLElement) => {
+		node.tabIndex = -1;
+		node.focus();
+		return node.matches(':focus-visible');
+	});
+	const box = await rect(callout);
+	const x = Math.floor(box.x);
+	const y = box.y + box.height / 2;
+
+	expect(visible).toBe(true);
+	expect(await colorAt(page, { x: x - 1, y })).not.toEqual(await colorAt(page, { x: x - 6, y }));
+});

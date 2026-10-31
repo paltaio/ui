@@ -16,7 +16,7 @@ the state behind it changes.
 	import type { IconData } from '../../icons/types.js';
 	import Button from '../button/Button.svelte';
 	import Icon from '../icon/Icon.svelte';
-	import { statusIcons } from '../status-badge/icons.js';
+	import { calloutIcons } from './icons.js';
 	import type { CalloutTone } from './types.js';
 	import './callout.css';
 
@@ -24,7 +24,10 @@ the state behind it changes.
 		HTMLAttributes<HTMLDivElement>,
 		'class' | 'children' | 'title' | 'role'
 	> {
-		/** Sets the icon, the fill, the edge and the word read before the text. */
+		/**
+		 * Sets the icon and its color, the word read before the text, and on danger the fill and
+		 * ring.
+		 */
 		tone?: CalloutTone;
 		/** The body. */
 		children?: Snippet;
@@ -84,7 +87,7 @@ the state behind it changes.
 
 	const config = getConfig();
 	const titleId = $props.id();
-	const glyph = $derived(icon === undefined ? statusIcons[tone] : icon);
+	const glyph = $derived(icon === undefined ? calloutIcons[tone] : icon);
 	const word = $derived(
 		{
 			neutral: undefined,
@@ -132,31 +135,33 @@ the state behind it changes.
 				<Icon icon={glyph} />
 			</span>
 		{/if}
-		<div class="palta-callout-text" data-slot="callout-text">
-			{#if title}
-				<svelte:element
-					this={heading ? `h${heading}` : 'p'}
-					id={titleId}
-					class="palta-callout-title"
-					data-slot="callout-title"
-				>
-					{@render toneWord()}{title}
-				</svelte:element>
-			{/if}
-			{#if children}
-				<div class="palta-callout-body" data-slot="callout-body">
-					{#if !title}
-						{@render toneWord()}
-					{/if}
-					{@render children()}
+		<div class="palta-callout-main" data-slot="callout-main">
+			<div class="palta-callout-text" data-slot="callout-text">
+				{#if title}
+					<svelte:element
+						this={heading ? `h${heading}` : 'p'}
+						id={titleId}
+						class="palta-callout-title"
+						data-slot="callout-title"
+					>
+						{@render toneWord()}{title}
+					</svelte:element>
+				{/if}
+				{#if children}
+					<div class="palta-callout-body" data-slot="callout-body">
+						{#if !title}
+							{@render toneWord()}
+						{/if}
+						{@render children()}
+					</div>
+				{/if}
+			</div>
+			{#if actions}
+				<div class="palta-callout-actions" data-slot="callout-actions">
+					{@render actions()}
 				</div>
 			{/if}
 		</div>
-		{#if actions}
-			<div class="palta-callout-actions" data-slot="callout-actions">
-				{@render actions()}
-			</div>
-		{/if}
 		{#if onDismiss}
 			<Button
 				class="palta-callout-dismiss"

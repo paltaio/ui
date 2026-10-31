@@ -19,7 +19,7 @@ An error that blocks the task in hand sets `alert`:
 </Callout>
 ```
 
-Give it up to two buttons, both `size="sm"`; the component does not resize them. On a callout 30rem wide or more they sit at the end of the first row; on a narrower one they move under the text:
+Give it up to two buttons, both `size="sm"`; the component does not resize them. They sit at the end of the line while the whole text fits on one line beside them. Otherwise they move under the text, at its start, and the text takes the full width:
 
 ```svelte
 <Callout tone="info" title="This session uses an older configuration" heading={3}>
@@ -30,7 +30,7 @@ Give it up to two buttons, both `size="sm"`; the component does not resize them.
 </Callout>
 ```
 
-Without a title, the body is in the body size and the primary color:
+Without a title, the body is in the primary color:
 
 ```svelte
 <Callout tone="warning">This session is read-only while another device edits it.</Callout>
@@ -78,11 +78,11 @@ Dismiss suits requests and information the reader cannot act on. Leave Dismiss o
 
 | Prop                | Type                                                        | Default     | Notes                                                                                |
 | ------------------- | ----------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
-| `tone`              | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger'` | `'neutral'` | The icon, the fill, the edge, and the word read before the text                      |
+| `tone`              | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger'` | `'neutral'` | The icon and its color, and the word read before the text; danger tints the fill     |
 | `title`             | `string`                                                    |             | Says what happened                                                                   |
 | `children`          | `Snippet`                                                   |             | The body. May hold links, `<code>`, `Kbd`, a `<time>` and paragraphs                 |
 | `heading`           | `2 \| 3 \| 4 \| 5 \| 6`                                     |             | Renders the title as a heading of that level. Without it, a `<p>`. Only with `title` |
-| `icon`              | icon data \| `null`                                         |             | Replaces the tone's status icon; `null` shows none                                   |
+| `icon`              | icon data \| `null`                                         |             | Replaces the tone's icon, in the tone's color; `null` shows none                     |
 | `actions`           | `Snippet`                                                   |             | Up to two buttons with `size="sm"`                                                   |
 | `onDismiss`         | `() => void`                                                |             | Renders the Dismiss button. Called once per press, after any focus move              |
 | `focusAfterDismiss` | `(() => HTMLElement \| null \| undefined) \| false`         |             | Where focus goes on dismiss, or `false` to leave focus where it is                   |
@@ -90,9 +90,13 @@ Dismiss suits requests and information the reader cannot act on. Leave Dismiss o
 | `class`             | `ClassValue`                                                |             | Goes to the root, after `palta-callout`                                              |
 | `ref`               | `HTMLDivElement`                                            |             | Bindable                                                                             |
 
-Renders a `<div>` around a content `<div>` that holds the icon, the text (the title over the body), the actions and the Dismiss button. The title, body, actions and Dismiss button render only when given. Other attributes, except `role`, go to the root.
+Renders a `<div>` around a content `<div>` that holds the icon, a main `<div>` with the text and then the actions, and the Dismiss button. The title, body, actions and Dismiss button render only when given. Other attributes, except `role`, go to the root.
 
-The root has the `--palta-radius-lg` corners, a 12% fill of the tone and a 1px edge inside the box at 32% of the tone; neutral has the hover fill and the default border color. The icon is in the tone's status color at `--palta-icon-md`, centered on the first line. Text stays in the content colors on every tone: the title in the body size and medium weight, the body in the small size and the secondary color under a title. The body is at most 72 characters wide, and long words wrap. The Dismiss button sits 4px from the top and end edges. A coarse pointer gets a 40px hit area around it. The Dismiss button and Buttons in `actions` draw their focus ring inside their box, in their text color. In forced colors the edge is drawn as an outline.
+The root has the `--palta-radius-lg` corners, the opaque `--palta-color-surface-card` fill, a lit top edge, a 1px `--palta-color-border-subtle` ring inside the box and the `--palta-shadow-field` shadow. Danger mixes 7% of its tone into the fill and 16% into the ring; the other tones keep the plain card. On danger, `callout-actions` sets `--palta-color-control-fill` and `--palta-color-control-fill-hover` to opaque colors, so a soft Button in `actions` stays grey.
+
+The icon is the tone's filled glyph at `--palta-icon-md` in the tone's status color, centered on the first line. Neutral and info share the info glyph. Text stays in the content colors on every tone, at the small size on an 18px line: the title in medium weight, the body in the secondary color after a title. The body runs on from the title on the same line; in a callout under 30rem wide the title takes its own line. A body of paragraphs starts on the line under the title, with no space between paragraphs. Long words wrap. Inline `code` is a step smaller than the text.
+
+A one-line callout is 36px tall, with its buttons 4px from the top, bottom and end edges. The Dismiss button stays 4px from the top and end edges at every width. A coarse pointer gets a 40px hit area around it. The Dismiss button and Buttons in `actions` draw their focus ring inside their box, in their text color. In forced colors the edge is drawn as an outline.
 
 ## Accessibility
 
@@ -121,6 +125,7 @@ The Dismiss button is named by the `dismiss` message and described by the title 
 
 ## Styling hooks
 
-- `data-slot` on each part: `callout`, `callout-content`, `callout-icon`, `callout-text`, `callout-title`, `callout-tone`, `callout-body`, `callout-actions`, `callout-dismiss`.
+- `data-slot` on each part: `callout`, `callout-content`, `callout-icon`, `callout-main`, `callout-text`, `callout-title`, `callout-tone`, `callout-body`, `callout-actions`, `callout-dismiss`.
 - Root: `data-tone`, `data-dismissible` while `onDismiss` is set, `data-actions` while `actions` is set.
-- `--palta-callout-tone` on the root holds the tone color, used by the icon. On the info, success, warning and danger tones it also mixes the fill and the edge, at the strengths in `--palta-callout-fill` and `--palta-callout-edge`; neutral sets its own fill and edge.
+- `--palta-callout-tone` on the root holds the tone color, used by the icon; danger also mixes it into the fill and the ring.
+- `--palta-callout-ring` on the root holds the color of the 1px ring.
