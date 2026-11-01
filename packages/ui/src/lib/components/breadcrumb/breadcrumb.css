@@ -230,6 +230,11 @@
 		color: var(--palta-color-status-success);
 	}
 
+	.palta-breadcrumb-icon[data-status='progress'],
+	.palta-breadcrumb-menu-item[data-status='progress'] > .palta-icon {
+		color: var(--palta-color-status-progress);
+	}
+
 	.palta-breadcrumb-icon[data-status='info'],
 	.palta-breadcrumb-menu-item[data-status='info'] > .palta-icon {
 		color: var(--palta-color-status-info);

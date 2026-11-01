@@ -17,7 +17,7 @@ import { iconDownload, icons } from '@palta/ui/icons';
 | `icon`  | icon data |         | Required                                                                                 |
 | `label` | `string`  |         | Accessible name. Without one the icon is decorative and hidden from assistive technology |
 
-The icon is `1em` square and fills with `currentColor`, so it follows the surrounding font size and text color. Other attributes go to the `<svg>`.
+The icon is `1em` square and fills with `currentColor`, so it follows the surrounding font size and text color. A column or button sized to its content keeps room for the icon. Other attributes go to the `<svg>`.
 
 ## Icon data
 
@@ -25,4 +25,4 @@ The icon is `1em` square and fills with `currentColor`, so it follows the surrou
 
 `@palta/ui/icons/manifest.json` lists the name, iconify id, viewBox, and file of every icon, and `@palta/ui/icons/svg/<name>.svg` holds each icon as a standalone SVG.
 
-Status icons: `iconStatusSuccess`, `iconStatusInfo`, `iconStatusWarning`, `iconStatusDanger`, `iconStatusNeutral`, `iconStatusDisabled`, `iconStatusDenied`.
+Status icons: `iconStatusSuccessFill`, `iconStatusProgressFill`, `iconStatusInfoFill`, `iconStatusWarningFill`, `iconStatusDangerFill` and `iconStatusNeutral`, the glyphs of `StatusBadge`. Outline: `iconStatusSuccess`, `iconStatusInfo`, `iconStatusWarning`, `iconStatusDanger`, `iconStatusDisabled` and `iconStatusDenied`.

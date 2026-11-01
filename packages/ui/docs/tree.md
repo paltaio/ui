@@ -44,7 +44,7 @@ A row with a status and a time at its end can hold a one-line `ListRowContent` i
 ```svelte
 <Tree.Item value={run.id} label={run.name}>
 	{#snippet row()}
-		<ListRowContent title={run.name} status="info" statusLabel="Running">
+		<ListRowContent title={run.name} status="progress" statusLabel="Running">
 			{#snippet meta()}<Time value={run.startedAt} relative />{/snippet}
 		</ListRowContent>
 	{/snippet}

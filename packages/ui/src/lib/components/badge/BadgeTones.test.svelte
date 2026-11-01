@@ -2,7 +2,15 @@
 	import StatusBadge from '../status-badge/StatusBadge.svelte';
 	import Badge from './Badge.svelte';
 
-	const tones = ['neutral', 'success', 'info', 'warning', 'danger', 'disabled'] as const;
+	const tones = [
+		'neutral',
+		'success',
+		'progress',
+		'info',
+		'warning',
+		'danger',
+		'disabled'
+	] as const;
 	const surfaces = ['base', 'card', 'overlay'] as const;
 	const variants = ['soft', 'outline', 'ghost'] as const;
 </script>

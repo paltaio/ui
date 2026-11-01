@@ -120,7 +120,7 @@ test('level makes the text a heading of that level, and without it the text is n
 	expect(page.getByRole('heading').query()).toBeNull();
 });
 
-test('the icon is hidden from assistive technology, and a tone colors the icon and leaves the text as it was', async () => {
+test('the icon is hidden from assistive technology and takes the tone color; the text does not', async () => {
 	const { rerender } = await render(MarkerHarness, { icon: true, tone: 'danger' });
 	const svg = slot('marker-icon').querySelector('svg');
 	if (!svg) throw new Error('no icon');
@@ -133,6 +133,10 @@ test('the icon is hidden from assistive technology, and a tone colors the icon a
 	await rerender({ tone: 'neutral' });
 	await expect.poll(() => root().dataset.tone).toBe('neutral');
 	expect(getComputedStyle(content()).color).toBe(text);
+
+	await rerender({ tone: 'progress' });
+	await expect.poll(() => root().dataset.tone).toBe('progress');
+	expect(getComputedStyle(svg).color).toBe(resolve('var(--palta-color-status-progress)', root()));
 });
 
 test('a divider draws its lines with pseudo-elements, adding no element, and a note draws none', async () => {

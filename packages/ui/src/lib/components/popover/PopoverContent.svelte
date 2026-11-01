@@ -10,6 +10,7 @@ dialog it is in, or `document.body`, placed next to the trigger and kept in view
 	import { place, portal, presence } from '../../overlay/floating.svelte.js';
 	import { getOverlayHost } from '../../overlay/host.js';
 	import { setLayer } from '../../overlay/layer.js';
+	import { setTableVariant } from '../table/table.svelte.js';
 	import { getPopover } from './popover.svelte.js';
 	import type { PopoverAlign, PopoverSide } from './types.js';
 	import '../../overlay/list.css';
@@ -60,6 +61,7 @@ dialog it is in, or `document.body`, placed next to the trigger and kept in view
 
 	const popover = getPopover('Popover.Content');
 	setLayer(popover.layer);
+	setTableVariant('plain');
 	const host = getOverlayHost();
 
 	let placed: { side: PopoverSide; align: PopoverAlign } | null = $state(null);

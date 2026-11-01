@@ -8,9 +8,8 @@ import {
 	iconStatusSuccessFill,
 	iconStatusWarningFill
 } from '../../icons/index.js';
-import type { IconData } from '../../icons/types.js';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { focus, slot } from '../shared.test.utils.js';
+import { focus, markup, slot } from '../shared.test.utils.js';
 import { near, rect, resolve } from '../style.test.utils.js';
 import Callout from './Callout.svelte';
 import CalloutFocusHarness from './CalloutFocusHarness.test.svelte';
@@ -31,13 +30,6 @@ const medium = 'Requests to the engine resume at 2:05 PM today.';
 /** Too long for one line beside the action at 600px. */
 const long =
 	'The hub lost its connection at 14:02. Sessions on build-01 are paused until it reconnects.';
-
-/** The markup of an icon as the browser serializes it, to compare with a rendered icon. */
-function markup(icon: IconData) {
-	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-	svg.innerHTML = icon.body;
-	return svg.innerHTML;
-}
 
 /** The alpha of a color, drawn onto a transparent pixel. */
 function alpha(color: string) {

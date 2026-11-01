@@ -1,5 +1,6 @@
 import { expect, onTestFinished } from 'vitest';
 import { commands, page, userEvent, type Locator } from 'vitest/browser';
+import type { IconData } from '../icons/types.js';
 
 /** The first field of a harness, before the component under test. */
 export const start = () => page.getByRole('textbox', { name: 'Start' });
@@ -19,6 +20,13 @@ export function slot(name: string) {
 	const node = document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
 	if (!node) throw new Error(`no element has data-slot="${name}"`);
 	return node;
+}
+
+/** The markup of an icon as the browser serializes it, to compare with a rendered `svg`. */
+export function markup(icon: IconData) {
+	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	svg.innerHTML = icon.body;
+	return svg.innerHTML;
 }
 
 export const focus = (locator: Locator) => (locator.element() as HTMLElement).focus();

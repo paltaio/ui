@@ -13,6 +13,7 @@ the theme, font, and direction of its ancestors.
 	import { setOverlayHost } from '../../overlay/host.js';
 	import { lockScroll } from '../../overlay/scroll-lock.js';
 	import { tabbables } from '../../focus/tabbable.js';
+	import { setTableVariant } from '../table/table.svelte.js';
 	import { getDialogRoot } from './dialog.svelte.js';
 	import { SheetSwipe } from './swipe.svelte.js';
 	import type {
@@ -75,6 +76,7 @@ the theme, font, and direction of its ancestors.
 
 	const root = getDialogRoot('Dialog.Content');
 	setOverlayHost(() => ref);
+	setTableVariant('plain');
 
 	type Phase = 'open' | 'closing' | 'closed';
 

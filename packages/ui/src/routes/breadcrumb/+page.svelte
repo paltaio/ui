@@ -17,7 +17,7 @@
 			id: 'planner',
 			label: 'Planner',
 			href: to('planner'),
-			status: 'info',
+			status: 'progress',
 			statusLabel: 'Running'
 		},
 		{
@@ -35,7 +35,7 @@
 		{ id: 'projects', label: 'Projects', href: to('projects') },
 		{ id: 'palta-ui', label: 'palta-ui', href: to('palta-ui') },
 		{ id: 'sessions', label: 'Sessions', href: to('sessions') },
-		{ id: 'run', label: 'Run 41', href: to('run'), status: 'info', statusLabel: 'Running' },
+		{ id: 'run', label: 'Run 41', href: to('run'), status: 'progress', statusLabel: 'Running' },
 		{
 			id: 'review',
 			label: 'Review',

@@ -71,6 +71,10 @@
 		--palta-list-row-status: var(--palta-color-status-success);
 	}
 
+	.palta-list-row-start[data-status='progress'] {
+		--palta-list-row-status: var(--palta-color-status-progress);
+	}
+
 	.palta-list-row-start[data-status='info'] {
 		--palta-list-row-status: var(--palta-color-status-info);
 	}

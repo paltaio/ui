@@ -1,4 +1,5 @@
 import { createContext, onDestroy, untrack } from 'svelte';
+import type { TableVariant } from './types.js';
 
 /** What `Table.Root` shares with its parts. */
 export class TableState {
@@ -8,12 +9,25 @@ export class TableState {
 
 const [getTable, setTable, hasTable] = createContext<TableState>();
 const [, setHeader, inHeader] = createContext<true>();
+const [getVariant, setVariant, hasVariant] = createContext<TableVariant>();
 
 export { setTable };
 
-/** The state of the nearest `Table.Root`, if any. Call it during component initialization. */
-export function findTable(): TableState | undefined {
-	return hasTable() ? getTable() : undefined;
+/**
+ * Sets the variant of the tables inside a surface that frames them, such as a dialog. A table's
+ * own `variant` wins. Call it during component initialization. The surface also sets
+ * `--palta-table-surface` to its fill in its CSS, for the sticky header of a plain table.
+ */
+export { setVariant as setTableVariant };
+
+/** The variant set by the nearest surface, or `null`. Call it during component initialization. */
+export function findTableVariant(): TableVariant | null {
+	return hasVariant() ? getVariant() : null;
+}
+
+/** The state of the nearest `Table.Root`, or `null`. Call it during component initialization. */
+export function findTable(): TableState | null {
+	return hasTable() ? getTable() : null;
 }
 
 /** Marks the parts inside as header parts. Call it during component initialization. */

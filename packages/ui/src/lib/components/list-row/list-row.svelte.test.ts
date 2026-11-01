@@ -2,8 +2,9 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { tabbables } from '../../focus/tabbable.js';
+import { iconStatusDangerFill } from '../../icons/index.js';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { focus, parkMouse, start } from '../shared.test.utils.js';
+import { focus, markup, parkMouse, start } from '../shared.test.utils.js';
 import { computed, contentBox, opacity, rect, resolve } from '../style.test.utils.js';
 import ListRowHarness, { type Row } from './ListRowHarness.test.svelte';
 
@@ -174,13 +175,19 @@ test('with a meta, a one-line row is 40px tall and a two-line row 58px', async (
 	expect(rect(element('two')).height).toBe(58);
 });
 
-test('a status colors the start icon with its status color', async () => {
+test('a status shows its filled glyph in the start column in its status color', async () => {
 	await render(ListRowHarness, {
-		contents: [{ id: 'row', title: 'Nightly backup', status: { tone: 'danger', label: 'Failed' } }]
+		contents: [
+			{ id: 'row', title: 'Nightly backup', status: { tone: 'danger', label: 'Failed' } },
+			{ id: 'busy', title: 'Weekly backup', status: { tone: 'progress', label: 'Running' } }
+		]
 	});
 	const icon = svg(part('row', 'list-row-start'));
 
 	expect(color(icon)).toBe(resolve('var(--palta-color-status-danger)', icon));
+	expect(icon.innerHTML).toBe(markup(iconStatusDangerFill));
+	const busy = part('busy', 'list-row-start');
+	expect(color(busy)).toBe(resolve('var(--palta-color-status-progress)', busy));
 });
 
 test('unread shows a count capped at 99+ or a dot, says it in words, and shows nothing at 0', async () => {

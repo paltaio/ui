@@ -25,6 +25,7 @@
 		"status": {
 			"success": { "$value": { "colorSpace": "oklch", "components": [0.72, 0.13, 150] } },
 			"info": { "$value": { "colorSpace": "oklch", "components": [0.78, 0.11, 235] } },
+			"progress": { "$value": "{color.status.info}" },
 			"warning": { "$value": { "colorSpace": "oklch", "components": [0.82, 0.13, 80] } },
 			"danger": { "$value": { "colorSpace": "oklch", "components": [0.7, 0.16, 27] } },
 			"neutral": { "$value": { "colorSpace": "oklch", "components": [0.68, 0, 0] } },

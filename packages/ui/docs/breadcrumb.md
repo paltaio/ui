@@ -12,7 +12,7 @@ import { Breadcrumb, type BreadcrumbItem, type BreadcrumbVariant } from '@palta/
 <Breadcrumb
 	label="Lineage"
 	items={[
-		{ id: 'r', label: 'Planner', href: '/s/41/n/r', status: 'info', statusLabel: 'Running' },
+		{ id: 'r', label: 'Planner', href: '/s/41/n/r', status: 'progress', statusLabel: 'Running' },
 		{
 			id: 'c',
 			label: 'Researcher',

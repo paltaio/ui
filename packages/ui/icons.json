@@ -111,6 +111,7 @@
 	"status-info": "ph:info",
 	"status-info-fill": "ph:info-fill",
 	"status-neutral": "ph:circle-dashed",
+	"status-progress-fill": "ph:circle-half-fill",
 	"status-success": "ph:check-circle",
 	"status-success-fill": "ph:check-circle-fill",
 	"status-warning": "ph:warning",

@@ -95,7 +95,7 @@ export function fileIcon(entry: FileEntry): IconData {
 export type RunStatus = 'running' | 'done' | 'failed' | 'waiting';
 
 export const runStatuses = {
-	running: ['info', 'Running'],
+	running: ['progress', 'Running'],
 	done: ['success', 'Done'],
 	failed: ['danger', 'Failed'],
 	waiting: ['neutral', 'Waiting']

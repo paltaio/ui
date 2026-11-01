@@ -37,7 +37,7 @@ export const docs: (Doc & { status: Status })[] = [
 		id: 'storage',
 		title: 'Storage costs by region',
 		project: 'Platform',
-		status: { status: 'info', statusLabel: 'Updating' },
+		status: { status: 'progress', statusLabel: 'Updating' },
 		ago: 14 * minute,
 		unread: true,
 		selected: true
@@ -119,7 +119,7 @@ export const pinned: Session[] = [
 		id: 's2',
 		title: 'Migrate the billing tables',
 		project: 'billing',
-		status: { status: 'info', statusLabel: 'Running' },
+		status: { status: 'progress', statusLabel: 'Running' },
 		ago: 9 * minute
 	}
 ];
@@ -162,7 +162,7 @@ export const pipeline: Step[] = [
 	{
 		id: 'release',
 		title: 'Release 4.2',
-		status: { status: 'info', statusLabel: 'Running' },
+		status: { status: 'progress', statusLabel: 'Running' },
 		ago: 20 * minute,
 		steps: [
 			{
@@ -188,7 +188,7 @@ export const pipeline: Step[] = [
 			{
 				id: 'test',
 				title: 'Test',
-				status: { status: 'info', statusLabel: 'Running' },
+				status: { status: 'progress', statusLabel: 'Running' },
 				ago: 12 * minute,
 				steps: [
 					{
@@ -200,7 +200,7 @@ export const pipeline: Step[] = [
 					{
 						id: 'browser',
 						title: 'Browser tests',
-						status: { status: 'info', statusLabel: 'Running' },
+						status: { status: 'progress', statusLabel: 'Running' },
 						ago: 6 * minute
 					}
 				]

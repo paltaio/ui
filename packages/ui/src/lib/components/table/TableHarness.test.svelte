@@ -12,13 +12,14 @@
 	import * as DropdownMenu from '../dropdown-menu/index.js';
 	import StatusBadge from '../status-badge/StatusBadge.svelte';
 	import * as Table from './index.js';
-	import type { TableAlign, TableDensity, TableSort } from './types.js';
+	import type { TableAlign, TableDensity, TableSort, TableVariant } from './types.js';
 
 	type Column = 'name' | 'region' | 'size';
 
 	let {
 		rows = 6,
 		density,
+		variant,
 		stickyHeader = false,
 		sorts = {},
 		onSort,
@@ -28,11 +29,11 @@
 		bounded = false,
 		width,
 		actions = true,
-		theme,
-		appDensity
+		theme
 	}: {
 		rows?: number;
 		density?: TableDensity;
+		variant?: TableVariant;
 		stickyHeader?: boolean;
 		sorts?: Partial<Record<Column, TableSort>>;
 		onSort?: (column: Column) => void;
@@ -47,7 +48,6 @@
 		/** Sets `actions` on the head and cells of the Actions column. */
 		actions?: boolean;
 		theme?: string;
-		appDensity?: string;
 	} = $props();
 
 	const statuses: [BadgeTone, string][] = [
@@ -97,12 +97,17 @@
 <div
 	data-testid="frame"
 	data-theme={theme}
-	data-density={appDensity}
 	style:inline-size={width}
 	style:padding="var(--palta-space-4)"
 	style:background-color="var(--palta-color-surface-canvas)"
 >
-	<Table.Root id="hosts" {density} {stickyHeader} containerClass={bounded ? 'bounded' : undefined}>
+	<Table.Root
+		id="hosts"
+		{density}
+		{variant}
+		{stickyHeader}
+		containerClass={bounded ? 'bounded' : undefined}
+	>
 		<Table.Caption>Hosts</Table.Caption>
 		<Table.Header>
 			<Table.Row>

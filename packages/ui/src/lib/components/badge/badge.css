@@ -3,20 +3,13 @@
 @layer palta.components {
 	.palta-badge {
 		--palta-badge-tone: var(--palta-color-content-primary);
-		--palta-badge-fill: 10%;
-		--palta-badge-hover-fill: 8%;
 
 		display: inline-flex;
 		align-items: center;
 		gap: var(--palta-space-1);
 		block-size: var(--palta-space-5);
-		padding-inline: var(--palta-space-2);
-		border-radius: var(--palta-radius-full);
-		background-color: color-mix(
-			in oklab,
-			var(--palta-badge-tone) var(--palta-badge-fill),
-			transparent
-		);
+		padding-inline: 6px;
+		border-radius: var(--palta-radius-sm);
 		color: var(--palta-badge-tone);
 		font-size: var(--palta-text-caption);
 		line-height: var(--palta-leading-caption);
@@ -29,29 +22,31 @@
 	}
 
 	.palta-badge[data-icon] {
-		padding-inline-start: calc(var(--palta-space-2) - 2px);
+		padding-inline-start: 5px;
 	}
 
 	.palta-badge[data-icon-end] {
-		padding-inline-end: calc(var(--palta-space-2) - 2px);
+		padding-inline-end: 5px;
 	}
 
-	/*
-	 * Status tones tint the fill and color the text. A tint stronger than 16% takes danger text
-	 * under 4.5:1 on overlays, so hover lightens the fill instead.
-	 */
-	.palta-badge:is(
-		[data-tone='success'],
-		[data-tone='info'],
-		[data-tone='warning'],
-		[data-tone='danger']
-	) {
-		--palta-badge-fill: 16%;
-		--palta-badge-hover-fill: 13%;
+	/* The same fill and ring for every tone. */
+	.palta-badge[data-variant='soft'] {
+		background-color: color-mix(in oklab, var(--palta-color-content-primary) 5%, transparent);
+		box-shadow:
+			inset 0 1px 0 var(--palta-color-edge-light),
+			inset 0 0 0 1px var(--palta-color-border-subtle);
+	}
+
+	.palta-badge[data-variant='outline'] {
+		box-shadow: inset 0 0 0 1px var(--palta-color-border-default);
 	}
 
 	.palta-badge[data-tone='success'] {
 		--palta-badge-tone: var(--palta-color-status-success);
+	}
+
+	.palta-badge[data-tone='progress'] {
+		--palta-badge-tone: var(--palta-color-status-progress);
 	}
 
 	.palta-badge[data-tone='info'] {
@@ -66,7 +61,7 @@
 		--palta-badge-tone: var(--palta-color-status-danger);
 	}
 
-	/* Neutral and disabled keep the neutral fill; their status color goes on the icon only. */
+	/* Neutral and disabled put their status color on the icon only. */
 	.palta-badge[data-tone='disabled'] {
 		color: var(--palta-color-content-secondary);
 	}
@@ -79,36 +74,44 @@
 		color: var(--palta-color-status-disabled);
 	}
 
-	/* Outline and ghost have no fill; as links they gain the soft fill on hover. */
-	.palta-badge:is([data-variant='outline'], [data-variant='ghost']) {
-		--palta-badge-fill: 0%;
-		--palta-badge-hover-fill: 10%;
-	}
-
-	.palta-badge:is([data-variant='outline'], [data-variant='ghost']):is(
-			[data-tone='success'],
-			[data-tone='info'],
-			[data-tone='warning'],
-			[data-tone='danger']
-		) {
-		--palta-badge-hover-fill: 16%;
-	}
-
-	.palta-badge[data-variant='outline'] {
-		box-shadow: inset 0 0 0 1px var(--palta-color-border-default);
-	}
-
-	.palta-badge[data-variant='outline']:is(
-			[data-tone='success'],
-			[data-tone='info'],
-			[data-tone='warning'],
-			[data-tone='danger']
-		) {
-		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--palta-badge-tone) 40%, transparent);
-	}
-
 	.palta-badge[data-variant='ghost'][data-tone='neutral'] {
 		color: var(--palta-color-content-secondary);
+	}
+
+	/* A status badge's glyph carries the status color; its word stays in a content color. */
+	.palta-status-badge:is([data-variant='soft'], [data-variant='outline']):not(
+			[data-tone='disabled']
+		) {
+		color: var(--palta-color-content-primary);
+	}
+
+	.palta-status-badge:is(
+			[data-tone='success'],
+			[data-tone='progress'],
+			[data-tone='info'],
+			[data-tone='warning'],
+			[data-tone='danger']
+		)
+		> .palta-icon:first-child {
+		color: var(--palta-badge-tone);
+	}
+
+	/* A ghost status badge sets the word at the size and line height of the text around it. */
+	.palta-status-badge[data-variant='ghost'] {
+		gap: 6px;
+		block-size: auto;
+		min-block-size: var(--palta-leading-body);
+		padding: 0;
+		font-size: inherit;
+		line-height: inherit;
+		color: var(--palta-color-content-secondary);
+		font-weight: var(--palta-weight-regular);
+		vertical-align: top;
+	}
+
+	.palta-status-badge[data-variant='ghost'] > .palta-icon:first-child {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
 	}
 
 	.palta-badge:focus-visible {
@@ -117,7 +120,15 @@
 
 	@media (hover: hover) {
 		a.palta-badge:hover {
-			--palta-badge-fill: var(--palta-badge-hover-fill);
+			background-color: var(--palta-color-control-fill-hover);
+		}
+	}
+
+	/* Forced colors drop the fill and the ring, so soft and outline badges draw an edge. */
+	@media (forced-colors: active) {
+		.palta-badge:is([data-variant='soft'], [data-variant='outline']):not(:focus-visible) {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
 		}
 	}
 }

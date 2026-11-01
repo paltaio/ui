@@ -12,12 +12,16 @@
 	} from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import AdminPage from './AdminPage.svelte';
+	import Events from './Events.svelte';
+	import HostSheet from './HostSheet.svelte';
 	import { fleet, hosts as initialHosts, type Status } from './hosts.js';
+	import Overview from './Overview.svelte';
 
 	type Column = 'name' | 'region' | 'uptime' | 'size';
 
 	const statuses: Record<Status, [BadgeTone, string]> = {
-		running: ['success', 'Running'],
+		running: ['success', 'Online'],
 		degraded: ['warning', 'Degraded'],
 		stopped: ['neutral', 'Stopped']
 	};
@@ -120,6 +124,22 @@
 {/snippet}
 
 <ComponentPage name="Table" imports={['Checkbox', 'DropdownMenu', 'StatusBadge', 'Table']}>
+	<Example title="Card, on an overview page" align="start">
+		<Overview />
+	</Example>
+
+	<Example title="Plain, on an admin page" align="start">
+		<AdminPage />
+	</Example>
+
+	<Example title="Plain, in a side sheet">
+		<HostSheet />
+	</Example>
+
+	<Example title="Compact card with a caption, for an event log" align="start">
+		<Events />
+	</Example>
+
 	<Example title="Sorting, selection, and row menus">
 		<div class="column">
 			<div class="bar">
@@ -278,7 +298,7 @@
 	</Example>
 
 	<Example title="Sticky header">
-		<div class="column on-page">
+		<div class="column">
 			<Table.Root stickyHeader containerClass="tall" aria-label="Fleet">
 				<Table.Header>
 					<Table.Row>
@@ -375,11 +395,7 @@
 		inline-size: min(100%, 20rem);
 	}
 
-	.on-page {
-		--palta-table-surface: var(--palta-color-surface-base);
-	}
-
-	.on-page :global(.tall) {
+	.column :global(.tall) {
 		block-size: 20rem;
 	}
 

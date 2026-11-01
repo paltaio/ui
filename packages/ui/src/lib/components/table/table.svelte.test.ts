@@ -3,15 +3,17 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { hoverStart } from '../shared.test.utils.js';
-import { resolve } from '../style.test.utils.js';
+import { computed, near, rect, resolve } from '../style.test.utils.js';
 import TableHarness, { long } from './TableHarness.test.svelte';
+import TableSurface from './TableSurface.test.svelte';
 
 const table = () => page.getByRole('table', { name: 'Hosts' });
-const container = () => {
-	const node = table().element().closest<HTMLElement>('.palta-table-container');
-	if (!node) throw new Error('scroll container not rendered');
-	return node;
+const containerOf = (node: Element) => {
+	const found = node.closest<HTMLElement>('.palta-table-container');
+	if (!found) throw new Error('scroll container not rendered');
+	return found;
 };
+const container = () => containerOf(table().element());
 const viewport = () => {
 	const node = container().querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
 	if (!node) throw new Error('viewport not rendered');
@@ -20,10 +22,17 @@ const viewport = () => {
 const header = (name: string) => page.getByRole('columnheader', { name, exact: true });
 const sortButton = (name: string) => header(name).getByRole('button');
 const row = (name: string) => page.getByTestId(name);
-const rect = (element: Element) => element.getBoundingClientRect();
 const color = (value: string) => resolve(value, table().element());
-const fill = (name: string) => getComputedStyle(row(name).element()).backgroundColor;
+const px = (value: string) => Number.parseFloat(computed('block-size', value, table().element()));
+const firstCell = (name: string) => (row(name).element() as HTMLTableRowElement).cells[0];
+const fill = (name: string) => getComputedStyle(firstCell(name)).backgroundColor;
 const transparent = 'rgba(0, 0, 0, 0)';
+const padding = (style: CSSStyleDeclaration) => [
+	style.paddingTop,
+	style.paddingRight,
+	style.paddingBottom,
+	style.paddingLeft
+];
 
 // Parks the mouse away from the table, so no row starts the next test hovered.
 afterEach(hoverStart);
@@ -121,7 +130,7 @@ test('a sort button stays inside its header and keeps its label in line with the
 	expect(Math.abs(label.left - (cell.left + 12))).toBeLessThan(1);
 });
 
-test('a checkbox alone in a cell sits in the middle of the row, above the hairline, in a column that fits it', async () => {
+test('a checkbox alone in a cell sits in the middle of the row, in a column that fits it', async () => {
 	await render(TableHarness);
 
 	for (const name of ['Select all hosts', 'Select host-01']) {
@@ -134,13 +143,14 @@ test('a checkbox alone in a cell sits in the middle of the row, above the hairli
 	}
 });
 
-test('selected rows set aria-selected and take the selected fill; other rows fill on hover', async () => {
+test('selected rows set aria-selected and fill their cells; other rows fill their cells on hover', async () => {
 	await render(TableHarness, { selected: ['host-02'] });
 
 	await expect.element(row('host-02')).toHaveAttribute('aria-selected', 'true');
 	await expect.element(row('host-01')).toHaveAttribute('aria-selected', 'false');
 	expect(page.getByRole('row').first().element().hasAttribute('aria-selected')).toBe(false);
 	expect(fill('host-02')).toBe(color('var(--palta-color-state-selected)'));
+	expect(getComputedStyle(row('host-02').element()).backgroundColor).toBe(transparent);
 	expect(fill('host-01')).toBe(transparent);
 
 	await userEvent.hover(row('host-01'));
@@ -150,7 +160,100 @@ test('selected rows set aria-selected and take the selected fill; other rows fil
 	expect(fill('host-01')).toBe(transparent);
 });
 
-test('a sticky header stays at the top of the container, opaque and underlined, while the rows scroll', async () => {
+test('without a variant a table is a card: the card fill with the rows 4px inside it; a plain table has no surface', async () => {
+	const { rerender } = await render(TableHarness);
+
+	expect([container().dataset.variant, table().element().dataset.variant]).toEqual([
+		'card',
+		'card'
+	]);
+	let style = getComputedStyle(container());
+	expect(style.backgroundColor).toBe(color('var(--palta-color-surface-card)'));
+	expect(padding(style)).toEqual(['4px', '4px', '4px', '4px']);
+
+	await rerender({ variant: 'plain' });
+	expect([container().dataset.variant, table().element().dataset.variant]).toEqual([
+		'plain',
+		'plain'
+	]);
+	style = getComputedStyle(container());
+	expect(style.backgroundColor).toBe(transparent);
+	expect(padding(style)).toEqual(['0px', '0px', '0px', '0px']);
+});
+
+test.for(['dialog', 'popover'] as const)(
+	'in %s content a table without a variant is plain, on the overlay fill, and a set variant wins',
+	async (surface) => {
+		await render(TableSurface, { surface });
+		const unset = page.getByRole('table', { name: 'Unset' });
+		await expect.element(unset).toBeVisible();
+		const node = unset.element() as HTMLElement;
+		const style = getComputedStyle(containerOf(node));
+		const head = node.querySelector('th')!;
+
+		expect([containerOf(node).dataset.variant, node.dataset.variant]).toEqual(['plain', 'plain']);
+		expect(style.backgroundColor).toBe(transparent);
+		expect(style.boxShadow).toBe('none');
+		expect(getComputedStyle(head).backgroundColor).toBe(
+			resolve('var(--palta-color-surface-overlay)', head)
+		);
+		const card = page.getByRole('table', { name: 'Card' }).element() as HTMLElement;
+		expect([containerOf(card).dataset.variant, card.dataset.variant]).toEqual(['card', 'card']);
+	}
+);
+
+test('a run of selected rows is one tile: square corners and no ring between its rows', async () => {
+	await render(TableHarness, { selected: ['host-02', 'host-03'] });
+	const [first, second] = ['host-02', 'host-03'].map((name) => getComputedStyle(firstCell(name)));
+	const [firstRing, secondRing] = ['host-02', 'host-03'].map((name) =>
+		getComputedStyle(firstCell(name), '::after')
+	);
+	// The ring's top edge and the lit top are inset 0 1px shadows; the ring's bottom edge is 0 -1px.
+	const top = /(^|\s)0px 1px 0px 0px inset/;
+	const bottom = /(^|\s)0px -1px 0px 0px inset/;
+
+	for (const style of [first, firstRing])
+		expect([style.borderStartStartRadius, style.borderEndStartRadius]).toEqual(['6px', '0px']);
+	for (const style of [second, secondRing])
+		expect([style.borderStartStartRadius, style.borderEndStartRadius]).toEqual(['0px', '6px']);
+	expect(firstRing.boxShadow).toMatch(top);
+	expect(firstRing.boxShadow).not.toMatch(bottom);
+	expect(secondRing.boxShadow).not.toMatch(top);
+	expect(secondRing.boxShadow).toMatch(bottom);
+});
+
+test('a selected row in a one-column table draws its ring on every side', async () => {
+	await render(TableSurface, { surface: 'dialog', selected: true });
+	const cell = page.getByRole('cell', { name: 'host-01' }).first();
+	await expect.element(cell).toBeVisible();
+	const ring = getComputedStyle(cell.element(), '::after').boxShadow;
+
+	const offsets = { top: '0px 1px', bottom: '0px -1px', start: '1px 0px', end: '-1px 0px' };
+	for (const [side, offset] of Object.entries(offsets))
+		expect(ring, side).toMatch(new RegExp(`(^|\\s)${offset} 0px 0px inset`));
+});
+
+test('in both variants every body cell, in a selected row or not, spans the column of its header cell', async () => {
+	const { rerender } = await render(TableHarness, { selected: ['host-02'] });
+	const node = table().element() as HTMLTableElement;
+
+	for (const variant of ['card', 'plain'] as const) {
+		await rerender({ variant });
+		const [head, ...body] = [node.tHead!, ...node.tBodies].flatMap((group) => [...group.rows]);
+		const heads = [...head.cells].map(rect);
+		for (const row of body) {
+			const cells = [...row.cells].map(rect);
+			cells.forEach((cell, index) => {
+				const what = `${variant} ${row.dataset.testid} column ${index + 1}`;
+				near(cell.left, heads[index].left, `${what} start`);
+				near(cell.right, heads[index].right, `${what} end`);
+			});
+			near(cells.at(-1)!.right, rect(row).right, `${variant} ${row.dataset.testid} last cell end`);
+		}
+	}
+});
+
+test('a sticky header stays at the top of the card, in the card fill and underlined, while the rows scroll', async () => {
 	const { rerender } = await render(TableHarness, { rows: 40, stickyHeader: true, bounded: true });
 	const view = viewport();
 	const head = header('Name').element();
@@ -162,9 +265,9 @@ test('a sticky header stays at the top of the container, opaque and underlined, 
 	await expect.poll(() => rect(row('host-04').element()).bottom).toBeLessThan(top);
 	await expect.poll(() => Math.abs(rect(head).top - top)).toBeLessThan(1);
 	const style = getComputedStyle(head);
-	expect(style.backgroundColor).toBe(color('var(--palta-color-surface-canvas)'));
+	expect(style.backgroundColor).toBe(color('var(--palta-color-surface-card)'));
 	expect(style.borderBottomWidth).toBe('1px');
-	expect(style.borderBottomColor).toBe(color('var(--palta-color-border-default)'));
+	expect(style.borderBottomColor).toBe(color('var(--palta-color-border-subtle)'));
 	// The top fade stays off so it does not cover the header; the bottom one stays on.
 	await expect.poll(() => container().hasAttribute('data-overflow-y-start')).toBe(true);
 	expect(container().hasAttribute('data-overflow-y-end')).toBe(true);
@@ -190,7 +293,7 @@ test('Empty spans every column of the header, and follows the header when column
 	await expect.element(empty.getByText('No hosts match the filter.')).toBeVisible();
 	await expect.element(empty.getByRole('button', { name: 'Clear filter' })).toBeVisible();
 	await userEvent.hover(empty);
-	expect(getComputedStyle(empty.element()).backgroundColor).toBe(transparent);
+	expect(getComputedStyle(cell()).backgroundColor).toBe(transparent);
 
 	await rerender({ regionColumn: false });
 	await expect.poll(() => cell().colSpan).toBe(5);
@@ -218,7 +321,7 @@ test('align end sets the text at the end in tabular numerals that never wrap', a
 	expect(Math.abs(rect(label).right - (rect(size).right - 12))).toBeLessThan(1);
 });
 
-test('comfortable rows are the density row height, and compact rows a step smaller', async () => {
+test('the header row is --palta-control-md tall; comfortable rows are 36px and compact rows --palta-control-md', async () => {
 	const { rerender } = await render(TableHarness);
 	const heights = () =>
 		page
@@ -226,24 +329,26 @@ test('comfortable rows are the density row height, and compact rows a step small
 			.all()
 			.slice(0, 3)
 			.map((item) => rect(item.element()).height);
+	const control = px('var(--palta-control-md)');
 
-	expect(heights()).toEqual([40, 40, 40]);
-	await rerender({ appDensity: 'compact' });
-	expect(heights()).toEqual([34, 34, 34]);
-	await rerender({ appDensity: undefined, density: 'compact' });
-	expect(heights()).toEqual([32, 32, 32]);
+	expect(heights()).toEqual([control, 36, 36]);
+	await rerender({ density: 'compact' });
+	expect(heights()).toEqual([control, control, control]);
 });
 
-test('on a coarse pointer, compact rows keep the density row height', async (context) => {
+test('on a coarse pointer, comfortable and compact rows are at least --palta-row-h tall', async (context) => {
 	onTestFinished(async () => {
 		await commands.emulateTouch(false);
 	});
 	if (!(await commands.emulateTouch(true)))
 		context.skip('the engine cannot emulate a touch screen');
-	await render(TableHarness, { density: 'compact' });
+	const { rerender } = await render(TableHarness);
+	const floor = px('var(--palta-row-h)');
 
 	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
-	expect(rect(row('host-01').element()).height).toBe(40);
+	expect(rect(row('host-01').element()).height).toBeGreaterThanOrEqual(floor);
+	await rerender({ density: 'compact' });
+	expect(rect(row('host-01').element()).height).toBeGreaterThanOrEqual(floor);
 });
 
 test('a table wider than its container scrolls inside it, not the page, and fades the far edge', async () => {
@@ -272,7 +377,6 @@ test('long text ends in an ellipsis at the max width set on the cell', async () 
 	expect(cell.scrollWidth).toBeGreaterThan(cell.clientWidth);
 	expect(style.textOverflow).toBe('ellipsis');
 	expect(style.whiteSpace).toBe('nowrap');
-	expect(rect(row(long).element()).height).toBe(40);
 });
 
 test('an actions column fits its content at the end edge, and its head is named by a hidden label', async () => {
@@ -354,9 +458,7 @@ test('the row a menu is open from keeps the hover fill, and a selected row its s
 	await userEvent.keyboard('{Escape}');
 });
 
-test('a full example has no axe violations in both themes', async () => {
-	await expectNoAxe(TableHarness, [
-		{ selected: ['host-02'], onSort: () => {}, sorts: { name: 'ascending' } },
-		{ rows: 0 }
-	]);
+test('a full example has no axe violations in both themes and both variants', async () => {
+	const full = { selected: ['host-02'], onSort: () => {}, sorts: { name: 'ascending' as const } };
+	await expectNoAxe(TableHarness, [full, { ...full, variant: 'plain' }, { rows: 0 }]);
 });

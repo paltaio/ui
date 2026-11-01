@@ -1,7 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { overflows } from './dom.js';
 import { example, open, pageFits } from './gallery.js';
-import { tokenColor } from './tokens.js';
 
 const hostsExample = (page: Page) => example(page, 'Sorting, selection, and row menus');
 const hosts = (page: Page) => hostsExample(page).getByRole('table', { name: 'Hosts' });
@@ -77,13 +76,11 @@ test.describe('layout', () => {
 			const hit = document.elementFromPoint(h.left + h.width / 2, h.top + h.height / 2);
 			return {
 				offset: h.top - v.top,
-				onTop: hit !== null && head.contains(hit),
-				fill: getComputedStyle(head).backgroundColor
+				onTop: hit !== null && head.contains(hit)
 			};
 		});
 		expect(Math.abs(layout.offset)).toBeLessThanOrEqual(1);
 		expect(layout.onTop).toBe(true);
-		expect(layout.fill).toBe(await tokenColor(page, '--palta-color-surface-base'));
 	});
 
 	test('a table wider than its container scrolls inside it and never widens the page', async ({

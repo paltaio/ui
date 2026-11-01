@@ -1,7 +1,7 @@
 <!--
 @component
-A row. Renders a `<tr>`. In `Table.Body` it fills on hover, and with the selected fill while
-`selected`.
+A row. Renders a `<tr>`. In `Table.Body` it fills on hover, and while `selected` it takes the
+selected fill with a lit top and a ring.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

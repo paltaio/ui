@@ -3,8 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { iconChevron, iconHistory, iconSlash } from '../../icons/index.js';
-import type { IconData } from '../../icons/types.js';
-import { frame, parkMouse, start } from '../shared.test.utils.js';
+import { frame, markup, parkMouse, start } from '../shared.test.utils.js';
 import { computed, rect, resolve } from '../style.test.utils.js';
 import { tooltip } from '../tooltip/tooltip.test.utils.js';
 import BreadcrumbHarness from './BreadcrumbHarness.test.svelte';
@@ -152,13 +151,6 @@ test('a hidden separator follows every item but the last, and mirrors with the o
 	);
 });
 
-/** The markup of an icon as the browser serializes it, to compare with a rendered `svg`. */
-function markup(icon: IconData) {
-	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-	svg.innerHTML = icon.body;
-	return svg.innerHTML;
-}
-
 for (const [variant, glyph] of [
 	['plain', iconSlash],
 	['well', iconChevron]
@@ -287,7 +279,7 @@ test('narrow mode: four items narrow to a menu of two, and three items hide noth
 
 test('a status shows its icon in the status color and puts the state in words in the name, inline and in the menu', async () => {
 	const lineage: BreadcrumbItem[] = [
-		{ id: 'p', label: 'Planner', href: '#p', status: 'info', statusLabel: 'Running' },
+		{ id: 'p', label: 'Planner', href: '#p', status: 'progress', statusLabel: 'Running' },
 		{ id: 'w', label: 'Test writer', href: '#w', status: 'danger', statusLabel: 'Failed' },
 		{ id: 'r', label: 'Reviewer', href: '#r' },
 		{ id: 'c', label: 'Fixer', status: 'warning', statusLabel: 'Waiting for you' }
@@ -304,6 +296,12 @@ test('a status shows its icon in the status color and puts the state in words in
 	const [status] = parts('breadcrumb-status', link.element());
 	expect(status.textContent).toBe(', Failed');
 	expect(rect(status).width, 'the status text is visually hidden').toBeLessThanOrEqual(1);
+	const planner = page.getByRole('link', { name: 'Planner, Running' }).element();
+	const [progress] = parts('breadcrumb-icon', planner);
+	expect(progress?.dataset.status).toBe('progress');
+	expect(getComputedStyle(progress).color).toBe(
+		resolve('var(--palta-color-status-progress)', progress)
+	);
 
 	const [current] = parts('breadcrumb-current');
 	expect(parts('breadcrumb-icon', current)[0]?.dataset.status).toBe('warning');

@@ -30,13 +30,13 @@ In a `MessageScroller`, put `data-message` on the marker as on a `Message.Root`.
 
 Renders a `<div>`, which gets the attributes it does not name, except `role`, `aria-label` and `aria-labelledby`.
 
-| Prop      | Type                                                                      | Default     | Notes                                        |
-| --------- | ------------------------------------------------------------------------- | ----------- | -------------------------------------------- |
-| `variant` | `'note' \| 'divider'`                                                     | `'note'`    | `divider` centers the text between two lines |
-| `icon`    | icon data                                                                 |             | Shown before the text, decorative            |
-| `tone`    | `'neutral' \| 'success' \| 'info' \| 'warning' \| 'danger' \| 'disabled'` | `'neutral'` | The icon's status color                      |
-| `level`   | `2 \| 3 \| 4 \| 5 \| 6`                                                   |             | Makes the text a heading of this level       |
-| `ref`     | `HTMLDivElement`                                                          |             | Bindable                                     |
+| Prop      | Type                                                                                    | Default     | Notes                                        |
+| --------- | --------------------------------------------------------------------------------------- | ----------- | -------------------------------------------- |
+| `variant` | `'note' \| 'divider'`                                                                   | `'note'`    | `divider` centers the text between two lines |
+| `icon`    | icon data                                                                               |             | Shown before the text, decorative            |
+| `tone`    | `'neutral' \| 'success' \| 'progress' \| 'info' \| 'warning' \| 'danger' \| 'disabled'` | `'neutral'` | The icon's status color                      |
+| `level`   | `2 \| 3 \| 4 \| 5 \| 6`                                                                 |             | Makes the text a heading of this level       |
+| `ref`     | `HTMLDivElement`                                                                        |             | Bindable                                     |
 
 The children are the text, and are required. `icon` and `tone` apply to notes only; a divider takes neither.
 

@@ -14,7 +14,7 @@ does not carry meaning, so pair a status tone with text that names the state, or
 
 	interface Props extends Omit<HTMLAnchorAttributes, 'class'> {
 		tone?: BadgeTone;
-		/** `outline` swaps the fill for an edge; `ghost` has neither. */
+		/** `outline` has a ring and no fill; `ghost` has neither. */
 		variant?: 'soft' | 'outline' | 'ghost';
 		/** Shown before the children, decorative. */
 		icon?: IconData;

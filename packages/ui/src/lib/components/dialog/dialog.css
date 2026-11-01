@@ -2,6 +2,7 @@
 
 @layer palta.components {
 	.palta-dialog-content {
+		--palta-table-surface: var(--palta-color-surface-overlay);
 		--palta-dialog-from: 0 calc(var(--palta-space-1) * 1.5);
 		--palta-dialog-from-scale: 0.985;
 		--palta-dialog-from-opacity: 0;

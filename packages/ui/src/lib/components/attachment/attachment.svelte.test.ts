@@ -2,14 +2,8 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import {
-	iconArchive,
-	iconBinary,
-	iconEntry,
-	iconMarkdown,
-	iconScript,
-	type IconData
-} from '../../icons/index.js';
+import { iconArchive, iconBinary, iconEntry, iconMarkdown, iconScript } from '../../icons/index.js';
+import { markup } from '../shared.test.utils.js';
 import Attachment from './Attachment.svelte';
 import AttachmentCases from './AttachmentCases.test.svelte';
 import { fileIcon } from './format.js';
@@ -20,13 +14,6 @@ const slot = (name: string) => chip().querySelector(`[data-slot="${name}"]`);
 /** A 1x1 PNG. */
 const pixel =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
-
-/** The markup of an icon as the browser serializes it, to compare with a rendered icon. */
-function markup(icon: IconData) {
-	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-	svg.innerHTML = icon.body;
-	return svg.innerHTML;
-}
 
 afterEach(() => {
 	vi.restoreAllMocks();

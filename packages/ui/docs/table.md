@@ -1,6 +1,6 @@
 # Table
 
-`Table` is a styled HTML table for lists of records: hairline rows, sortable column headers, selected rows, and a row for no results. The app keeps the rows, their order, the selection, and paging; the table renders what it is given. Its parts are `Table.Root`, `Table.Caption`, `Table.Header`, `Table.Body`, `Table.Footer`, `Table.Row`, `Table.Head`, `Table.Cell`, and `Table.Empty`.
+`Table` is a styled HTML table for lists of records: rows as rounded tiles, sortable column headers, selected rows, and a row for no results. It comes as a card on its own surface or plain on the surface around it. The app keeps the rows, their order, the selection, and paging; the table renders what it is given. Its parts are `Table.Root`, `Table.Caption`, `Table.Header`, `Table.Body`, `Table.Footer`, `Table.Row`, `Table.Head`, `Table.Cell`, and `Table.Empty`.
 
 ```js
 import { Button, Checkbox, DropdownMenu, StatusBadge, Table } from '@palta/ui';
@@ -26,7 +26,7 @@ Name the table with `Table.Caption` or `aria-label`. Numbers go in `align="end"`
 			<Table.Row>
 				<Table.Cell>{host.name}</Table.Cell>
 				<Table.Cell>{host.region}</Table.Cell>
-				<Table.Cell><StatusBadge status="success">Running</StatusBadge></Table.Cell>
+				<Table.Cell><StatusBadge status="success">Online</StatusBadge></Table.Cell>
 				<Table.Cell align="end">{host.size} GB</Table.Cell>
 			</Table.Row>
 		{/each}
@@ -56,6 +56,58 @@ Totals in a footer:
 ```svelte
 <Table.Root density="compact" aria-label="Backups">...</Table.Root>
 ```
+
+### Card and plain
+
+`variant="card"` puts the table on its own surface: a card with a lit top edge, a ring and a drop shadow, with the rows 4px inside it and no lines between them. `variant="plain"` draws no surface, for a table on a surface that already frames it, and has lines between the rows.
+
+Without `variant`, a table inside `Dialog.Content` (which covers sheets and `AlertDialog.Content`) or `Popover.Content` is plain, and a table anywhere else is a card. Set `variant` to override it either way, such as a plain table on a page under a `PageHeader`:
+
+```svelte
+<Table.Root variant="plain" aria-label="Hosts">...</Table.Root>
+```
+
+The cells of a plain table have 12px of padding at each side. To line the text of the first and last columns up with the text around the table, pull the table out by that padding:
+
+```svelte
+<div class="hosts">
+	<Table.Root variant="plain" aria-label="Hosts">...</Table.Root>
+</div>
+
+<style>
+	.hosts :global(.palta-table-container) {
+		margin-inline: calc(-1 * var(--palta-space-3));
+	}
+</style>
+```
+
+On a card, `Table.Caption` is a band across the top of the card, 40px tall for one line, that holds a title, a count and controls. A compact card with a caption and ghost status badges makes an event log:
+
+```svelte
+<Table.Root density="compact" aria-label="Events">
+	<Table.Caption>Events</Table.Caption>
+	<Table.Header>
+		<Table.Row>
+			<Table.Head>Time</Table.Head>
+			<Table.Head>Level</Table.Head>
+			<Table.Head>Message</Table.Head>
+		</Table.Row>
+	</Table.Header>
+	<Table.Body>
+		{#each events as event (event.id)}
+			<Table.Row>
+				<Table.Cell>{event.time}</Table.Cell>
+				<Table.Cell>
+					<StatusBadge variant="ghost" status={event.level}>{event.label}</StatusBadge>
+				</Table.Cell>
+				<Table.Cell>{event.message}</Table.Cell>
+			</Table.Row>
+		{/each}
+	</Table.Body>
+</Table.Root>
+```
+
+A control in the caption that is taller than a line of text, such as a `size="sm"` button, makes the band taller. To keep it at 40px, give the control's wrapper a negative block margin of `calc((var(--palta-leading-small) - var(--palta-control-sm)) / 2)`.
 
 ### Sorting
 
@@ -227,7 +279,7 @@ The actions column is as wide as its content, which sits at the end edge. With a
 </style>
 ```
 
-The header fills with `--palta-color-surface-canvas`; on another surface, set `--palta-table-surface` to that surface's color on the table or an ancestor, such as `--palta-table-surface: var(--palta-color-surface-card)` in a card.
+The header fills with `--palta-table-surface`. A card sets it to its own fill, and `Dialog.Content` and `Popover.Content` set it to theirs, `--palta-color-surface-overlay`. A plain table elsewhere fills its header with `--palta-color-surface-canvas`; on another surface, set `--palta-table-surface` to that surface's color on the table or an ancestor.
 
 ## Table.Root
 
@@ -235,13 +287,14 @@ The header fills with `--palta-color-surface-canvas`; on another surface, set `-
 | ---------------- | ---------------------------- | --------------- | ------------------------------------------------------------------ |
 | `density`        | `'comfortable' \| 'compact'` | `'comfortable'` | Row height, see below                                              |
 | `stickyHeader`   | `boolean`                    | `false`         | Keeps the header at the top of the container while the rows scroll |
+| `variant`        | `'card' \| 'plain'`          |                 | See Card and plain. Without it, from the surface around the table  |
 | `class`          | `ClassValue`                 |                 | Goes to the `<table>`, after `palta-table`                         |
 | `containerClass` | `ClassValue`                 |                 | Goes to the scroll container, for a height or a `max-block-size`   |
 | `ref`            | `HTMLTableElement`           |                 | Bindable                                                           |
 
 Renders a `<table>` inside a `ScrollArea` that scrolls both ways and fades the edges with more content beyond them. Other attributes, such as `aria-label` and `id`, go to the `<table>`. The table fills the width of its container; a table wider than its container scrolls sideways inside it and never widens the page.
 
-Comfortable rows are as tall as `--palta-row-h`, and compact rows as tall as `--palta-control-md`. On a coarse pointer, compact rows are as tall as comfortable ones.
+The header row is as tall as `--palta-control-md`. Comfortable rows are 36px tall, and compact rows as tall as `--palta-control-md`. On a coarse pointer, body rows of either density are at least as tall as `--palta-row-h`.
 
 ## Table.Head
 
@@ -254,7 +307,7 @@ Comfortable rows are as tall as `--palta-row-h`, and compact rows as tall as `--
 | `colspan` | `number`                                | `1`       | Counts as that many columns for `Table.Empty`, read once when the head is created |
 | `ref`     | `HTMLTableCellElement`                  |           | Bindable                                                                          |
 
-Renders a `<th scope="col">` with the label in the small size and the secondary color. With `onSort`, the label is a `<button type="button">` with an indicator after it: a caret up while `ascending`, a caret down while `descending`, and up and down carets otherwise. At `align="end"` the indicator goes before the label. The header of the sorted column is in the primary color. On a device that hovers, the indicator of a column that is not sorted shows only while the pointer is over the button or it has keyboard focus.
+Renders a `<th scope="col">` with the label in the caption size and the tertiary color. With `onSort`, the label is a `<button type="button">` with an indicator after it: a caret up while `ascending`, a caret down while `descending`, and up and down carets otherwise. At `align="end"` the indicator goes before the label. The header of the sorted column is in the secondary color. On a device that hovers, the indicator of a column that is not sorted shows only while the pointer is over the button or it has keyboard focus.
 
 ## Table.Row
 
@@ -263,7 +316,7 @@ Renders a `<th scope="col">` with the label in the small size and the secondary 
 | `selected` | `boolean`             |         | Sets `aria-selected`. Leave it unset on rows that cannot be selected |
 | `ref`      | `HTMLTableRowElement` |         | Bindable                                                             |
 
-Renders a `<tr>`. In `Table.Body`, a row fills with `--palta-color-state-hover` under a hovering pointer, and with `--palta-color-state-selected` while selected, hovered or not.
+Renders a `<tr>`. In `Table.Body`, a row is a tile with 6px corners: it fills with `--palta-color-state-hover` under a hovering pointer, and while selected, hovered or not, with `--palta-color-state-selected`, a lit top edge and a ring. Adjacent selected rows form one tile. In a plain table, the lines above and below a filled row drop out.
 
 ## Table.Cell
 
@@ -285,7 +338,7 @@ Renders a `<tr>` with one `<td>` across every column of `Table.Header`, counting
 
 ## Table.Caption, Table.Header, Table.Body, and Table.Footer
 
-`Table.Caption` renders a `<caption>`, the first child of `Table.Root`, start-aligned above the table in the small size and the secondary color. `Table.Header` renders a `<thead>` with a hairline in `--palta-color-border-default` under it, `Table.Body` a `<tbody>` with a hairline in `--palta-color-border-subtle` between rows, and `Table.Footer` a `<tfoot>` with a subtle hairline above it. Each takes `class` and a bindable `ref`, and passes other attributes to its element. A table has one header row.
+`Table.Caption` renders a `<caption>`, the first child of `Table.Root`, start-aligned above the table in the small size: in the secondary color on a plain table, and in the primary color in the band at the top of a card. `Table.Header` renders a `<thead>` with a line in `--palta-color-border-subtle` under it, `Table.Body` a `<tbody>`, with the same line between rows in a plain table, and `Table.Footer` a `<tfoot>` with the line above it. Each line runs from the first cell's text to the last cell's. Each takes `class` and a bindable `ref`, and passes other attributes to its element. A table has one header row.
 
 ## Accessibility
 
@@ -293,9 +346,11 @@ The parts are native table elements, so screen readers announce the table, its c
 
 Tab moves through the sort buttons, the checkboxes, and the menu buttons; Enter and Space press a sort button. The scroll container is in the tab order while the table overflows it, so the keyboard can scroll the table.
 
+In forced colors a card's edge is drawn as an outline, the lines run the full width of the row, and a selected row is filled with `Highlight`, with its text, glyphs and badge edges in `HighlightText`.
+
 ## Styling hooks
 
 - `data-slot` on each part: `table`, `table-caption`, `table-header`, `table-body`, `table-footer`, `table-row`, `table-head`, `table-cell`, `table-empty`, and `table-sort` on a sort button.
-- Table: `data-compact` while `density="compact"`, and `data-sticky-header` while `stickyHeader` is set. The scroll container is a `ScrollArea` with the `palta-table-container` class and the same `data-sticky-header`.
+- Table: `data-variant` with the variant in use, `data-compact` while `density="compact"`, and `data-sticky-header` while `stickyHeader` is set. The scroll container is a `ScrollArea` with the `palta-table-container` class and the same `data-variant` and `data-sticky-header`.
 - Heads and cells: `data-align`, and `data-actions` while `actions` is set. Heads: `aria-sort`. Rows: `aria-selected`.
-- `--palta-table-surface` sets the fill of a sticky header, `--palta-color-surface-canvas` by default.
+- `--palta-table-surface` sets the fill of a sticky header: the card's fill on a card, `--palta-color-surface-overlay` in a dialog or popover, and `--palta-color-surface-canvas` otherwise.

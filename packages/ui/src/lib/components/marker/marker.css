@@ -39,6 +39,10 @@
 		color: var(--palta-color-status-success);
 	}
 
+	.palta-marker[data-tone='progress'] > .palta-marker-icon {
+		color: var(--palta-color-status-progress);
+	}
+
 	.palta-marker[data-tone='info'] > .palta-marker-icon {
 		color: var(--palta-color-status-info);
 	}

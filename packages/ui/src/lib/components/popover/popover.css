@@ -3,6 +3,8 @@
 /* The panel, its animation, and reduced motion come from overlay/list.css. */
 @layer palta.components {
 	.palta-popover-content {
+		--palta-table-surface: var(--palta-color-surface-overlay);
+
 		display: flex;
 		flex-direction: column;
 		gap: var(--palta-space-3);

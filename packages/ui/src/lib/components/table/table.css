@@ -3,10 +3,17 @@
 @layer palta.components {
 	/*
 	 * Borders sit on the cells, in the separated border model, so a sticky header cell carries its
-	 * hairline with it.
+	 * line with it.
 	 */
 	.palta-table {
-		--palta-table-row-h: var(--palta-row-h);
+		--palta-table-row-h: 36px;
+		--palta-table-line: var(--palta-color-border-subtle);
+		--palta-table-to-end: to right;
+		/* The x offset of the ring on a row's start side, flipped right to left. */
+		--palta-table-start-x: 1px;
+		/* Where the header and footer lines start and end in the end cells of a row. */
+		--palta-table-line-from: 0px;
+		--palta-table-line-to: 0px;
 
 		inline-size: 100%;
 		border-collapse: separate;
@@ -15,14 +22,13 @@
 		line-height: var(--palta-leading-body);
 	}
 
-	.palta-table[data-compact] {
-		--palta-table-row-h: var(--palta-control-md);
+	.palta-table:dir(rtl) {
+		--palta-table-to-end: to left;
+		--palta-table-start-x: -1px;
 	}
 
-	@media (pointer: coarse) {
-		.palta-table[data-compact] {
-			--palta-table-row-h: var(--palta-row-h);
-		}
+	.palta-table[data-compact] {
+		--palta-table-row-h: var(--palta-control-md);
 	}
 
 	.palta-table-caption {
@@ -35,6 +41,16 @@
 
 	.palta-table-row {
 		block-size: var(--palta-table-row-h);
+	}
+
+	.palta-table-header > .palta-table-row {
+		block-size: var(--palta-control-md);
+	}
+
+	@media (pointer: coarse) {
+		.palta-table-body > .palta-table-row {
+			block-size: max(var(--palta-table-row-h), var(--palta-row-h));
+		}
 	}
 
 	.palta-table-head,
@@ -72,10 +88,14 @@
 	}
 
 	.palta-table-head {
-		color: var(--palta-color-content-secondary);
-		font-size: var(--palta-text-small);
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-caption);
 		font-weight: var(--palta-weight-medium);
-		line-height: var(--palta-leading-small);
+		line-height: var(--palta-leading-caption);
+	}
+
+	.palta-table-head:is([aria-sort='ascending'], [aria-sort='descending']) {
+		color: var(--palta-color-content-secondary);
 	}
 
 	:is(.palta-table-head, .palta-table-cell)[data-align='center'] {
@@ -107,21 +127,236 @@
 		white-space: nowrap;
 	}
 
+	/*
+	 * Lines: under the header and above the footer in both variants, and between body rows in
+	 * plain, each from the first cell's text to the last cell's. `--palta-table-line` on a row
+	 * colors its line: the one under a header or body row, and the one above the footer.
+	 */
 	.palta-table-header > .palta-table-row > * {
-		border-block-end: 1px solid var(--palta-color-border-default);
-	}
-
-	.palta-table-body > .palta-table-row:not(:last-child) > * {
-		border-block-end: 1px solid var(--palta-color-border-subtle);
+		border-block-end: 1px solid var(--palta-table-line);
 	}
 
 	.palta-table-footer > .palta-table-row:first-child > * {
-		border-block-start: 1px solid var(--palta-color-border-subtle);
+		border-block-start: 1px solid var(--palta-table-line);
+	}
+
+	/*
+	 * The end cells of the header and footer rows draw their part of the line as a background in
+	 * the border's place, so it stops at the text; their border is transparent.
+	 */
+	:is(.palta-table-header > .palta-table-row, .palta-table-footer > .palta-table-row:first-child)
+		> :is(:first-child, :last-child) {
+		border-color: transparent;
+		background-image: linear-gradient(
+			var(--palta-table-to-end),
+			transparent var(--palta-table-line-from),
+			var(--palta-table-line) var(--palta-table-line-from),
+			var(--palta-table-line) calc(100% - var(--palta-table-line-to)),
+			transparent calc(100% - var(--palta-table-line-to))
+		);
+		background-origin: border-box;
+		background-position: bottom;
+		background-size: 100% 1px;
+		background-repeat: no-repeat;
+	}
+
+	.palta-table-footer > .palta-table-row:first-child > :is(:first-child, :last-child) {
+		background-position: top;
+	}
+
+	:is(.palta-table-header, .palta-table-footer) > .palta-table-row > :first-child {
+		--palta-table-line-from: var(--palta-space-3);
+	}
+
+	:is(.palta-table-header, .palta-table-footer) > .palta-table-row > :last-child {
+		--palta-table-line-to: var(--palta-space-3);
+	}
+
+	/*
+	 * Body cells draw plain's line under the row and a selected tile's lit top and ring in their
+	 * own pseudo-elements. Each runs 1px past the cell's inner edges and is clipped by the cell,
+	 * so the cells' parts meet as one line, with no edge drawn at a cell boundary.
+	 */
+	.palta-table-body > .palta-table-row > * {
+		--palta-table-overrun: 1px;
+
+		position: relative;
+	}
+
+	/* A cell that unclips for a focus ring draws its parts without the overrun. */
+	.palta-table-body > .palta-table-row > :has(:focus-visible) {
+		--palta-table-overrun: 0px;
+	}
+
+	.palta-table[data-variant='plain']
+		> .palta-table-body
+		> .palta-table-row:not(:last-child)
+		> ::before {
+		content: '';
+		position: absolute;
+		inset-inline: calc(-1 * var(--palta-table-overrun));
+		inset-block-end: 0;
+		block-size: 1px;
+		background-color: var(--palta-table-line);
+		pointer-events: none;
+	}
+
+	.palta-table[data-variant='plain']
+		> .palta-table-body
+		> .palta-table-row:not(:last-child)
+		> :first-child::before {
+		inset-inline-start: var(--palta-space-3);
+	}
+
+	.palta-table[data-variant='plain']
+		> .palta-table-body
+		> .palta-table-row:not(:last-child)
+		> :last-child::before {
+		inset-inline-end: var(--palta-space-3);
+	}
+
+	/*
+	 * Body rows are 6px tiles. The fills go on the cells, so they follow the tile's corners: hover
+	 * is the fill alone; selection adds the lit top and a ring, drawn inside the row. A run of
+	 * selected rows is one tile.
+	 */
+	.palta-table-body > .palta-table-row > :first-child {
+		border-start-start-radius: var(--palta-radius-md);
+		border-end-start-radius: var(--palta-radius-md);
+	}
+
+	.palta-table-body > .palta-table-row > :last-child {
+		border-start-end-radius: var(--palta-radius-md);
+		border-end-end-radius: var(--palta-radius-md);
+	}
+
+	@media (hover: hover) {
+		.palta-table-body > .palta-table-row:where(:hover) > * {
+			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	/* The row a menu was opened from keeps the hover fill while the menu covers the rows below. */
+	.palta-table-body
+		> .palta-table-row:where(:has([aria-haspopup='menu'][aria-expanded='true']))
+		> * {
+		background-color: var(--palta-color-state-hover);
+	}
+
+	.palta-table-body > .palta-table-row[aria-selected='true'] {
+		--palta-table-tile-top:
+			inset 0 1px 0 var(--palta-color-edge-light), inset 0 1px 0 var(--palta-color-border-subtle);
+		--palta-table-tile-bottom: inset 0 -1px 0 var(--palta-color-border-subtle);
+		--palta-table-tile-block-start: 0px;
+		--palta-table-tile-block-end: 0px;
+	}
+
+	/* Inside a run, the parts reach past the shared edges so no top or bottom is drawn there. */
+	.palta-table-body
+		> .palta-table-row[aria-selected='true']
+		+ .palta-table-row[aria-selected='true'] {
+		--palta-table-tile-top: 0 0 transparent;
+		--palta-table-tile-block-start: -1px;
+	}
+
+	.palta-table-body
+		> .palta-table-row[aria-selected='true']:has(+ .palta-table-row[aria-selected='true']) {
+		--palta-table-tile-bottom: 0 0 transparent;
+		--palta-table-tile-block-end: -1px;
+	}
+
+	.palta-table-body > .palta-table-row[aria-selected='true'] > * {
+		--palta-table-ring-start: 0 0 transparent;
+		--palta-table-ring-end: 0 0 transparent;
+
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-table-body > .palta-table-row[aria-selected='true'] > :first-child {
+		--palta-table-ring-start: inset var(--palta-table-start-x) 0 0 var(--palta-color-border-subtle);
+	}
+
+	.palta-table-body > .palta-table-row[aria-selected='true'] > :last-child {
+		--palta-table-ring-end: inset calc(-1 * var(--palta-table-start-x)) 0 0
+			var(--palta-color-border-subtle);
+	}
+
+	.palta-table-body > .palta-table-row[aria-selected='true'] > ::after {
+		content: '';
+		position: absolute;
+		inset-block: var(--palta-table-tile-block-start) var(--palta-table-tile-block-end);
+		inset-inline: calc(-1 * var(--palta-table-overrun));
+		border-radius: inherit;
+		box-shadow:
+			var(--palta-table-tile-top), var(--palta-table-tile-bottom), var(--palta-table-ring-start),
+			var(--palta-table-ring-end);
+		pointer-events: none;
+	}
+
+	.palta-table-body > .palta-table-row[aria-selected='true'] > :first-child::after {
+		inset-inline-start: 0;
+	}
+
+	.palta-table-body > .palta-table-row[aria-selected='true'] > :last-child::after {
+		inset-inline-end: 0;
+	}
+
+	.palta-table-body
+		> .palta-table-row[aria-selected='true']
+		+ .palta-table-row[aria-selected='true']
+		> :is(:first-child, :last-child) {
+		border-start-start-radius: 0;
+		border-start-end-radius: 0;
+	}
+
+	.palta-table-body
+		> .palta-table-row[aria-selected='true']:has(+ .palta-table-row[aria-selected='true'])
+		> :is(:first-child, :last-child) {
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	/* In plain, the lines above and below a filled tile drop out. */
+	.palta-table[data-variant='plain']
+		> .palta-table-body
+		> .palta-table-row:is(
+			[aria-selected='true'],
+			:has([aria-haspopup='menu'][aria-expanded='true']),
+			:has(
+				+ .palta-table-row:is(
+					[aria-selected='true'],
+					:has([aria-haspopup='menu'][aria-expanded='true'])
+				)
+			)
+		),
+	.palta-table[data-variant='plain']
+		> .palta-table-body:has(
+			> .palta-table-row:last-child:is(
+					[aria-selected='true'],
+					:has([aria-haspopup='menu'][aria-expanded='true'])
+				)
+		)
+		~ .palta-table-footer
+		> .palta-table-row:first-child {
+		--palta-table-line: transparent;
+	}
+
+	@media (hover: hover) {
+		.palta-table[data-variant='plain']
+			> .palta-table-body
+			> .palta-table-row:is(:hover, :has(+ .palta-table-row:hover)),
+		.palta-table[data-variant='plain']
+			> .palta-table-body:has(> .palta-table-row:last-child:hover)
+			~ .palta-table-footer
+			> .palta-table-row:first-child {
+			--palta-table-line: transparent;
+		}
 	}
 
 	/*
 	 * The header cells take the fill of the surface under the table, so rows scrolling under them
-	 * stay hidden. Set `--palta-table-surface` where the table sits on another surface.
+	 * stay hidden: the card's fill on a card, and `--palta-table-surface` where a plain table sits
+	 * on another surface.
 	 */
 	.palta-table[data-sticky-header] > .palta-table-header > .palta-table-row > * {
 		position: sticky;
@@ -136,19 +371,67 @@
 		--palta-scroll-area-fade-y-start: 0px;
 	}
 
-	@media (hover: hover) {
-		.palta-table-body > .palta-table-row:hover:where(:not(.palta-table-empty)) {
-			background-color: var(--palta-color-state-hover);
-		}
+	/*
+	 * The card: an opaque fill with a lit top edge, a ring and `--palta-shadow-field`. The rows sit
+	 * 4px inside it, so a 6px tile nests in the 10px corner.
+	 */
+	.palta-table-container[data-variant='card'] {
+		--palta-table-surface: var(--palta-color-surface-card);
+
+		padding: var(--palta-space-1);
+		border-radius: var(--palta-radius-lg);
+		background-color: var(--palta-color-surface-card);
+		box-shadow:
+			inset 0 1px 0 var(--palta-color-edge-light),
+			inset 0 0 0 1px var(--palta-color-border-subtle),
+			var(--palta-shadow-field);
 	}
 
-	/* The row a menu was opened from keeps the hover fill while the menu covers the rows below. */
-	.palta-table-body > .palta-table-row:where(:has([aria-haspopup='menu'][aria-expanded='true'])) {
-		background-color: var(--palta-color-state-hover);
+	.palta-table-container[data-variant='card'] > .palta-scroll-area-viewport {
+		border-radius: var(--palta-radius-md);
 	}
 
-	.palta-table-body > .palta-table-row[aria-selected='true'] {
-		background-color: var(--palta-color-state-selected);
+	/*
+	 * A card's caption is a band across the card's top, as tall as the caption, in a fill 4%
+	 * lighter. The viewport covers the card's padding up to the 1px lit top edge and the content
+	 * takes the padding instead, so the caption's fill, drawn 4px past its sides as border-image
+	 * outset, reaches the card's edges and corners while the rows and the caption's box stay 4px
+	 * inside. The fill is translucent, so the card's ring shows through it, and a stuck header stops
+	 * under the lit edge.
+	 */
+	.palta-table-container[data-variant='card']:has(
+			> .palta-scroll-area-viewport
+				> .palta-scroll-area-content
+				> .palta-table
+				> .palta-table-caption
+		)
+		> .palta-scroll-area-viewport {
+		margin: calc(1px - var(--palta-space-1)) calc(-1 * var(--palta-space-1))
+			calc(-1 * var(--palta-space-1));
+		border-radius: var(--palta-radius-lg);
+	}
+
+	.palta-table-container[data-variant='card']:has(
+			> .palta-scroll-area-viewport
+				> .palta-scroll-area-content
+				> .palta-table
+				> .palta-table-caption
+		)
+		> .palta-scroll-area-viewport
+		> .palta-scroll-area-content {
+		padding: 0 var(--palta-space-1) var(--palta-space-1);
+	}
+
+	.palta-table[data-variant='card'] > .palta-table-caption {
+		/* 40px for one line, with the card's 1px lit edge above it. */
+		padding: calc((40px - var(--palta-leading-small)) / 2 - 1px) var(--palta-space-3)
+			calc((40px - var(--palta-leading-small)) / 2);
+		border-image: linear-gradient(
+				color-mix(in oklab, var(--palta-color-content-primary) 4%, transparent),
+				color-mix(in oklab, var(--palta-color-content-primary) 4%, transparent)
+			)
+			0 fill / 0 / 0 var(--palta-space-1);
+		color: var(--palta-color-content-primary);
 	}
 
 	.palta-table-sort {
@@ -185,10 +468,6 @@
 		inline-size: var(--palta-icon-sm);
 		block-size: var(--palta-icon-sm);
 		transition: opacity var(--palta-duration-hover) var(--palta-ease-standard);
-	}
-
-	.palta-table-head:is([aria-sort='ascending'], [aria-sort='descending']) {
-		color: var(--palta-color-content-primary);
 	}
 
 	/* An unsorted column shows its indicator on hover and focus, and always without hover. */
@@ -238,5 +517,78 @@
 	/* The cell already has the block padding of an EmptyState. */
 	.palta-table-empty-cell .palta-table-empty-content > .palta-empty-state {
 		padding-block: 0;
+	}
+
+	/*
+	 * Forced colors: the card keeps an edge; lines run the full row, square and straight, and stay
+	 * on both sides of a selected row; a selected row is Highlight with every text, glyph, edge
+	 * and focus ring in it HighlightText.
+	 */
+	@media (forced-colors: active) {
+		.palta-table-container[data-variant='card'] {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		.palta-table[data-variant='card'] > .palta-table-caption {
+			border-image: none;
+		}
+
+		/* `:nth-child(n)` outranks the end cells' line rule, so they lose their inset too. */
+		.palta-table
+			> :is(.palta-table-header, .palta-table-footer)
+			> .palta-table-row
+			> :nth-child(n) {
+			border-color: CanvasText;
+			background-image: none;
+		}
+
+		.palta-table > .palta-table-body > .palta-table-row > * {
+			border-radius: 0;
+		}
+
+		.palta-table > .palta-table-body > .palta-table-row > ::before,
+		.palta-table > .palta-table-body > .palta-table-row > ::after {
+			display: none;
+		}
+
+		.palta-table[data-variant='plain'] > .palta-table-body > .palta-table-row:not(:last-child) > * {
+			border-block-end: 1px solid CanvasText;
+		}
+
+		/*
+		 * A selected cell keeps its Highlight fill, and the text, glyphs, badge edges and focus
+		 * rings in it take HighlightText; the adjust is inherited, so the parts inside keep it too
+		 * and draw no backplate behind their text. Inputs and buttons get the system colors back,
+		 * as in other rows. Important, so HighlightText wins over the colors of the parts inside
+		 * and of the app's styles outside the layers.
+		 */
+		.palta-table > .palta-table-body > .palta-table-row[aria-selected='true'] > * {
+			forced-color-adjust: none;
+			background-color: Highlight;
+		}
+
+		.palta-table > .palta-table-body > .palta-table-row[aria-selected='true'] :is(input, button) {
+			forced-color-adjust: auto;
+		}
+
+		.palta-table > .palta-table-body > .palta-table-row[aria-selected='true'] > *,
+		.palta-table
+			> .palta-table-body
+			> .palta-table-row[aria-selected='true']
+			> *
+			:not(input, button, button *) {
+			color: HighlightText !important;
+		}
+
+		.palta-table > .palta-table-body > .palta-table-row[aria-selected='true'] .palta-badge {
+			outline-color: HighlightText;
+			background-color: transparent;
+			box-shadow: none;
+		}
+
+		.palta-table > .palta-table-body > .palta-table-row[aria-selected='true'] :focus-visible {
+			outline-color: HighlightText !important;
+		}
 	}
 }

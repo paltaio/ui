@@ -1,2 +1,9 @@
-/** The status roles of the theme. */
-export type BadgeTone = 'neutral' | 'success' | 'info' | 'warning' | 'danger' | 'disabled';
+/** The theme's status tones. */
+export type BadgeTone =
+	| 'neutral'
+	| 'success'
+	| 'progress'
+	| 'info'
+	| 'warning'
+	| 'danger'
+	| 'disabled';
