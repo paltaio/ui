@@ -181,9 +181,13 @@ test('without a variant a table is a card: the card fill with the rows 4px insid
 	expect(padding(style)).toEqual(['0px', '0px', '0px', '0px']);
 });
 
-test.for(['dialog', 'popover'] as const)(
-	'in %s content a table without a variant is plain, on the overlay fill, and a set variant wins',
-	async (surface) => {
+test.for([
+	{ surface: 'dialog', surfaceFill: 'var(--palta-color-surface-overlay)' },
+	{ surface: 'popover', surfaceFill: 'var(--palta-color-surface-overlay)' },
+	{ surface: 'card', surfaceFill: 'var(--palta-color-card-fill)' }
+] as const)(
+	'inside a $surface a table without a variant is plain, on the $surface fill, and a set variant wins',
+	async ({ surface, surfaceFill }) => {
 		await render(TableSurface, { surface });
 		const unset = page.getByRole('table', { name: 'Unset' });
 		await expect.element(unset).toBeVisible();
@@ -194,9 +198,7 @@ test.for(['dialog', 'popover'] as const)(
 		expect([containerOf(node).dataset.variant, node.dataset.variant]).toEqual(['plain', 'plain']);
 		expect(style.backgroundColor).toBe(transparent);
 		expect(style.boxShadow).toBe('none');
-		expect(getComputedStyle(head).backgroundColor).toBe(
-			resolve('var(--palta-color-surface-overlay)', head)
-		);
+		expect(getComputedStyle(head).backgroundColor).toBe(resolve(surfaceFill, head));
 		const card = page.getByRole('table', { name: 'Card' }).element() as HTMLElement;
 		expect([containerOf(card).dataset.variant, card.dataset.variant]).toEqual(['card', 'card']);
 	}

@@ -61,7 +61,7 @@ Totals in a footer:
 
 `variant="card"` puts the table on its own surface: a card with a lit top edge, a ring and a drop shadow, with the rows 4px inside it and no lines between them. `variant="plain"` draws no surface, for a table on a surface that already frames it, and has lines between the rows.
 
-Without `variant`, a table inside `Dialog.Content` (which covers sheets and `AlertDialog.Content`) or `Popover.Content` is plain, and a table anywhere else is a card. Set `variant` to override it either way, such as a plain table on a page under a `PageHeader`:
+Without `variant`, a table inside `Dialog.Content` (which covers sheets and `AlertDialog.Content`), `Popover.Content` or `Card.Root` is plain, and a table anywhere else is a card. Set `variant` to override it either way, such as a plain table on a page under a `PageHeader`:
 
 ```svelte
 <Table.Root variant="plain" aria-label="Hosts">...</Table.Root>
@@ -279,7 +279,7 @@ The actions column is as wide as its content, which sits at the end edge. With a
 </style>
 ```
 
-The header fills with `--palta-table-surface`. A card sets it to its own fill, and `Dialog.Content` and `Popover.Content` set it to theirs, `--palta-color-surface-overlay`. A plain table elsewhere fills its header with `--palta-color-surface-canvas`; on another surface, set `--palta-table-surface` to that surface's color on the table or an ancestor.
+The header fills with `--palta-table-surface`. A card table sets it to its own fill, `--palta-color-surface-card`; `Card.Root` sets it to `--palta-color-card-fill`, and `Dialog.Content` and `Popover.Content` to theirs, `--palta-color-surface-overlay`. A plain table elsewhere fills its header with `--palta-color-surface-canvas`; on another surface, set `--palta-table-surface` to that surface's color on the table or an ancestor.
 
 ## Table.Root
 
@@ -353,4 +353,4 @@ In forced colors a card's edge is drawn as an outline, the lines run the full wi
 - `data-slot` on each part: `table`, `table-caption`, `table-header`, `table-body`, `table-footer`, `table-row`, `table-head`, `table-cell`, `table-empty`, and `table-sort` on a sort button.
 - Table: `data-variant` with the variant in use, `data-compact` while `density="compact"`, and `data-sticky-header` while `stickyHeader` is set. The scroll container is a `ScrollArea` with the `palta-table-container` class and the same `data-variant` and `data-sticky-header`.
 - Heads and cells: `data-align`, and `data-actions` while `actions` is set. Heads: `aria-sort`. Rows: `aria-selected`.
-- `--palta-table-surface` sets the fill of a sticky header: the card's fill on a card, `--palta-color-surface-overlay` in a dialog or popover, and `--palta-color-surface-canvas` otherwise.
+- `--palta-table-surface` sets the fill of a sticky header: `--palta-color-surface-card` on a card table, `--palta-color-card-fill` in a `Card.Root`, `--palta-color-surface-overlay` in a dialog or popover, and `--palta-color-surface-canvas` otherwise.

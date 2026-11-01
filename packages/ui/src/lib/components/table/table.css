@@ -355,8 +355,8 @@
 
 	/*
 	 * The header cells take the fill of the surface under the table, so rows scrolling under them
-	 * stay hidden: the card's fill on a card, and `--palta-table-surface` where a plain table sits
-	 * on another surface.
+	 * stay hidden: `--palta-color-surface-card` on a card table, and `--palta-table-surface` where a
+	 * plain table sits on another surface.
 	 */
 	.palta-table[data-sticky-header] > .palta-table-header > .palta-table-row > * {
 		position: sticky;

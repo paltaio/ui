@@ -1,6 +1,6 @@
 <!--
-An admin page: a PageHeader, a Callout, a filter and a plain table of hosts with row selection,
-pulled out by the cell padding so its text lines up with the header's.
+An admin page: a PageHeader over a rule, a Callout, a filter and a plain table of hosts with row
+selection, pulled out by the cell padding so its text lines up with the header's.
 -->
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
@@ -12,6 +12,7 @@ pulled out by the cell padding so its text lines up with the header's.
 		DropdownMenu,
 		PageHeader,
 		Select,
+		Separator,
 		StatusBadge,
 		Table
 	} from '#lib';
@@ -34,7 +35,7 @@ pulled out by the cell padding so its text lines up with the header's.
 </script>
 
 <div class="app">
-	<PageHeader title="Hosts" heading={3} description="Machines that run jobs for this team." divider>
+	<PageHeader title="Hosts" heading={3} description="Machines that run jobs for this team.">
 		{#snippet context()}
 			<Breadcrumb
 				items={[
@@ -47,6 +48,7 @@ pulled out by the cell padding so its text lines up with the header's.
 			<Button size="sm" variant="primary" icon={iconPlus}>Add a host</Button>
 		{/snippet}
 	</PageHeader>
+	<Separator />
 	<div class="body">
 		<Callout tone="info" title="gpu-01 is updating to 2.4.1">
 			Its jobs moved to build-01 and come back when it restarts.
@@ -179,11 +181,14 @@ pulled out by the cell padding so its text lines up with the header's.
 		color: var(--palta-color-content-secondary);
 	}
 
-	@container (inline-size < 36rem) {
+	/* 16px at the sides under 32rem, as in the page header. */
+	@container (inline-size < 32rem) {
 		.body {
 			padding-inline: var(--palta-space-4);
 		}
+	}
 
+	@container (inline-size < 36rem) {
 		.body :global(.wide-only) {
 			display: none;
 		}

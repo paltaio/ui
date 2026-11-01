@@ -6,6 +6,7 @@ A raised surface on the page that groups related content. Its parts are `Card.He
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { setTableVariant } from '../table/table.svelte.js';
 	import './card.css';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
@@ -15,6 +16,8 @@ A raised surface on the page that groups related content. Its parts are `Card.He
 	}
 
 	let { class: className, children, ref = $bindable(null), ...rest }: Props = $props();
+
+	setTableVariant('plain');
 </script>
 
 <div bind:this={ref} {...rest} class={['palta-card', className]} data-slot="card">

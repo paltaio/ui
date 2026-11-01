@@ -6,6 +6,8 @@
 	 * up to z-index 1; `isolation` keeps that z-index inside the card.
 	 */
 	.palta-card {
+		--palta-table-surface: var(--palta-color-card-fill);
+
 		position: relative;
 		isolation: isolate;
 		overflow: clip;

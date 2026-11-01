@@ -17,8 +17,8 @@
 
 	const lineage: BreadcrumbItem[] = [
 		{ id: 'planner', label: 'Planner', href: '#planner', status: 'success', statusLabel: 'Done' },
-		{ id: 'fixer', label: 'Fixer', href: '#fixer', status: 'info', statusLabel: 'Running' },
-		{ id: 'tests', label: 'Test writer', status: 'info', statusLabel: 'Running' }
+		{ id: 'fixer', label: 'Fixer', href: '#fixer', status: 'progress', statusLabel: 'Running' },
+		{ id: 'tests', label: 'Test writer', status: 'progress', statusLabel: 'Running' }
 	];
 	const longTitle =
 		'Move the nightly release pipelines off the shared build runners and onto the dedicated pool in eu-west before the freeze';
@@ -68,7 +68,7 @@
 				]}
 			/>
 		{/snippet}
-		{#snippet status()}<StatusBadge status="info">Running</StatusBadge>{/snippet}
+		{#snippet status()}<StatusBadge status="progress">Running</StatusBadge>{/snippet}
 		{#snippet description()}<Breadcrumb label="Lineage" items={lineage} />{/snippet}
 		{#snippet actions()}
 			<ButtonGroup size="sm" aria-label="Session">

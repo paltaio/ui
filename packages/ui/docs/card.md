@@ -170,6 +170,8 @@ Renders a `<div>` with no role. Attributes it does not name go to the `<div>`. P
 
 The card has no padding of its own; its parts carry a 16px inset. It sits on `--palta-color-card-fill` with `--palta-radius-lg` corners and the `--palta-shadow-card-drop` shadow. Its edge, `--palta-shadow-card`, is drawn inside the box over its content, so a full-bleed child such as a sticky header or a hovered row does not cover it. Content inside the card is clipped to its corners with `overflow: clip`, so sticky content sticks to the page's scroller. The edge paints over content up to `z-index: 1`; content inside the card above that, such as a positioned overlay, paints over the edge. To keep it under the edge, give its wrapper `isolation: isolate`.
 
+A `Table` inside the card is plain unless it sets `variant`; a plain table's sticky header fills with `--palta-color-card-fill`.
+
 ## Card.Header
 
 | Prop      | Type             | Default | Notes                                                       |

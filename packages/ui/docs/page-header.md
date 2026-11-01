@@ -48,13 +48,13 @@ A session view in the `inline` layout, sticking to the top of its scroller: the 
 			]}
 		/>
 	{/snippet}
-	{#snippet status()}<StatusBadge status="info">Running</StatusBadge>{/snippet}
+	{#snippet status()}<StatusBadge status="progress">Running</StatusBadge>{/snippet}
 	{#snippet description()}
 		<Breadcrumb
 			label="Lineage"
 			items={[
 				{ id: 'p', label: 'Planner', href: '/sessions/p', status: 'success', statusLabel: 'Done' },
-				{ id: 'f', label: 'Fixer', status: 'info', statusLabel: 'Running' }
+				{ id: 'f', label: 'Fixer', status: 'progress', statusLabel: 'Running' }
 			]}
 		/>
 	{/snippet}
