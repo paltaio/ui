@@ -28,3 +28,14 @@ test('is an image named by its label', async () => {
 	await expect.element(img).not.toHaveAttribute('aria-hidden');
 	expect(await violations(container)).toEqual([]);
 });
+
+test('an icon keeps its width beside text in a box sized to its content, inline and in a flex row', async () => {
+	const { container } = await render(Icon, { icon: iconClose });
+	container.append('Close');
+	Object.assign(container.style, { inlineSize: 'min-content', whiteSpace: 'nowrap' });
+
+	for (const display of ['block', 'inline-flex']) {
+		container.style.display = display;
+		expect(container.scrollWidth, display).toBeLessThanOrEqual(container.clientWidth);
+	}
+});

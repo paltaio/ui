@@ -4,6 +4,11 @@
 	.palta-icon {
 		inline-size: 1em;
 		block-size: 1em;
+		/*
+		 * The reset caps every svg at its container's width, which leaves an icon a min-content
+		 * width of 0.
+		 */
+		max-inline-size: none;
 		flex-shrink: 0;
 		fill: currentColor;
 	}
