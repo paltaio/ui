@@ -53,6 +53,14 @@ export { default as Callout } from './components/callout/Callout.svelte';
 export type { CalloutTone } from './components/callout/types.js';
 export { default as PageHeader } from './components/page-header/PageHeader.svelte';
 export type { PageHeaderVariant } from './components/page-header/types.js';
+export * as Card from './components/card/index.js';
+export type {
+	CardRowActionProps,
+	CardRowControlProps,
+	CardRowGroupProps,
+	CardSectionPadding,
+	CardTitleLevel
+} from './components/card/types.js';
 export { default as Kbd } from './components/kbd/Kbd.svelte';
 export { default as Input } from './components/input/Input.svelte';
 export { default as Textarea } from './components/textarea/Textarea.svelte';

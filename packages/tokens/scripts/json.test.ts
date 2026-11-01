@@ -81,6 +81,25 @@ describe('tokens.json', () => {
 		}
 	});
 
+	test('shadow.card is two inset layers, one of them in color.card-ring, in both themes', () => {
+		for (const theme of ['carbon', 'graphite']) {
+			const tokens = permutation({ theme });
+			const card = tokens['shadow.card'];
+			if (card.type !== 'shadow') throw new Error('shadow.card is not a shadow');
+
+			expect(
+				card.value.map((layer) => layer.inset),
+				theme
+			).toEqual([true, true]);
+			const ring = tokens['color.card-ring'];
+			if (ring?.type !== 'color') throw new Error(`${theme}: color.card-ring is not a color`);
+			expect(
+				card.value.map((layer) => layer.color),
+				theme
+			).toContainEqual(ring.value);
+		}
+	});
+
 	test('marks the font modifier as having stylesheets', () => {
 		expect(json.modifiers.font.stylesheets).toBe(true);
 		expect(json.modifiers.theme.stylesheets).toBeUndefined();

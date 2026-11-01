@@ -1,0 +1,295 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * The drop is the root's shadow. The edge is an overlay inside the box, over full-bleed content
+	 * up to z-index 1; `isolation` keeps that z-index inside the card.
+	 */
+	.palta-card {
+		position: relative;
+		isolation: isolate;
+		overflow: clip;
+		container: palta-card / inline-size;
+		border-radius: var(--palta-radius-lg);
+		background-color: var(--palta-color-card-fill);
+		box-shadow: var(--palta-shadow-card-drop);
+	}
+
+	.palta-card::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: inherit;
+		box-shadow: var(--palta-shadow-card);
+		pointer-events: none;
+	}
+
+	.palta-card > .palta-card-section + .palta-card-section,
+	.palta-card > * + .palta-card-footer {
+		border-block-start: 1px solid var(--palta-color-border-subtle);
+	}
+
+	.palta-card-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: var(--palta-space-3);
+		padding: var(--palta-space-4);
+	}
+
+	.palta-card-header-text {
+		display: flex;
+		flex: 1 1 16rem;
+		flex-direction: column;
+		gap: var(--palta-space-1);
+		min-inline-size: 0;
+	}
+
+	/* Centered on the title's line. */
+	.palta-card-header-actions {
+		display: flex;
+		flex: none;
+		gap: var(--palta-space-2);
+		margin-block: calc((var(--palta-leading-heading) - var(--palta-control-sm)) / 2);
+	}
+
+	.palta-card-title {
+		margin: 0;
+		overflow-wrap: anywhere;
+		color: var(--palta-color-content-primary);
+		font-family: var(--palta-font-display);
+		font-size: var(--palta-text-heading);
+		line-height: var(--palta-leading-heading);
+		font-weight: var(--palta-weight-strong);
+		letter-spacing: var(--palta-tracking-heading);
+	}
+
+	.palta-card-description {
+		max-inline-size: 72ch;
+		margin: 0;
+		overflow-wrap: anywhere;
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-card-section[data-padding='md'] {
+		padding: var(--palta-space-4);
+	}
+
+	/* The header runs into the section under it. */
+	.palta-card > .palta-card-header + .palta-card-section[data-padding='md'] {
+		padding-block-start: 0;
+	}
+
+	.palta-card-section[data-padding='list'] {
+		padding: var(--palta-space-1);
+	}
+
+	.palta-card-footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--palta-space-2);
+		padding-block: var(--palta-space-3);
+		padding-inline: var(--palta-space-4);
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	/*
+	 * A row is a grid of the text, the control or value, and the chevron. An empty column takes no
+	 * room, and the parts space themselves with margins.
+	 */
+	.palta-card-row {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		align-items: center;
+		box-sizing: border-box;
+		min-block-size: var(--palta-space-12);
+		padding-block: calc(var(--palta-space-1) * 2.5);
+		padding-inline: var(--palta-space-4);
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.palta-card-row + .palta-card-row::before {
+		content: '';
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline: var(--palta-space-4);
+		border-block-start: 1px solid var(--palta-color-card-rule);
+	}
+
+	.palta-card-row[data-tall] {
+		align-items: start;
+	}
+
+	.palta-card-row-text {
+		display: flex;
+		grid-column: 1;
+		flex-direction: column;
+		gap: 2px;
+		min-inline-size: 0;
+	}
+
+	.palta-card-row-title {
+		overflow-wrap: anywhere;
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		font-weight: var(--palta-weight-regular);
+	}
+
+	.palta-card-row-description {
+		max-inline-size: 60ch;
+		overflow-wrap: anywhere;
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-card-row-control {
+		display: flex;
+		grid-column: 2;
+		align-items: center;
+		gap: var(--palta-space-2);
+		margin-inline-start: var(--palta-space-4);
+	}
+
+	.palta-card-row[data-tall] > .palta-card-row-control {
+		margin-block-start: 2px;
+	}
+
+	/* A soft Select is as wide as its value. */
+	.palta-card-row-control .palta-select-trigger[data-variant='soft'] {
+		inline-size: auto;
+		min-inline-size: 7rem;
+	}
+
+	/* Radio choices that are not segmented go under the text, on its inline start. */
+	.palta-card-row:has(
+			> .palta-card-row-control [data-slot='radio-group']:not([data-variant='segmented'])
+		)
+		> .palta-card-row-control {
+		grid-row: 2;
+		grid-column: 1 / -1;
+		margin-block-start: var(--palta-space-3);
+		margin-inline-start: 0;
+	}
+
+	/*
+	 * In a narrow card a Select and every group go under the text, and a Select fills the row.
+	 * These selectors tie with the `tall` rule and win as the later rule.
+	 */
+	@container palta-card (inline-size < 26rem) {
+		.palta-card-row > .palta-card-row-control:has(.palta-select-trigger),
+		.palta-card-row[data-kind='group'] > .palta-card-row-control {
+			grid-row: 2;
+			grid-column: 1 / -1;
+			margin-block-start: var(--palta-space-3);
+			margin-inline-start: 0;
+		}
+
+		.palta-card-row > .palta-card-row-control .palta-select-trigger[data-variant='soft'] {
+			inline-size: 100%;
+		}
+	}
+
+	.palta-card-row-value {
+		grid-column: 2;
+		max-inline-size: min(16rem, 50cqi);
+		margin-inline-start: var(--palta-space-4);
+		overflow: hidden;
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		font-variant-numeric: tabular-nums;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* The chevron's ink ends 4px inside its box: the end margin puts it on the controls' end edge. */
+	.palta-card-row-chevron {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		min-block-size: var(--palta-leading-body);
+		margin-inline: calc(var(--palta-space-1) * 1.5) -4px;
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-card-row-chevron > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+	}
+
+	.palta-card-row-chevron:dir(rtl) {
+		scale: -1 1;
+	}
+
+	.palta-card-row[data-disabled]
+		:is(
+			.palta-card-row-title,
+			.palta-card-row-description,
+			.palta-card-row-value,
+			.palta-card-row-chevron
+		) {
+		color: var(--palta-color-content-disabled);
+	}
+
+	/* The first and last rows take the card's corners. */
+	.palta-card > .palta-card-section:first-child > .palta-card-row:first-child {
+		border-start-start-radius: var(--palta-radius-lg);
+		border-start-end-radius: var(--palta-radius-lg);
+	}
+
+	.palta-card > .palta-card-section:last-child > .palta-card-row:last-child {
+		border-end-start-radius: var(--palta-radius-lg);
+		border-end-end-radius: var(--palta-radius-lg);
+	}
+
+	.palta-card-row[data-kind='link']:focus-visible {
+		outline: 1px solid var(--palta-focus-line);
+		outline-offset: -1px;
+	}
+
+	.palta-card-row[data-kind='link'] {
+		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	/* The rules on both sides of a hovered or focused link row hide. */
+	@media (hover: hover) {
+		.palta-card-row[data-kind='link']:not([data-disabled]):hover {
+			background-color: var(--palta-color-state-hover);
+		}
+
+		.palta-card-row[data-kind='link']:not([data-disabled]):hover::before,
+		.palta-card-row[data-kind='link']:not([data-disabled]):hover + .palta-card-row::before {
+			opacity: 0;
+		}
+	}
+
+	.palta-card-row[data-kind='link']:focus-visible::before,
+	.palta-card-row[data-kind='link']:focus-visible + .palta-card-row::before {
+		opacity: 0;
+	}
+
+	/*
+	 * Box shadows drop out in forced colors, so the edge becomes a border. A link row's ring sits
+	 * a pixel inside it, apart from the border it would otherwise cover.
+	 */
+	@media (forced-colors: active) {
+		.palta-card::after {
+			border: 1px solid CanvasText;
+		}
+
+		.palta-card-row[data-kind='link']:focus-visible {
+			outline-offset: -3px;
+		}
+	}
+}

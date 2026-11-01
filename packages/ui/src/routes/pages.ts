@@ -81,6 +81,7 @@ const entries: Record<PageId, Entry> = {
 	'/breadcrumb': { label: 'Breadcrumb', icon: iconChevron },
 	'/button': { label: 'Button', icon: iconClick },
 	'/callout': { label: 'Callout', icon: iconStatusInfo },
+	'/card': { label: 'Card', icon: iconSettings },
 	'/checkbox': { label: 'Checkbox', icon: iconCheck },
 	'/code-input': { label: 'CodeInput', icon: iconEntry },
 	'/collapsible': { label: 'Collapsible', icon: iconUpdown },

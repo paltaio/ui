@@ -54,13 +54,15 @@ import { iconMore } from '@palta/ui/icons';
 </ul>
 ```
 
-A row with neither `href` nor `onSelect` is plain, and holds its own controls in `end`. Settings rows are plain rows, outside a `ListRowList`:
+A row with neither `href` nor `onSelect` is plain, goes outside a `ListRowList`, and holds its own controls in `end`:
 
 ```svelte
 <ListRow title="Notify me" description="When a session waits on you.">
 	{#snippet end()}<Switch bind:checked={notify} aria-label="Notify me" />{/snippet}
 </ListRow>
 ```
+
+A setting in a card is a [`Card.Row`](card.md).
 
 A `ListRowList` is one Tab stop. Bind J and K through `hotkey()` in a scope that is active while focus is in the list:
 
@@ -104,7 +106,7 @@ Renders a `<span>` grid, and every part inside it is a `<span>`, so it is valid 
 | `size`        | `'sm' \| 'md'`         | `'md'`  | `sm` is the sidebar size: small title, caption second line and meta                |
 | `ref`         | `HTMLSpanElement`      |         | Bindable                                                                           |
 
-Snippets in `title`, `description` and `meta` may hold text-level content such as `<time>` and `<mark>`, never links, buttons or other controls. Controls in `end` belong only in a host that is not a link or a button: a plain `ListRow`, or a card section.
+Snippets in `title`, `description` and `meta` may hold text-level content such as `<time>` and `<mark>`, never links, buttons or other controls. Controls in `end` belong only in a plain `ListRow`, which is not a link or a button.
 
 ## ListRow
 
@@ -126,7 +128,7 @@ A disabled link has `role="link"` and `aria-disabled="true"`. Outside a `ListRow
 
 The actions show while the pointer is over the row, while anything in the row has focus, and while a menu opened from them is open; on screens without hover they always show, and the row keeps room for them. Each control's name names the row, such as "Actions for Fix the tooltip gap". A press on an action never reaches the link or button.
 
-In development, a row with neither `href` nor `onSelect` inside a `ListRowList` logs a warning: the list holds rows with a link or a button, and plain rows go in a card without a list.
+In development, a row with neither `href` nor `onSelect` inside a `ListRowList` logs a warning: the list holds rows with a link or a button, and plain rows go outside it.
 
 ## ListRowList
 
