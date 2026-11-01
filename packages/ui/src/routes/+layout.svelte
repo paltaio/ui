@@ -150,10 +150,12 @@
 </Sidebar.Root>
 
 <style>
+	/* The gallery's inset has no top margin and no page header to line the brand row up with. */
 	:global(.palta-sidebar-header.brand) {
 		flex-direction: row;
 		align-items: center;
 		gap: var(--palta-space-2);
+		padding-block-start: var(--palta-space-2);
 	}
 
 	/* A small button is narrower than a row; the margin puts its icon on the row icons' center line. */

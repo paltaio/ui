@@ -26,3 +26,9 @@ export type BreadcrumbItem = {
  * well, the current one filled.
  */
 export type BreadcrumbVariant = 'plain' | 'well';
+
+/**
+ * What the trail ends with on screen. `parent`: the current item stays in the list and for
+ * assistive tech, and is hidden from view, for a trail beside a heading that names the page.
+ */
+export type BreadcrumbEnd = 'current' | 'parent';

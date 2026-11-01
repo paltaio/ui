@@ -59,6 +59,18 @@
 		padding: var(--palta-space-2);
 	}
 
+	/*
+	 * The inset's top margin plus a PageHeader's top padding, so a first row 32px tall centers on
+	 * the first line of a page header at the top of the inset. The sheet has no inset beside it.
+	 */
+	.palta-sidebar-header {
+		padding-block-start: calc(var(--palta-gap-canvas) + var(--palta-space-4));
+	}
+
+	.palta-sidebar-sheet .palta-sidebar-header {
+		padding-block-start: var(--palta-space-2);
+	}
+
 	.palta-sidebar-content {
 		display: flex;
 		flex: 1 1 auto;

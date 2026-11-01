@@ -382,12 +382,14 @@
 		color: var(--palta-color-status-success);
 	}
 
+	/* Centers on the header's first row, as a page header's first line does. */
 	.bar {
 		display: flex;
 		align-items: center;
 		gap: var(--palta-space-2);
 		min-inline-size: 0;
-		padding: var(--palta-space-2);
+		min-block-size: calc(var(--palta-control-md) + 2 * var(--palta-space-4));
+		padding: var(--palta-space-4) var(--palta-space-2);
 	}
 
 	h3 {

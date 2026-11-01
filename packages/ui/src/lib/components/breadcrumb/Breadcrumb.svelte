@@ -2,7 +2,9 @@
 @component
 A one-line trail of where the reader is, in a `<nav>`: every item but the last is a way back up,
 and the last is the current one. Past `maxItems` the middle items go in a menu, and in a trail
-narrower than 30rem a menu holds every ancestor but the parent. Renders nothing without items.
+narrower than 30rem a menu holds every ancestor but the parent. With `end="parent"` the current
+item is hidden from view and kept for assistive tech. Renders nothing without items, or with one
+item that ends at its parent.
 -->
 <script lang="ts">
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
@@ -14,7 +16,8 @@ narrower than 30rem a menu holds every ancestor but the parent. Renders nothing 
 	import Icon from '../icon/Icon.svelte';
 	import { statusIcons } from '../status-badge/icons.js';
 	import * as Tooltip from '../tooltip/index.js';
-	import type { BreadcrumbItem, BreadcrumbVariant } from './types.js';
+	import { getBreadcrumbEnd } from './context.js';
+	import type { BreadcrumbEnd, BreadcrumbItem, BreadcrumbVariant } from './types.js';
 	import '../../overlay/plain-button.css';
 	import './breadcrumb.css';
 
@@ -34,6 +37,11 @@ narrower than 30rem a menu holds every ancestor but the parent. Renders nothing 
 		tooltips?: boolean;
 		/** `well` draws the crumbs in a tinted well with the current one filled. */
 		variant?: BreadcrumbVariant;
+		/**
+		 * `parent` hides the current item from view and keeps it for assistive tech. Defaults to the
+		 * value set by a containing component, such as `PageHeader` for its `context`, or `current`.
+		 */
+		end?: BreadcrumbEnd;
 		class?: ClassValue;
 		ref?: HTMLElement | null;
 	}
@@ -45,12 +53,15 @@ narrower than 30rem a menu holds every ancestor but the parent. Renders nothing 
 		maxItems = 4,
 		tooltips = true,
 		variant = 'plain',
+		end,
 		class: className,
 		ref = $bindable(null),
 		...rest
 	}: Props = $props();
 
 	const config = getConfig();
+	const inheritedEnd = getBreadcrumbEnd();
+	const ending = $derived(end ?? inheritedEnd);
 
 	const count = $derived(items.length);
 	const max = $derived(Math.max(4, Math.floor(maxItems)));
@@ -184,13 +195,14 @@ narrower than 30rem a menu holds every ancestor but the parent. Renders nothing 
 	</li>
 {/snippet}
 
-{#if count > 0}
+{#if count > (ending === 'parent' ? 1 : 0)}
 	<nav
 		bind:this={ref}
 		{...rest}
 		class={['palta-breadcrumb', className]}
 		data-slot="breadcrumb"
 		data-variant={variant}
+		data-end={ending === 'parent' ? 'parent' : undefined}
 		aria-label={rest['aria-labelledby'] ? undefined : (label ?? config.messages.breadcrumb)}
 	>
 		<ol class="palta-breadcrumb-list" data-slot="breadcrumb-list">

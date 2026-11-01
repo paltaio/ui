@@ -142,6 +142,16 @@
 	<Example title="Well, narrow" align="start">
 		{@render column('320px', 'well')}
 	</Example>
+
+	<Example title="Ending at the parent">
+		<div class="column">
+			<Breadcrumb items={trail} end="parent" />
+			<div class="path">
+				<Breadcrumb items={session} end="parent" />
+				<strong>{session[session.length - 1].label}</strong>
+			</div>
+		</div>
+	</Example>
 </ComponentPage>
 
 <style>
@@ -164,6 +174,27 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--palta-space-3);
 		inline-size: min(100%, var(--column, 40rem));
+	}
+
+	/* The trail is as wide as its crumbs, and the slash after the parent leads into the name. */
+	.path {
+		--palta-breadcrumb-container: normal;
+		--palta-breadcrumb-end-separator: flex;
+
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+	}
+
+	.path strong {
+		margin-inline-start: var(--palta-space-1);
+		overflow: hidden;
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		font-weight: var(--palta-weight-strong);
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 
 	/* Lines up with the text of the first crumb. */

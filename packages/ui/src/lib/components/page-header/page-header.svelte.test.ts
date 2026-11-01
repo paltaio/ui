@@ -1,27 +1,39 @@
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { frames, slot } from '../shared.test.utils.js';
+import { currentItem } from '../breadcrumb/breadcrumb.test.utils.js';
+import { slot } from '../shared.test.utils.js';
 import { computed, contentBox, near, rect, resolve } from '../style.test.utils.js';
 import PageHeaderHarness, { longTitle, type Part } from './PageHeaderHarness.test.svelte';
 import PageHeaderScroller from './PageHeaderScroller.test.svelte';
 
 const fades = CSS.supports('animation-timeline: scroll()');
 
+type Dir = 'ltr' | 'rtl';
+
 const element = (id: string) => page.getByTestId(id).element() as HTMLElement;
-const titleRow: Part[] = ['start', 'status', 'actions'];
+const actionBoxes = () => page.getByTestId('action').elements();
+/** A start box, a two-item trail, a status badge and actions. */
+const firstLine: Part[] = ['start', 'context', 'status', 'actions'];
 /** The `data-slot` of every page header part, in document order. */
 const slots = () =>
 	[...document.querySelectorAll('[data-slot^="page-header"]')].map((node) =>
 		node.getAttribute('data-slot')
 	);
-/** The edge of the header's content box the inline end of its rows lines up with. */
-const contentEnd = (dir: 'ltr' | 'rtl') => {
-	const box = contentBox(slot('page-header-content'));
-	return dir === 'ltr' ? box.right : box.left;
-};
-const inlineEnd = (node: Element, dir: 'ltr' | 'rtl') =>
-	dir === 'ltr' ? rect(node).right : rect(node).left;
+const content = () => contentBox(slot('page-header-content'));
+/** The inline start of the header's content box, where its text lines up. */
+const textEdge = (dir: Dir) => (dir === 'ltr' ? content().left : content().right);
+const contentEnd = (dir: Dir) => (dir === 'ltr' ? content().right : content().left);
+const inlineStart = (box: DOMRect, dir: Dir) => (dir === 'ltr' ? box.left : box.right);
+const inlineEnd = (box: DOMRect, dir: Dir) => (dir === 'ltr' ? box.right : box.left);
+const middle = (box: DOMRect) => box.top + box.height / 2;
+/** The middle of a wide header's first line, which is 32px tall. */
+const firstLineMiddle = () => content().top + 16;
+const overlap = (a: DOMRect, b: DOMRect) =>
+	a.left < b.right - 0.5 &&
+	b.left < a.right - 0.5 &&
+	a.top < b.bottom - 0.5 &&
+	b.top < a.bottom - 0.5;
 /** The line boxes of an element's text, top to bottom. */
 function lines(node: Element) {
 	const range = document.createRange();
@@ -31,6 +43,13 @@ function lines(node: Element) {
 		(a, b) => a.top - b.top
 	);
 }
+/** The separator after the context trail's parent: the last one in the trail. */
+const endSeparator = () => {
+	const separators = slot('page-header-context').querySelectorAll(
+		'[data-slot="breadcrumb-separator"]'
+	);
+	return separators[separators.length - 1] as HTMLElement;
+};
 const header = () => element('header');
 const scroller = () => element('scroller');
 const edge = () =>
@@ -62,9 +81,8 @@ test('renders a div with the title as an h1 and the given parts in reading order
 	expect(slots()).toEqual([
 		'page-header',
 		'page-header-content',
-		'page-header-context',
-		'page-header-row',
 		'page-header-start',
+		'page-header-context',
 		'page-header-title-group',
 		'page-header-title',
 		'page-header-status',
@@ -78,7 +96,6 @@ test('renders a div with the title as an h1 and the given parts in reading order
 		.toEqual([
 			'page-header',
 			'page-header-content',
-			'page-header-row',
 			'page-header-title-group',
 			'page-header-title'
 		]);
@@ -88,54 +105,249 @@ test('renders a div with the title as an h1 and the given parts in reading order
 	expect(slot('page-header-title').tagName).toBe('H3');
 });
 
-test('at 600px a long title truncates on one line, the status keeps its width and the actions stay on the row', async () => {
-	await render(PageHeaderHarness, { width: 600, title: longTitle, parts: titleRow });
+test('a trail in context ends at its parent unless it sets end, and a lineage in the description keeps its current item', async () => {
+	const { rerender } = await render(PageHeaderHarness, {
+		variant: 'inline',
+		width: 720,
+		title: longTitle,
+		parts: [...firstLine, 'description'],
+		actionWidths: [64, 64, 64],
+		lineage: true
+	});
+	const trailEnd = () => rect(currentItem(slot('page-header-context')));
+
+	expect(trailEnd().width, "the trail's current item is hidden").toBeLessThanOrEqual(1);
+	expect(trailEnd().height, "the trail's current item is hidden").toBeLessThanOrEqual(1);
+	expect(
+		rect(currentItem(slot('page-header-description'))).width,
+		"the lineage's current item shows"
+	).toBeGreaterThan(1);
+
+	await rerender({ end: 'current' });
+	await expect
+		.poll(() => trailEnd().width, { message: 'end="current" shows it' })
+		.toBeGreaterThan(1);
+});
+
+test('inline at 720px, the start, the trail, the truncated title and the actions center on one first line, the title right after the trail', async () => {
+	await render(PageHeaderHarness, {
+		variant: 'inline',
+		width: 720,
+		title: longTitle,
+		parts: firstLine,
+		actionWidths: [64, 64, 64]
+	});
 	const title = slot('page-header-title');
 	const style = getComputedStyle(title);
 
-	expect(title.scrollWidth).toBeGreaterThan(title.clientWidth);
+	expect(title.scrollWidth, 'the title truncates').toBeGreaterThan(title.clientWidth);
 	expect(style.overflowX).not.toBe('visible');
 	expect(style.textOverflow).toBe('ellipsis');
 	near(rect(element('badge')).width, rect(element('reference-badge')).width, 'status width');
-	expect(rect(element('actions')).top).toBeLessThan(rect(title).bottom);
+
+	const center = firstLineMiddle();
+	near(middle(rect(element('start'))), center, 'start');
+	near(middle(rect(slot('page-header-context'))), center, 'trail');
+	near(middle(lines(title)[0]), center, "title's line");
+	for (const [index, box] of actionBoxes().entries()) {
+		near(middle(rect(box)), center, `action ${index}`);
+	}
+
+	const separator = endSeparator();
+	expect(getComputedStyle(separator).display, 'the separator after the parent shows').not.toBe(
+		'none'
+	);
+	const gap = rect(slot('page-header-title-group')).left - rect(separator).right;
+	expect(gap, 'the title group follows the separator').toBeGreaterThanOrEqual(0);
+	expect(gap, 'the title group follows the separator').toBeLessThanOrEqual(5);
 });
 
-test('at 520px the actions wrap to their own line at the inline end, under a title group that fills the first, in both directions', async () => {
+test('inline at 528px, the title group keeps 18rem and the actions wrap at the inline end beside it, in both directions', async () => {
 	const { rerender } = await render(PageHeaderHarness, {
-		width: 520,
+		variant: 'inline',
+		width: 528,
 		title: longTitle,
-		parts: titleRow
+		parts: firstLine,
+		actionWidths: [64, 64, 64]
 	});
 
 	for (const dir of ['ltr', 'rtl'] as const) {
 		await rerender({ dir });
-		const title = slot('page-header-title');
-		const group = slot('page-header-title-group');
-		const actions = element('actions');
+		const group = rect(slot('page-header-title-group'));
+		const boxes = actionBoxes().map(rect);
 
-		expect(title.scrollWidth, `${dir}: the title still truncates`).toBeGreaterThan(
-			title.clientWidth
-		);
-		expect(rect(actions).top, `${dir}: actions under the title group`).toBeGreaterThanOrEqual(
-			rect(group).bottom
-		);
-		near(inlineEnd(actions, dir), contentEnd(dir), `${dir}: actions' inline end`);
-		near(inlineEnd(group, dir), contentEnd(dir), `${dir}: title group's inline end`);
-		expect(rect(group).width, `${dir}: title group width`).toBeGreaterThanOrEqual(256);
+		expect(group.width, `${dir}: title group width`).toBeGreaterThanOrEqual(288);
+		expect(
+			new Set(boxes.map((box) => Math.round(box.top))).size,
+			`${dir}: the actions wrap`
+		).toBeGreaterThanOrEqual(2);
+		for (const [index, box] of boxes.entries()) {
+			expect(overlap(box, group), `${dir}: action ${index} clear of the title group`).toBe(false);
+		}
+		near(inlineEnd(boxes[boxes.length - 1], dir), contentEnd(dir), `${dir}: last action's end`);
+	}
+
+	await rerender({ dir: 'ltr', buttons: true });
+	const buttons = slot('page-header-actions').querySelectorAll('[data-slot="button"]');
+	const references = element('reference-actions').querySelectorAll('[data-slot="button"]');
+	expect(buttons).toHaveLength(references.length);
+	for (const [index, button] of [...buttons].entries()) {
+		near(rect(button).width, rect(references[index]).width, `button ${index} width`, 0.5);
 	}
 });
 
-test('at 320px the title wraps beside the start, centered on its first line, with the actions on a row under it', async () => {
-	await render(PageHeaderHarness, { width: 320, title: longTitle, parts: titleRow });
-	const title = slot('page-header-title');
-	const actions = element('actions');
-	const start = rect(element('start'));
-	const [first, ...rest] = lines(title);
+test("inline at 32rem, a long parent's label truncates but keeps 32px, and nothing leaves the content box", async () => {
+	await render(PageHeaderHarness, {
+		variant: 'inline',
+		width: 512,
+		title: longTitle,
+		parts: firstLine,
+		longParent: true,
+		actionWidths: [64, 64, 64]
+	});
 
-	expect(rest.length, 'the title wraps').toBeGreaterThan(0);
-	near(start.top + start.height / 2, first.top + first.height / 2, 'start center');
-	expect(rect(actions).top).toBeGreaterThanOrEqual(rect(title).bottom);
-	near(inlineEnd(actions, 'ltr'), contentEnd('ltr'), "actions' inline end");
+	const label = slot('page-header-context').querySelector<HTMLElement>(
+		'[data-slot="breadcrumb-item"]:not([data-current]) [data-slot="breadcrumb-label"]'
+	);
+	if (!label) throw new Error('the trail has no parent label');
+	expect(rect(label).width, "the parent's label keeps 32px").toBeGreaterThanOrEqual(32);
+	expect(label.scrollWidth, "the parent's label truncates").toBeGreaterThan(label.clientWidth);
+	expect(getComputedStyle(label).textOverflow).toBe('ellipsis');
+	expect(rect(slot('page-header-title-group')).width, 'title group width').toBeGreaterThanOrEqual(
+		288
+	);
+	const box = content();
+	// A plain trail pulls back by its crumbs' padding, so its first crumb's text starts at the edge.
+	const pullBack = Number.parseFloat(computed('margin-left', 'var(--palta-space-1)'));
+	for (const node of slot('page-header-content').querySelectorAll('*')) {
+		if (node.getClientRects().length === 0) continue;
+		const { left, right, top, bottom } = rect(node);
+		const what = `${node.getAttribute('data-slot') ?? node.tagName}: ${left}-${right}, ${top}-${bottom}`;
+		expect(
+			left >= box.left - pullBack - 0.5 &&
+				right <= box.right + 0.5 &&
+				top >= box.top - 0.5 &&
+				bottom <= box.bottom + 0.5,
+			what
+		).toBe(true);
+	}
+});
+
+test('stacked at 600px, the start, the trail and the actions share the first line, and the title and description sit under it at the text edge', async () => {
+	await render(PageHeaderHarness, {
+		variant: 'stacked',
+		width: 600,
+		title: longTitle,
+		parts: [...firstLine, 'description'],
+		actionWidths: [64, 64, 64]
+	});
+	const title = slot('page-header-title');
+	const trail = rect(slot('page-header-context'));
+	const actions = rect(slot('page-header-actions'));
+	const center = firstLineMiddle();
+
+	near(middle(rect(element('start'))), center, 'start');
+	near(middle(trail), center, 'trail');
+	near(middle(actions), center, 'actions');
+	near(actions.right, contentEnd('ltr'), "actions' inline end");
+	expect(
+		rect(slot('page-header-title-group')).top,
+		'title row under the first line'
+	).toBeGreaterThanOrEqual(trail.bottom);
+	near(rect(title).left, textEdge('ltr'), "title's inline start");
+	near(rect(slot('page-header-description')).left, textEdge('ltr'), "description's inline start");
+	expect(title.scrollWidth, 'the title truncates').toBeGreaterThan(title.clientWidth);
+	expect(getComputedStyle(endSeparator()).display, 'the separator after the parent').toBe('none');
+});
+
+test('narrow, the start, the trail and the action share the first line and the title wraps in full from the text edge, in both variants and directions', async () => {
+	const { rerender } = await render(PageHeaderHarness, {
+		width: 390,
+		title: longTitle,
+		parts: [...firstLine, 'description']
+	});
+
+	for (const variant of ['inline', 'stacked'] as const) {
+		for (const dir of ['ltr', 'rtl'] as const) {
+			await rerender({ variant, dir });
+			const what = `${variant} ${dir}`;
+			const title = slot('page-header-title');
+			const start = middle(rect(element('start')));
+
+			near(middle(rect(slot('page-header-context'))), start, `${what}: trail`);
+			near(middle(rect(actionBoxes()[0])), start, `${what}: action`);
+			const titleLines = lines(title);
+			expect(titleLines.length, `${what}: the title wraps`).toBeGreaterThan(1);
+			near(inlineStart(titleLines[0], dir), textEdge(dir), `${what}: title's first line`);
+			near(
+				inlineStart(rect(slot('page-header-description')), dir),
+				textEdge(dir),
+				`${what}: description`
+			);
+			expect(
+				rect(element('badge')).top,
+				`${what}: the status follows the title's last line`
+			).toBeGreaterThanOrEqual(titleLines[titleLines.length - 1].top - 1);
+			expect(page.getByRole('heading', { name: longTitle, exact: true }).element()).toBe(title);
+		}
+	}
+});
+
+test('without a trail, the start keeps a column beside the title, whose lines and description start past it, in both variants and directions', async () => {
+	const { rerender } = await render(PageHeaderHarness, {
+		width: 390,
+		title: longTitle,
+		parts: ['start', 'status', 'actions', 'description']
+	});
+
+	for (const variant of ['inline', 'stacked'] as const) {
+		for (const dir of ['ltr', 'rtl'] as const) {
+			await rerender({ variant, dir });
+			const what = `${variant} ${dir}`;
+			const titleLines = lines(slot('page-header-title'));
+			expect(titleLines.length, `${what}: the title wraps`).toBeGreaterThan(1);
+			const [first, second] = titleLines;
+
+			near(middle(rect(element('start'))), middle(first), `${what}: start`);
+			near(middle(rect(actionBoxes()[0])), middle(first), `${what}: action`);
+			const column = dir === 'ltr' ? textEdge(dir) + 40 : textEdge(dir) - 40;
+			near(inlineStart(first, dir), column, `${what}: title's first line`);
+			near(inlineStart(second, dir), column, `${what}: title's second line`);
+			near(inlineStart(rect(slot('page-header-description')), dir), column, `${what}: description`);
+		}
+	}
+});
+
+test('narrow, a title beside the actions and followed by a status leaves no line empty and a wrapped status starts at the edge, from 300px to 340px wide, in both variants', async () => {
+	const { rerender } = await render(PageHeaderHarness, {
+		width: 300,
+		title: 'Members',
+		parts: ['status', 'actions'],
+		actionWidths: [72, 104]
+	});
+	let wrapped = 0;
+
+	for (const variant of ['inline', 'stacked'] as const) {
+		for (let width = 300; width <= 340; width++) {
+			await rerender({ variant, width });
+			const what = `${variant} ${width}px`;
+			const title = slot('page-header-title');
+			const leading = Number.parseFloat(getComputedStyle(title).lineHeight);
+			const titleLines = lines(title);
+			const badge = rect(element('badge'));
+			const column = contentBox(slot('page-header-title-group'));
+
+			expect(
+				Math.round(rect(title).height / leading),
+				`${what}: the title's box spans only its text's lines`
+			).toBe(titleLines.length);
+			if (badge.top >= titleLines[titleLines.length - 1].bottom - 1) {
+				wrapped++;
+				near(badge.left, column.left, `${what}: a status on its own line starts at the edge`);
+			}
+		}
+	}
+	expect(wrapped, 'widths where the status wraps').toBeGreaterThan(0);
 });
 
 test('sticky keeps the header at the top of its scroller, filled with the canvas color, at z-index 2', async () => {
@@ -166,7 +378,7 @@ test('--palta-page-header-surface sets the sticky fill', async () => {
 	expect(getComputedStyle(header()).backgroundColor).toBe(card);
 });
 
-test('without sticky or divider the header is static, unfilled and has no line', async () => {
+test('without sticky the header is static, unfilled and has no line', async () => {
 	await render(PageHeaderScroller);
 	const style = getComputedStyle(header());
 
@@ -175,18 +387,17 @@ test('without sticky or divider the header is static, unfilled and has no line',
 	expect(style.boxShadow).toBe('none');
 });
 
-test('divider draws a 1px subtle line inside the bottom edge', async () => {
-	await render(PageHeaderScroller, { divider: true });
-
-	expect(getComputedStyle(header()).boxShadow).toBe(edge());
-});
-
 test.skipIf(fades)(
-	'sticky alone shows the line at rest where scroll-driven animations are missing',
+	'a sticky header shows no line at the top or scrolled where scroll-driven animations are missing',
 	async () => {
 		await render(PageHeaderScroller, { sticky: true });
 
-		expect(getComputedStyle(header()).boxShadow).toBe(edge());
+		expect(getComputedStyle(header()).boxShadow, 'at the top').toBe('none');
+		scroller().scrollTop = 600;
+		await expect
+			.poll(() => scroller().scrollTop, { message: 'the scroller scrolled past the header' })
+			.toBeGreaterThan(500);
+		expect(getComputedStyle(header()).boxShadow, 'scrolled').toBe('none');
 	}
 );
 
@@ -202,10 +413,3 @@ test.runIf(fades)(
 		await expect.poll(painted).toEqual(shadow(edge()));
 	}
 );
-
-test.runIf(fades)('divider keeps the sticky line shown at the top of the scroller', async () => {
-	await render(PageHeaderScroller, { sticky: true, divider: true });
-	await frames(3);
-
-	expect(getComputedStyle(header()).boxShadow).toBe(edge());
-});

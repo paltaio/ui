@@ -38,7 +38,11 @@ export { default as CountDot } from './components/count-badge/CountDot.svelte';
 export type { CountBadgeTone, CountDotTone } from './components/count-badge/types.js';
 export { default as Marker } from './components/marker/Marker.svelte';
 export { default as Breadcrumb } from './components/breadcrumb/Breadcrumb.svelte';
-export type { BreadcrumbItem, BreadcrumbVariant } from './components/breadcrumb/types.js';
+export type {
+	BreadcrumbEnd,
+	BreadcrumbItem,
+	BreadcrumbVariant
+} from './components/breadcrumb/types.js';
 export { default as ListRow } from './components/list-row/ListRow.svelte';
 export { default as ListRowContent } from './components/list-row/ListRowContent.svelte';
 export { default as ListRowList } from './components/list-row/ListRowList.svelte';
@@ -48,6 +52,7 @@ export type { EmptyStateSize } from './components/empty-state/types.js';
 export { default as Callout } from './components/callout/Callout.svelte';
 export type { CalloutTone } from './components/callout/types.js';
 export { default as PageHeader } from './components/page-header/PageHeader.svelte';
+export type { PageHeaderVariant } from './components/page-header/types.js';
 export { default as Kbd } from './components/kbd/Kbd.svelte';
 export { default as Input } from './components/input/Input.svelte';
 export { default as Textarea } from './components/textarea/Textarea.svelte';

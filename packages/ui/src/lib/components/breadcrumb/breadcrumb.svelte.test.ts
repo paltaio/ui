@@ -7,6 +7,7 @@ import { frame, markup, parkMouse, start } from '../shared.test.utils.js';
 import { computed, rect, resolve } from '../style.test.utils.js';
 import { tooltip } from '../tooltip/tooltip.test.utils.js';
 import BreadcrumbHarness from './BreadcrumbHarness.test.svelte';
+import { currentItem } from './breadcrumb.test.utils.js';
 import type { BreadcrumbItem } from './types.js';
 
 const nav = () => page.getByRole('navigation');
@@ -471,6 +472,61 @@ for (const variant of ['plain', 'well'] as const) {
 		expectFits();
 	});
 }
+
+test('end="parent" keeps the current item in the list and for assistive tech and hides it and the separator before it from view', async () => {
+	const { rerender } = await render(BreadcrumbHarness, { items: links(3), end: 'parent' });
+
+	expect(shown().elements()).toHaveLength(3);
+	const [current] = parts('breadcrumb-current');
+	expect(current.getAttribute('aria-current')).toBe('page');
+	await expect.element(shown().last()).toHaveTextContent('C');
+	const item = currentItem();
+	expect(rect(item).width, 'hidden from view').toBeLessThanOrEqual(1);
+	expect(rect(item).height, 'hidden from view').toBeLessThanOrEqual(1);
+	expect(getComputedStyle(item).clipPath).toBe('inset(50%)');
+	const separator = parts('breadcrumb-separator')[1];
+	expect(display(separator), 'the separator after the parent').toBe('none');
+
+	await rerender({ style: '--palta-breadcrumb-end-separator: flex' });
+	await expect.poll(() => display(separator)).toBe('flex');
+
+	await rerender({ items: links(1) });
+	await expect.poll(() => page.getByRole('navigation').query()).toBeNull();
+});
+
+test("an ancestor's custom properties set the trail's type, crumb size, current color and container", async () => {
+	const { rerender } = await render(BreadcrumbHarness, {
+		items: seven,
+		width: '320px',
+		style: [
+			'--palta-breadcrumb-text: var(--palta-text-body)',
+			'--palta-breadcrumb-leading: var(--palta-leading-body)',
+			'--palta-breadcrumb-crumb-size: 18px',
+			'--palta-breadcrumb-current: var(--palta-color-content-secondary)',
+			'--palta-breadcrumb-container: normal'
+		].join('; ')
+	});
+	const style = getComputedStyle(root());
+
+	expect(style.fontSize).toBe(computed('font-size', 'var(--palta-text-body)', root()));
+	expect(style.lineHeight).toBe(computed('line-height', 'var(--palta-leading-body)', root()));
+	for (const crumb of [...parts('breadcrumb-link'), ...parts('breadcrumb-current')]) {
+		expect(rect(crumb).height, collapse(crumb.textContent)).toBeCloseTo(18, 1);
+	}
+	await expect.element(more(4)).toBeVisible();
+	expect(rect(more(4).element()).height, 'the count trigger').toBeCloseTo(18, 1);
+	const [current] = parts('breadcrumb-current');
+	expect(getComputedStyle(current).color).toBe(
+		resolve('var(--palta-color-content-secondary)', current)
+	);
+	expect(display(document.querySelector('[data-more="narrow"]')!), 'no narrow mode').toBe('none');
+
+	await rerender({ fit: true });
+	const fit = page.getByTestId('fit').element();
+	const list = nav().getByRole('list').element();
+	expect(rect(fit).width, 'the trail takes its own width').toBeGreaterThan(0);
+	expect(rect(fit).width).toBeCloseTo(rect(list).width, 0);
+});
 
 test('axe finds nothing in either theme, wide and narrow, in both variants, with every kind, a status and both triggers', async () => {
 	const items: BreadcrumbItem[] = [

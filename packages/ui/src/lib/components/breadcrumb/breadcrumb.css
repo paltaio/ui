@@ -3,17 +3,19 @@
 @layer palta.components {
 	/*
 	 * An inline-size container takes its width from its parent, never from its items, so in a flex
-	 * row it grows into the free space.
+	 * row it grows into the free space. The styling hooks read here and below with a fallback are
+	 * declared on no element of the trail, so a value set on any ancestor reaches it.
 	 */
 	.palta-breadcrumb {
 		--palta-breadcrumb-item-max: 12em;
 		--palta-breadcrumb-ancestor: var(--palta-color-content-tertiary);
+		--palta-breadcrumb-crumb: var(--palta-breadcrumb-crumb-size, var(--palta-space-6));
 
-		container: palta-breadcrumb / inline-size;
+		container: palta-breadcrumb / var(--palta-breadcrumb-container, inline-size);
 		flex: 1 1 auto;
 		min-inline-size: 0;
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
+		font-size: var(--palta-breadcrumb-text, var(--palta-text-small));
+		line-height: var(--palta-breadcrumb-leading, var(--palta-leading-small));
 	}
 
 	/* Items stretch to the row's height and center their content, so every item starts at its top. */
@@ -59,7 +61,7 @@
 		align-items: center;
 		gap: calc(var(--palta-space-1) * 1.5);
 		min-inline-size: 0;
-		block-size: var(--palta-space-6);
+		block-size: var(--palta-breadcrumb-crumb);
 		border-radius: var(--palta-radius-sm);
 		color: var(--palta-breadcrumb-ancestor);
 		white-space: nowrap;
@@ -81,7 +83,7 @@
 	}
 
 	.palta-breadcrumb-crumb[aria-current] {
-		color: var(--palta-color-content-primary);
+		color: var(--palta-breadcrumb-current, var(--palta-color-content-primary));
 		font-weight: var(--palta-weight-medium);
 	}
 
@@ -98,6 +100,8 @@
 		max-inline-size: calc(2 * var(--palta-breadcrumb-item-max));
 	}
 
+	/* Ending at the parent: the current item is hidden from view and kept for assistive tech. */
+	.palta-breadcrumb[data-end='parent'] .palta-breadcrumb-item[data-current],
 	.palta-breadcrumb-status {
 		position: absolute;
 		inline-size: 1px;
@@ -105,6 +109,11 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+
+	/* Its crumb starts at its top, so the clipped box stays inside the row. */
+	.palta-breadcrumb[data-end='parent'] .palta-breadcrumb-item[data-current] {
+		align-items: flex-start;
 	}
 
 	.palta-breadcrumb-icon,
@@ -131,6 +140,13 @@
 		color: var(--palta-color-content-disabled);
 	}
 
+	/* The current item is always the last in the list, so its parent is the one before it. */
+	.palta-breadcrumb[data-end='parent']
+		.palta-breadcrumb-item:nth-last-child(2)
+		> .palta-breadcrumb-separator {
+		display: var(--palta-breadcrumb-end-separator, none);
+	}
+
 	.palta-breadcrumb-separator:dir(rtl),
 	.palta-breadcrumb-more-separator:dir(rtl) {
 		scale: -1 1;
@@ -142,9 +158,9 @@
 
 	/* The trigger takes the crumbs' size and corners, so every hover fill in the trail matches. */
 	.palta-breadcrumb-more .palta-button.palta-breadcrumb-trigger[data-icon-only] {
-		inline-size: var(--palta-space-6);
-		min-inline-size: var(--palta-space-6);
-		block-size: var(--palta-space-6);
+		inline-size: var(--palta-breadcrumb-crumb);
+		min-inline-size: var(--palta-breadcrumb-crumb);
+		block-size: var(--palta-breadcrumb-crumb);
 		border-radius: var(--palta-radius-sm);
 	}
 
@@ -255,8 +271,18 @@
 		color: var(--palta-color-status-disabled);
 	}
 
-	/* A 40px hit area that grows up and down only, so neighbors never overlap. */
+	/*
+	 * Crumbs and triggers at least 24px tall, whatever the crumb size hook says, and a hit area 8px
+	 * above and below them: at least 40px, growing up and down only, so neighbors never overlap.
+	 */
 	@media (pointer: coarse) {
+		.palta-breadcrumb {
+			--palta-breadcrumb-crumb: max(
+				var(--palta-breadcrumb-crumb-size, var(--palta-space-6)),
+				var(--palta-space-6)
+			);
+		}
+
 		:is(a, button).palta-breadcrumb-crumb,
 		.palta-breadcrumb-trigger {
 			position: relative;

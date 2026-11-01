@@ -215,6 +215,8 @@ Without `duration` and `easing` the width animates over `--palta-duration-panel`
 
 The three parts of the panel, top to bottom. `Sidebar.Header` and `Sidebar.Footer` render a `<div>` that keeps its height; put a `Sidebar.Menu` in them, such as a workspace row or the signed-in user. `Sidebar.Content` takes the height left and scrolls through a `ScrollArea` that fades its edges. The `ScrollArea` stays out of the tab order: each row scrolls into view as it takes focus. Put `Sidebar.Group`s and `Sidebar.Menu`s in it.
 
+Beside the page, `Sidebar.Header` has `--palta-gap-canvas` plus `--palta-space-4` (26px) above its first row, so a row `--palta-control-md` (32px) tall centers on the first line of a `PageHeader` 32rem wide or wider at the top of `Sidebar.Inset`. Make a custom header row, such as a brand or a switcher, 32px tall with its items centered. In the sheet the header has `--palta-space-2` above it, as on its other sides.
+
 ## Sidebar.Group
 
 | Prop           | Type                      | Default | Notes                                                             |

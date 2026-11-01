@@ -3,7 +3,12 @@
 `Breadcrumb` is a one-line trail of where the reader is, such as a project and a session, or the chain of parents of the node a view shows. Every item but the last is a way back up; the last is the current one.
 
 ```ts
-import { Breadcrumb, type BreadcrumbItem, type BreadcrumbVariant } from '@palta/ui';
+import {
+	Breadcrumb,
+	type BreadcrumbEnd,
+	type BreadcrumbItem,
+	type BreadcrumbVariant
+} from '@palta/ui';
 ```
 
 ## Examples
@@ -37,19 +42,22 @@ The default `plain` trail is text crumbs with slashes between them, the ancestor
 
 Place a page's trail before `<main>`. With two trails on one page, give them different names, such as "Breadcrumb" and "Folder path".
 
+Beside a heading that names the page, `end="parent"` ends the trail at its parent on screen. The current item stays in the list with `aria-current`, so a screen reader still hears the trail end at the page, and only its view is hidden, along with the separator after the parent. A `Breadcrumb` in a `PageHeader`'s `context` ends at its parent unless it sets `end`.
+
 ## Props
 
-Renders a `<nav>`, which gets the attributes it does not name. With no items it renders nothing.
+Renders a `<nav>`, which gets the attributes it does not name. With no items, or one item and `end="parent"`, it renders nothing.
 
-| Prop       | Type                   | Default        | Notes                                                                 |
-| ---------- | ---------------------- | -------------- | --------------------------------------------------------------------- |
-| `items`    | `BreadcrumbItem[]`     |                | Required. From the top of the trail; the last item is the current one |
-| `label`    | `string`               | `'Breadcrumb'` | The landmark's name. An `aria-labelledby` attribute replaces it       |
-| `current`  | `'page' \| 'location'` | `'page'`       | `aria-current` of the last item. `location` for a path inside a panel |
-| `maxItems` | `number`               | `4`            | Slots shown at most, the menu trigger counting as one. At least 4     |
-| `tooltips` | `boolean`              | `true`         | A tooltip with the full text on every link and button item            |
-| `variant`  | `'plain' \| 'well'`    | `'plain'`      | How the trail is drawn. Exported as `BreadcrumbVariant`               |
-| `ref`      | `HTMLElement`          |                | Bindable, the `nav`                                                   |
+| Prop       | Type                    | Default                                               | Notes                                                                  |
+| ---------- | ----------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| `items`    | `BreadcrumbItem[]`      |                                                       | Required. From the top of the trail; the last item is the current one  |
+| `label`    | `string`                | `'Breadcrumb'`                                        | The landmark's name. An `aria-labelledby` attribute replaces it        |
+| `current`  | `'page' \| 'location'`  | `'page'`                                              | `aria-current` of the last item. `location` for a path inside a panel  |
+| `maxItems` | `number`                | `4`                                                   | Slots shown at most, the menu trigger counting as one. At least 4      |
+| `tooltips` | `boolean`               | `true`                                                | A tooltip with the full text on every link and button item             |
+| `variant`  | `'plain' \| 'well'`     | `'plain'`                                             | How the trail is drawn. Exported as `BreadcrumbVariant`                |
+| `end`      | `'current' \| 'parent'` | `'current'`, `'parent'` in a `PageHeader`'s `context` | `parent` hides the current item from view. Exported as `BreadcrumbEnd` |
+| `ref`      | `HTMLElement`           |                                                       | Bindable, the `nav`                                                    |
 
 `BreadcrumbItem`:
 
@@ -93,9 +101,15 @@ A status is in the item's name in words, as `Test writer, Failed`; the icon and 
 
 ## Styling hooks
 
-- Root: `data-slot="breadcrumb"`, `data-variant`. List: `data-slot="breadcrumb-list"`.
+- Root: `data-slot="breadcrumb"`, `data-variant`, and `data-end="parent"` while the trail ends at its parent. List: `data-slot="breadcrumb-list"`.
 - Item: `data-slot="breadcrumb-item"`, `data-current` on the last, `data-narrow="hide"` on the items the narrow trail hides.
 - Inside an item: `breadcrumb-link`, `breadcrumb-button`, `breadcrumb-text` or `breadcrumb-current`, holding `breadcrumb-icon` (with `data-status`), `breadcrumb-label` and `breadcrumb-status`, then `breadcrumb-separator`.
 - Menu: `data-slot="breadcrumb-more"` with `data-more="count"` or `data-more="narrow"`, then `breadcrumb-more-separator`.
 - `--palta-breadcrumb-item-max`: the widest an ancestor's label gets, read on the root.
+- Set on any element around the trail, and read with these defaults:
+  - `--palta-breadcrumb-text` and `--palta-breadcrumb-leading`: the font size and line height, `--palta-text-small` and `--palta-leading-small`.
+  - `--palta-breadcrumb-crumb-size`: the height of every crumb and menu button, and the menu buttons' width, `--palta-space-6` (24px). On touch screens crumbs stay at least 24px tall whatever it says.
+  - `--palta-breadcrumb-current`: the current item's color, `--palta-color-content-primary`.
+  - `--palta-breadcrumb-container`: the `nav`'s `container-type`, `inline-size`. `normal` makes the trail as wide as its items and turns the narrow trail off.
+  - `--palta-breadcrumb-end-separator`: the `display` of the separator after the parent when the trail ends there, `none`. `flex` shows it, for a trail that runs into a title on the same line.
 - Messages: `breadcrumb` names the landmark, `breadcrumbMore` names the menu buttons.

@@ -4,8 +4,10 @@ import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { outline, rowRing } from '../style.test.utils.js';
+import { slot } from '../shared.test.utils.js';
+import { near, outline, rowRing } from '../style.test.utils.js';
 import SidebarHarness, { long, restore } from './SidebarHarness.test.svelte';
+import SidebarPageHeaderHarness from './SidebarPageHeaderHarness.test.svelte';
 import SidebarScopeHarness from './SidebarScopeHarness.test.svelte';
 import SidebarTrigger from './SidebarTrigger.svelte';
 import { box, panel, token, trigger } from './sidebar.test.utils.js';
@@ -699,6 +701,22 @@ test('on a coarse pointer, rows take the row height of the density, collapsed to
 			expect(box(icon).left + box(icon).width / 2).toBe(center);
 		}
 	}
+});
+
+test("the header's first row centers on the first line of a page header at the top of the inset, expanded and collapsed", async () => {
+	const width = innerWidth,
+		height = innerHeight;
+	onTestFinished(() => page.viewport(width, height));
+	await page.viewport(1280, 800);
+	const { rerender } = await render(SidebarPageHeaderHarness);
+	const middle = (node: Element) => box(node).top + box(node).height / 2;
+
+	await expect.element(nav()).toHaveAttribute('data-state', 'expanded');
+	near(middle(link('Overview').element()), middle(slot('page-header-context')), 'expanded');
+
+	await rerender({ open: false });
+	await expect.element(nav()).toHaveAttribute('data-state', 'collapsed');
+	near(middle(link('Overview').element()), middle(slot('page-header-context')), 'collapsed');
 });
 
 test('right to left, the panel sits on the right, its tooltips open to the left, and the trigger icon mirrors', async () => {
