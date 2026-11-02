@@ -190,13 +190,17 @@
 	}
 
 	/*
-	 * The buttons sit 4px from the callout's edge, so the focus ring is drawn inside them, in their
-	 * text color, which shows on every variant's fill.
+	 * The buttons sit 4px from the callout's edge, so the focus ring is drawn inside them. Inside a
+	 * primary or danger fill the ring takes the text color, which contrasts with the fill.
 	 */
 	.palta-callout-actions .palta-button:focus-visible,
 	.palta-callout-content > .palta-callout-dismiss:focus-visible {
-		outline-color: currentColor;
 		outline-offset: -2px;
+	}
+
+	.palta-callout-actions
+		.palta-button:is([data-variant='primary'], [data-variant='danger']):focus-visible {
+		outline-color: currentColor;
 	}
 
 	/* Too narrow to run in: the title takes its own line. */

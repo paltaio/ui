@@ -2,9 +2,8 @@
 
 @layer palta.components {
 	/*
-	 * The fill, edge, sizes, and hover, press, open, focus, and disabled looks come from button.css.
-	 * A soft trigger takes the edge of a field at rest and on hover, and its focus ring from
-	 * input.css.
+	 * The fill, edge, sizes, and hover, press, open, and disabled looks come from button.css, and
+	 * the focus ring from input.css. A soft trigger takes the edge of a field at rest and on hover.
 	 */
 	.palta-select-trigger {
 		text-align: start;
@@ -56,10 +55,6 @@
 			color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
 		content: '';
 		pointer-events: none;
-	}
-
-	.palta-select-trigger[data-variant='ghost'][aria-invalid='true']:focus-visible {
-		outline-color: var(--palta-color-status-danger);
 	}
 
 	/* Holds the trigger and the input the form reads, so the input can sit along the trigger. */

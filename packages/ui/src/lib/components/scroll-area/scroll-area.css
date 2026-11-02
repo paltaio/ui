@@ -100,7 +100,7 @@
 	 * The scrollbars are siblings of the viewport and stay unmasked.
 	 */
 	.palta-scroll-area[data-fade]:has(> .palta-scroll-area-viewport:focus-visible) {
-		outline: 2px solid var(--palta-color-accent);
+		outline: 2px solid var(--palta-color-focus);
 		outline-offset: -2px;
 	}
 

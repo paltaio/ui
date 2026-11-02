@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { iconSearch } from '../../icons/index.js';
-import { computed, outline, resolve, settle } from '../style.test.utils.js';
+import { computed, fieldRing, outline, resolve, settle } from '../style.test.utils.js';
 import CopyEndHarness from './CopyEndHarness.test.svelte';
 import Input from './Input.svelte';
 import InputHarness from './InputHarness.test.svelte';
@@ -16,9 +16,6 @@ const box = (control: Element) => {
 	return node;
 };
 const rect = (element: Element) => element.getBoundingClientRect();
-
-const mix = (color: string, amount: number, node: Element) =>
-	resolve(`color-mix(in oklab, var(${color}) ${amount}%, transparent)`, node);
 
 /** The edge of a field: the color of its 1px border, and the shadow under it. */
 const edge = (node: Element) => {
@@ -67,7 +64,7 @@ test('each size is as tall as the Button of that size', async () => {
 	expect(box(field('Medium field').element()).dataset.size).toBe('md');
 });
 
-test('focus draws the 2px ring of a Button, 1px out, in the accent at 45%, and keeps the edge', async () => {
+test('focus draws the 2px focus ring on the edge, in the focus color, and keeps the edge', async () => {
 	await render(InputHarness);
 	const control = field('Small field');
 	const node = box(control.element());
@@ -77,7 +74,7 @@ test('focus draws the 2px ring of a Button, 1px out, in the accent at 45%, and k
 	(control.element() as HTMLElement).focus();
 	await expect.element(control).toHaveFocus();
 	await settle(node);
-	expect(outline(node)).toEqual(['solid', '2px', '1px', mix('--palta-color-accent', 45, node)]);
+	expect(outline(node)).toEqual(fieldRing('var(--palta-color-focus)', node));
 	expect(edge(node)).toEqual(rest);
 	expect(getComputedStyle(control.element()).outlineStyle).toBe('none');
 });
@@ -137,7 +134,7 @@ test('a read-only field takes focus but no text, and has a flat edge, no fill, a
 	await expect.element(control).toHaveFocus();
 	await userEvent.keyboard('x');
 	await expect.element(control).toHaveValue('h-7f3a91c2');
-	expect(outline(node)).toEqual(['solid', '2px', '1px', mix('--palta-color-accent', 45, node)]);
+	expect(outline(node)).toEqual(fieldRing('var(--palta-color-focus)', node));
 });
 
 test('aria-invalid turns the edge and the focus ring to danger', async () => {
@@ -154,12 +151,7 @@ test('aria-invalid turns the edge and the focus ring to danger', async () => {
 	await invalid.click();
 	await expect.element(invalid).toHaveFocus();
 	await settle(node);
-	expect(outline(node)).toEqual([
-		'solid',
-		'2px',
-		'1px',
-		mix('--palta-color-status-danger', 60, node)
-	]);
+	expect(outline(node)).toEqual(fieldRing('var(--palta-color-focus-danger)', node));
 });
 
 test('hover turns the edge to the hover edge color and keeps the fill; an invalid field keeps its danger edge', async (context) => {
@@ -213,9 +205,9 @@ test('the focus ring of a field and of a soft Select trigger reaches 3:1 against
 			for (const control of controls) {
 				(control as HTMLElement).focus({ focusVisible: true });
 				const node = control.closest('[data-slot="input"]') ?? control;
-				const ring = getComputedStyle(node).outlineColor;
-				expect(ring).toBe(mix('--palta-color-accent', 45, node));
-				expect(contrast(paint(backdrop), paint(backdrop, ring))).toBeGreaterThanOrEqual(3);
+				const color = getComputedStyle(node).outlineColor;
+				expect(color).toBe(resolve('var(--palta-color-focus)', node));
+				expect(contrast(paint(backdrop), paint(backdrop, color))).toBeGreaterThanOrEqual(3);
 			}
 			await unmount();
 		}

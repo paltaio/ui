@@ -85,8 +85,13 @@
 
 	.palta-button-group > .palta-button:focus-visible {
 		z-index: 1;
-		outline-color: currentColor;
 		outline-offset: -2px;
+	}
+
+	/* Inside a primary or danger fill, the ring takes the text color, which contrasts with the fill. */
+	.palta-button-group:is([data-variant='primary'], [data-variant='danger'])
+		> .palta-button:focus-visible {
+		outline-color: currentColor;
 	}
 
 	.palta-button-group > .palta-button + .palta-button::before {

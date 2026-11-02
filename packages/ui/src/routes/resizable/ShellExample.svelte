@@ -202,6 +202,12 @@ screen opens as a sheet.
 		scale: 1 1;
 	}
 
+	/* The panel clips at its top edge, where these buttons sit, so their ring is drawn inside. */
+	.bar :global(.palta-button:focus-visible),
+	.details-header :global(.palta-button:focus-visible) {
+		outline-offset: -2px;
+	}
+
 	h3 {
 		min-inline-size: 0;
 		margin: 0;

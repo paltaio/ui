@@ -3,6 +3,7 @@
 	import Config from '../../config/Config.svelte';
 	import Button from '../button/Button.svelte';
 	import * as Tabs from './index.js';
+	import type { ButtonVariant } from '../button/context.js';
 	import type { TabsActivation, TabsOrientation, TabsVariant } from './types.js';
 
 	let {
@@ -29,6 +30,7 @@
 		terminals,
 		files = true,
 		end = true,
+		endVariant = 'ghost',
 		onClose,
 		keep,
 		choose,
@@ -75,6 +77,8 @@
 		files?: boolean;
 		/** Renders the "New terminal" button. */
 		end?: boolean;
+		/** The variant of the "New terminal" button. */
+		endVariant?: ButtonVariant;
 		/** Called with the value of each close request. */
 		onClose?: (value: string) => void;
 		/** The value of a tab whose close is refused: it stays. */
@@ -138,7 +142,7 @@
 </script>
 
 {#snippet newTerminal()}
-	<Button variant="ghost" size={size ?? 'md'} onclick={add}>New terminal</Button>
+	<Button variant={endVariant} size={size ?? 'md'} onclick={add}>New terminal</Button>
 {/snippet}
 
 <input aria-label="Start" />

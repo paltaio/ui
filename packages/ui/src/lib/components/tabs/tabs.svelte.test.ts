@@ -3,6 +3,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frame } from '../shared.test.utils.js';
+import { resolve } from '../style.test.utils.js';
 import {
 	closeButton,
 	expectOn,
@@ -703,6 +704,26 @@ test('a closable tab that is disabled, in a segmented list, or under a root with
 
 	await render(TabsHarness, { terminals: 3, unhandled: true });
 	plain('Terminal 2');
+});
+
+test('a focused end button has its text color as the ring when primary or danger, and the focus color when ghost', async () => {
+	const { rerender } = await render(TabsHarness, { terminals: 1 });
+	const button = page.getByRole('button', { name: 'New terminal' });
+	const ring = () => getComputedStyle(button.element()).outlineColor;
+	const focusEnd = async () => {
+		await tabIn();
+		await userEvent.tab();
+		await expect.element(button).toHaveFocus();
+	};
+
+	for (const endVariant of ['primary', 'danger'] as const) {
+		await rerender({ endVariant });
+		await focusEnd();
+		expect(ring(), endVariant).toBe(getComputedStyle(button.element()).color);
+	}
+	await rerender({ endVariant: 'ghost' });
+	await focusEnd();
+	expect(ring()).toBe(resolve('var(--palta-color-focus)', button.element()));
 });
 
 test('end added to a line list and taken away keeps the focused tab; a segmented or vertical list ignores it', async () => {

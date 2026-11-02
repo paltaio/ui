@@ -1,8 +1,8 @@
 <!--
-Without `values`, one Label with the given props, and with `actions` a menu of "Rename" and
-"Remove". With `values`, one LabelText per value, each in its own line box `line-<index>`; with
-`custom`, every label renders through a snippet that shows its kind and id, and its `href` in
-`data-href`.
+A Start field, then: without `values`, one Label with the given props, and with `actions` a menu
+of "Rename" and "Remove". With `values`, one LabelText per value, each in its own line box
+`line-<index>`; with `custom`, every label renders through a snippet that shows its kind and id,
+and its `href` in `data-href`.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
@@ -29,6 +29,8 @@ Without `values`, one Label with the given props, and with `actions` a menu of "
 	<DropdownMenu.Item>Rename</DropdownMenu.Item>
 	<DropdownMenu.Item>Remove</DropdownMenu.Item>
 {/snippet}
+
+<input aria-label="Start" />
 
 <div
 	style="padding: 16px; font-size: 16px; line-height: 1.5"

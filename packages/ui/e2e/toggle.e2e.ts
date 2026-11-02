@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { waitForAnimations } from './animation.js';
-import { openForced, still } from './forced-colors.js';
+import { openForced, probe, still } from './forced-colors.js';
 import { blur, example, open } from './gallery.js';
 
 /**
@@ -72,4 +72,28 @@ test('in forced colors a pressed soft or ghost Toggle looks different from when 
 		await expect(toggle, variant).toHaveAttribute('aria-pressed', 'true');
 		expect.soft((await still(toggle)).equals(off), `${variant}: same pixels`).toBe(false);
 	}
+});
+
+test('in forced colors a focused Toggle has a 2px CanvasText ring on its edge', async ({
+	page
+}) => {
+	await openForced(page, '/toggle');
+	const toggles = example(page, 'Variants').getByRole('button', { name: 'Wrap lines' });
+	await toggles.nth(1).focus();
+	await page.keyboard.press('Shift+Tab');
+	const toggle = toggles.nth(0);
+	await expect(toggle).toBeFocused();
+
+	const ring = await toggle.evaluate((node) => {
+		const s = getComputedStyle(node);
+		return {
+			visible: node.matches(':focus-visible'),
+			style: s.outlineStyle,
+			width: s.outlineWidth,
+			offset: s.outlineOffset,
+			color: s.outlineColor
+		};
+	});
+	const { color } = await probe(page, 'color: CanvasText');
+	expect(ring).toEqual({ visible: true, style: 'solid', width: '2px', offset: '0px', color });
 });

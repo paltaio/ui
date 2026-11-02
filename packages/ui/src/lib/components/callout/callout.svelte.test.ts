@@ -9,7 +9,7 @@ import {
 	iconStatusWarningFill
 } from '../../icons/index.js';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { focus, markup, slot } from '../shared.test.utils.js';
+import { focus, markup, slot, tab } from '../shared.test.utils.js';
 import { near, rect, resolve } from '../style.test.utils.js';
 import Callout from './Callout.svelte';
 import CalloutFocusHarness from './CalloutFocusHarness.test.svelte';
@@ -367,6 +367,33 @@ test('a 60-character unbroken word wraps inside a 240px callout', async () => {
 	const root = slot('callout');
 
 	expect(root.scrollWidth).toBe(root.clientWidth);
+});
+
+test('a focused primary or danger action has its text color as the ring, and a soft action and Dismiss the focus color', async () => {
+	const { rerender } = await render(CalloutLayoutHarness, {
+		width: 600,
+		second: 'Details',
+		dismiss: true
+	});
+	const ring = (node: Element) => getComputedStyle(node).outlineColor;
+
+	for (const variant of ['primary', 'danger'] as const) {
+		await rerender({ variant });
+		await tab(retry());
+		expect(ring(retry().element()), variant).toBe(getComputedStyle(retry().element()).color);
+	}
+
+	const details = page.getByRole('button', { name: 'Details', exact: true });
+	await userEvent.tab();
+	await expect.element(details).toHaveFocus();
+	expect(ring(details.element()), 'soft').toBe(
+		resolve('var(--palta-color-focus)', details.element())
+	);
+	await userEvent.tab();
+	await expect.element(dismiss()).toHaveFocus();
+	expect(ring(dismiss().element()), 'Dismiss').toBe(
+		resolve('var(--palta-color-focus)', dismiss().element())
+	);
 });
 
 test('has no axe violations in both themes', async () => {

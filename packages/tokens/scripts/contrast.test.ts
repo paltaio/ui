@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { mix } from './color.ts';
 import { tokensJson } from './json.ts';
-import { readSteps } from './resolver.ts';
+import { readSteps, type Input } from './resolver.ts';
 import type { Color, TokenEntry } from './types.ts';
 
 const steps = await readSteps(join(import.meta.dir, '../src/palta.resolver.json'));
@@ -43,11 +43,14 @@ function luminance(rgb: Rgb): number {
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** WCAG 2.x contrast ratio of `color` painted over `backdrop`. */
-function contrast(color: Color, backdrop: Rgb): number {
-	const [high, low] = [luminance(over(color, backdrop)), luminance(backdrop)].sort((x, y) => y - x);
+/** WCAG 2.x contrast ratio of two opaque colors. */
+function ratio(a: Rgb, b: Rgb): number {
+	const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
 	return (high + 0.05) / (low + 0.05);
 }
+
+/** WCAG 2.x contrast ratio of `color` painted over `backdrop`. */
+const contrast = (color: Color, backdrop: Rgb) => ratio(over(color, backdrop), backdrop);
 
 const SURFACES = ['base', 'canvas', 'card', 'overlay'];
 
@@ -60,7 +63,10 @@ interface Pair {
  * The pairs below `min`, in every permutation of `tokens.json`. Theme and accent set these colors;
  * density and font set none.
  */
-function below(min: number, pairs: (color: (path: string) => Color) => Pair[]): string[] {
+function below(
+	min: number,
+	pairs: (color: (path: string) => Color, input: Input) => Pair[]
+): string[] {
 	const failures = new Set<string>();
 	for (const { input, tokens } of json.permutations) {
 		const color = (path: string) => {
@@ -68,9 +74,9 @@ function below(min: number, pairs: (color: (path: string) => Color) => Pair[]): 
 			if (token?.type !== 'color') throw new Error(`${path} is not a color`);
 			return token.value;
 		};
-		for (const { label, ratio } of pairs(color)) {
-			if (ratio < min) {
-				failures.add(`${input.theme} ${input.accent}: ${label} is ${ratio.toFixed(2)}:1`);
+		for (const { label, ratio: value } of pairs(color, input)) {
+			if (value < min) {
+				failures.add(`${input.theme} ${input.accent}: ${label} is ${value.toFixed(2)}:1`);
 			}
 		}
 	}
@@ -129,6 +135,48 @@ describe('contrast', () => {
 				];
 			})
 		);
+		expect(failures).toEqual([]);
+	});
+
+	/*
+	 * A control's ring is drawn on its edge, over the surface, where it touches the fill of a
+	 * Primary or Danger button. In the neutral accent the action fill is close to the ring color, so
+	 * the ring must stand apart from it too; a colored fill is measured against the surface only.
+	 * The checked segment and the segmented Tabs pill draw their ring inside the pill:
+	 * `control-fill-on` over the `control-fill` track.
+	 */
+	test('the focus ring is at least 3:1 against every surface, inside the checked pill and, in the neutral accent, against the action fill', () => {
+		const failures = [
+			...below(3, (color, { accent }) =>
+				SURFACES.flatMap((name) => {
+					const plain = surface(color, name);
+					const focus = over(color('color.focus'), plain);
+					const pairs = [{ label: `color.focus on surface.${name}`, ratio: ratio(focus, plain) }];
+					if (accent === 'neutral') {
+						pairs.push({
+							label: `color.focus over surface.${name} against color.action`,
+							ratio: ratio(focus, over(color('color.action'), plain))
+						});
+					}
+					return pairs;
+				})
+			),
+			...below(3, (color) =>
+				SURFACES.map((name) => {
+					const track = over(color('color.control-fill'), surface(color, name));
+					return {
+						label: `color.focus on the checked pill over surface.${name}`,
+						ratio: contrast(color('color.focus'), over(color('color.control-fill-on'), track))
+					};
+				})
+			),
+			...below(3, (color) =>
+				SURFACES.map((name) => ({
+					label: `color.focus-danger on surface.${name}`,
+					ratio: contrast(color('color.focus-danger'), surface(color, name))
+				}))
+			)
+		];
 		expect(failures).toEqual([]);
 	});
 

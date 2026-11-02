@@ -122,8 +122,8 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 - The text never runs under the icon or the `end` content: they sit beside the `<input>` in the box, on the matching sides in a right-to-left page.
 - A press on the box or the icon puts the caret in the field. A press on a button or link in `end` does not.
 - Hover, on a pointer that can hover, turns the edge of an enabled field to `--palta-color-control-edge-hover`; an invalid field keeps its danger edge.
-- Focus, from the keyboard or a click, draws the 2px focus ring of `Button` just outside the edge, in `--palta-color-accent` at 45%. Focus changes no size or position.
-- `aria-invalid="true"` turns the edge and the focus ring to danger. Pair it with a message, such as the `error` of a `Field`.
+- Focus, from the keyboard or a click, draws the 2px focus ring just outside the edge, in `--palta-color-focus`. Focus changes no size or position.
+- `aria-invalid="true"` turns the edge to danger and the focus ring to `--palta-color-focus-danger`. Pair it with a message, such as the `error` of a `Field`.
 - `disabled` gives the field a flat `--palta-color-border-subtle` edge and text in `--palta-color-content-disabled`. `readonly` gives it a flat edge that hover and `aria-invalid` recolor, no fill, and the value in the secondary color.
 - `disabled` also dims a ghost `Button` or a `Kbd` in `end` to `--palta-color-content-disabled`, and disables nothing there: a button in `end` stays pressable until it gets `disabled` too.
 - `number` fields use tabular digits. The browser's own clear button in `search` fields is hidden; put a clear button in `end`.

@@ -82,7 +82,7 @@ Other attributes, such as `name`, `value`, `disabled`, `id`, `aria-describedby`,
 - The track fades to its new fill over `--palta-duration-quick`.
 - Under reduced motion the thumb moves at once and a press does not stretch it.
 - Hover, on a pointer that can hover, lightens the thumb and turns the edge of the track to `--palta-color-control-edge-hover`. Focus from the keyboard draws the focus ring of `Input` around the track.
-- `aria-invalid="true"` turns the edge of the track and the focus ring to danger.
+- `aria-invalid="true"` turns the edge of the track to danger and the focus ring to `--palta-color-focus-danger`.
 
 ## Keyboard
 

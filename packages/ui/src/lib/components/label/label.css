@@ -114,6 +114,11 @@
 		color: var(--palta-color-content-primary);
 	}
 
+	/* Inside the button, so the ring stays off the name before it. */
+	.palta-label-more:focus-visible {
+		outline-offset: -2px;
+	}
+
 	/* A thin track on the straight part of the bottom edge, as an Attachment's. */
 	.palta-label-progress {
 		position: absolute;

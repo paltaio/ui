@@ -207,18 +207,17 @@
 		}
 	}
 
-	/* The focus ring of a field, which a soft Select trigger takes too. */
+	/* The focus ring of a field, which a Select trigger takes too. */
 	.palta-input:has(> .palta-input-control:focus-visible),
 	.palta-textarea:focus-visible,
 	.palta-select:has(> select:focus-visible),
 	.palta-checkbox:focus-visible,
 	.palta-radio:focus-visible,
 	.palta-switch-input:focus-visible,
-	.palta-select-trigger[data-variant='soft']:focus-visible,
+	.palta-select-trigger:focus-visible,
 	.palta-editable-text:has(> .palta-editable-text-input:focus-visible),
 	.palta-editable-text:has(> .palta-editable-text-preview:focus-visible) {
-		outline: 2px solid color-mix(in oklab, var(--palta-color-accent) 45%, transparent);
-		outline-offset: 1px;
+		outline: 2px solid var(--palta-color-focus);
 	}
 
 	/*
@@ -241,8 +240,8 @@
 	.palta-checkbox[aria-invalid='true']:focus-visible,
 	.palta-switch-input[aria-invalid='true']:focus-visible,
 	.palta-radio-group[aria-invalid='true'] .palta-radio:focus-visible,
-	.palta-select-trigger[data-variant='soft'][aria-invalid='true']:focus-visible {
-		outline-color: color-mix(in oklab, var(--palta-color-status-danger) 60%, transparent);
+	.palta-select-trigger[aria-invalid='true']:focus-visible {
+		outline-color: var(--palta-color-focus-danger);
 	}
 
 	.palta-input:has(> .palta-input-control[readonly]),

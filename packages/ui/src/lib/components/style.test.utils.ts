@@ -50,12 +50,33 @@ export const outline = (node: Element) => {
 	return [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor];
 };
 
+/** The box the focus ring covers: the border box grown by the outline offset and width. */
+export function ringBox(node: Element) {
+	const box = node.getBoundingClientRect();
+	const style = getComputedStyle(node);
+	const out = Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
+	return {
+		left: box.left - out,
+		top: box.top - out,
+		right: box.right + out,
+		bottom: box.bottom + out
+	};
+}
+
 /** The focus ring of a list row, `outline: 1px solid var(--palta-focus-line)` at -1px. */
 export const rowRing = (node: Element) => [
 	'solid',
 	'1px',
 	'-1px',
 	resolve('var(--palta-focus-line)', node)
+];
+
+/** The focus ring of a field: 2px on its edge, in the given color. */
+export const fieldRing = (color: string, node: Element) => [
+	'solid',
+	'2px',
+	'0px',
+	resolve(color, node)
 ];
 
 /** The box inside the border and padding of an element, in viewport coordinates. */

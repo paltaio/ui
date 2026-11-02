@@ -26,7 +26,7 @@
 	}
 
 	:focus-visible {
-		outline: 2px solid var(--palta-color-accent);
+		outline: 2px solid var(--palta-color-focus);
 		outline-offset: 0;
 	}
 

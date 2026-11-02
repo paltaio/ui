@@ -4,7 +4,7 @@ import { commands, page, server, userEvent, type Locator } from 'vitest/browser'
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { at, focus, frame, parkMouse, press, start, tab } from '../shared.test.utils.js';
-import { outline, transitions } from '../style.test.utils.js';
+import { fieldRing, outline, transitions } from '../style.test.utils.js';
 import SelectHarness from './SelectHarness.test.svelte';
 import SelectItem from './SelectItem.svelte';
 import { content, highlighted, listbox, option, trigger, value } from './select.test.utils.js';
@@ -106,7 +106,7 @@ test('the trigger has aria-haspopup="listbox", and while open takes the look of 
 	expect(await look(node)).toEqual(closed);
 });
 
-test('a soft trigger has the focus ring of the Input next to it, and a ghost one that of the Button', async () => {
+test('every trigger has the focus ring of the field next to it', async () => {
 	const { rerender } = await render(SelectHarness);
 	const node = trigger().element();
 	const input = page.getByRole('textbox', { name: 'Host' });
@@ -115,17 +115,12 @@ test('a soft trigger has the focus ring of the Input next to it, and a ghost one
 	const soft = outline(node);
 	await userEvent.tab();
 	await expect.element(input).toHaveFocus();
-	expect(soft).toEqual(outline(input.element().parentElement!));
+	const field = outline(input.element().parentElement!);
+	expect(soft).toEqual(field);
 
 	await rerender({ variant: 'ghost' });
 	await tab(trigger());
-	const ghost = outline(node);
-	await userEvent.tab();
-	await userEvent.tab();
-	const button = page.getByRole('button', { name: 'Add' });
-	await expect.element(button).toHaveFocus();
-	expect(ghost).toEqual(outline(button.element()));
-	expect(ghost).not.toEqual(soft);
+	expect(outline(node)).toEqual(field);
 });
 
 test('an invalid trigger has a danger edge, and a danger focus ring', async () => {
@@ -140,12 +135,11 @@ test('an invalid trigger has a danger edge, and a danger focus ring', async () =
 	expect(edge.boxShadow).toBe(getComputedStyle(danger).boxShadow);
 
 	await tab(trigger());
-	danger.style.color = 'color-mix(in oklab, var(--palta-color-status-danger) 60%, transparent)';
-	expect(outline(node)).toEqual(['solid', '2px', '1px', getComputedStyle(danger).color]);
+	const ring = fieldRing('var(--palta-color-focus-danger)', node);
+	expect(outline(node)).toEqual(ring);
 
 	await rerender({ variant: 'ghost' });
-	danger.style.color = 'var(--palta-color-status-danger)';
-	expect(getComputedStyle(node).outlineColor).toBe(getComputedStyle(danger).color);
+	expect(getComputedStyle(node).outlineColor).toBe(ring[3]);
 });
 
 test('Enter opens the list, named by the field label, with focus kept on the trigger and the first enabled option highlighted', async () => {

@@ -19,9 +19,9 @@
 		box-shadow: inset 0 0 0 1px var(--palta-color-border-default);
 	}
 
-	/* Covers the ring and one pixel outside it, so focus shows one 2px line over the edge. */
+	/* Covers the 1px edge and the pixel inside it, so focus shows as one 2px line. */
 	.palta-question:focus-visible {
-		outline-offset: -1px;
+		outline-offset: -2px;
 	}
 
 	.palta-question-header {

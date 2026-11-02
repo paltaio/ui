@@ -3,6 +3,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconAttach } from '../../icons/index.js';
 import type { ComposerValue, LabelValue } from '../../index.js';
+import { tab } from '../shared.test.utils.js';
+import { ringBox } from '../style.test.utils.js';
 import LabelHarness from './LabelHarness.test.svelte';
 
 const mention: LabelValue = { type: 'label', id: 'm1', kind: 'mention', text: '@ana' };
@@ -103,6 +105,17 @@ test('actions add a button named for the label that opens its menu', async () =>
 	await userEvent.click(more);
 	await expect.element(page.getByRole('menuitem', { name: 'Rename' })).toBeVisible();
 	await expect.element(page.getByRole('menuitem', { name: 'Remove' })).toBeVisible();
+});
+
+test('the focus ring of the menu button keeps 1px clear of the name', async () => {
+	await render(LabelHarness, { actions: true });
+	const more = page.getByRole('button', { name: 'Actions for notes.txt', exact: true });
+	const name = document.querySelector('.palta-label-name')!;
+
+	await tab(more);
+	expect(more.element().matches(':focus-visible')).toBe(true);
+	const gap = ringBox(more.element()).left - name.getBoundingClientRect().right;
+	expect(gap).toBeGreaterThanOrEqual(1);
 });
 
 test('an uploading Label is a progressbar named for the file, with a value once progress is known', async () => {

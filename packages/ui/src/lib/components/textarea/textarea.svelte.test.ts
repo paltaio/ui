@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import Button from '../button/Button.svelte';
-import { computed, outline } from '../style.test.utils.js';
+import { computed, fieldRing, outline } from '../style.test.utils.js';
 import Textarea from './Textarea.svelte';
 import TextareaCases from './TextareaCases.test.svelte';
 import TextareaHarness from './TextareaHarness.test.svelte';
@@ -131,10 +131,6 @@ test('rest, focus, disabled, read-only and invalid look as they do on Input', as
 		beside('color', color),
 		beside('box-shadow', 'var(--palta-shadow-field)')
 	];
-	const mix = (color: string, amount: number) =>
-		beside('color', `color-mix(in oklab, var(${color}) ${amount}%, transparent)`);
-	/** The 2px focus ring of a Button, 1px out, in the given color. */
-	const ring = (color: string) => ['solid', '2px', '1px', color];
 	const release = field('Release notes');
 
 	await userEvent.unhover(release);
@@ -168,9 +164,11 @@ test('rest, focus, disabled, read-only and invalid look as they do on Input', as
 	expect(edge('Summary')).toEqual(danger);
 	await userEvent.click(field('Summary'));
 	expect(edge('Summary')).toEqual(danger);
-	expect(outline(field('Summary'))).toEqual(ring(mix('--palta-color-status-danger', 60)));
+	expect(outline(field('Summary'))).toEqual(
+		fieldRing('var(--palta-color-focus-danger)', field('Summary'))
+	);
 	await userEvent.click(release);
-	expect(outline(field('Release notes'))).toEqual(ring(mix('--palta-color-accent', 45)));
+	expect(outline(field('Release notes'))).toEqual(fieldRing('var(--palta-color-focus)', release));
 });
 
 test('on a coarse pointer the text is 16px, on a fine pointer it follows the type scale', async (context) => {

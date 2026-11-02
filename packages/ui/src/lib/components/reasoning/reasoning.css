@@ -34,6 +34,11 @@
 		}
 	}
 
+	/* Inside the trigger, so the ring stays off the content below it. */
+	.palta-reasoning-trigger:focus-visible {
+		outline-offset: -2px;
+	}
+
 	@media (pointer: coarse) {
 		.palta-reasoning-trigger {
 			min-block-size: 44px;

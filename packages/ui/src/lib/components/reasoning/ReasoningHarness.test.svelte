@@ -1,7 +1,8 @@
 <!--
-One Reasoning, with a link in its content. A test flips `streaming` with `rerender`.
-`binding` picks how the parent holds `open`: not at all, in its own state, or through a setter
-that refuses every change. `label` replaces the trigger's text, and `rm` sets `data-rm` around it.
+A Start field, then one Reasoning, with a link in its content. A test flips `streaming` with
+`rerender`. `binding` picks how the parent holds `open`: not at all, in its own state, or through a
+setter that refuses every change. `label` replaces the trigger's text, and `rm` sets `data-rm`
+around it.
 -->
 <script lang="ts">
 	import Config from '../../config/Config.svelte';
@@ -45,6 +46,8 @@ that refuses every change. `label` replaces the trigger's text, and `rm` sets `d
 		</p>
 	</Reasoning.Content>
 {/snippet}
+
+<input aria-label="Start" />
 
 <Config {locale}>
 	<div

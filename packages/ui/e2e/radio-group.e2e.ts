@@ -52,7 +52,7 @@ test.describe('keyboard', () => {
 	test('focus from the keyboard draws the field ring', async ({ page }) => {
 		await radio(page, 'With descriptions', 'High').focus();
 		await page.keyboard.press('Tab');
-		await expectFieldRing(page, radio(page, 'Horizontal', '5 min'), 'accent');
+		await expectFieldRing(page, radio(page, 'Horizontal', '5 min'), 'focus');
 	});
 });
 

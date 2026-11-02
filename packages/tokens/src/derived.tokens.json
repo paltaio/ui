@@ -82,11 +82,21 @@
 			"$value": "{color.accent}",
 			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
 		},
-		"progress": { "$value": "{color.accent}" }
+		"progress": { "$value": "{color.accent}" },
+		"focus": {
+			"$description": "The focus ring.",
+			"$value": "{color.content.primary}",
+			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.45 } }
+		},
+		"focus-danger": {
+			"$description": "The focus ring of an invalid control.",
+			"$value": "{color.status.danger}",
+			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
+		}
 	},
 	"focus-line": {
 		"$type": "color",
-		"$description": "Keyboard focus on list rows: a hairline, lighter than the focus outline on controls.",
+		"$description": "The focus ring on list rows.",
 		"$value": "{color.accent}",
 		"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
 	},

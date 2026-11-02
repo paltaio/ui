@@ -114,10 +114,6 @@
 		block-size: var(--palta-icon-sm);
 	}
 
-	.palta-badge:focus-visible {
-		outline-offset: 1px;
-	}
-
 	@media (hover: hover) {
 		a.palta-badge:hover {
 			background-color: var(--palta-color-control-fill-hover);

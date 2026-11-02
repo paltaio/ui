@@ -102,7 +102,7 @@ test.describe('toggling', () => {
 		await control(page, 'Automatic updates').focus();
 		await page.keyboard.press('Tab');
 		await expect(control(page, 'Outbound network access')).toBeFocused();
-		await expectFieldRing(page, control(page, 'Outbound network access'), 'accent');
+		await expectFieldRing(page, control(page, 'Outbound network access'), 'focus');
 	});
 });
 

@@ -1,8 +1,8 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { frames, slot } from '../shared.test.utils.js';
-import { resolve } from '../style.test.utils.js';
+import { frames, slot, tab } from '../shared.test.utils.js';
+import { rect, resolve, ringBox } from '../style.test.utils.js';
 import ReasoningHarness from './ReasoningHarness.test.svelte';
 
 /** Whole seconds with the long unit name, as the label shows a duration under a minute. */
@@ -104,6 +104,15 @@ test('mounted finished, it is closed, unless the app passes open', async () => {
 	await render(ReasoningHarness, { duration: 2_000, binding: 'state', open: true });
 	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
 	await expect.element(content()).toBeVisible();
+});
+
+test('the focus ring of the trigger stays off the open content below it', async () => {
+	await render(ReasoningHarness, { duration: 2_000, binding: 'state', open: true });
+	await expect.element(content()).toBeVisible();
+
+	await tab(trigger());
+	expect(trigger().element().matches(':focus-visible')).toBe(true);
+	expect(ringBox(trigger().element()).bottom).toBeLessThanOrEqual(rect(content().element()).top);
 });
 
 test('a stream that starts opens the block and its end closes it, each reported and written to a bound open', async () => {

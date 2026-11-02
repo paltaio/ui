@@ -55,8 +55,7 @@
 	}
 
 	.palta-composer-input:has(> .palta-composer-editable:focus-visible) {
-		outline: 2px solid color-mix(in oklab, var(--palta-color-accent) 45%, transparent);
-		outline-offset: 1px;
+		outline: 2px solid var(--palta-color-focus);
 	}
 
 	[data-disabled] > .palta-composer-input,
@@ -109,7 +108,7 @@
 	}
 
 	.palta-composer-label[data-selected] {
-		outline: 2px solid var(--palta-color-accent);
+		outline: 2px solid var(--palta-color-focus);
 		outline-offset: 1px;
 	}
 

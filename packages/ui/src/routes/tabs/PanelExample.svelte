@@ -122,6 +122,11 @@ event list.
 		list-style: none;
 	}
 
+	/* The button sits on the panel's top and end edges, which clip, so its ring is drawn inside. */
+	.example :global(.panel-header > .palta-button:focus-visible) {
+		outline-offset: -2px;
+	}
+
 	.files {
 		display: grid;
 		padding: var(--palta-space-1);
@@ -200,7 +205,7 @@ event list.
 	form:focus-within {
 		box-shadow:
 			inset 0 1px 0 var(--palta-color-border-subtle),
-			inset 0 0 0 2px var(--palta-focus-line);
+			inset 0 0 0 2px var(--palta-color-focus);
 	}
 
 	.events {

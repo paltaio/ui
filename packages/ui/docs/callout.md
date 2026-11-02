@@ -96,7 +96,7 @@ The root has the `--palta-radius-lg` corners, the opaque `--palta-color-surface-
 
 The icon is the tone's filled glyph at `--palta-icon-md` in the tone's status color, centered on the first line. Neutral and info share the info glyph. Text stays in the content colors on every tone, at the small size on an 18px line: the title in medium weight, the body in the secondary color after a title. The body runs on from the title on the same line; in a callout under 30rem wide the title takes its own line. A body of paragraphs starts on the line under the title, with no space between paragraphs. Long words wrap. Inline `code` is a step smaller than the text.
 
-A one-line callout is 36px tall, with its buttons 4px from the top, bottom and end edges. The Dismiss button stays 4px from the top and end edges at every width. A coarse pointer gets a 40px hit area around it. The Dismiss button and Buttons in `actions` draw their focus ring inside their box, in their text color. In forced colors the edge is drawn as an outline.
+A one-line callout is 36px tall, with its buttons 4px from the top, bottom and end edges. The Dismiss button stays 4px from the top and end edges at every width. A coarse pointer gets a 40px hit area around it. The Dismiss button and Buttons in `actions` draw their focus ring inside their box; on a primary or danger Button the ring is in its text color. In forced colors the edge is drawn as an outline.
 
 ## Accessibility
 

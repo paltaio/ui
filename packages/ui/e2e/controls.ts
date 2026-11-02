@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { rgba } from './tokens.js';
+import { tokenColor } from './tokens.js';
 
 /** The selection of a text field: its start and end offsets. */
 export const selection = (input: Locator) =>
@@ -15,10 +15,10 @@ export const highlighted = (el: Locator) =>
 	});
 
 /**
- * Asserts the field focus ring on an element: a 2px solid outline just outside its edge, in the
- * accent color at 45%, or in the danger color at 60% on an invalid control.
+ * Asserts the field focus ring on an element: a 2px solid outline on its edge, in the focus color,
+ * or in the danger focus color on an invalid control.
  */
-export async function expectFieldRing(page: Page, el: Locator, tone: 'accent' | 'danger') {
+export async function expectFieldRing(page: Page, el: Locator, tone: 'focus' | 'danger') {
 	const ring = await el.evaluate((node) => {
 		const s = getComputedStyle(node);
 		return {
@@ -28,17 +28,11 @@ export async function expectFieldRing(page: Page, el: Locator, tone: 'accent' | 
 			color: s.outlineColor
 		};
 	});
-	expect(ring.style, 'ring style').toBe('solid');
-	expect(ring.width, 'ring width').toBe('2px');
-	expect(parseFloat(ring.offset), 'ring offset').toBeGreaterThanOrEqual(0);
-	const token = tone === 'accent' ? '--palta-color-accent' : '--palta-color-status-danger';
-	const alpha = tone === 'accent' ? 0.45 : 0.6;
-	const [r, g, b, a] = await rgba(page, ring.color);
-	const [tr, tg, tb] = await rgba(page, `var(${token})`);
-	const near = (x: number, y: number) => Math.abs(x - y) <= 4;
-	expect(
-		near(r, tr) && near(g, tg) && near(b, tb),
-		`ring ${ring.color} has the hue of ${token}`
-	).toBe(true);
-	expect(a / 255, 'ring alpha').toBeCloseTo(alpha, 1);
+	const token = tone === 'focus' ? '--palta-color-focus' : '--palta-color-focus-danger';
+	expect(ring).toEqual({
+		style: 'solid',
+		width: '2px',
+		offset: '0px',
+		color: await tokenColor(page, token)
+	});
 }

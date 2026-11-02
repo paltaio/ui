@@ -180,8 +180,7 @@
 
 	.palta-code-input:has(.palta-code-input-control:focus-visible)
 		.palta-code-input-slot[data-active] {
-		outline: 2px solid color-mix(in oklab, var(--palta-color-accent) 45%, transparent);
-		outline-offset: 1px;
+		outline: 2px solid var(--palta-color-focus);
 	}
 
 	.palta-code-input:has(.palta-code-input-control:focus) .palta-code-input-slot[data-selected] {
@@ -205,7 +204,7 @@
 
 	.palta-code-input:has(.palta-code-input-control[aria-invalid='true']:focus-visible)
 		.palta-code-input-slot[data-active] {
-		outline-color: color-mix(in oklab, var(--palta-color-status-danger) 60%, transparent);
+		outline-color: var(--palta-color-focus-danger);
 	}
 
 	.palta-code-input:has(.palta-code-input-control[readonly]) {

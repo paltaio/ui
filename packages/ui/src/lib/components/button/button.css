@@ -96,10 +96,6 @@
 		color: var(--palta-color-on-danger);
 	}
 
-	.palta-button:focus-visible {
-		outline-offset: 1px;
-	}
-
 	/* Touch screens keep :hover after a tap, so hover styles need a hovering pointer. */
 	@media (hover: hover) {
 		.palta-button[data-variant='primary']:hover:not([data-disabled], [data-loading]) {

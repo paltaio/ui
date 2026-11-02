@@ -62,7 +62,7 @@ Renders a `Button` with `aria-pressed`, so other attributes go to the `<button>`
 
 The button has `aria-pressed`, so screen readers announce it as a toggle button, pressed or not. An icon-only Toggle needs an `aria-label`; in development, one without a name logs a warning.
 
-In forced colors every Toggle has a `CanvasText` edge, a pressed one is `Highlight` with `HighlightText`, a disabled pressed one is `GrayText`, and the focus ring is `CanvasText`, 1px out.
+In forced colors every Toggle has a `CanvasText` edge, a pressed one is `Highlight` with `HighlightText`, a disabled pressed one is `GrayText`, and the focus ring is `CanvasText`.
 
 ## Styling hooks
 

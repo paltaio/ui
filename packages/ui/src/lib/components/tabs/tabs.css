@@ -112,6 +112,12 @@
 		outline-offset: -2px;
 	}
 
+	/* Inside a primary or danger fill, the ring takes the text color, which contrasts with the fill. */
+	.palta-tabs-end
+		.palta-button:is([data-variant='primary'], [data-variant='danger']):focus-visible {
+		outline-color: currentColor;
+	}
+
 	.palta-tabs-close-button {
 		position: absolute;
 		inline-size: 1px;

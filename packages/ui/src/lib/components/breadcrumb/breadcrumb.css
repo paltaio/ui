@@ -169,11 +169,6 @@
 		color: var(--palta-breadcrumb-ancestor);
 	}
 
-	/* The crumbs' ring: Button's 1px offset would touch the separator before it. */
-	.palta-breadcrumb-more .palta-breadcrumb-trigger:focus-visible {
-		outline-offset: 0;
-	}
-
 	/* When some items in a menu have a status icon, the others' labels start where theirs do. */
 	.palta-list:has(> .palta-breadcrumb-menu-item > .palta-icon)
 		> .palta-breadcrumb-menu-item:not(:has(> .palta-icon)) {

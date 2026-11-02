@@ -98,7 +98,7 @@
 
 	/* With keyboard focus on the control, the ring takes the focus ring's color and joins it. */
 	.palta-count-anchor:has(:focus-visible) > :is(.palta-count-badge, .palta-count-dot) {
-		--palta-count-badge-tint: var(--palta-color-accent);
+		--palta-count-badge-tint: var(--palta-color-focus);
 	}
 
 	@media (forced-colors: active) {

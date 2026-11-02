@@ -79,7 +79,7 @@ test.describe('states', () => {
 		await checkbox(page, 'Medium').click();
 		await page.keyboard.press('Tab');
 		await expect(checkbox(page, 'Small')).toBeFocused();
-		await expectFieldRing(page, checkbox(page, 'Small'), 'accent');
+		await expectFieldRing(page, checkbox(page, 'Small'), 'focus');
 
 		await checkbox(page, alerts[3]).click();
 		await page.keyboard.press('Tab');

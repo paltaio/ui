@@ -221,6 +221,10 @@
 		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
 	}
 
+	.examples :global(.row:focus-visible) {
+		outline-offset: -2px;
+	}
+
 	.tree :global(.row) {
 		padding-block: var(--palta-space-1);
 		padding-inline: var(--palta-space-2);
