@@ -48,8 +48,8 @@ export type ReadAppearance<M extends ModifierMap> = (
  * Sets `data-<modifier>` for every modifier on `root`, using the default where `appearance` has
  * no valid context, sets `color-scheme` to the theme's scheme, and sets `data-rm` when
  * `reducedMotion` is true. Links the stylesheet of a font context other than the default once.
- * A theme change turns on the `palta-theme-swap` class for two frames. Returns the appearance it
- * applied.
+ * A theme or accent change turns on the `palta-theme-swap` class for two frames. Returns the
+ * appearance it applied.
  */
 export type ApplyAppearance<M extends ModifierMap> = (
 	root: HTMLElement,

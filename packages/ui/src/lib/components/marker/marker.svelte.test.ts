@@ -231,7 +231,7 @@ test('a note spans its row with no outer margin, its text in line with the text 
 	}
 });
 
-test('a heading divider has no axe violations on the base and card surfaces, in both themes', async () => {
+test('a heading divider has no axe violations on the base and card surfaces, in every theme', async () => {
 	await expectNoAxe(
 		MarkerHarness,
 		[

@@ -456,7 +456,7 @@ test('outside a list, when the focused row leaves, focus goes to the row after i
 	await expect.element(link('Charlie')).toHaveFocus();
 });
 
-test('has no axe violations in either theme, with every kind, a status, unread, selected, disabled and actions', async () => {
+test('has no axe violations in every theme, with every kind, a status, unread, selected, disabled and actions', async () => {
 	await expectNoAxe(ListRowHarness, [
 		{
 			rows: [

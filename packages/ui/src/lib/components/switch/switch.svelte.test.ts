@@ -1,9 +1,10 @@
+import { modifiers } from '@palta/tokens/appearance';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { frame } from '../shared.test.utils.js';
-import { resolve, settle, unregister } from '../style.test.utils.js';
+import { frame, parkMouse } from '../shared.test.utils.js';
+import { contrast, luminance, resolve, settle, unregister } from '../style.test.utils.js';
 import SwitchHarness from './SwitchHarness.test.svelte';
 import { edges, egress, node, root } from './switch.test.utils.js';
 
@@ -323,7 +324,31 @@ test('prefers-reduced-motion moves the thumb at once, with no stretch on press',
 	await expect.element(egress()).not.toBeChecked();
 });
 
-test('every state has no axe violations in both themes', async () => {
+test('a checked thumb is at least 3:1 against its track in every theme and accent, on a card and in an overlay', async () => {
+	const html = document.documentElement;
+	onTestFinished(() => html.removeAttribute('data-accent'));
+	for (const accent of modifiers.accent.contexts) {
+		html.dataset.accent = accent;
+		for (const theme of modifiers.theme.contexts) {
+			for (const surface of ['card', 'overlay'] as const) {
+				const { unmount } = await render(SwitchHarness, {
+					checked: true,
+					reducedMotion: true,
+					theme,
+					surface
+				});
+				await parkMouse();
+				expect(root().matches(':hover')).toBe(false);
+				const thumb = getComputedStyle(root(), '::after').backgroundColor;
+				const ratio = contrast(luminance(node(), thumb), luminance(node()));
+				expect(ratio, `${theme} ${accent} ${surface}`).toBeGreaterThanOrEqual(3);
+				await unmount();
+			}
+		}
+	}
+});
+
+test('every state has no axe violations in every theme', async () => {
 	await expectNoAxe(SwitchHarness, [
 		{},
 		{ checked: true },

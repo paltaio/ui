@@ -187,7 +187,8 @@ describe('appearance.js', async () => {
 			default: 'instrument',
 			stylesheets: true
 		});
-		expect(modifiers.theme.schemes).toEqual({ carbon: 'dark', graphite: 'dark' });
+		expect(modifiers.theme.schemes).toEqual({ carbon: 'dark', graphite: 'dark', paper: 'light' });
+		expect(modifiers.accent.contexts).toEqual(['neutral', 'indigo', 'blue', 'violet', 'amber']);
 	});
 
 	test('applies an appearance and returns it with the defaults filled in', () => {
@@ -228,12 +229,15 @@ describe('appearance.js', async () => {
 		expect(dom.attributes.has('data-rm')).toBe(false);
 	});
 
-	test('turns on palta-theme-swap for two frames when the theme changes', () => {
+	test.each([
+		['theme', 'graphite'],
+		['accent', 'indigo']
+	])('turns on palta-theme-swap for two frames when the %s changes', (name, context) => {
 		const dom = setup();
 		applyAppearance(dom.root, {}, { fontsHref: '/fonts' });
 		expect(dom.classes.size).toBe(0);
-		applyAppearance(dom.root, { theme: 'graphite' }, { fontsHref: '/fonts' });
-		expect(dom.attributes.get('data-theme')).toBe('graphite');
+		applyAppearance(dom.root, { [name]: context }, { fontsHref: '/fonts' });
+		expect(dom.attributes.get(`data-${name}`)).toBe(context);
 		expect(dom.classes.has('palta-theme-swap')).toBe(true);
 		dom.nextFrame();
 		expect(dom.classes.has('palta-theme-swap')).toBe(true);

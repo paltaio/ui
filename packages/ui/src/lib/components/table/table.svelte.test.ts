@@ -460,7 +460,7 @@ test('the row a menu is open from keeps the hover fill, and a selected row its s
 	await userEvent.keyboard('{Escape}');
 });
 
-test('a full example has no axe violations in both themes and both variants', async () => {
+test('a full example has no axe violations in every theme and both variants', async () => {
 	const full = { selected: ['host-02'], onSort: () => {}, sorts: { name: 'ascending' as const } };
 	await expectNoAxe(TableHarness, [full, { ...full, variant: 'plain' }, { rows: 0 }]);
 });

@@ -115,7 +115,7 @@ test('adds no whitespace after the trigger, so it can sit inside a sentence', as
 	expect(between.map((node) => node.textContent).join('')).toBe('');
 });
 
-test('as its own button or on a Button it has no axe violations, contrast included, in both themes', async () => {
+test('as its own button or on a Button it has no axe violations, contrast included, in every theme', async () => {
 	await expectNoAxe(
 		FileTriggerHarness,
 		[false, true].map((asButton) => ({ asButton, onFiles: () => {} })),

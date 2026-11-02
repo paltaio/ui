@@ -28,6 +28,10 @@ The defaults apply on `:root`. The `data-theme`, `data-accent`, `data-density`, 
 <section data-density="compact">...</section>
 ```
 
+The themes are `carbon` (default) and `graphite`, both dark, and `paper`, light. The accents are `neutral` (default), `indigo`, `blue`, `violet`, and `amber`. A theme's `color.accent` is the accent's color for the theme's scheme, and `neutral` is the theme's primary text color.
+
+A `data-theme` or `data-accent` on the root element works without `@scope`. A nested `data-theme` or `data-accent` works where `@scope` is supported, with or without attributes on the root. Without `@scope`, a nested `data-theme` gets the default accent unless it has its own `data-accent`, and a nested `data-accent` alone keeps the accent of its nearest `data-theme` ancestor, or of the root.
+
 Under `prefers-reduced-motion: reduce`, and on an element with a `data-rm` attribute and its descendants, every duration token is `0ms`.
 
 `instrument.css` holds the default sans and mono families and the display family. `onest.css` and `figtree.css` hold their sans and mono families; load one when its `data-font` value is in use. The stylesheets reference `../../fonts/`, so serve `css/fonts/` and `fonts/` with the package's layout.
@@ -49,6 +53,8 @@ Under `prefers-reduced-motion: reduce`, and on an element with a `data-rm` attri
 ```
 
 `value` is the Design Tokens Community Group (DTCG) value with aliases and color mixes resolved, and `unit` is set on numbers that carry one, such as `em` on tracking. `css.name` is the custom property in `tokens.css`, and `css.value` is the value in CSS syntax.
+
+Each accent's pairs appear as `color.accent-for.dark` and `color.on-accent-for.dark`, and `color.accent-for.light` and `color.on-accent-for.light`: the accent color and the color drawn on it, for dark and light themes.
 
 `TokensFile`, `Permutation`, and `TokenEntry` from `@palta/tokens/appearance` describe this file, and importing `@palta/tokens/tokens.json` in TypeScript gives a `TokensFile`.
 
@@ -110,7 +116,7 @@ localStorage.setItem('myapp.appearance', JSON.stringify(appearance));
 
 `readAppearance(storageKey)` reads the JSON saved under `storageKey` in `localStorage`. A missing or unknown value gives that modifier's default, and unreadable storage gives every default.
 
-`applyAppearance(root, appearance, { fontsHref })` sets `data-theme`, `data-accent`, `data-density`, and `data-font` on `root`, using the default for a missing or unknown value, and sets `color-scheme` to the theme's scheme. It adds an empty `data-rm` attribute when `reducedMotion` is `true` and removes it otherwise. For a font other than the default, it appends `<link rel="stylesheet">` with that font's stylesheet to the head, once per URL. When the theme changes, `root` gets the `palta-theme-swap` class for two frames. It returns the appearance it applied, with every default filled in.
+`applyAppearance(root, appearance, { fontsHref })` sets `data-theme`, `data-accent`, `data-density`, and `data-font` on `root`, using the default for a missing or unknown value, and sets `color-scheme` to the theme's scheme. It adds an empty `data-rm` attribute when `reducedMotion` is `true` and removes it otherwise. For a font other than the default, it appends `<link rel="stylesheet">` with that font's stylesheet to the head, once per URL. When the theme or the accent changes, `root` gets the `palta-theme-swap` class for two frames. It returns the appearance it applied, with every default filled in.
 
 `fontsHref` is either the URL of a directory holding `<font>.css` for each font, such as `css/fonts/` served with the package's layout, or an object that maps each font to its stylesheet URL.
 

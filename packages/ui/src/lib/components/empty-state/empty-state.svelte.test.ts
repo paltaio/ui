@@ -145,6 +145,6 @@ test('in a collapsed sidebar it keeps its expanded layout', async () => {
 	expect(box(element('text')).height).toBe(expanded.height);
 });
 
-test('has no axe violations in both themes', async () => {
+test('has no axe violations in every theme', async () => {
 	await expectNoAxe(EmptyStateHarness, [{}], { contrast: true });
 });

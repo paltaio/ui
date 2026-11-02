@@ -14,6 +14,7 @@
 		wide = false,
 		dir = 'ltr',
 		inGrid = false,
+		theme,
 		onViewport
 	}: {
 		orientation?: ScrollAreaOrientation;
@@ -29,6 +30,7 @@
 		dir?: 'ltr' | 'rtl';
 		/** Puts the area in a grid, whose auto column would grow to fit wide content. */
 		inGrid?: boolean;
+		theme?: string;
 		onViewport?: (viewport: HTMLDivElement | null) => void;
 	} = $props();
 
@@ -40,6 +42,7 @@
 
 <div
 	{dir}
+	data-theme={theme}
 	data-testid="frame"
 	style:display={inGrid ? 'grid' : undefined}
 	style:inline-size="calc(var(--palta-space-12) * 5)"

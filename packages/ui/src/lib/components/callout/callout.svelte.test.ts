@@ -396,6 +396,6 @@ test('a focused primary or danger action has its text color as the ring, and a s
 	);
 });
 
-test('has no axe violations in both themes', async () => {
+test('has no axe violations in every theme', async () => {
 	await expectNoAxe(CalloutTones, [{}], { contrast: true });
 });

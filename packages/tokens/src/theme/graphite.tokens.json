@@ -13,7 +13,7 @@
 		"content": {
 			"primary": { "$value": { "colorSpace": "oklch", "components": [0.95, 0.008, 80] } },
 			"secondary": { "$value": { "colorSpace": "oklch", "components": [0.8, 0.01, 75] } },
-			"tertiary": { "$value": { "colorSpace": "oklch", "components": [0.68, 0.012, 70] } },
+			"tertiary": { "$value": { "colorSpace": "oklch", "components": [0.69, 0.012, 70] } },
 			"disabled": { "$value": { "colorSpace": "oklch", "components": [0.52, 0.012, 70] } },
 			"terminal": { "$value": { "colorSpace": "oklch", "components": [0.9, 0.008, 80] } }
 		},
@@ -57,6 +57,35 @@
 			"$description": "Vertical gradient laid over the fill of solid controls, top to bottom.",
 			"top": { "$value": { "colorSpace": "oklch", "components": [0.95, 0.02, 80], "alpha": 0.03 } },
 			"bottom": { "$value": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.055 } }
+		},
+		"card-fill": {
+			"$description": "Fill of a card on the canvas.",
+			"$value": "{color.content.primary}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.03 }
+			}
+		},
+		"accent": { "$value": "{color.accent-for.dark}" },
+		"on-accent": { "$value": "{color.on-accent-for.dark}" },
+		"focus": {
+			"$description": "The focus ring on controls.",
+			"$value": "{color.content.primary}",
+			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.45 } }
+		},
+		"focus-danger": {
+			"$description": "The focus ring of an invalid control.",
+			"$value": "{color.status.danger}",
+			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
+		},
+		"scroll-thumb": {
+			"$description": "The thumb of a scroll area's scrollbar.",
+			"$value": "{color.content.primary}",
+			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.4 } }
+		},
+		"scroll-thumb-hover": {
+			"$description": "The thumb under a hovering pointer or being dragged.",
+			"$value": "{color.content.primary}",
+			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.6 } }
 		}
 	},
 	"code": {

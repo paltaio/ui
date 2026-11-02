@@ -492,7 +492,7 @@ test('a part outside EditableText.Root says where it belongs', async () => {
 	);
 });
 
-test('has no axe violations in both themes, in view, editing, and with editOn', async () => {
+test('has no axe violations in every theme, in view, editing, and with editOn', async () => {
 	const cases = [
 		{ editing: false },
 		{ editing: true },

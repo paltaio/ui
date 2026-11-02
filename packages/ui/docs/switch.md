@@ -81,7 +81,7 @@ Other attributes, such as `name`, `value`, `disabled`, `id`, `aria-describedby`,
 - The thumb springs across, its leading edge ahead of the other, so it stretches a little on the way and settles without a bounce. The timing follows `--palta-duration-moderate`. A toggle while the thumb is moving turns it back from where it is, at the speed it has. A drag released with speed carries that speed on.
 - The track fades to its new fill over `--palta-duration-quick`.
 - Under reduced motion the thumb moves at once and a press does not stretch it.
-- Hover, on a pointer that can hover, lightens the thumb and turns the edge of the track to `--palta-color-control-edge-hover`. Focus from the keyboard draws the focus ring of `Input` around the track.
+- Hover, on a pointer that can hover, moves the thumb toward the primary text color and turns the edge of the track to `--palta-color-control-edge-hover`. Focus from the keyboard draws the focus ring of `Input` around the track.
 - `aria-invalid="true"` turns the edge of the track to danger and the focus ring to `--palta-color-focus-danger`.
 
 ## Keyboard
@@ -105,4 +105,4 @@ In forced colors the thumb is `CanvasText`, and `GrayText` when disabled.
 - `data-slot="switch"`, `data-size`, `data-state="checked"` or `"unchecked"`, `data-pressed` while pressed, and `data-dragging` during a drag, on the `<span>`. During a drag `data-state` follows the side of the middle the thumb is on. `data-slot="switch-input"` on the `<input>`.
 - `data-shape="rounded"` or `"pill"` on the `<span>`.
 - The track is the `<input>`, with the fill, edge, hover, focus ring, and `aria-invalid` and `disabled` looks of `Input`. Rounded, its corners are `--palta-radius-sm`; pill, `--palta-radius-full`. On, the fill is `--palta-color-action` at 30%; on and disabled, it is `--palta-color-state-selected`.
-- The thumb is the `::after` of the `<span>`, 3px inside the track on every side, 2px at `sm`, with the corners of the track less that inset. Off, it is a raised mid-gray with `--palta-shadow-raised`; on, it is a light gray with `--palta-shadow-switch-thumb`. Disabled, it is flat, and on and disabled it is `--palta-color-content-disabled`.
+- The thumb is the `::after` of the `<span>`, 3px inside the track on every side, 2px at `sm`, with the corners of the track less that inset. Off, it is a raised mid-gray with `--palta-shadow-raised`; on, it is the primary text color mixed with the overlay surface, light in a dark theme and dark in a light one, with `--palta-shadow-switch-thumb`. Disabled, it is flat, and on and disabled it is `--palta-color-content-disabled`.

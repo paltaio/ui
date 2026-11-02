@@ -528,7 +528,7 @@ test("an ancestor's custom properties set the trail's type, crumb size, current 
 	expect(rect(fit).width).toBeCloseTo(rect(list).width, 0);
 });
 
-test('axe finds nothing in either theme, wide and narrow, in both variants, with every kind, a status and both triggers', async () => {
+test('axe finds nothing in every theme, wide and narrow, in both variants, with every kind, a status and both triggers', async () => {
 	const items: BreadcrumbItem[] = [
 		{ id: 'a', label: 'Workspace', href: '#a' },
 		{ id: 'b', label: 'Planner', href: '#b', status: 'info', statusLabel: 'Running' },

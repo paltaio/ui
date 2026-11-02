@@ -44,13 +44,6 @@
 				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.15 }
 			}
 		},
-		"card-fill": {
-			"$description": "Fill of a card on the canvas.",
-			"$value": "{color.content.primary}",
-			"$extensions": {
-				"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.03 }
-			}
-		},
 		"card-ring": {
 			"$description": "The ring drawn inside a card's edge.",
 			"$value": "{color.border.subtle}",
@@ -82,22 +75,12 @@
 			"$value": "{color.accent}",
 			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
 		},
-		"progress": { "$value": "{color.accent}" },
-		"focus": {
-			"$description": "The focus ring.",
-			"$value": "{color.content.primary}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.45 } }
-		},
-		"focus-danger": {
-			"$description": "The focus ring of an invalid control.",
-			"$value": "{color.status.danger}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
-		}
+		"progress": { "$value": "{color.accent}" }
 	},
 	"focus-line": {
 		"$type": "color",
 		"$description": "The focus ring on list rows.",
-		"$value": "{color.accent}",
+		"$value": "{color.content.primary}",
 		"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
 	},
 	"shadow": {

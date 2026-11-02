@@ -1,0 +1,15 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+	"$description": "Violet accent.",
+	"color": {
+		"$type": "color",
+		"accent-for": {
+			"dark": { "$value": { "colorSpace": "oklch", "components": [0.74, 0.14, 300] } },
+			"light": { "$value": { "colorSpace": "oklch", "components": [0.5, 0.18, 300] } }
+		},
+		"on-accent-for": {
+			"dark": { "$value": { "colorSpace": "oklch", "components": [0.18, 0.03, 300] } },
+			"light": { "$value": { "colorSpace": "oklch", "components": [0.99, 0.005, 300] } }
+		}
+	}
+}

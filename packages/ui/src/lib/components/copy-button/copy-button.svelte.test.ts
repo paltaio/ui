@@ -196,7 +196,7 @@ test('takes its name and announcements from Config', async () => {
 	await expect.element(copy).toHaveAccessibleName('Copiar');
 });
 
-test('every state has no axe violations in both themes', async () => {
+test('every state has no axe violations in carbon and graphite', async () => {
 	for (const theme of ['carbon', 'graphite']) {
 		for (const result of ['idle', 'copied', 'failed']) {
 			stubClipboard(() => (result === 'copied' ? Promise.resolve() : Promise.reject()));

@@ -10,12 +10,19 @@
 		"theme": {
 			"contexts": {
 				"carbon": [{ "$ref": "theme/carbon.tokens.json" }],
-				"graphite": [{ "$ref": "theme/graphite.tokens.json" }]
+				"graphite": [{ "$ref": "theme/graphite.tokens.json" }],
+				"paper": [{ "$ref": "theme/paper.tokens.json" }]
 			},
 			"default": "carbon"
 		},
 		"accent": {
-			"contexts": { "neutral": [{ "$ref": "accent/neutral.tokens.json" }] },
+			"contexts": {
+				"neutral": [{ "$ref": "accent/neutral.tokens.json" }],
+				"indigo": [{ "$ref": "accent/indigo.tokens.json" }],
+				"blue": [{ "$ref": "accent/blue.tokens.json" }],
+				"violet": [{ "$ref": "accent/violet.tokens.json" }],
+				"amber": [{ "$ref": "accent/amber.tokens.json" }]
+			},
 			"default": "neutral"
 		},
 		"density": {

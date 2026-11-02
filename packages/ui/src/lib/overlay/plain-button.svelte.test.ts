@@ -53,6 +53,6 @@ test('a disabled default button takes the disabled text color', async () => {
 	}
 });
 
-test('the default buttons have no axe violations, contrast included, in both themes', async () => {
+test('the default buttons have no axe violations, contrast included, in every theme', async () => {
 	await expectNoAxe(PlainButtonHarness, [{}], { contrast: true });
 });

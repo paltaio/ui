@@ -172,7 +172,7 @@ test('without registered properties an unchecked box draws no mark, and each sta
 	expect(widths()).toEqual([0, 0, 8, 0]);
 });
 
-test('every state has no axe violations in both themes', async () => {
+test('every state has no axe violations in every theme', async () => {
 	await expectNoAxe(CheckboxHarness, [
 		{ checked: true },
 		{ indeterminate: true },

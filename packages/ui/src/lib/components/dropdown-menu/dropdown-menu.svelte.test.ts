@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -772,8 +773,8 @@ test('unmounting an open menu removes its content and every listener it added', 
 	expect(new Set(disconnect.mock.contexts)).toEqual(new Set(observe.mock.contexts));
 });
 
-test('an open menu and submenu have no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
+test('an open menu and submenu have no axe violations, contrast included, in every theme', async () => {
+	for (const theme of modifiers.theme.contexts) {
 		const { container, unmount } = await render(DropdownMenuHarness, { theme });
 		await open();
 		focus(item('Move to group'));

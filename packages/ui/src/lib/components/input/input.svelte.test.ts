@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -191,8 +192,8 @@ test('at rest an Input, a Textarea and a native select have the control fill and
 	}
 });
 
-test('the focus ring of a field and of a soft Select trigger reaches 3:1 against the base, canvas, card and dialog surfaces in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
+test('the focus ring of a field and of a soft Select trigger reaches 3:1 against the base, canvas, card and dialog surfaces in every theme', async () => {
+	for (const theme of modifiers.theme.contexts) {
 		for (const surface of ['base', 'canvas', 'card', 'dialog'] as const) {
 			const { unmount } = await render(SurfacesHarness, { theme, surface });
 			const backdrop = getComputedStyle(page.getByTestId('surface').element()).backgroundColor;
@@ -301,7 +302,7 @@ test('a CopyButton in end sits as an icon button does: inset, square, and concen
 	}
 });
 
-test('a CopyButton in end has no axe violations, contrast included, in both themes', async () => {
+test('a CopyButton in end has no axe violations, contrast included, in every theme', async () => {
 	await expectNoAxe(CopyEndHarness, [{}], { contrast: true });
 });
 
@@ -362,6 +363,6 @@ test('an icon given as a prop is hidden from assistive technology', async () => 
 	await expect.element(field('Search')).toHaveAccessibleName('Search');
 });
 
-test('the sizes, states, adornments and number field have no axe violations, contrast included, in both themes', async () => {
+test('the sizes, states, adornments and number field have no axe violations, contrast included, in every theme', async () => {
 	await expectNoAxe(InputHarness, [{ search: 'nightly' }], { contrast: true });
 });

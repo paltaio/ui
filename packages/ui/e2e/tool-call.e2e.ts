@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames } from './animation.js';
 import { axeViolations } from './axe.js';
@@ -186,15 +187,11 @@ async function tabTo(page: Page, from: Locator, target: Locator, limit = 8) {
 }
 
 test.describe('accessibility', () => {
-	for (const theme of ['carbon', 'graphite']) {
+	for (const theme of modifiers.theme.contexts) {
 		test(`every example has no axe violations in ${theme}, closed, open, with all lines shown, and asking for a reason`, async ({
 			page
 		}) => {
-			await open(page, '/tool-call');
-			await page.evaluate(
-				(theme) => document.documentElement.setAttribute('data-theme', theme),
-				theme
-			);
+			await open(page, '/tool-call', { theme });
 			const expectNoViolations = async (state: string) => {
 				for (const title of titles) {
 					expect(await axeViolations(page, example(page, title)), `${title}, ${state}`).toEqual([]);

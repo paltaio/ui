@@ -129,6 +129,6 @@ test('an item outside Skeleton.Root throws an error that names it', async () => 
 	await expect(render(SkeletonItem)).rejects.toThrow('Skeleton.Item must be inside Skeleton.Root');
 });
 
-test('has no axe violations in both themes', async () => {
+test('has no axe violations in every theme', async () => {
 	await expectNoAxe(SkeletonHarness, [{ lines: 3, second: true, block: true }]);
 });

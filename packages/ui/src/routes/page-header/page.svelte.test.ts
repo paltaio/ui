@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -6,12 +7,12 @@ import PageInLayout from './PageInLayout.test.svelte';
 
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/page-header') } }));
 
-test('every header on the gallery page has no axe violations in both themes, and its title and description have measured contrast', async () => {
+test('every header on the gallery page has no axe violations in every theme, and its title and description have measured contrast', async () => {
 	const { width, height } = { width: innerWidth, height: innerHeight };
 	onTestFinished(() => page.viewport(width, height));
 	await page.viewport(1280, 900);
 
-	for (const theme of ['carbon', 'graphite']) {
+	for (const theme of modifiers.theme.contexts) {
 		const { container, unmount } = await render(PageInLayout, { theme });
 		const headers = [...container.querySelectorAll('[data-slot="page-header"]')];
 		expect(headers).not.toEqual([]);

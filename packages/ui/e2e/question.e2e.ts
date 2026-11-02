@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { axeViolations } from './axe.js';
 import { example, open } from './gallery.js';
@@ -270,15 +271,11 @@ test.describe('in an agent turn', () => {
 });
 
 test.describe('accessibility', () => {
-	for (const theme of ['carbon', 'graphite']) {
+	for (const theme of modifiers.theme.contexts) {
 		test(`every example has no axe violations in ${theme}, pending, with errors shown and settled`, async ({
 			page
 		}) => {
-			await open(page, '/question');
-			await page.evaluate(
-				(theme) => document.documentElement.setAttribute('data-theme', theme),
-				theme
-			);
+			await open(page, '/question', { theme });
 			const expectNoViolations = async (state: string) => {
 				for (const title of titles) {
 					expect(await axeViolations(page, example(page, title)), `${title}, ${state}`).toEqual([]);

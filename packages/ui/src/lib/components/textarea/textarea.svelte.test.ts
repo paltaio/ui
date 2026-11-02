@@ -189,6 +189,6 @@ test('on a coarse pointer the text is 16px, on a fine pointer it follows the typ
 	expect(height(notes().element())).toBe(lines(notes().element(), 3));
 });
 
-test('the rows and states cases have no axe violations, contrast included, in both themes', async () => {
+test('the rows and states cases have no axe violations, contrast included, in every theme', async () => {
 	await expectNoAxe(TextareaCases, [{}], { contrast: true });
 });

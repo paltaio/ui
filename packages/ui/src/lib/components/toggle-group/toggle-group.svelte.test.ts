@@ -282,7 +282,7 @@ test('an item outside ToggleGroup.Root says where it belongs', async () => {
 	);
 });
 
-test('every state has no axe violations, contrast included, in both themes', async () => {
+test('every state has no axe violations, contrast included, in every theme', async () => {
 	// Wide enough that no label is cut, so axe can measure every contrast.
 	const width = innerWidth,
 		height = innerHeight;

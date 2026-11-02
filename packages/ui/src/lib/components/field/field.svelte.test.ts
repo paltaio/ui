@@ -178,7 +178,7 @@ test('a palta-checkbox has the fill and edge of an Input, and the action color f
 	);
 });
 
-test('every kind of control in a Field has no axe violations in both themes', async () => {
+test('every kind of control in a Field has no axe violations in every theme', async () => {
 	const kinds = ['input', 'textarea', 'select', 'checkbox'] as const;
 	await expectNoAxe(
 		FieldHarness,

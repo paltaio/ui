@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, server, userEvent, type Locator } from 'vitest/browser';
@@ -785,8 +786,8 @@ test('a part outside Select.Root says where it belongs', async () => {
 	);
 });
 
-test('an open list has no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
+test('an open list has no axe violations, contrast included, in every theme', async () => {
+	for (const theme of modifiers.theme.contexts) {
 		const { container, unmount } = await render(SelectHarness, { theme, value: 'fra' });
 		await tab(trigger());
 		await userEvent.keyboard('{Enter}{ArrowDown}');

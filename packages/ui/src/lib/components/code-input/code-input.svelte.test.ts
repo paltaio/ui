@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import { breakpoints } from '@palta/tokens/breakpoints';
 import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -590,14 +591,14 @@ test('class goes to the box and ref to the field', async () => {
 	expect(input.dataset.slot).toBe('code-input-control');
 });
 
-test('empty, filled, invalid and disabled fields have no axe violations, contrast included, in both themes', async () => {
+test('empty, filled, invalid and disabled fields have no axe violations, contrast included, in every theme', async () => {
 	const cases = [
 		{},
 		{ value: '7K2M9QAB' },
 		{ value: '7K2M', error: 'The code was already used or has expired.' },
 		{ value: '7K2M9QAB', disabled: true }
 	];
-	for (const theme of ['carbon', 'graphite']) {
+	for (const theme of modifiers.theme.contexts) {
 		for (const props of cases) {
 			const { container, unmount } = await render(CodeInputHarness, { theme, ...props });
 			const results = await axe.run(container);

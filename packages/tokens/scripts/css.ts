@@ -135,11 +135,21 @@ function stillRule(selector: string, paths: string[], depth: number): string {
 
 /**
  * Emits every set and modifier context as custom properties. A custom
- * property holding `var()` is computed on the element that declares it, so
- * anything that aliases tokens of an earlier modifier is redeclared on that
- * modifier's attribute. Contexts with such dependencies are wrapped in
- * `@scope`, so the nearest ancestor with the attribute wins, whatever the
- * specificity or source order. Reduced motion, from the media query or a
+ * property holding `var()` is computed on the element that declares it, so a
+ * step whose tokens reach the tokens of another modifier, earlier or later in
+ * resolution order, depends on that modifier and is redeclared on its
+ * attribute. Every context of a modifier has a rule on its own attribute.
+ * The default's rule comes first and also matches `:root` and the attributes
+ * of the earlier modifiers it depends on; the other contexts follow in
+ * resolver order. These rules share one specificity, so on the same element
+ * a context other than the default wins by coming later. A modifier with
+ * dependencies also emits each context inside `@scope`, on `:scope` and the
+ * attributes it depends on, so where `@scope` is supported the nearest
+ * ancestor with the attribute wins. The default's scope also starts at
+ * `:root`, so a nested attribute of another modifier picks up the default
+ * when the root has no attribute. Its scoped rule comes first, so on a root
+ * that carries another context the two scopes tie and the later one wins, as
+ * outside `@scope`. Reduced motion, from the media query or a
  * `data-rm` attribute, sets every duration to `0ms`. Aliases are zeroed too,
  * because an alias inherited from `:root` keeps the value computed there.
  * Durations must be declared on `:root` only: a declaration on a nested
@@ -170,17 +180,23 @@ export function emitCss(steps: Step[]): string {
 
 	const dependencies = (index: number, tokens: SourceToken[]) => {
 		const reached = reach(tokens);
-		return steps
-			.slice(0, index)
-			.filter((step) => step.kind === 'modifier')
-			.filter((step) => stepTokens(step).some((token) => reached.has(token.path)))
-			.map((step) => `[data-${step.name}]`);
+		return steps.flatMap((step, other) =>
+			other !== index &&
+			step.kind === 'modifier' &&
+			stepTokens(step).some((token) => reached.has(token.path))
+				? [{ attribute: `[data-${step.name}]`, earlier: other < index }]
+				: []
+		);
 	};
 
 	const still = durations(steps.flatMap(stepTokens));
 	const rules: string[] = [];
 	for (const [index, step] of steps.entries()) {
-		const dependsOn = dependencies(index, stepTokens(step));
+		const found = dependencies(index, stepTokens(step));
+		const dependsOn = found.map(({ attribute }) => attribute);
+		const earlier = found
+			.filter((dependency) => dependency.earlier)
+			.map(({ attribute }) => attribute);
 		if (step.kind === 'modifier' || dependsOn.length > 0) {
 			const nested = stepTokens(step).find((token) => still.has(token.path));
 			if (nested)
@@ -192,17 +208,21 @@ export function emitCss(steps: Step[]): string {
 			rules.push(rule([':root', ...dependsOn].join(', '), step.sources));
 			continue;
 		}
-		for (const [context, sources] of Object.entries(step.contexts)) {
-			const own = `[data-${step.name}="${context}"]`;
-			const isDefault = context === step.default;
-			if (dependsOn.length === 0) {
-				rules.push(rule(isDefault ? `:root, ${own}` : own, sources));
-				continue;
-			}
-			if (isDefault) rules.push(rule([':root', ...dependsOn].join(', '), sources));
-			rules.push(
-				`\t@scope (${own}) {\n${rule([':scope', ...dependsOn].join(', '), sources, 2)}\n\t}`
-			);
+		const contexts = [
+			step.default,
+			...Object.keys(step.contexts).filter((context) => context !== step.default)
+		];
+		const own = (context: string) => `[data-${step.name}="${context}"]`;
+		for (const context of contexts) {
+			const selectors =
+				context === step.default ? [':root', own(context), ...earlier] : [own(context)];
+			rules.push(rule(selectors.join(', '), step.contexts[context]));
+		}
+		if (dependsOn.length === 0) continue;
+		for (const context of contexts) {
+			const root = context === step.default ? `:root, ${own(context)}` : own(context);
+			const scoped = rule([':scope', ...dependsOn].join(', '), step.contexts[context], 2);
+			rules.push(`\t@scope (${root}) {\n${scoped}\n\t}`);
 		}
 	}
 	if (still.size > 0) {

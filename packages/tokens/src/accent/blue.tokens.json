@@ -1,0 +1,15 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+	"$description": "Blue accent.",
+	"color": {
+		"$type": "color",
+		"accent-for": {
+			"dark": { "$value": { "colorSpace": "oklch", "components": [0.74, 0.13, 250] } },
+			"light": { "$value": { "colorSpace": "oklch", "components": [0.52, 0.16, 255] } }
+		},
+		"on-accent-for": {
+			"dark": { "$value": { "colorSpace": "oklch", "components": [0.18, 0.03, 250] } },
+			"light": { "$value": { "colorSpace": "oklch", "components": [0.99, 0.005, 255] } }
+		}
+	}
+}

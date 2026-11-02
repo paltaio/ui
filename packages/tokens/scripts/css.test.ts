@@ -2,9 +2,15 @@ import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { emitCss } from './css.ts';
 import { inlineSteps } from './inline.ts';
+import { modifiersOf } from './json.ts';
 import { readSteps } from './resolver.ts';
 
-const css = emitCss(await readSteps(join(import.meta.dir, '../src/palta.resolver.json')));
+const steps = await readSteps(join(import.meta.dir, '../src/palta.resolver.json'));
+const css = emitCss(steps);
+const modifiers = Object.entries(modifiersOf(steps));
+
+/** The selector lists of the rules outside `@scope` and `@media`, in source order. */
+const unscoped = [...css.matchAll(/^\t([^\t@].*) \{$/gm)].map((match) => match[1].split(', '));
 
 function ruleOf(selector: string): string {
 	const start = css.indexOf(`${selector} {\n`);
@@ -58,12 +64,33 @@ test('other theme rules', () => {
 	expect(theme).toContain('--palta-color-status-progress: var(--palta-color-status-info);');
 });
 
-test('accents redeclare under nested themes and scope to the nearest accent', () => {
-	const fallback = ruleOf('\t:root, [data-theme]');
-	expect(fallback).toContain('--palta-color-accent: var(--palta-color-content-primary);');
-	expect(css).toContain(
-		'\t@scope ([data-accent="neutral"]) {\n\t\t:scope, [data-theme] {\n\t\t\t--palta-color-accent: var(--palta-color-content-primary);'
-	);
+test('every context has a rule outside @scope on its own attribute', () => {
+	for (const [name, { contexts }] of modifiers) {
+		for (const context of contexts) {
+			const own = `[data-${name}="${context}"]`;
+			expect(
+				unscoped.some((selectors) => selectors.includes(own)),
+				own
+			).toBe(true);
+		}
+	}
+});
+
+test('the default theme rule is on :root, and each default rule comes first', () => {
+	expect(unscoped.filter((selectors) => selectors.includes('[data-theme="carbon"]'))).toEqual([
+		[':root', '[data-theme="carbon"]']
+	]);
+	for (const [name, modifier] of modifiers) {
+		const order = unscoped.flatMap((selectors) =>
+			modifier.contexts.filter((context) => selectors.includes(`[data-${name}="${context}"]`))
+		);
+		expect(order[0], name).toBe(modifier.default);
+	}
+});
+
+test('the default accent redeclares on nested themes outside @scope', () => {
+	const fallback = ruleOf('\t:root, [data-accent="neutral"], [data-theme]');
+	expect(fallback).toContain('--palta-color-accent-for-dark: var(--palta-color-content-primary);');
 });
 
 test('derived tokens redeclare under nested themes and accents', () => {

@@ -212,7 +212,7 @@ test('the overlay fades in, without the fade under reduced motion', async () => 
 	expect(animation()).toBe('none');
 });
 
-test('the zone with its overlay has no axe violations, contrast included, in both themes', async () => {
+test('the zone with its overlay has no axe violations, contrast included, in every theme', async () => {
 	await expectNoAxe(DropZoneHarness, [{ onFiles: () => {} }], {
 		contrast: true,
 		prepare: () => {

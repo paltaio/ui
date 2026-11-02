@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -311,8 +312,8 @@ test('after a drag that no click follows, Enter on a button in the sheet still c
 	await expect.element(state()).toHaveTextContent('Closed');
 });
 
-test('an open bottom sheet with a grab bar has no axe violations in either theme', async () => {
-	for (const theme of [undefined, 'graphite']) {
+test('an open bottom sheet with a grab bar has no axe violations in every theme', async () => {
+	for (const theme of modifiers.theme.contexts) {
 		const { container, unmount } = await render(DialogHarness, {
 			side: 'bottom',
 			handle: true,
@@ -322,10 +323,10 @@ test('an open bottom sheet with a grab bar has no axe violations in either theme
 		await expect.element(content()).toBeVisible();
 
 		const results = await axe.run(container);
-		expect(results.violations).toEqual([]);
+		expect(results.violations, theme).toEqual([]);
 		const contrast = await axe.run(dialog(), { runOnly: ['color-contrast'] });
-		expect(contrast.violations).toEqual([]);
-		expect(contrast.incomplete).toEqual([]);
+		expect(contrast.violations, theme).toEqual([]);
+		expect(contrast.incomplete, theme).toEqual([]);
 		await unmount();
 	}
 });

@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import { expect, test, type Page } from '@playwright/test';
 import { axeViolations } from './axe.js';
 import { example, open } from './gallery.js';
@@ -24,15 +25,11 @@ function stream(page: Page, title = 'Streaming') {
 const ended = { timeout: 10_000 };
 
 test.describe('accessibility', () => {
-	for (const theme of ['carbon', 'graphite']) {
+	for (const theme of modifiers.theme.contexts) {
 		test(`every example has no axe violations in ${theme}, while streaming and after, open and closed`, async ({
 			page
 		}) => {
-			await open(page, '/reasoning');
-			await page.evaluate(
-				(theme) => document.documentElement.setAttribute('data-theme', theme),
-				theme
-			);
+			await open(page, '/reasoning', { theme });
 			const expectNoViolations = async (state: string, which = titles) => {
 				for (const title of which) {
 					expect(await axeViolations(page, example(page, title)), `${title}, ${state}`).toEqual([]);

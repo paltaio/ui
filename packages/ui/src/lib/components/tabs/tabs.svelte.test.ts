@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -390,8 +391,8 @@ test('unmounting disconnects every observer it started', async () => {
 	expect(new Set(stopped.mock.contexts)).toEqual(new Set(mutations.mock.contexts));
 });
 
-test('both variants have no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
+test('both variants have no axe violations, contrast included, in every theme', async () => {
+	for (const theme of modifiers.theme.contexts) {
 		for (const variant of ['line', 'segmented'] as const) {
 			const { container, unmount } = await render(TabsHarness, {
 				theme,

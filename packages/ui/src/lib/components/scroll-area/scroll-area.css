@@ -302,7 +302,7 @@
 	/* The script sets the length along the axis and moves the thumb with `translate`. */
 	.palta-scroll-area-thumb {
 		border-radius: var(--palta-radius-full);
-		background-color: color-mix(in oklab, var(--palta-color-content-primary) 40%, transparent);
+		background-color: var(--palta-color-scroll-thumb);
 		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
 	}
 
@@ -316,12 +316,12 @@
 	}
 
 	.palta-scroll-area-scrollbar:active > .palta-scroll-area-thumb {
-		background-color: color-mix(in oklab, var(--palta-color-content-primary) 60%, transparent);
+		background-color: var(--palta-color-scroll-thumb-hover);
 	}
 
 	@media (hover: hover) {
 		.palta-scroll-area-scrollbar:hover > .palta-scroll-area-thumb {
-			background-color: color-mix(in oklab, var(--palta-color-content-primary) 60%, transparent);
+			background-color: var(--palta-color-scroll-thumb-hover);
 		}
 	}
 

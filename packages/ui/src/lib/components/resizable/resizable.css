@@ -278,7 +278,7 @@
 
 	/* Keyboard focus. A press also focuses the handle, for the keys, and shows no ring. */
 	.palta-resizable-handle:focus-visible:not([data-pointer])::after {
-		background-color: var(--palta-color-accent);
+		background-color: var(--palta-color-content-primary);
 		opacity: 1;
 		transition-delay: 0s;
 	}

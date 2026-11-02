@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { flushSync } from 'svelte';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
@@ -436,7 +437,7 @@ test('with filter={false} the region ends with the text of the last Empty', asyn
 	await expect.poll(() => status().textContent).toBe('No region matches.');
 });
 
-test('the status region with a no-match announced has no axe violations in both themes', async () => {
+test('the status region with a no-match announced has no axe violations in every theme', async () => {
 	await expectNoAxe(ComboboxHarness, [{}], {
 		prepare: async () => {
 			await tab(field());
@@ -719,8 +720,8 @@ test('a part outside Combobox.Root says where it belongs', async () => {
 	);
 });
 
-test('an open list has no axe violations, contrast included, in both themes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
+test('an open list has no axe violations, contrast included, in every theme', async () => {
+	for (const theme of modifiers.theme.contexts) {
 		const { container, unmount } = await render(ComboboxHarness, {
 			theme,
 			value: 'fra',

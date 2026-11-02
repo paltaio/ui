@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import { breakpoints } from '@palta/tokens/breakpoints';
 import axe from 'axe-core';
 import { tick } from 'svelte';
@@ -823,8 +824,8 @@ test('a part outside Sidebar.Root says where it belongs', async () => {
 	);
 });
 
-test('expanded, collapsed, and as a sheet, in both themes, there are no axe violations', async () => {
-	for (const theme of ['carbon', 'graphite']) {
+test('expanded, collapsed, and as a sheet, in every theme, there are no axe violations', async () => {
+	for (const theme of modifiers.theme.contexts) {
 		const wide = await render(SidebarHarness, { theme });
 		await expect.element(nav()).toBeVisible();
 		expect((await axe.run(wide.container)).violations).toEqual([]);

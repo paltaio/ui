@@ -253,7 +253,7 @@ A badge or a mark in a trigger is part of the tab's name. Give a count hidden te
 
 Disabled tabs have the `disabled` attribute. They stay in the list for screen readers, which announce them as unavailable.
 
-Tab text is the secondary text color, and the primary text color when selected; the line indicator is the accent color. Against every theme surface, tab text is at least 8.0:1, selected tab text at least 10.7:1, or 8.1:1 on the segmented pill, and the line at least 14:1.
+Tab text is the secondary text color, and the primary text color when selected; the line indicator is the accent color. Against every theme surface, tab text is at least 8.0:1, selected tab text at least 10.7:1, or 8.1:1 on the segmented pill, and the line at least 4.5:1.
 
 In forced colors a segmented list and a `glide` track have a `CanvasText` edge, the selected tab in either is `Highlight` with `HighlightText`, a disabled selected tab is `GrayText`, and the focus ring is `CanvasText` around the tab, and around a Button in a `glide` list's `end`. A close mark takes the tab's text color, and the mark under the pointer has a 1px edge.
 

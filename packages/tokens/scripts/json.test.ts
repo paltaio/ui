@@ -63,7 +63,7 @@ describe('tokens.json', () => {
 
 	// A box-shadow list transitions only when each layer pairs with one of the same kind, inset or not.
 	test('raised, pressed, solid and switch-thumb pair up layer for layer, inset with inset', () => {
-		for (const theme of ['carbon', 'graphite']) {
+		for (const theme of json.modifiers.theme.contexts) {
 			const tokens = permutation({ theme });
 			const insets = (path: string) => {
 				const token = tokens[path];
@@ -81,8 +81,8 @@ describe('tokens.json', () => {
 		}
 	});
 
-	test('shadow.card is two inset layers, one of them in color.card-ring, in both themes', () => {
-		for (const theme of ['carbon', 'graphite']) {
+	test('shadow.card is two inset layers, one of them in color.card-ring, in every theme', () => {
+		for (const theme of json.modifiers.theme.contexts) {
 			const tokens = permutation({ theme });
 			const card = tokens['shadow.card'];
 			if (card.type !== 'shadow') throw new Error('shadow.card is not a shadow');
@@ -103,6 +103,23 @@ describe('tokens.json', () => {
 	test('marks the font modifier as having stylesheets', () => {
 		expect(json.modifiers.font.stylesheets).toBe(true);
 		expect(json.modifiers.theme.stylesheets).toBeUndefined();
-		expect(json.modifiers.theme.schemes).toEqual({ carbon: 'dark', graphite: 'dark' });
+		expect(json.modifiers.theme.schemes).toEqual({
+			carbon: 'dark',
+			graphite: 'dark',
+			paper: 'light'
+		});
+	});
+
+	test("takes the accent and on-accent colors from the accent's pair for the theme's scheme", () => {
+		for (const { input, tokens } of json.permutations) {
+			const scheme = json.modifiers.theme.schemes?.[input.theme];
+			const pair = `${input.theme} ${input.accent}`;
+			expect(tokens['color.accent'].value, pair).toEqual(
+				tokens[`color.accent-for.${scheme}`]?.value
+			);
+			expect(tokens['color.on-accent'].value, pair).toEqual(
+				tokens[`color.on-accent-for.${scheme}`]?.value
+			);
+		}
 	});
 });

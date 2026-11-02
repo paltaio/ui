@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -159,8 +160,8 @@ test('copy={false} drops the button, and without a language the header too', asy
 	expect(parts().root.querySelector('[data-slot="code-block-header"]')).toBeNull();
 });
 
-test('has no axe violations in both themes, scrolling or not', async () => {
-	for (const theme of ['carbon', 'graphite']) {
+test('has no axe violations in every theme, scrolling or not', async () => {
+	for (const theme of modifiers.theme.contexts) {
 		for (const props of [
 			{ code: 'bun install', language: 'sh' },
 			{ code: longLine, language: 'ts' },

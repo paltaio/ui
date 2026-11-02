@@ -77,11 +77,12 @@ function swapTheme(root: HTMLElement) {
 
 export const applyAppearance: ApplyAppearance<ModifierMap> = (root, appearance, { fontsHref }) => {
 	const { contexts, reducedMotion } = resolve(appearance);
-	const changesScheme = Object.entries(contexts).some(([name, context]) => {
+	const changesColors = Object.entries(contexts).some(([name, context]) => {
 		const current = root.getAttribute(`data-${name}`);
-		return modifiers[name].schemes !== undefined && current !== null && current !== context;
+		const colors = modifiers[name].schemes !== undefined || name === 'accent';
+		return colors && current !== null && current !== context;
 	});
-	if (changesScheme) swapTheme(root);
+	if (changesColors) swapTheme(root);
 	for (const [name, context] of Object.entries(contexts)) {
 		const modifier = modifiers[name];
 		root.setAttribute(`data-${name}`, context);

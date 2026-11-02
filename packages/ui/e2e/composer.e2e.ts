@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames } from './animation.js';
 import { axeViolations } from './axe.js';
@@ -412,15 +413,11 @@ test.describe('accessibility', () => {
 		'Right to left'
 	];
 
-	for (const theme of ['carbon', 'graphite']) {
+	for (const theme of modifiers.theme.contexts) {
 		test(`every example has no axe violations in ${theme}, with the suggestions open and a label selected`, async ({
 			page
 		}) => {
-			await open(page, '/composer');
-			await page.evaluate(
-				(theme) => document.documentElement.setAttribute('data-theme', theme),
-				theme
-			);
+			await open(page, '/composer', { theme });
 			for (const title of titles) {
 				expect(await axeViolations(page, example(page, title)), title).toEqual([]);
 			}

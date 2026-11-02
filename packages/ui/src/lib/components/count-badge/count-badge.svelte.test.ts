@@ -103,7 +103,7 @@ test('an anchored mark straddles the top end corner of its child by half its hei
 	}
 });
 
-test('every gallery example has no axe violations in both themes, with the sidebar expanded and collapsed', async () => {
+test('every gallery example has no axe violations in every theme, with the sidebar expanded and collapsed', async () => {
 	await expectNoAxe(CountBadgeHarness, [{ view: 'examples' }, { view: 'examples', open: false }]);
 });
 

@@ -2,11 +2,20 @@ import { expect, type Page } from '@playwright/test';
 
 /**
  * Opens a gallery page once it is hydrated and its fonts are in. Hydration leaves no mark in the
- * DOM, so this waits for the network to go quiet after the page's scripts load.
+ * DOM, so this waits for the network to go quiet after the page's scripts load. A `theme` is saved
+ * as the gallery's appearance before the page loads, so the page paints in it from the start, and
+ * the page must open in it.
  */
-export async function open(page: Page, path: string) {
+export async function open(page: Page, path: string, { theme }: { theme?: string } = {}) {
+	if (theme) {
+		await page.addInitScript(
+			(theme) => localStorage.setItem('palta-ui.gallery.appearance', JSON.stringify({ theme })),
+			theme
+		);
+	}
 	await page.goto(path, { waitUntil: 'networkidle' });
 	await page.evaluate(() => document.fonts.ready.then(() => undefined));
+	if (theme) await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 }
 
 /**

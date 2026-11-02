@@ -75,6 +75,6 @@ test('pressed stands out from not pressed by its fill and its text in both varia
 	expect(disabledOn.color).toBe(resolve('var(--palta-color-content-disabled)', disabledOn.node));
 });
 
-test('pressed and not, enabled and disabled, have no axe violations in both themes', async () => {
+test('pressed and not, enabled and disabled, have no axe violations in every theme', async () => {
 	await expectNoAxe(ToggleLooks);
 });

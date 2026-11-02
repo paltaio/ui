@@ -174,6 +174,6 @@ test('the indeterminate bar sweeps, and rests under reduced motion', async () =>
 	expect(animation()).toBe('none');
 });
 
-test('every case has no axe violations, contrast included, in both themes', async () => {
+test('every case has no axe violations, contrast included, in every theme', async () => {
 	await expectNoAxe(AttachmentCases, [{}], { contrast: true });
 });

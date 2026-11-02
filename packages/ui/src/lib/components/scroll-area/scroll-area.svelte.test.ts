@@ -3,7 +3,7 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frames, hoverStart, wait } from '../shared.test.utils.js';
-import { unregister } from '../style.test.utils.js';
+import { contrast, luminance, settle, unregister } from '../style.test.utils.js';
 import ScrollAreaAnchorHarness from './ScrollAreaAnchorHarness.test.svelte';
 import ScrollAreaHarness from './ScrollAreaHarness.test.svelte';
 import ScrollAreaNested from './ScrollAreaNested.test.svelte';
@@ -139,6 +139,15 @@ test('type auto shows the scrollbar whenever the content overflows', async () =>
 
 	await rerender({ type: 'auto', rows: 2 });
 	await expect.element(bar).toHaveAttribute('data-state', 'hidden');
+});
+
+test('in paper the thumb is at least 3.4:1 against the surface under it', async () => {
+	await render(ScrollAreaHarness, { type: 'auto', theme: 'paper' });
+	const { area, bar, thumb } = parts();
+	await expect.element(bar).toHaveAttribute('data-state', 'visible');
+	await settle(area);
+
+	expect(contrast(luminance(thumb), luminance(bar))).toBeGreaterThanOrEqual(3.4);
 });
 
 test('content that fits shows no scrollbar, even on hover', async () => {

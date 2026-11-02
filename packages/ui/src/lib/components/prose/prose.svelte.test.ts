@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
 import { expect, onTestFinished, test } from 'vitest';
@@ -318,8 +319,8 @@ test('inline code is a chip in the mono font', async () => {
 	expect(style.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
 });
 
-test('has no axe violations in both themes and sizes', async () => {
-	for (const theme of ['carbon', 'graphite']) {
+test('has no axe violations in every theme and size', async () => {
+	for (const theme of modifiers.theme.contexts) {
 		for (const size of ['default', 'small'] as const) {
 			const { container, unmount } = await render(ProseHarness, { theme, size });
 			await expect.poll(() => element('table').getAttribute('tabindex')).toBe('0');

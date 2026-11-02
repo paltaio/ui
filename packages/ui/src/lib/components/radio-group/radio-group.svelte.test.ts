@@ -229,7 +229,7 @@ test('an item outside RadioGroup.Root says where it belongs', async () => {
 	);
 });
 
-test('every state has no axe violations in both themes', async () => {
+test('every state has no axe violations in every theme', async () => {
 	await expectNoAxe(RadioGroupHarness, [
 		{ value: 'medium' },
 		{ orientation: 'horizontal', value: 'low' },
@@ -314,7 +314,7 @@ test('a Field error marks a segmented group invalid and draws the danger edge ar
 	expect(getComputedStyle(track).boxShadow).toBe(edged(danger(track)));
 });
 
-test('every segmented state has no axe violations in both themes', async () => {
+test('every segmented state has no axe violations in every theme', async () => {
 	await expectNoAxe(RadioGroupSegmentedHarness, [
 		{ value: 'list' },
 		{},

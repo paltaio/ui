@@ -61,7 +61,7 @@ An item that cannot be picked:
 
 ## Segmented
 
-With `variant="segmented"` the items are segments of one track, the track of `Tabs` `segmented`, and the checked one is a lighter key, the on look of `ToggleGroup`. It picks one of a few short options, such as an effort level or a layout, and it is still a radio group: the arrow keys check the item they reach, and it submits with its form.
+With `variant="segmented"` the items are segments of one track, the track of `Tabs` `segmented`, and the checked one is a filled key, the on look of `ToggleGroup`. It picks one of a few short options, such as an effort level or a layout, and it is still a radio group: the arrow keys check the item they reach, and it submits with its form.
 
 | To                                            | Use                                     |
 | --------------------------------------------- | --------------------------------------- |

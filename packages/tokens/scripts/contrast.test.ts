@@ -86,6 +86,12 @@ function below(
 const surface = (color: (path: string) => Color, name: string) =>
 	srgb(color(`color.surface.${name}`));
 
+/** The four surfaces, and the card fill over the canvas. */
+const fills = (color: (path: string) => Color) => [
+	...SURFACES.map((name) => ({ name: `surface.${name}`, backdrop: surface(color, name) })),
+	{ name: 'card-fill', backdrop: over(color('color.card-fill'), surface(color, 'canvas')) }
+];
+
 describe('contrast', () => {
 	test('syntax colors pass 4.5:1 on the base, canvas and card surfaces', () => {
 		const paths = Object.keys(json.permutations[0].tokens).filter((p) => p.startsWith('code.'));
@@ -101,16 +107,115 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
-	// The scroll area has no background. Its thumb is the primary text color at 40% in oklab, over
-	// whatever surface the scroll area sits on.
+	test('text is at least 4.5:1 on every surface and the card fill, bare and under the hover and selected fills', () => {
+		const failures = below(4.5, (color) =>
+			['primary', 'secondary', 'tertiary'].flatMap((tier) => {
+				const text = color(`color.content.${tier}`);
+				return fills(color).flatMap(({ name, backdrop }) => [
+					{ label: `content.${tier} on ${name}`, ratio: contrast(text, backdrop) },
+					{
+						label: `content.${tier} on ${name} under state.hover`,
+						ratio: contrast(text, over(color('color.state.hover'), backdrop))
+					},
+					{
+						label: `content.${tier} on ${name} under state.selected`,
+						ratio: contrast(text, over(color('color.state.selected'), backdrop))
+					}
+				]);
+			})
+		);
+		expect(failures).toEqual([]);
+	});
+
+	// Link text, the action fill, the progress bar and the Tabs line are all the accent color.
+	test('the accent is at least 4.5:1 on every surface and the card fill', () => {
+		const failures = below(4.5, (color) =>
+			fills(color).map(({ name, backdrop }) => ({
+				label: `color.accent on ${name}`,
+				ratio: contrast(color('color.accent'), backdrop)
+			}))
+		);
+		expect(failures).toEqual([]);
+	});
+
+	// A Danger button's hover fill is the danger color mixed 88% with the primary text color.
+	test('on-action, on-danger and on-find-current are at least 4.5:1 on their fills', () => {
+		const failures = below(4.5, (color) => {
+			const danger = color('color.status.danger');
+			const onDanger = color('color.on-danger');
+			return [
+				{
+					label: 'color.on-action on color.action',
+					ratio: contrast(color('color.on-action'), srgb(color('color.action')))
+				},
+				{
+					label: 'color.on-action on color.action-hover',
+					ratio: contrast(color('color.on-action'), srgb(color('color.action-hover')))
+				},
+				{
+					label: 'color.on-danger on color.status.danger',
+					ratio: contrast(onDanger, srgb(danger))
+				},
+				{
+					label: 'color.on-danger on the danger hover',
+					ratio: contrast(
+						onDanger,
+						srgb(mix(danger, color('color.content.primary'), 0.88, 'oklab'))
+					)
+				},
+				{
+					label: 'color.on-find-current on color.find-current',
+					ratio: contrast(color('color.on-find-current'), srgb(color('color.find-current')))
+				}
+			];
+		});
+		expect(failures).toEqual([]);
+	});
+
+	test('primary text is at least 4.5:1 on the selection over every surface', () => {
+		const failures = below(4.5, (color) =>
+			SURFACES.map((name) => ({
+				label: `content.primary on color.selection over surface.${name}`,
+				ratio: contrast(
+					color('color.content.primary'),
+					over(color('color.selection'), surface(color, name))
+				)
+			}))
+		);
+		expect(failures).toEqual([]);
+	});
+
+	test('status text is at least 4.5:1 and the neutral and disabled icons 3:1 on every surface', () => {
+		const tones = (paths: string[], color: (path: string) => Color) =>
+			paths.flatMap((tone) =>
+				SURFACES.map((name) => ({
+					label: `status.${tone} on surface.${name}`,
+					ratio: contrast(color(`color.status.${tone}`), surface(color, name))
+				}))
+			);
+		const failures = [
+			...below(4.5, (color) => tones(['success', 'info', 'progress', 'warning', 'danger'], color)),
+			...below(3, (color) => tones(['neutral', 'disabled'], color))
+		];
+		expect(failures).toEqual([]);
+	});
+
+	test('terminal text and terminal errors are at least 4.5:1 on the base surface', () => {
+		const failures = below(4.5, (color) =>
+			['color.content.terminal', 'color.terminal-error'].map((path) => ({
+				label: `${path} on surface.base`,
+				ratio: contrast(color(path), surface(color, 'base'))
+			}))
+		);
+		expect(failures).toEqual([]);
+	});
+
+	// The scroll area has no background, so its thumb sits on whatever surface the scroll area is on.
 	test('the scroll area thumb is at least 3.4:1 against every surface', () => {
 		const failures = below(3.4, (color) =>
 			SURFACES.map((name) => ({
-				label: `thumb on surface.${name}`,
-				ratio: contrast(
-					mix(color('color.content.primary'), 'transparent', 0.4, 'oklab'),
-					surface(color, name)
-				)
+				label: `color.scroll-thumb on surface.${name}`,
+				ratio: contrast(color('color.scroll-thumb'), surface(color, name))
 			}))
 		);
 		expect(failures).toEqual([]);
@@ -195,12 +300,10 @@ describe('contrast', () => {
 	});
 
 	/*
-	 * Tab text is `content.secondary`, selected tab text `content.primary`, and the line
-	 * `color.accent`. The line variant has no background, so its tabs sit on the surface. The
-	 * segmented list and the glide track are `control-fill` over the surface. The selected tab's
-	 * pill is `control-fill-on` over that in the segmented list, and `control-fill-hover` in the
-	 * glide track. The close mark of a closable tab is `content.tertiary` on all of them but the
-	 * segmented pill.
+	 * Tab text is `content.secondary` and selected tab text `content.primary`. The line variant
+	 * has no background, so its tabs sit on the surface. The segmented list and the glide track
+	 * are `control-fill` over the surface. The selected tab's pill is `control-fill-on` over that
+	 * in the segmented list, and `control-fill-hover` in the glide track.
 	 */
 	describe('tabs', () => {
 		const backdrops = (color: (path: string) => Color) =>
@@ -249,36 +352,6 @@ describe('contrast', () => {
 					}))
 				)
 			];
-			expect(failures).toEqual([]);
-		});
-
-		test('the close mark is at least 3:1 on every surface, on the track and on the glide pill', () => {
-			const failures = below(3, (color) =>
-				backdrops(color).flatMap(({ name, plain, track, glide }) => [
-					{
-						label: `content.tertiary on surface.${name}`,
-						ratio: contrast(color('color.content.tertiary'), plain)
-					},
-					{
-						label: `content.tertiary on the track over surface.${name}`,
-						ratio: contrast(color('color.content.tertiary'), track)
-					},
-					{
-						label: `content.tertiary on the glide pill over surface.${name}`,
-						ratio: contrast(color('color.content.tertiary'), glide)
-					}
-				])
-			);
-			expect(failures).toEqual([]);
-		});
-
-		test('the line is at least 14:1', () => {
-			const failures = below(14, (color) =>
-				backdrops(color).map(({ name, plain }) => ({
-					label: `color.accent on surface.${name}`,
-					ratio: contrast(color('color.accent'), plain)
-				}))
-			);
 			expect(failures).toEqual([]);
 		});
 	});

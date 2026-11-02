@@ -11,7 +11,8 @@
 		disabled = false,
 		reducedMotion = false,
 		shape,
-		theme
+		theme,
+		surface = 'card'
 	}: {
 		checked?: boolean;
 		onCheckedChange?: (checked: boolean) => void;
@@ -22,6 +23,7 @@
 		reducedMotion?: boolean;
 		shape?: 'rounded' | 'pill';
 		theme?: string;
+		surface?: 'card' | 'overlay';
 	} = $props();
 
 	const submitted: string[] = $state([]);
@@ -32,7 +34,8 @@
 <div
 	data-rm={reducedMotion ? '' : undefined}
 	data-theme={theme}
-	style="display: grid; gap: 16px; inline-size: 320px; padding: 16px; background-color: var(--palta-color-surface-card)"
+	style="display: grid; gap: 16px; inline-size: 320px; padding: 16px"
+	style:background-color={`var(--palta-color-surface-${surface})`}
 >
 	<form
 		data-testid="form"

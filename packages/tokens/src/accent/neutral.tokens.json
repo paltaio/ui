@@ -1,9 +1,15 @@
 {
 	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-	"$description": "Neutral accent: the theme's primary text color, with the base surface as its ink.",
+	"$description": "Neutral accent: the theme's primary text color, with the base surface as its ink, in both schemes.",
 	"color": {
 		"$type": "color",
-		"accent": { "$value": "{color.content.primary}" },
-		"on-accent": { "$value": "{color.surface.base}" }
+		"accent-for": {
+			"dark": { "$value": "{color.content.primary}" },
+			"light": { "$value": "{color.content.primary}" }
+		},
+		"on-accent-for": {
+			"dark": { "$value": "{color.surface.base}" },
+			"light": { "$value": "{color.surface.base}" }
+		}
 	}
 }

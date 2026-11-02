@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -559,8 +560,8 @@ test('on a touch screen the handle is a square as tall as a row, inside its row'
 	expect(box.bottom).toBeLessThanOrEqual(area.bottom);
 });
 
-test('has no axe violations in both themes, at rest and with an item picked up', async () => {
-	for (const theme of ['carbon', 'graphite']) {
+test('has no axe violations in every theme, at rest and with an item picked up', async () => {
+	for (const theme of modifiers.theme.contexts) {
 		const { container, unmount } = await render(SortableListHarness, { theme });
 		expect((await axe.run(container)).violations).toEqual([]);
 		focusHandle('Bravo');

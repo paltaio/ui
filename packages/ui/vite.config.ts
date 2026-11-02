@@ -118,7 +118,13 @@ const browserTests = '*.svelte.{test,spec}.{js,ts}';
 const motionTests = '*.motion.svelte.{test,spec}.{js,ts}';
 
 // The suites that also run in Firefox and WebKit.
-const engineSuites = ['src/lib/components/*', 'src/lib/focus', 'src/lib/overlay', 'src/routes/**'];
+const engineSuites = [
+	'src/lib/components/*',
+	'src/lib/focus',
+	'src/lib/overlay',
+	'src/lib/styles',
+	'src/routes/**'
+];
 const inEngineSuites = (files: string) => engineSuites.map((dir) => `${dir}/${files}`);
 const engineTests = [
 	...inEngineSuites(browserTests),

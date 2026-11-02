@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';
@@ -13,15 +14,18 @@ export async function expectNoAxe<Props extends { theme?: string }>(
 	cases: Partial<Props>[] = [{}],
 	{ contrast = false, prepare }: { contrast?: boolean; prepare?: () => unknown } = {}
 ) {
-	for (const theme of ['carbon', 'graphite']) {
+	for (const theme of modifiers.theme.contexts) {
 		for (const props of cases) {
 			const { container, unmount } = await render(component, { ...props, theme } as Props);
 			await prepare?.();
 			const results = await axe.run(container);
 
-			expect(results.violations).toEqual([]);
+			expect(results.violations, theme).toEqual([]);
 			if (contrast)
-				expect(results.incomplete.filter((rule) => rule.id === 'color-contrast')).toEqual([]);
+				expect(
+					results.incomplete.filter((rule) => rule.id === 'color-contrast'),
+					theme
+				).toEqual([]);
 			await unmount();
 		}
 	}

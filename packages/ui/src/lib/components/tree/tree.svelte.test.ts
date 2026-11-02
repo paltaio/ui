@@ -1,3 +1,4 @@
+import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -625,27 +626,29 @@ test('prefers-reduced-motion opens at once', async () => {
 	expect(lasting(collapse('docs'), { subtree: true })).toEqual([]);
 });
 
-test('has no axe violations in both themes, loading and with each message', async () => {
-	for (const remoteProps of [
-		{ theme: 'carbon' },
-		{ theme: 'graphite' },
-		{ theme: 'carbon', remoteError: true },
-		{ theme: 'graphite', remote: [], remoteHasChildren: false, remoteEmpty: true }
-	]) {
-		const { container, unmount } = await render(TreeHarness, {
-			selected: 'src',
-			expanded: ['src', 'remote'],
-			actions: true,
-			guides: true,
-			...remoteProps
-		});
-		await expect.element(page.getByRole('status')).toBeVisible();
-		// An open parent holds the rows of its children, which this rule takes for part of the
-		// parent's visible label. Each row is named by its own text.
-		const results = await axe.run(container, {
-			rules: { 'label-content-name-mismatch': { enabled: false } }
-		});
-		expect(results.violations).toEqual([]);
-		await unmount();
+test('has no axe violations in every theme, loading and with each message', async () => {
+	for (const theme of modifiers.theme.contexts) {
+		for (const remoteProps of [
+			{},
+			{ remoteError: true },
+			{ remote: [], remoteHasChildren: false, remoteEmpty: true }
+		]) {
+			const { container, unmount } = await render(TreeHarness, {
+				selected: 'src',
+				expanded: ['src', 'remote'],
+				actions: true,
+				guides: true,
+				theme,
+				...remoteProps
+			});
+			await expect.element(page.getByRole('status')).toBeVisible();
+			// An open parent holds the rows of its children, which this rule takes for part of the
+			// parent's visible label. Each row is named by its own text.
+			const results = await axe.run(container, {
+				rules: { 'label-content-name-mismatch': { enabled: false } }
+			});
+			expect(results.violations, theme).toEqual([]);
+			await unmount();
+		}
 	}
 });
