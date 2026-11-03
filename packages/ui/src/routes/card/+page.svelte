@@ -194,9 +194,10 @@
 </ComponentPage>
 
 <style>
-	.fill {
+	.fill,
+	.rtl {
 		inline-size: 100%;
-		max-inline-size: 44rem;
+		max-inline-size: 40rem;
 	}
 
 	.narrow,
@@ -208,10 +209,5 @@
 	.narrow {
 		inline-size: 320px;
 		max-inline-size: 100%;
-	}
-
-	.rtl {
-		inline-size: 100%;
-		max-inline-size: 44rem;
 	}
 </style>
