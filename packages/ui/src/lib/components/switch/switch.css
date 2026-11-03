@@ -43,7 +43,7 @@
 		--palta-switch-height: 18px;
 		--palta-switch-inset: 3px;
 		--palta-switch-reach: 3px;
-		--palta-switch-radius: var(--palta-radius-sm);
+		--palta-switch-radius: var(--palta-radius-md);
 		--palta-switch-thumb: calc(var(--palta-switch-height) - 2 * var(--palta-switch-inset));
 		--palta-switch-thumb-fill: var(--palta-color-switch-thumb);
 		--palta-switch-thumb-shadow: var(--palta-shadow-switch-thumb-off);

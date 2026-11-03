@@ -64,7 +64,7 @@ A small switch in a plain `<label>`:
 | `checked`         | `boolean`                    | `false`     | Bindable                                                            |
 | `onCheckedChange` | `(checked: boolean) => void` |             | Called when the user turns the switch on or off                     |
 | `size`            | `'sm' \| 'md'`               | `'md'`      | A 32 by 18px track with a 12px thumb, or 26 by 14px with a 10px one |
-| `shape`           | `'rounded' \| 'pill'`        | `'rounded'` | The corners of a `Checkbox`, or a round thumb in a pill track       |
+| `shape`           | `'rounded' \| 'pill'`        | `'rounded'` | The corners of an `Input`, or a round thumb in a pill track         |
 | `class`           | `ClassValue`                 |             | Goes to the `<span>` around the `<input>`                           |
 | `ref`             | `HTMLInputElement`           |             | Bindable. The `<input>`                                             |
 
@@ -104,5 +104,5 @@ In forced colors the thumb is `CanvasText`, and `GrayText` when disabled.
 
 - `data-slot="switch"`, `data-size`, `data-state="checked"` or `"unchecked"`, `data-pressed` while pressed, and `data-dragging` during a drag, on the `<span>`. During a drag `data-state` follows the side of the middle the thumb is on. `data-slot="switch-input"` on the `<input>`.
 - `data-shape="rounded"` or `"pill"` on the `<span>`.
-- The track is the `<input>`, with the focus ring and the `aria-invalid` and `disabled` edges of `Input`. Rounded, its corners are `--palta-radius-sm`; pill, `--palta-radius-full`. Its fill is `--palta-color-switch-track`, `--palta-color-switch-track-on` when on, and `--palta-color-switch-track-disabled` or `--palta-color-switch-track-on-disabled` when disabled. Its edge is `--palta-color-switch-edge` and its shadow `--palta-shadow-switch-track`.
+- The track is the `<input>`, with the focus ring and the `aria-invalid` and `disabled` edges of `Input`. Rounded, its corners are `--palta-radius-md`; pill, `--palta-radius-full`. Its fill is `--palta-color-switch-track`, `--palta-color-switch-track-on` when on, and `--palta-color-switch-track-disabled` or `--palta-color-switch-track-on-disabled` when disabled. Its edge is `--palta-color-switch-edge` and its shadow `--palta-shadow-switch-track`.
 - The thumb is the `::after` of the `<span>`, 3px inside the track on every side, 2px at `sm`, with the corners of the track less that inset. Off, it is `--palta-color-switch-thumb` with `--palta-shadow-switch-thumb-off`; on, `--palta-color-switch-thumb-on` with `--palta-shadow-switch-thumb`. Disabled, it is flat: `--palta-color-switch-thumb-disabled` inside a `--palta-color-border-subtle` ring, and `--palta-color-switch-thumb-on-disabled` with no ring when on.

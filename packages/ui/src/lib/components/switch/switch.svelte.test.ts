@@ -150,8 +150,8 @@ test('the corners of the thumb are those of the track less the inset, rounded or
 	];
 	const { rerender } = await render(SwitchHarness);
 
-	expect(radii(node())).toEqual(['4px', '1px']);
-	expect(radii(notify().element())).toEqual(['4px', '2px']);
+	expect(radii(node())).toEqual(['6px', '3px']);
+	expect(radii(notify().element())).toEqual(['6px', '4px']);
 	await rerender({ shape: 'pill' });
 	await expect.element(root()).toHaveAttribute('data-shape', 'pill');
 	expect(radii(node())).toEqual(['999px', '996px']);

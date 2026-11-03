@@ -22,7 +22,7 @@ attributes to the `<input>`. A form reset puts back the first `checked`.
 		onCheckedChange?: (checked: boolean) => void;
 		/** Defaults to `md`, a 32 by 18px track; `sm` is 26 by 14px. */
 		size?: 'sm' | 'md';
-		/** Defaults to `rounded`, the corners of a Checkbox; `pill` is a round thumb in a pill track. */
+		/** Defaults to `rounded`, the corners of an Input; `pill` is a round thumb in a pill track. */
 		shape?: 'rounded' | 'pill';
 		class?: ClassValue;
 		ref?: HTMLInputElement | null;
