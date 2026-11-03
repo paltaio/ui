@@ -517,13 +517,26 @@
 		margin-block-start: calc((var(--palta-leading-small) - var(--palta-icon-md)) / 2);
 	}
 
-	/* A group label turns into a hairline of the same height. */
-	.palta-sidebar-panel[data-state='collapsed'] .palta-sidebar-group-label::after {
+	/*
+	 * Collapsed, a group label keeps its height and turns into a hairline, which fades in once
+	 * the width animation ends and fades out while the panel widens. Expanded, the line is
+	 * invisible and lets clicks through to the group's trigger.
+	 */
+	.palta-sidebar-group-label::after {
 		content: '';
 		position: absolute;
 		inset-inline: var(--palta-space-2);
 		inset-block-start: 50%;
 		block-size: 1px;
 		background-color: var(--palta-color-border-default);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--palta-sidebar-pace);
+	}
+
+	.palta-sidebar-panel[data-state='collapsed'] .palta-sidebar-group-label::after {
+		opacity: 1;
+		transition: opacity var(--palta-sidebar-pace)
+			var(--palta-sidebar-duration, var(--palta-duration-panel));
 	}
 }

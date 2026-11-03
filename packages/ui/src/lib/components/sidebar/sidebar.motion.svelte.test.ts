@@ -45,3 +45,52 @@ test('by default the width animates over the panel duration with the standard ea
 	expect(timing?.easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
 	animation.finish();
 });
+
+const hairline = () =>
+	getComputedStyle(
+		panel().element().querySelector('[data-slot="sidebar-group-label"]')!,
+		'::after'
+	);
+
+/** Clicks the trigger, pauses every animation it starts, and returns a function that seeks them. */
+async function pauseToggle() {
+	(trigger().element() as HTMLElement).click();
+	await expect.poll(() => panel().element().getAnimations().length).toBe(1);
+	const animations = document.getAnimations();
+	for (const animation of animations) animation.pause();
+	return (time: number) => {
+		for (const animation of animations) animation.currentTime = time;
+	};
+}
+
+test('collapsing, a group label hairline stays hidden while the panel shrinks, then fades in', async () => {
+	await render(SidebarHarness, { duration: 10000, easing: 'linear' });
+	const seek = await pauseToggle();
+
+	for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+		seek(10000 * fraction);
+		expect(Number(hairline().opacity)).toBe(0);
+	}
+	seek(15000);
+	expect(Number(hairline().opacity)).toBeCloseTo(0.5, 2);
+	for (const animation of document.getAnimations()) animation.finish();
+	await expect.poll(() => Number(hairline().opacity)).toBe(1);
+});
+
+test('by default a group label hairline stays hidden for the panel duration', async () => {
+	await render(SidebarHarness, { panelDuration: '10s' });
+	const seek = await pauseToggle();
+
+	seek(5000);
+	expect(Number(hairline().opacity)).toBe(0);
+});
+
+test('expanding, a group label hairline fades out while the panel widens', async () => {
+	await render(SidebarHarness, { open: false, duration: 10000, easing: 'linear' });
+	const seek = await pauseToggle();
+
+	seek(2500);
+	expect(hairline().content).toBe('""');
+	expect(Number(hairline().opacity)).toBeCloseTo(0.75, 2);
+	for (const animation of document.getAnimations()) animation.finish();
+});

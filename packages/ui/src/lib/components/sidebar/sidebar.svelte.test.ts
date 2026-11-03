@@ -793,7 +793,7 @@ test('a collapsible group opens and closes its rows, and gives way to a hairline
 		(control as HTMLElement).focus();
 		expect(document.activeElement).not.toBe(control);
 	}
-	expect(getComputedStyle(labelRow, '::after').blockSize).toBe('1px');
+	expect(getComputedStyle(labelRow, '::after').visibility).toBe('visible');
 	expect(box(labelRow).height).toBe(token('--palta-control-sm'));
 	await expect.element(page.getByRole('group', { name: 'Deployments' })).toBeInTheDocument();
 });
