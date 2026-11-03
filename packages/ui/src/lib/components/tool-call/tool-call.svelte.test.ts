@@ -260,6 +260,9 @@ test('the actions show and take focus while the call is closed, in a group named
 
 	await trigger().click();
 	await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+	// Firefox can show a 0 px height before the close ends, with the content's controls still in
+	// the tab order. The close ends when the content takes `hidden`.
+	await expect.element(content()).toHaveAttribute('hidden');
 	await expect.element(content()).not.toBeVisible();
 	await expect.element(group('read_file').getByRole('button', { name: 'Approve' })).toBeVisible();
 
