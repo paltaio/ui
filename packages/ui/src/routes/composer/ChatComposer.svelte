@@ -199,15 +199,11 @@ file picker, simulated uploads, and the messages it sent. The value and the last
 		line-height: var(--palta-leading-small);
 	}
 
+	/* The stage has no padding, so the overlay grows only above and below. */
 	.chat :global(.zone) {
-		margin: calc(-1 * var(--palta-space-2));
+		margin-block: calc(-1 * var(--palta-space-2));
 		padding: var(--palta-space-2);
 		border-radius: var(--palta-radius-lg);
-	}
-
-	/* On paper the stage has no padding, so the overlay keeps to the column. */
-	:global([data-theme='paper']) .chat :global(.zone) {
-		margin-inline: 0;
 	}
 
 	.chat :global(.composer) {

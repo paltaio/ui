@@ -145,10 +145,6 @@
 <style>
 	.frame {
 		inline-size: 100%;
-		padding: var(--palta-space-4) var(--palta-space-5) var(--palta-space-12);
-		border-radius: var(--palta-radius-lg);
-		background-color: var(--palta-color-surface-canvas);
-		box-shadow: var(--palta-shadow-canvas);
 	}
 
 	.settings {
@@ -158,7 +154,6 @@
 		flex-direction: column;
 		gap: var(--palta-space-6);
 		max-inline-size: 40rem;
-		margin-inline: auto;
 	}
 
 	.group {
@@ -182,22 +177,5 @@
 
 	.note {
 		color: var(--palta-color-content-tertiary);
-	}
-
-	/* On paper the settings sit on the page itself, at its left edge. */
-	:global([data-theme='paper']) .frame {
-		padding: 0;
-		background: none;
-		box-shadow: none;
-	}
-
-	:global([data-theme='paper']) .settings {
-		margin-inline: 0;
-	}
-
-	@media (width < 30rem) {
-		.frame {
-			padding-inline: var(--palta-space-3);
-		}
 	}
 </style>

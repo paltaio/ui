@@ -259,16 +259,14 @@
 		max-inline-size: 100%;
 	}
 
-	/* The overlay covers the padding, so it clears the edges of the chips and the field. */
+	/*
+	 * The overlay covers the padding, so it clears the edges of the chips and the field. The stage
+	 * has no padding, so the overlay grows only above and below.
+	 */
 	.thread :global(.composer) {
-		margin: calc(-1 * var(--palta-space-2));
+		margin-block: calc(-1 * var(--palta-space-2));
 		padding: var(--palta-space-2);
 		border-radius: var(--palta-radius-lg);
-	}
-
-	/* On paper the stage has no padding, so the overlay keeps to the column. */
-	:global([data-theme='paper']) .thread :global(.composer) {
-		margin-inline: 0;
 	}
 
 	form {

@@ -18,6 +18,13 @@
 </ul>
 
 <style>
+	h1,
+	p,
+	ul {
+		max-inline-size: 52rem;
+		margin-inline: auto;
+	}
+
 	h1 {
 		margin-block-end: var(--palta-space-4);
 		font-family: var(--palta-font-display);
@@ -28,53 +35,32 @@
 	}
 
 	p {
-		color: var(--palta-color-content-secondary);
-	}
-
-	ul {
-		margin-block: var(--palta-space-6) 0;
-		padding-inline-start: var(--palta-space-5);
-	}
-
-	a {
-		color: var(--palta-color-link);
-	}
-
-	/* On paper the pages are a plain index in columns. */
-	:global([data-theme='paper']) h1,
-	:global([data-theme='paper']) p,
-	:global([data-theme='paper']) ul {
-		max-inline-size: 52rem;
-		margin-inline: auto;
-	}
-
-	:global([data-theme='paper']) p {
 		margin-block-start: 0;
 		color: var(--palta-color-content-tertiary);
 	}
 
-	:global([data-theme='paper']) ul {
+	ul {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
 		column-gap: var(--palta-space-6);
-		margin-block-start: var(--palta-space-8);
+		margin-block: var(--palta-space-8) 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	:global([data-theme='paper']) li {
+	li {
 		display: flex;
 		align-items: center;
 		min-block-size: var(--palta-control-md);
 	}
 
-	:global([data-theme='paper']) a {
+	a {
 		color: var(--palta-color-content-primary);
 		text-decoration: none;
 	}
 
 	@media (hover: hover) {
-		:global([data-theme='paper']) a:hover {
+		a:hover {
 			text-decoration: underline;
 		}
 	}

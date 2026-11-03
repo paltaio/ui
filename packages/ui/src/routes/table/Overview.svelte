@@ -100,14 +100,4 @@
 		inline-size: 100%;
 		max-inline-size: 0;
 	}
-
-	/* The ghost button's text ends on the card's edge, as the heading starts on it. */
-	.head :global(.palta-button) {
-		margin-inline-end: calc(-1 * var(--palta-space-3));
-	}
-
-	/* On paper the stage has no padding, so the button's box ends on the card's edge instead. */
-	:global([data-theme='paper']) .head :global(.palta-button) {
-		margin-inline-end: 0;
-	}
 </style>
