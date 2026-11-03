@@ -10,6 +10,15 @@
 		"on-accent-for": {
 			"dark": { "$value": "{color.surface.base}" },
 			"light": { "$value": "{color.surface.base}" }
+		},
+		"focus-for": {
+			"$description": "The focus ring in light themes.",
+			"light": {
+				"$value": "{color.content.primary}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.52 }
+				}
+			}
 		}
 	}
 }

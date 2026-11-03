@@ -55,12 +55,64 @@ start at its top: a demo that grows pushes the page down and stays where it is.
 		min-block-size: 16rem;
 	}
 
+	/*
+	 * On paper a rule starts each example and its title is a heading. A small control demo sits on
+	 * a white card with the container hairline, starting at its top left. A full-width demo, or a
+	 * framed app shell, sits on the page with no box of its own.
+	 */
+	:global([data-theme='paper']) section {
+		padding-block-start: var(--palta-space-6);
+		border-block-start: 1px solid var(--palta-color-card-rule);
+	}
+
+	:global([data-theme='paper']) h2 {
+		color: var(--palta-color-content-primary);
+		font-weight: var(--palta-weight-strong);
+	}
+
+	:global([data-theme='paper']) .stage {
+		justify-content: flex-start;
+		padding: var(--palta-space-6);
+		border-color: var(--palta-color-card-ring);
+		background-color: var(--palta-color-surface-card);
+		box-shadow: var(--palta-shadow-card-drop);
+	}
+
+	:global([data-theme='paper']) .stage[data-align='center'] {
+		min-block-size: 0;
+	}
+
+	:global([data-theme='paper']) .stage:is([data-align='start'], :has(> :global(.frame))) {
+		padding: 0;
+		border: 0;
+		background: none;
+		box-shadow: none;
+	}
+
 	@media (width < 48rem) {
 		.stage[data-align='center'] {
 			min-block-size: 12rem;
 		}
 
 		.stage {
+			padding: var(--palta-space-6) var(--palta-space-4);
+		}
+
+		:global([data-theme='paper']) .stage {
+			padding-inline: var(--palta-space-4);
+		}
+	}
+
+	/* Forced colors drop the box shadows that edge these demos, so the stage keeps its own edge. */
+	@media (forced-colors: active) {
+		:global([data-theme='paper']) .stage:is([data-align='start'], :has(> :global(.frame))) {
+			padding: var(--palta-space-12) var(--palta-space-8);
+			border: 1px solid var(--palta-color-border-default);
+		}
+	}
+
+	@media (forced-colors: active) and (width < 48rem) {
+		:global([data-theme='paper']) .stage:is([data-align='start'], :has(> :global(.frame))) {
 			padding: var(--palta-space-6) var(--palta-space-4);
 		}
 	}

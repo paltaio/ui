@@ -123,33 +123,76 @@ export const lasting = (node: Element, options?: GetAnimationsOptions) =>
 export const opacity = (element: Element) => Number(getComputedStyle(element).opacity);
 
 /**
- * The relative luminance, from 0 for black to 1 for white, of `color` (the element's fill unless
- * given) as it shows over the element's ancestors, up to the first one with an opaque fill, and
- * the white of the page below them.
+ * The relative luminance, from 0 for black to 1 for white, of `layers` (the element's fill unless
+ * given) painted in order as they show on the page. An element among the layers paints its fill at
+ * its opacity. The layers show at the element's opacity over the fills of its ancestors, up to the
+ * first opaque one, and the white of the page below them; an ancestor's opacity applies to its
+ * fill and everything in it.
  */
-export function luminance(node: Element, color = getComputedStyle(node).backgroundColor) {
-	const context = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
-	if (!context) throw new Error('no 2d context');
-	const layers = [color];
+export function luminance(node: Element, ...layers: (string | Element)[]) {
+	const fill = (element: Element) => getComputedStyle(element).backgroundColor;
+	const canvas = () => {
+		const context = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+		if (!context) throw new Error('no 2d context');
+		return context;
+	};
+	const paint = (context: OffscreenCanvasRenderingContext2D, color: string, globalAlpha = 1) => {
+		context.globalAlpha = globalAlpha;
+		context.fillStyle = color;
+		context.fillRect(0, 0, 1, 1);
+	};
+	const chain = [node];
 	for (let el = node.parentElement; el; el = el.parentElement) {
-		const fill = getComputedStyle(el).backgroundColor;
-		layers.push(fill);
-		context.clearRect(0, 0, 1, 1);
-		context.fillStyle = fill;
-		context.fillRect(0, 0, 1, 1);
-		if (context.getImageData(0, 0, 1, 1).data[3] === 255) break;
+		chain.push(el);
+		if (alpha(fill(el)) === 1 && opacity(el) === 1) break;
 	}
-	layers.push('white');
-	for (const layer of layers.reverse()) {
-		context.fillStyle = layer;
-		context.fillRect(0, 0, 1, 1);
-	}
-	const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((byte) => {
+	// An element below full opacity paints into a group of its own, laid down at its opacity.
+	const draw = (context: OffscreenCanvasRenderingContext2D, index: number) => {
+		const element = chain[index];
+		const target = opacity(element) < 1 ? canvas() : context;
+		if (index > 0) {
+			paint(target, fill(element));
+			draw(target, index - 1);
+		} else {
+			for (const layer of layers.length > 0 ? layers : [fill(node)]) {
+				if (typeof layer === 'string') paint(target, layer);
+				else paint(target, fill(layer), opacity(layer));
+			}
+		}
+		if (target !== context) {
+			context.globalAlpha = opacity(element);
+			context.drawImage(target.canvas, 0, 0);
+		}
+	};
+	const page = canvas();
+	paint(page, 'white');
+	draw(page, chain.length - 1);
+	const [r, g, b] = [...page.getImageData(0, 0, 1, 1).data].map((byte) => {
 		const c = byte / 255;
 		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 	});
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
+
+/** The alpha of a color, drawn onto a transparent pixel. */
+export function alpha(color: string) {
+	const context = new OffscreenCanvas(1, 1).getContext('2d');
+	if (!context) throw new Error('no 2d context');
+	context.fillStyle = color;
+	context.fillRect(0, 0, 1, 1);
+	return context.getImageData(0, 0, 1, 1).data[3] / 255;
+}
+
+/**
+ * The colors in computed values such as `box-shadow` and `background-image` that are not fully
+ * transparent.
+ */
+export const shownColors = (...values: string[]) =>
+	values
+		.flatMap(
+			(value) => value.match(/(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/g) ?? []
+		)
+		.filter((color) => alpha(color) > 0);
 
 /** The contrast ratio of two relative luminances. */
 export const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);

@@ -142,6 +142,17 @@ test('untyped aliases of durations count as durations', async () => {
 	expect(rm).not.toContain('--palta-size');
 });
 
+test('zero dimensions and durations keep their unit', async () => {
+	const steps = await inlineSteps({
+		gap: { $type: 'dimension', $value: { value: 0, unit: 'px' } },
+		delay: { $type: 'duration', $value: { value: 0, unit: 'ms' } }
+	});
+	const out = emitCss(steps);
+	const root = out.slice(out.indexOf('\t:root {\n'), out.indexOf('}'));
+	expect(root).toContain('--palta-gap: 0px;');
+	expect(root).toContain('--palta-delay: 0ms;');
+});
+
 test('durations in a modifier context', async () => {
 	const steps = await inlineSteps(
 		{ motion: { $type: 'duration', base: { $value: { value: 100, unit: 'ms' } } } },

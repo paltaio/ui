@@ -3,7 +3,7 @@
 @layer palta.components {
 	.palta-callout {
 		--palta-callout-tone: var(--palta-color-status-neutral);
-		--palta-callout-ring: var(--palta-color-border-subtle);
+		--palta-callout-ring: var(--palta-color-tint-edge);
 
 		container: palta-callout / inline-size;
 		/*
@@ -12,55 +12,45 @@
 		 */
 		inline-size: 100%;
 		border-radius: var(--palta-radius-lg);
-		background-color: var(--palta-color-surface-card);
+		background-color: var(--palta-color-tint-neutral);
 		box-shadow:
 			inset 0 1px 0 var(--palta-color-edge-light),
 			inset 0 0 0 1px var(--palta-callout-ring),
-			var(--palta-shadow-field);
+			var(--palta-shadow-callout);
 	}
 
 	.palta-callout[data-tone='info'] {
 		--palta-callout-tone: var(--palta-color-status-info);
+
+		background-color: var(--palta-color-tint-info);
 	}
 
 	.palta-callout[data-tone='success'] {
 		--palta-callout-tone: var(--palta-color-status-success);
+
+		background-color: var(--palta-color-tint-success);
 	}
 
 	.palta-callout[data-tone='warning'] {
 		--palta-callout-tone: var(--palta-color-status-warning);
+
+		background-color: var(--palta-color-tint-warning);
 	}
 
 	.palta-callout[data-tone='danger'] {
 		--palta-callout-tone: var(--palta-color-status-danger);
-		--palta-callout-ring: color-mix(
-			in oklab,
-			var(--palta-callout-tone) 16%,
-			var(--palta-color-border-subtle)
-		);
+		--palta-callout-ring: var(--palta-color-tint-edge-danger);
 
-		background-color: color-mix(
-			in oklab,
-			var(--palta-callout-tone) 7%,
-			var(--palta-color-surface-card)
-		);
+		background-color: var(--palta-color-tint-danger);
 	}
 
-	/* Soft actions on the danger tint get an opaque fill, so they stay grey and raised. */
+	/* Soft actions on the danger tint get an opaque fill of their own. */
 	.palta-callout[data-tone='danger']
 		> .palta-callout-content
 		> .palta-callout-main
 		> .palta-callout-actions {
-		--palta-color-control-fill: color-mix(
-			in oklab,
-			var(--palta-color-content-primary) 8%,
-			var(--palta-color-surface-card)
-		);
-		--palta-color-control-fill-hover: color-mix(
-			in oklab,
-			var(--palta-color-content-primary) 12%,
-			var(--palta-color-surface-card)
-		);
+		--palta-color-control-fill: var(--palta-color-tint-control);
+		--palta-color-control-fill-hover: var(--palta-color-tint-control-hover);
 	}
 
 	/*

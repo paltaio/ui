@@ -67,16 +67,13 @@
 		padding-inline: 0;
 	}
 
-	.palta-button:is([data-variant='primary'], [data-variant='danger']) {
+	.palta-button[data-variant='primary'] {
+		background-color: var(--palta-color-action);
 		background-image: linear-gradient(
 			var(--palta-color-sheen-top),
 			var(--palta-color-sheen-bottom)
 		);
 		box-shadow: var(--palta-shadow-solid);
-	}
-
-	.palta-button[data-variant='primary'] {
-		background-color: var(--palta-color-action);
 		color: var(--palta-color-on-action);
 	}
 
@@ -92,7 +89,12 @@
 	}
 
 	.palta-button[data-variant='danger'] {
-		background-color: var(--palta-color-status-danger);
+		background-color: var(--palta-color-danger-fill);
+		background-image: linear-gradient(
+			var(--palta-color-sheen-danger-top),
+			var(--palta-color-sheen-danger-bottom)
+		);
+		box-shadow: var(--palta-shadow-danger);
 		color: var(--palta-color-on-danger);
 	}
 
@@ -112,11 +114,7 @@
 		}
 
 		.palta-button[data-variant='danger']:hover:not([data-disabled], [data-loading]) {
-			background-color: color-mix(
-				in oklab,
-				var(--palta-color-status-danger) 88%,
-				var(--palta-color-content-primary)
-			);
+			background-color: var(--palta-color-danger-fill-hover);
 		}
 	}
 
@@ -166,7 +164,7 @@
 			:active,
 			[aria-haspopup]:not([aria-haspopup='false'])[aria-expanded='true']
 		):not([data-disabled], [data-loading]) {
-		background-color: var(--palta-color-status-danger);
+		background-color: var(--palta-color-danger-fill);
 	}
 
 	.palta-button[data-disabled] {

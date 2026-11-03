@@ -30,7 +30,7 @@ import { iconBack, iconDown, iconEdit, iconForward } from '@palta/ui/icons';
 | `type`         | `'button' \| 'submit' \| 'reset'`            | `'button'`  |                                                              |
 | `ref`          | element                                      |             | Bindable                                                     |
 
-Variants: `primary` for the one main action of a view, `soft` for everything else, `ghost` for toolbars and dense rows, `danger` for destructive actions.
+Variants: `primary` for the one main action of a view, `soft` for everything else, `ghost` for toolbars and dense rows, `danger` for destructive actions. A `danger` button, and a danger `ButtonGroup`, is filled with `--palta-color-danger-fill` under the `--palta-color-sheen-danger-*` sheen, with `--palta-color-on-danger` text and `--palta-shadow-danger`.
 
 ### Icon only
 

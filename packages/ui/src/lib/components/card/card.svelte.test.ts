@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frames, parkMouse, start, tab } from '../shared.test.utils.js';
@@ -137,6 +137,22 @@ test('a part after another has a 1px rule at its top, and a section right after 
 	);
 	expect(style(element('a-md'), 'padding-block-start')).toBe('0px');
 	expect(style(element('c-md'), 'padding-block-start')).not.toBe('0px');
+});
+
+test('in paper a card description takes the card description color and a row title the row title weight', async () => {
+	const html = document.documentElement;
+	html.dataset.theme = 'paper';
+	onTestFinished(() => html.removeAttribute('data-theme'));
+	await render(CardHarness, { view: 'parts' });
+	const description = part('a-header', 'card-description');
+	const title = part('a-none', 'card-row-title');
+
+	expect(style(description, 'color')).toBe(
+		resolve('var(--palta-color-card-description)', description)
+	);
+	expect(style(title, 'font-weight')).toBe(
+		computed('font-weight', 'var(--palta-weight-row-title)', title)
+	);
 });
 
 test('a block at z-index 1 inside a card stays under a z-index 1 box before the card', async () => {

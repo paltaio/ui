@@ -181,6 +181,7 @@
 	.palta-code-input:has(.palta-code-input-control:focus-visible)
 		.palta-code-input-slot[data-active] {
 		outline: 2px solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset);
 	}
 
 	.palta-code-input:has(.palta-code-input-control:focus) .palta-code-input-slot[data-selected] {

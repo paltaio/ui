@@ -273,7 +273,7 @@ The handle follows the WAI-ARIA Window Splitter pattern. It has `role="separator
 
 Name each handle after the panel it resizes, with `aria-label` or `aria-labelledby`, when a page has more than one. A sheet is a dialog named by `label`.
 
-The line is `--palta-color-border-default`. The pill of a collapsed panel is `--palta-color-border-strong`, and stronger while the pointer rests on it. A 3px bar shows over the line of an open panel: `--palta-color-border-strong` once the pointer rests on the handle for 120ms, `--palta-color-content-tertiary` at half strength while it drags, and the primary text color with keyboard focus. In forced colors mode the line and the bar take the text color.
+The line is `--palta-color-border-default`. The pill of a collapsed panel is `--palta-color-border-strong`, and stronger while the pointer rests on it. A 3px bar shows over the line of an open panel: `--palta-color-border-strong` once the pointer rests on the handle for 120ms, `--palta-color-content-tertiary` at half strength while it drags, and `--palta-color-focus-bar` with keyboard focus. In forced colors mode the line and the bar take the text color.
 
 ## Styling hooks
 

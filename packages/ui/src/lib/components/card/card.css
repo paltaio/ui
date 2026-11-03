@@ -71,7 +71,7 @@
 		max-inline-size: 72ch;
 		margin: 0;
 		overflow-wrap: anywhere;
-		color: var(--palta-color-content-secondary);
+		color: var(--palta-color-card-description);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
 	}
@@ -144,7 +144,7 @@
 		color: var(--palta-color-content-primary);
 		font-size: var(--palta-text-body);
 		line-height: var(--palta-leading-body);
-		font-weight: var(--palta-weight-regular);
+		font-weight: var(--palta-weight-row-title);
 	}
 
 	.palta-card-row-description {

@@ -207,7 +207,7 @@
 		border: 0;
 		border-radius: var(--palta-radius-md);
 		background: none;
-		color: var(--palta-color-content-secondary);
+		color: var(--palta-color-content-idle);
 		font: inherit;
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
@@ -278,6 +278,7 @@
 		background-color: var(--palta-color-state-selected);
 		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
 		color: var(--palta-color-content-primary);
+		font-weight: var(--palta-weight-nav-current);
 	}
 
 	:is(.palta-sidebar-button[data-active], .palta-sidebar-button[data-active] > .palta-count-anchor)

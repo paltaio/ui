@@ -3,8 +3,8 @@ import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { frame } from '../shared.test.utils.js';
-import { resolve } from '../style.test.utils.js';
+import { frame, parkMouse } from '../shared.test.utils.js';
+import { computed, resolve, settle } from '../style.test.utils.js';
 import {
 	closeButton,
 	expectOn,
@@ -255,6 +255,30 @@ test('the segmented pill covers the selected segment', async () => {
 		await expectOn(name);
 	}
 	await expect.element(list()).toHaveAttribute('data-variant', 'segmented');
+});
+
+test('in paper an idle tab takes the idle text color, the segmented list and the glide track the track fill, and each pill its own fill', async () => {
+	const segmented = await render(TabsHarness, { theme: 'paper', variant: 'segmented' });
+	await expectOn('Files');
+	await parkMouse();
+	await settle(list().element());
+	const idle = tab('Terminal').element();
+	const fill = (node: Element) => getComputedStyle(node).backgroundColor;
+
+	expect(getComputedStyle(idle).color).toBe(resolve('var(--palta-color-content-idle)', idle));
+	expect(fill(list().element())).toBe(resolve('var(--palta-color-track)', idle));
+	expect(fill(indicator())).toBe(resolve('var(--palta-color-pill)', idle));
+	expect(getComputedStyle(indicator()).boxShadow).toBe(
+		computed('box-shadow', 'var(--palta-shadow-pill)', idle)
+	);
+	await segmented.unmount();
+
+	await render(TabsHarness, { theme: 'paper', variant: 'glide' });
+	await expect.element(tab('Files')).toHaveAttribute('aria-selected', 'true');
+	const track = list().element().closest('.palta-tabs-track');
+	if (!track) throw new Error('the glide list renders no track');
+	expect(fill(track)).toBe(resolve('var(--palta-color-track)', track));
+	expect(fill(indicator())).toBe(resolve('var(--palta-color-glide-pill)', track));
 });
 
 test('the indicator follows a resize of the list at once', async () => {

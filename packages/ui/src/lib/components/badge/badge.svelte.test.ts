@@ -1,12 +1,12 @@
 import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconSpinner, iconStatusInfo } from '../../icons/index.js';
 import { markup } from '../shared.test.utils.js';
 import StatusBadge from '../status-badge/StatusBadge.svelte';
-import { resolve } from '../style.test.utils.js';
+import { resolve, shownColors } from '../style.test.utils.js';
 import Badge from './Badge.svelte';
 import BadgeTones from './BadgeTones.test.svelte';
 import type { BadgeTone } from './types.js';
@@ -40,7 +40,7 @@ test('renders a link with an icon after the children when href and iconEnd are s
 	expect(link.element().lastElementChild?.getAttribute('data-slot')).toBe('icon');
 });
 
-test('no tone tints the fill or the ring: soft badges share one fill and outline badges one ring', async () => {
+test('in carbon no tone tints the fill or the ring: soft badges share one fill and outline badges one ring', async () => {
 	const { container } = await render(BadgeTones);
 	const styles = (variant: string) =>
 		[...container.querySelectorAll(`span.palta-badge[data-variant="${variant}"]`)].map((node) =>
@@ -85,6 +85,19 @@ test('a status badge colors its glyph and keeps its text in the content color', 
 		);
 		await unmount();
 	}
+});
+
+test("in paper a soft badge is its tone's chip with no edge, and a status badge's word takes the tone's chip word", async () => {
+	const html = document.documentElement;
+	html.dataset.theme = 'paper';
+	onTestFinished(() => html.removeAttribute('data-theme'));
+	await render(StatusBadge, { status: 'info', variant: 'soft', children: text('Running') });
+	const badge = page.getByText('Running', { exact: true }).element().parentElement!;
+	const style = getComputedStyle(badge);
+
+	expect(style.backgroundColor).toBe(resolve('var(--palta-color-chip-info)', badge));
+	expect(shownColors(style.boxShadow)).toEqual([]);
+	expect(style.color).toBe(resolve('var(--palta-color-chip-word-info)', badge));
 });
 
 test('a status badge icon can be replaced', async () => {

@@ -237,6 +237,24 @@ test('a disabled item or group ignores clicks and keeps its on look with disable
 	await expect.poll(values).toBe('errors');
 });
 
+test('in paper the track takes the track fill, an item that is on the pill fill and shadow, and the label of an item that is off the idle text color', async () => {
+	await render(ToggleGroupHarness, { theme: 'paper', value: ['errors'] });
+	await parkMouse();
+	await settle(toolbar().element());
+	const on = button('Errors');
+	const label = button('Messages').querySelector('span');
+	if (!label) throw new Error('the Messages item has no label span');
+
+	expect(getComputedStyle(toolbar().element()).backgroundColor).toBe(
+		resolve('var(--palta-color-track)', on)
+	);
+	expect(getComputedStyle(on).backgroundColor).toBe(resolve('var(--palta-color-pill)', on));
+	expect(getComputedStyle(on).boxShadow).toBe(
+		computed('box-shadow', 'var(--palta-shadow-pill)', on)
+	);
+	expect(getComputedStyle(label).color).toBe(resolve('var(--palta-color-content-idle)', label));
+});
+
 test('an icon-only item is square at both sizes', async () => {
 	const { rerender } = await render(ToggleGroupHarness, { icons: true });
 	const icons = page.getByRole('toolbar', { name: 'Log view' }).getByRole('button');

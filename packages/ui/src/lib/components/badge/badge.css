@@ -3,6 +3,8 @@
 @layer palta.components {
 	.palta-badge {
 		--palta-badge-tone: var(--palta-color-content-primary);
+		--palta-badge-chip: var(--palta-color-chip-neutral);
+		--palta-badge-word: var(--palta-color-content-primary);
 
 		display: inline-flex;
 		align-items: center;
@@ -29,12 +31,12 @@
 		padding-inline-end: 5px;
 	}
 
-	/* The same fill and ring for every tone. */
+	/* The chip of the tone, and its ring. */
 	.palta-badge[data-variant='soft'] {
-		background-color: color-mix(in oklab, var(--palta-color-content-primary) 5%, transparent);
+		background-color: var(--palta-badge-chip);
 		box-shadow:
 			inset 0 1px 0 var(--palta-color-edge-light),
-			inset 0 0 0 1px var(--palta-color-border-subtle);
+			inset 0 0 0 1px var(--palta-color-chip-edge);
 	}
 
 	.palta-badge[data-variant='outline'] {
@@ -43,22 +45,32 @@
 
 	.palta-badge[data-tone='success'] {
 		--palta-badge-tone: var(--palta-color-status-success);
+		--palta-badge-chip: var(--palta-color-chip-success);
+		--palta-badge-word: var(--palta-color-chip-word-success);
 	}
 
 	.palta-badge[data-tone='progress'] {
 		--palta-badge-tone: var(--palta-color-status-progress);
+		--palta-badge-chip: var(--palta-color-chip-info);
+		--palta-badge-word: var(--palta-color-chip-word-progress);
 	}
 
 	.palta-badge[data-tone='info'] {
 		--palta-badge-tone: var(--palta-color-status-info);
+		--palta-badge-chip: var(--palta-color-chip-info);
+		--palta-badge-word: var(--palta-color-chip-word-info);
 	}
 
 	.palta-badge[data-tone='warning'] {
 		--palta-badge-tone: var(--palta-color-status-warning);
+		--palta-badge-chip: var(--palta-color-chip-warning);
+		--palta-badge-word: var(--palta-color-chip-word-warning);
 	}
 
 	.palta-badge[data-tone='danger'] {
 		--palta-badge-tone: var(--palta-color-status-danger);
+		--palta-badge-chip: var(--palta-color-chip-danger);
+		--palta-badge-word: var(--palta-color-chip-word-danger);
 	}
 
 	/* Neutral and disabled put their status color on the icon only. */
@@ -78,10 +90,12 @@
 		color: var(--palta-color-content-secondary);
 	}
 
-	/* A status badge's glyph carries the status color; its word stays in a content color. */
-	.palta-status-badge:is([data-variant='soft'], [data-variant='outline']):not(
-			[data-tone='disabled']
-		) {
+	/* A status badge's glyph carries the status color, and its word the chip word or primary text. */
+	.palta-status-badge[data-variant='soft']:not([data-tone='disabled']) {
+		color: var(--palta-badge-word);
+	}
+
+	.palta-status-badge[data-variant='outline']:not([data-tone='disabled']) {
 		color: var(--palta-color-content-primary);
 	}
 
@@ -117,6 +131,10 @@
 	@media (hover: hover) {
 		a.palta-badge:hover {
 			background-color: var(--palta-color-control-fill-hover);
+		}
+
+		a.palta-badge[data-variant='soft']:hover {
+			background-color: var(--palta-color-chip-hover);
 		}
 	}
 

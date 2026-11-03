@@ -62,15 +62,22 @@ describe('tokens.json', () => {
 	});
 
 	// A box-shadow list transitions only when each layer pairs with one of the same kind, inset or not.
-	test('raised, pressed, solid and switch-thumb pair up layer for layer, inset with inset', () => {
+	test('raised, pressed, solid, danger and both switch thumbs pair up layer for layer, inset with inset', () => {
 		for (const theme of json.modifiers.theme.contexts) {
 			const tokens = permutation({ theme });
 			const insets = (path: string) => {
 				const token = tokens[path];
-				if (token.type !== 'shadow') throw new Error(`${path} is not a shadow`);
+				if (token?.type !== 'shadow') throw new Error(`${theme}: ${path} is not a shadow`);
 				return token.value.map((layer) => layer.inset === true);
 			};
-			const shadows = ['shadow.raised', 'shadow.pressed', 'shadow.solid', 'shadow.switch-thumb'];
+			const shadows = [
+				'shadow.raised',
+				'shadow.pressed',
+				'shadow.solid',
+				'shadow.danger',
+				'shadow.switch-thumb',
+				'shadow.switch-thumb-off'
+			];
 			const [first, ...rest] = shadows.map(insets);
 			for (const [i, other] of rest.entries()) {
 				const shared = Math.min(first.length, other.length);
@@ -108,6 +115,29 @@ describe('tokens.json', () => {
 			graphite: 'dark',
 			paper: 'light'
 		});
+	});
+
+	test('the focus ring, the row ring and the focus bar take the accent color in light themes, and one color for every accent in dark ones', () => {
+		for (const { input, tokens } of json.permutations) {
+			const pair = `${input.theme} ${input.accent}`;
+			const color = (from: typeof tokens, path: string) => {
+				const token = from[path];
+				if (token?.type !== 'color') throw new Error(`${pair}: ${path} is not a color`);
+				return token.value;
+			};
+			if (json.modifiers.theme.schemes?.[input.theme] === 'light') {
+				const accent = color(tokens, 'color.accent');
+				expect(color(tokens, 'color.focus-bar'), pair).toEqual(accent);
+				for (const path of ['color.focus', 'focus-line']) {
+					expect(color(tokens, path).components, `${pair}: ${path}`).toEqual(accent.components);
+				}
+			} else {
+				const neutral = permutation({ ...input, accent: 'neutral' });
+				for (const path of ['color.focus', 'focus-line', 'color.focus-bar']) {
+					expect(color(tokens, path), `${pair}: ${path}`).toEqual(color(neutral, path));
+				}
+			}
+		}
 	});
 
 	test("takes the accent and on-accent colors from the accent's pair for the theme's scheme", () => {

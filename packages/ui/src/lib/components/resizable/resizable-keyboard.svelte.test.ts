@@ -232,20 +232,26 @@ test('a press with the mouse focuses the handle without a focus ring, and the ke
 	await expect.poll(() => getComputedStyle(node, '::after').opacity).toBe('1');
 });
 
-test('with the blue accent the keyboard focus bar is the primary text color', async () => {
+test('with the blue accent the keyboard focus bar is the primary text color in carbon and the accent in paper', async () => {
 	const html = document.documentElement;
 	html.dataset.accent = 'blue';
 	onTestFinished(() => html.removeAttribute('data-accent'));
-	await render(ResizableHarness, { theme: 'paper' });
-	const node = handle().element() as HTMLElement;
+	for (const [theme, color] of [
+		['carbon', 'content-primary'],
+		['paper', 'accent']
+	]) {
+		const { unmount } = await render(ResizableHarness, { theme });
+		const node = handle().element() as HTMLElement;
 
-	(page.getByRole('button', { name: 'Details' }).element() as HTMLElement).focus();
-	await userEvent.tab();
-	await expect.element(handle()).toHaveFocus();
-	await expect.poll(() => getComputedStyle(node, '::after').opacity).toBe('1');
-	expect(getComputedStyle(node, '::after').backgroundColor).toBe(
-		resolve('var(--palta-color-content-primary)', node)
-	);
+		(page.getByRole('button', { name: 'Details' }).element() as HTMLElement).focus();
+		await userEvent.tab();
+		await expect.element(handle()).toHaveFocus();
+		await expect.poll(() => getComputedStyle(node, '::after').opacity).toBe('1');
+		expect(getComputedStyle(node, '::after').backgroundColor, theme).toBe(
+			resolve(`var(--palta-color-${color})`, node)
+		);
+		await unmount();
+	}
 });
 
 test('with collapsedSize, the smallest value of the handle is that size, and the handle says Collapsed there', async () => {

@@ -59,7 +59,7 @@ Totals in a footer:
 
 ### Card and plain
 
-`variant="card"` puts the table on its own surface: a card with a lit top edge, a ring and a drop shadow, with the rows 4px inside it and no lines between them. `variant="plain"` draws no surface, for a table on a surface that already frames it, and has lines between the rows.
+`variant="card"` puts the table on its own surface: a card with `--palta-shadow-table-card` as its ring and shadow, with the rows 4px inside it and no lines between them. `variant="plain"` draws no surface, for a table on a surface that already frames it, and has lines between the rows.
 
 Without `variant`, a table inside `Dialog.Content` (which covers sheets and `AlertDialog.Content`), `Popover.Content` or `Card.Root` is plain, and a table anywhere else is a card. Set `variant` to override it either way, such as a plain table on a page under a `PageHeader`:
 
@@ -316,7 +316,7 @@ Renders a `<th scope="col">` with the label in the caption size and the tertiary
 | `selected` | `boolean`             |         | Sets `aria-selected`. Leave it unset on rows that cannot be selected |
 | `ref`      | `HTMLTableRowElement` |         | Bindable                                                             |
 
-Renders a `<tr>`. In `Table.Body`, a row is a tile with 6px corners: it fills with `--palta-color-state-hover` under a hovering pointer, and while selected, hovered or not, with `--palta-color-state-selected`, a lit top edge and a ring. Adjacent selected rows form one tile. In a plain table, the lines above and below a filled row drop out.
+Renders a `<tr>`. In `Table.Body`, a row is a tile with 6px corners: it fills with `--palta-color-state-hover` under a hovering pointer, and while selected, hovered or not, with `--palta-color-state-selected`, a lit top edge and a `--palta-color-selected-edge` ring. Adjacent selected rows form one tile. In a plain table, the lines above and below a filled row drop out.
 
 ## Table.Cell
 

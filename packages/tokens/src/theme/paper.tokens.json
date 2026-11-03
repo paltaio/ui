@@ -1,59 +1,60 @@
 {
 	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-	"$description": "Paper: warm light grays. Surfaces step from base (app, sidebar, terminal) to canvas (the page), card (cards, inputs, tracks) and overlay (menus, popovers, dialogs); card and overlay are white and stand apart by their edges and shadows.",
+	"$description": "Paper: neutral gray ink on white. The base (app, sidebar, terminal) is a light gray; the canvas (the page), cards (cards, inputs) and overlays (menus, popovers, dialogs) are white. Cards stand apart by hairlines, overlays by hairlines and a shadow.",
 	"$extensions": { "me.palta.theme": { "scheme": "light" } },
 	"color": {
 		"$type": "color",
 		"surface": {
-			"base": { "$value": { "colorSpace": "oklch", "components": [0.945, 0.008, 75] } },
-			"canvas": { "$value": { "colorSpace": "oklch", "components": [0.99, 0.004, 80] } },
+			"base": { "$value": { "colorSpace": "oklch", "components": [0.975, 0, 0] } },
+			"canvas": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0] } },
 			"card": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0] } },
 			"overlay": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0] } }
 		},
 		"content": {
-			"primary": { "$value": { "colorSpace": "oklch", "components": [0.2, 0.012, 60] } },
-			"secondary": { "$value": { "colorSpace": "oklch", "components": [0.38, 0.012, 60] } },
-			"tertiary": { "$value": { "colorSpace": "oklch", "components": [0.48, 0.012, 60] } },
-			"disabled": { "$value": { "colorSpace": "oklch", "components": [0.62, 0.01, 60] } },
-			"terminal": { "$value": "{color.content.primary}" }
+			"primary": { "$value": { "colorSpace": "oklch", "components": [0.18, 0, 0] } },
+			"secondary": { "$value": { "colorSpace": "oklch", "components": [0.4, 0, 0] } },
+			"tertiary": { "$value": { "colorSpace": "oklch", "components": [0.5, 0, 0] } },
+			"disabled": { "$value": { "colorSpace": "oklch", "components": [0.68, 0, 0] } },
+			"terminal": { "$value": "{color.content.primary}" },
+			"idle": { "$value": { "colorSpace": "oklch", "components": [0.53, 0, 0] } }
 		},
 		"border": {
 			"subtle": {
-				"$value": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.08 }
+				"$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.07 }
 			},
 			"default": {
-				"$value": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.13 }
+				"$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.16 }
 			},
 			"strong": {
-				"$value": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.24 }
+				"$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.28 }
 			}
 		},
 		"status": {
-			"success": { "$value": { "colorSpace": "oklch", "components": [0.5, 0.12, 150] } },
-			"info": { "$value": { "colorSpace": "oklch", "components": [0.5, 0.11, 240] } },
+			"success": { "$value": { "colorSpace": "oklch", "components": [0.495, 0.13, 152] } },
+			"info": { "$value": { "colorSpace": "oklch", "components": [0.515, 0.16, 255] } },
 			"progress": { "$value": "{color.status.info}" },
-			"warning": { "$value": { "colorSpace": "oklch", "components": [0.5, 0.12, 70] } },
-			"danger": { "$value": { "colorSpace": "oklch", "components": [0.52, 0.16, 27] } },
-			"neutral": { "$value": { "colorSpace": "oklch", "components": [0.5, 0.01, 75] } },
-			"disabled": { "$value": { "colorSpace": "oklch", "components": [0.58, 0.01, 75] } }
+			"warning": { "$value": { "colorSpace": "oklch", "components": [0.505, 0.12, 74] } },
+			"danger": { "$value": { "colorSpace": "oklch", "components": [0.535, 0.2, 25] } },
+			"neutral": { "$value": { "colorSpace": "oklch", "components": [0.5, 0, 0] } },
+			"disabled": { "$value": { "colorSpace": "oklch", "components": [0.58, 0, 0] } }
 		},
-		"on-danger": { "$value": { "colorSpace": "oklch", "components": [0.99, 0.01, 27] } },
+		"on-danger": { "$value": "{color.status.danger}" },
 		"backdrop": {
-			"$value": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.42 }
+			"$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.42 }
 		},
 		"terminal-error": { "$value": { "colorSpace": "oklch", "components": [0.52, 0.16, 30] } },
 		"find-current": { "$value": { "colorSpace": "oklch", "components": [0.84, 0.13, 85] } },
 		"on-find-current": { "$value": { "colorSpace": "oklch", "components": [0.22, 0.03, 85] } },
 		"edge": {
 			"$description": "Light from above: added to the top edge of raised surfaces, and the inner top line of solid controls.",
-			"light": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0], "alpha": 0.5 } },
-			"solid": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0], "alpha": 0.16 } }
+			"light": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0], "alpha": 0 } },
+			"solid": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0], "alpha": 0.1 } }
 		},
 		"sheen": {
 			"$description": "Vertical gradient laid over the fill of solid controls, top to bottom.",
 			"top": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0], "alpha": 0.03 } },
 			"bottom": {
-				"$value": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.055 }
+				"$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.055 }
 			}
 		},
 		"card-fill": {
@@ -64,8 +65,7 @@
 		"on-accent": { "$value": "{color.on-accent-for.light}" },
 		"focus": {
 			"$description": "The focus ring on controls.",
-			"$value": "{color.content.primary}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.52 } }
+			"$value": "{color.focus-for.light}"
 		},
 		"focus-danger": {
 			"$description": "The focus ring of an invalid control.",
@@ -81,6 +81,195 @@
 			"$description": "The thumb under a hovering pointer or being dragged.",
 			"$value": "{color.content.primary}",
 			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
+		},
+		"state": {
+			"selected": {
+				"$value": "{color.content.primary}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.05 }
+				}
+			}
+		},
+		"control-fill": {
+			"$description": "Fill of soft buttons, select triggers, text fields and checkboxes.",
+			"$value": "{color.surface.card}"
+		},
+		"control-fill-hover": {
+			"$value": "{color.content.primary}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.03 }
+			}
+		},
+		"card-ring": {
+			"$description": "The ring drawn inside a card's edge.",
+			"$value": "{color.content.primary}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.09 }
+			}
+		},
+		"card-rule": {
+			"$description": "The rules between rows in a card.",
+			"$value": "{color.content.primary}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.05 }
+			}
+		},
+		"card-description": {
+			"$description": "The description under a card's title.",
+			"$value": "{color.content.tertiary}"
+		},
+		"focus-bar": {
+			"$description": "The keyboard focus bar of a resize handle.",
+			"$value": "{color.accent}"
+		},
+		"track": {
+			"$description": "The track of segmented and glide Tabs and of a ToggleGroup.",
+			"$value": "{color.content.primary}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.04 }
+			}
+		},
+		"pill": {
+			"$description": "The selected segment of a segmented track.",
+			"$value": "{color.surface.card}"
+		},
+		"glide-pill": {
+			"$description": "The pill under the selected tab of glide Tabs.",
+			"$value": "{color.surface.card}"
+		},
+		"selected-edge": {
+			"$description": "The edge around a run of selected table rows.",
+			"$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 }
+		},
+		"danger-fill": {
+			"$description": "Fill of danger buttons and button groups.",
+			"$value": "{color.status.danger}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.09 }
+			}
+		},
+		"danger-fill-hover": {
+			"$value": "{color.status.danger}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.14 }
+			}
+		},
+		"sheen-danger": {
+			"$description": "The sheen of danger buttons and button groups, top to bottom.",
+			"top": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0], "alpha": 0 } },
+			"bottom": { "$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 } }
+		},
+		"tint": {
+			"$description": "Fill of a callout in each tone.",
+			"neutral": {
+				"$value": "{color.content.primary}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.04 }
+				}
+			},
+			"info": { "$value": { "colorSpace": "oklch", "components": [0.965, 0.022, 255] } },
+			"success": { "$value": { "colorSpace": "oklch", "components": [0.965, 0.03, 150] } },
+			"warning": { "$value": { "colorSpace": "oklch", "components": [0.97, 0.045, 85] } },
+			"danger": { "$value": { "colorSpace": "oklch", "components": [0.965, 0.022, 20] } }
+		},
+		"tint-edge": {
+			"$description": "The ring inside a callout's edge.",
+			"$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 }
+		},
+		"tint-edge-danger": {
+			"$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 }
+		},
+		"tint-control": {
+			"$description": "Fill of soft buttons on a danger callout.",
+			"$value": "{color.control-fill}"
+		},
+		"tint-control-hover": { "$value": "{color.control-fill-hover}" },
+		"chip": {
+			"$description": "Fill of a soft badge in each tone. Progress takes info; disabled and no tone take neutral.",
+			"neutral": {
+				"$value": "{color.content.primary}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.06 }
+				}
+			},
+			"info": { "$value": { "colorSpace": "oklch", "components": [0.94, 0.035, 255] } },
+			"success": { "$value": { "colorSpace": "oklch", "components": [0.94, 0.045, 150] } },
+			"warning": { "$value": { "colorSpace": "oklch", "components": [0.94, 0.06, 85] } },
+			"danger": { "$value": { "colorSpace": "oklch", "components": [0.94, 0.035, 20] } }
+		},
+		"chip-edge": {
+			"$description": "The ring inside a soft badge's edge.",
+			"$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 }
+		},
+		"chip-hover": {
+			"$description": "Fill of a soft badge link under a hovering pointer.",
+			"$value": "{color.content.primary}",
+			"$extensions": {
+				"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.09 }
+			}
+		},
+		"chip-word": {
+			"$description": "The word of a soft status badge in each status.",
+			"success": { "$value": "{color.status.success}" },
+			"progress": { "$value": "{color.status.progress}" },
+			"info": { "$value": "{color.status.info}" },
+			"warning": { "$value": "{color.status.warning}" },
+			"danger": { "$value": "{color.status.danger}" }
+		},
+		"switch": {
+			"$description": "The track, edge and thumb of a switch.",
+			"track": {
+				"$value": "{color.content.primary}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.12 }
+				}
+			},
+			"track-hover": {
+				"$value": "{color.content.primary}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.18 }
+				}
+			},
+			"track-on": { "$value": "{color.action}" },
+			"track-on-hover": { "$value": "{color.action-hover}" },
+			"track-disabled": {
+				"$value": "{color.content.primary}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.08 }
+				}
+			},
+			"track-on-disabled": {
+				"$value": "{color.action}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.4 }
+				}
+			},
+			"edge": { "$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 } },
+			"edge-hover": { "$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 } },
+			"thumb": { "$value": "{color.surface.card}" },
+			"thumb-hover": { "$value": "{color.surface.card}" },
+			"thumb-on": { "$value": "{color.surface.card}" },
+			"thumb-on-hover": { "$value": "{color.surface.card}" },
+			"thumb-disabled": { "$value": "{color.surface.card}" },
+			"thumb-on-disabled": { "$value": "{color.surface.card}" }
+		}
+	},
+	"focus-line": {
+		"$type": "color",
+		"$description": "The focus ring on list rows.",
+		"$value": "{color.focus}"
+	},
+	"focus-offset": {
+		"$type": "dimension",
+		"$description": "The space between a control and its focus ring.",
+		"$value": { "value": 2, "unit": "px" }
+	},
+	"weight": {
+		"$type": "fontWeight",
+		"row-title": { "$description": "The title of a card row.", "$value": "{weight.medium}" },
+		"nav-current": {
+			"$description": "The label of the current sidebar item.",
+			"$value": "{weight.medium}"
 		}
 	},
 	"code": {
@@ -107,7 +296,7 @@
 					"inset": true
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 0, "unit": "px" },
 					"blur": { "value": 0, "unit": "px" },
@@ -115,14 +304,14 @@
 					"inset": true
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.2 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.2 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 1, "unit": "px" },
 					"spread": { "value": 0, "unit": "px" }
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.12 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.12 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 3, "unit": "px" },
@@ -131,7 +320,7 @@
 			]
 		},
 		"raised": {
-			"$description": "Outlined controls without a border of their own: soft buttons, tracks, chips.",
+			"$description": "Outlined controls without a border of their own: soft buttons, button groups, chips.",
 			"$value": [
 				{
 					"color": "{color.edge.light}",
@@ -150,7 +339,7 @@
 					"inset": true
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.08 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.05 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 2, "unit": "px" },
@@ -159,10 +348,10 @@
 			]
 		},
 		"field": {
-			"$description": "Fields, whose edge is their border: text fields, checkboxes, radios, switch tracks.",
+			"$description": "Fields, whose edge is their border: text fields, checkboxes, radios.",
 			"$value": [
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.06 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.04 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 2, "unit": "px" },
@@ -188,7 +377,7 @@
 					"spread": { "value": 1, "unit": "px" }
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.1 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.1 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 2, "unit": "px" },
@@ -208,7 +397,7 @@
 					"inset": true
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 0, "unit": "px" },
 					"blur": { "value": 0, "unit": "px" },
@@ -216,7 +405,7 @@
 					"inset": true
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.16 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.16 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 2, "unit": "px" },
@@ -228,7 +417,7 @@
 			"$description": "A raised or solid control while pressed.",
 			"$value": [
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.07 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.07 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 0, "unit": "px" },
@@ -244,7 +433,7 @@
 					"inset": true
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 2, "unit": "px" },
@@ -256,7 +445,7 @@
 			"$description": "The drop under a card on the canvas.",
 			"$value": [
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.06 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 2, "unit": "px" },
@@ -282,7 +471,7 @@
 					"spread": { "value": 1, "unit": "px" }
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.1 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 14, "unit": "px" },
 					"blur": { "value": 32, "unit": "px" },
@@ -308,7 +497,7 @@
 					"spread": { "value": 1, "unit": "px" }
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.16 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.16 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 18, "unit": "px" },
 					"blur": { "value": 44, "unit": "px" },
@@ -334,7 +523,7 @@
 					"spread": { "value": 1, "unit": "px" }
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.12 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.12 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 4, "unit": "px" },
 					"blur": { "value": 12, "unit": "px" },
@@ -359,11 +548,142 @@
 					"spread": { "value": 1, "unit": "px" }
 				},
 				{
-					"color": { "colorSpace": "oklch", "components": [0.25, 0.01, 70], "alpha": 0.22 },
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.22 },
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 28, "unit": "px" },
 					"blur": { "value": 72, "unit": "px" },
 					"spread": { "value": -24, "unit": "px" }
+				}
+			]
+		},
+		"track": {
+			"$description": "The track of segmented and glide Tabs and of a ToggleGroup.",
+			"$value": [
+				{
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 0, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 1, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 2, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
+				}
+			]
+		},
+		"pill": {
+			"$description": "The selected segment of a segmented track.",
+			"$value": [
+				{
+					"color": { "colorSpace": "oklch", "components": [0.18, 0, 0], "alpha": 0.07 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 0, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 1, "unit": "px" }
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0.18, 0, 0], "alpha": 0.1 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 2, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
+				}
+			]
+		},
+		"danger": {
+			"$description": "Danger buttons and button groups.",
+			"$value": [
+				{
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 0, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 1, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 2, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
+				}
+			]
+		},
+		"callout": {
+			"$description": "The drop under a callout.",
+			"$value": [
+				{
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 2, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
+				}
+			]
+		},
+		"switch-track": {
+			"$description": "The track of a switch.",
+			"$value": [
+				{
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 2, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
+				}
+			]
+		},
+		"switch-thumb-off": {
+			"$description": "The thumb of a switch that is off.",
+			"$value": "{shadow.switch-thumb}"
+		},
+		"table-card": {
+			"$description": "The edge and drop of a card table.",
+			"$value": [
+				{
+					"color": "{color.card-ring}",
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 0, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 1, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0 },
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 2, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" }
 				}
 			]
 		}

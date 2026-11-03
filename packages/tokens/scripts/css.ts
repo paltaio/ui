@@ -34,7 +34,10 @@ const varRef = ({ alias }: Alias) => `var(${cssVar(alias)})`;
 
 const num = (n: number) => String(Number(n.toFixed(4)));
 
-const measure = ({ value, unit }: Measure) => (value === 0 ? '0' : `${num(value)}${unit}`);
+const withUnit = ({ value, unit }: Measure) => `${num(value)}${unit}`;
+
+/** A shadow length: zero is written bare. */
+const measure = (length: Measure) => (length.value === 0 ? '0' : withUnit(length));
 
 function color({ components, alpha }: Color): string {
 	const channels = components.map(num).join(' ');
@@ -52,7 +55,7 @@ function literal(value: SourceLiteral, unit: string | null): string {
 			return color(value.value);
 		case 'dimension':
 		case 'duration':
-			return measure(value.value);
+			return withUnit(value.value);
 		case 'cubicBezier':
 			return `cubic-bezier(${value.value.map(num).join(', ')})`;
 		case 'fontFamily':

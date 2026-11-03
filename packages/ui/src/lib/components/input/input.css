@@ -218,6 +218,7 @@
 	.palta-editable-text:has(> .palta-editable-text-input:focus-visible),
 	.palta-editable-text:has(> .palta-editable-text-preview:focus-visible) {
 		outline: 2px solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset);
 	}
 
 	/*

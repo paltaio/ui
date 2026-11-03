@@ -138,10 +138,8 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
-	// A Danger button's hover fill is the danger color mixed 88% with the primary text color.
 	test('on-action, on-danger and on-find-current are at least 4.5:1 on their fills', () => {
 		const failures = below(4.5, (color) => {
-			const danger = color('color.status.danger');
 			const onDanger = color('color.on-danger');
 			return [
 				{
@@ -153,15 +151,12 @@ describe('contrast', () => {
 					ratio: contrast(color('color.on-action'), srgb(color('color.action-hover')))
 				},
 				{
-					label: 'color.on-danger on color.status.danger',
-					ratio: contrast(onDanger, srgb(danger))
+					label: 'color.on-danger on color.danger-fill',
+					ratio: contrast(onDanger, srgb(color('color.danger-fill')))
 				},
 				{
-					label: 'color.on-danger on the danger hover',
-					ratio: contrast(
-						onDanger,
-						srgb(mix(danger, color('color.content.primary'), 0.88, 'oklab'))
-					)
+					label: 'color.on-danger on color.danger-fill-hover',
+					ratio: contrast(onDanger, srgb(color('color.danger-fill-hover')))
 				},
 				{
 					label: 'color.on-find-current on color.find-current',
@@ -247,8 +242,8 @@ describe('contrast', () => {
 	 * A control's ring is drawn on its edge, over the surface, where it touches the fill of a
 	 * Primary or Danger button. In the neutral accent the action fill is close to the ring color, so
 	 * the ring must stand apart from it too; a colored fill is measured against the surface only.
-	 * The checked segment and the segmented Tabs pill draw their ring inside the pill:
-	 * `control-fill-on` over the `control-fill` track.
+	 * The checked segment and the selected Tabs tab draw their ring inside their pill, `pill` or
+	 * `glide-pill`, over the `track`.
 	 */
 	test('the focus ring is at least 3:1 against every surface, inside the checked pill and, in the neutral accent, against the action fill', () => {
 		const failures = [
@@ -267,12 +262,12 @@ describe('contrast', () => {
 				})
 			),
 			...below(3, (color) =>
-				SURFACES.map((name) => {
-					const track = over(color('color.control-fill'), surface(color, name));
-					return {
-						label: `color.focus on the checked pill over surface.${name}`,
-						ratio: contrast(color('color.focus'), over(color('color.control-fill-on'), track))
-					};
+				SURFACES.flatMap((name) => {
+					const track = over(color('color.track'), surface(color, name));
+					return ['pill', 'glide-pill'].map((pill) => ({
+						label: `color.focus on color.${pill} over surface.${name}`,
+						ratio: contrast(color('color.focus'), over(color(`color.${pill}`), track))
+					}));
 				})
 			),
 			...below(3, (color) =>
@@ -299,35 +294,101 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
+	// The Resizable handle draws its keyboard focus bar on the surface between the panels.
+	test('the focus bar is at least 3:1 on every surface', () => {
+		const failures = below(3, (color) =>
+			SURFACES.map((name) => ({
+				label: `color.focus-bar on surface.${name}`,
+				ratio: contrast(color('color.focus-bar'), surface(color, name))
+			}))
+		);
+		expect(failures).toEqual([]);
+	});
+
 	/*
-	 * Tab text is `content.secondary` and selected tab text `content.primary`. The line variant
+	 * A Callout is its tone's tint over the card, with its title and body in the content colors
+	 * and its icon in the tone. A soft Badge is its tone's chip, with a status word in its
+	 * `chip-word`; progress shares the info chip, and neutral and disabled badges write in the
+	 * primary and secondary content colors on the neutral chip.
+	 */
+	test('callout text is at least 4.5:1 and its icon 3:1 on its tint, and badge words 4.5:1 on their chips', () => {
+		const tones = ['neutral', 'info', 'success', 'warning', 'danger'];
+		const words = ['success', 'progress', 'info', 'warning', 'danger'];
+		const tint = (color: (path: string) => Color, tone: string) =>
+			over(color(`color.tint.${tone}`), surface(color, 'card'));
+		const chips = (color: (path: string) => Color, tone: string) =>
+			['card', 'overlay'].map((name) => ({
+				name,
+				backdrop: over(color(`color.chip.${tone}`), surface(color, name))
+			}));
+		const failures = [
+			...below(4.5, (color) =>
+				tones.flatMap((tone) =>
+					['primary', 'secondary'].map((tier) => ({
+						label: `content.${tier} on color.tint.${tone}`,
+						ratio: contrast(color(`color.content.${tier}`), tint(color, tone))
+					}))
+				)
+			),
+			...below(3, (color) =>
+				tones.map((tone) => ({
+					label: `status.${tone} on color.tint.${tone}`,
+					ratio: contrast(color(`color.status.${tone}`), tint(color, tone))
+				}))
+			),
+			...below(4.5, (color) =>
+				words.flatMap((word) =>
+					chips(color, word === 'progress' ? 'info' : word).map(({ name, backdrop }) => ({
+						label: `color.chip-word.${word} on its chip over surface.${name}`,
+						ratio: contrast(color(`color.chip-word.${word}`), backdrop)
+					}))
+				)
+			),
+			...below(4.5, (color) =>
+				['primary', 'secondary'].flatMap((tier) =>
+					chips(color, 'neutral').map(({ name, backdrop }) => ({
+						label: `content.${tier} on color.chip.neutral over surface.${name}`,
+						ratio: contrast(color(`color.content.${tier}`), backdrop)
+					}))
+				)
+			)
+		];
+		expect(failures).toEqual([]);
+	});
+
+	/*
+	 * Idle tab text is `content.idle` and selected tab text `content.primary`. The line variant
 	 * has no background, so its tabs sit on the surface. The segmented list and the glide track
-	 * are `control-fill` over the surface. The selected tab's pill is `control-fill-on` over that
-	 * in the segmented list, and `control-fill-hover` in the glide track.
+	 * are `track` over the surface. The selected tab's pill is `pill` over that in the segmented
+	 * list, and `glide-pill` in the glide track.
 	 */
 	describe('tabs', () => {
 		const backdrops = (color: (path: string) => Color) =>
 			SURFACES.map((name) => {
 				const plain = surface(color, name);
-				const track = over(color('color.control-fill'), plain);
-				const pill = over(color('color.control-fill-on'), track);
-				const glide = over(color('color.control-fill-hover'), track);
+				const track = over(color('color.track'), plain);
+				const pill = over(color('color.pill'), track);
+				const glide = over(color('color.glide-pill'), track);
 				return { name, plain, track, pill, glide };
 			});
 
-		test('tab text is at least 8.0:1', () => {
-			const failures = below(8, (color) =>
+		test('idle tab text is at least 8:1 in dark themes and 4.5:1 in light ones', () => {
+			const light = (theme: string) => json.modifiers.theme.schemes?.[theme] === 'light';
+			const pairs = (color: (path: string) => Color) =>
 				backdrops(color).flatMap(({ name, plain, track }) => [
 					{
-						label: `content.secondary on surface.${name}`,
-						ratio: contrast(color('color.content.secondary'), plain)
+						label: `content.idle on surface.${name}`,
+						ratio: contrast(color('color.content.idle'), plain)
 					},
 					{
-						label: `content.secondary on the track over surface.${name}`,
-						ratio: contrast(color('color.content.secondary'), track)
+						label: `content.idle on the track over surface.${name}`,
+						ratio: contrast(color('color.content.idle'), track)
 					}
-				])
-			);
+				]);
+			const failures = [
+				...below(8, (color, { theme }) => (light(theme) ? [] : pairs(color))),
+				...below(4.5, (color, { theme }) => (light(theme) ? pairs(color) : []))
+			];
 			expect(failures).toEqual([]);
 		});
 

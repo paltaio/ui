@@ -348,6 +348,61 @@ test('a checked thumb is at least 3:1 against its track in every theme and accen
 	}
 });
 
+test('in paper the off track, its edge and the thumb take the switch colors', async () => {
+	await render(SwitchHarness, { theme: 'paper' });
+	await parkMouse();
+	await settle(root());
+
+	const style = getComputedStyle(node());
+	expect(style.backgroundColor).toBe(resolve('var(--palta-color-switch-track)', node()));
+	expect(style.borderTopColor).toBe(resolve('var(--palta-color-switch-edge)', node()));
+	expect(getComputedStyle(root(), '::after').backgroundColor).toBe(
+		resolve('var(--palta-color-switch-thumb)', node())
+	);
+});
+
+test('a hovered invalid switch keeps the danger edge in carbon and paper', async () => {
+	for (const theme of ['carbon', 'paper']) {
+		const { unmount } = await render(SwitchHarness, { theme, error: 'Required for this kit.' });
+		await mouse(0.5);
+		expect(root().matches(':hover'), theme).toBe(true);
+		await settle(root());
+
+		expect(getComputedStyle(node()).borderTopColor, theme).toBe(
+			resolve('color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)', node())
+		);
+		await unmount();
+	}
+});
+
+test('in paper a disabled switch, off and on, has its track at least 1.2:1 from a card or an overlay, and its thumb 1.2:1 from the track', async () => {
+	const html = document.documentElement;
+	onTestFinished(() => html.removeAttribute('data-accent'));
+	for (const accent of modifiers.accent.contexts) {
+		html.dataset.accent = accent;
+		for (const surface of ['card', 'overlay'] as const) {
+			for (const checked of [false, true]) {
+				const { unmount } = await render(SwitchHarness, {
+					theme: 'paper',
+					surface,
+					checked,
+					disabled: true,
+					reducedMotion: true
+				});
+				const what = `${accent} ${surface} ${checked ? 'on' : 'off'}`;
+				const knob = getComputedStyle(root(), '::after').backgroundColor;
+				const under = luminance(root().parentElement!);
+				const track = luminance(root(), node());
+				const thumb = luminance(root(), node(), knob);
+
+				expect(contrast(track, under), `${what}: track`).toBeGreaterThanOrEqual(1.2);
+				expect(contrast(thumb, track), `${what}: thumb`).toBeGreaterThanOrEqual(1.2);
+				await unmount();
+			}
+		}
+	}
+});
+
 test('every state has no axe violations in every theme', async () => {
 	await expectNoAxe(SwitchHarness, [
 		{},

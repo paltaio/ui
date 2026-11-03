@@ -170,12 +170,23 @@
 	}
 
 	/* The page sits flat on the base surface, with a hairline between it and the panel. */
-	:global(.palta-sidebar-inset.gallery-page) {
+	:global(:where(:root:not([data-theme='paper'])) .palta-sidebar-inset.gallery-page) {
 		margin: 0;
 		border-inline-start: 1px solid var(--palta-color-border-default);
 		border-radius: 0;
 		background-color: var(--palta-color-surface-base);
 		box-shadow: none;
+	}
+
+	/* On paper the page is the inset's white panel on the gray base, edged by the card ring. */
+	:global(:where([data-theme='paper']) .palta-sidebar-inset.gallery-page) {
+		border: 1px solid var(--palta-color-card-ring);
+		box-shadow: none;
+	}
+
+	:global([data-theme='paper']) .bar {
+		border-color: var(--palta-color-card-ring);
+		background-color: var(--palta-color-surface-canvas);
 	}
 
 	.appearance {
@@ -204,7 +215,7 @@
 
 	@container palta-sidebar-narrow (width >= 0) {
 		:global(.palta-sidebar-inset.gallery-page) {
-			border-inline-start: 0;
+			border: 0;
 		}
 
 		.bar {

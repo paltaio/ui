@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { hoverStart } from '../shared.test.utils.js';
-import { computed, near, rect, resolve } from '../style.test.utils.js';
+import { computed, near, rect, resolve, shownColors } from '../style.test.utils.js';
 import TableHarness, { long } from './TableHarness.test.svelte';
 import TableSurface from './TableSurface.test.svelte';
 
@@ -458,6 +458,22 @@ test('the row a menu is open from keeps the hover fill, and a selected row its s
 	await away();
 	expect(fill('host-02')).toBe(color('var(--palta-color-state-selected)'));
 	await userEvent.keyboard('{Escape}');
+});
+
+test('in paper a selected row draws no edge, and a card table takes the table card shadow', async () => {
+	await render(TableHarness, { theme: 'paper', selected: ['host-02'] });
+	await expect.element(row('host-02')).toHaveAttribute('aria-selected', 'true');
+	const cells = [...(row('host-02').element() as HTMLTableRowElement).cells];
+
+	for (const [end, cell] of [
+		['first', cells[0]],
+		['last', cells.at(-1)!]
+	] as const) {
+		expect(shownColors(getComputedStyle(cell, '::after').boxShadow), end).toEqual([]);
+	}
+	expect(getComputedStyle(container()).boxShadow).toBe(
+		computed('box-shadow', 'var(--palta-shadow-table-card)', container())
+	);
 });
 
 test('a full example has no axe violations in every theme and both variants', async () => {

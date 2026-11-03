@@ -10,6 +10,15 @@
 		"on-accent-for": {
 			"dark": { "$value": { "colorSpace": "oklch", "components": [0.2, 0.04, 75] } },
 			"light": { "$value": { "colorSpace": "oklch", "components": [0.99, 0.005, 60] } }
+		},
+		"focus-for": {
+			"$description": "The focus ring in light themes.",
+			"light": {
+				"$value": "{color.accent-for.light}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.8 }
+				}
+			}
 		}
 	}
 }

@@ -1,11 +1,11 @@
 import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
-import { expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconEdit } from '../../icons/index.js';
 import Input from '../input/Input.svelte';
-import { computed } from '../style.test.utils.js';
+import { computed, resolve, settle, shownColors } from '../style.test.utils.js';
 import Button from './Button.svelte';
 import ButtonForm from './ButtonForm.test.svelte';
 import ButtonVariants from './ButtonVariants.test.svelte';
@@ -237,6 +237,33 @@ function flattenSheen(container: HTMLElement, end: 'top' | 'bottom') {
 		button.style.backgroundColor = `rgb(${r} ${g} ${b})`;
 	}
 }
+
+test('in paper a Danger button is the danger fill, flat, with no sheen or shadow', async () => {
+	const html = document.documentElement;
+	html.dataset.theme = 'paper';
+	onTestFinished(() => html.removeAttribute('data-theme'));
+	await render(Button, { variant: 'danger', children: text('Delete') });
+	const button = page.getByRole('button', { name: 'Delete' }).element();
+	// Well below the button, so it shows no hover fill.
+	await commands.mouse({ to: { selector: '[data-slot="button"]', x: 0.5, y: 4 } });
+	await settle(button);
+	const style = getComputedStyle(button);
+
+	expect(style.backgroundColor).toBe(resolve('var(--palta-color-danger-fill)', button));
+	expect(shownColors(style.backgroundImage, style.boxShadow)).toEqual([]);
+});
+
+test('in paper the focus ring of a Primary button stands apart from its fill', async () => {
+	const html = document.documentElement;
+	html.dataset.theme = 'paper';
+	onTestFinished(() => html.removeAttribute('data-theme'));
+	await render(Button, { variant: 'primary', children: text('Save') });
+	await userEvent.tab();
+	const button = page.getByRole('button', { name: 'Save' }).element();
+
+	expect(button.matches(':focus-visible')).toBe(true);
+	expect(Number.parseFloat(getComputedStyle(button).outlineOffset)).toBeGreaterThan(0);
+});
 
 test('every variant, size and state has no axe violations', async () => {
 	const { container } = await render(ButtonVariants);

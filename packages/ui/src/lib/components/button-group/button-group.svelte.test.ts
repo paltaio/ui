@@ -1,9 +1,9 @@
 import axe from 'axe-core';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { tab } from '../shared.test.utils.js';
-import { resolve } from '../style.test.utils.js';
+import { parkMouse, tab } from '../shared.test.utils.js';
+import { resolve, settle, shownColors } from '../style.test.utils.js';
 import ButtonGroupHarness from './ButtonGroupHarness.test.svelte';
 
 test('renders a labelled group around its buttons', async () => {
@@ -55,6 +55,20 @@ test('a focused button has its text color as the ring in a primary or danger gro
 	await rerender({ variant: 'soft' });
 	await tab(back);
 	expect(ring()).toBe(resolve('var(--palta-color-focus)', back.element()));
+});
+
+test('in paper a danger group is the danger fill, flat, with no sheen or shadow', async () => {
+	const html = document.documentElement;
+	html.dataset.theme = 'paper';
+	onTestFinished(() => html.removeAttribute('data-theme'));
+	await render(ButtonGroupHarness, { variant: 'danger' });
+	const group = page.getByRole('group', { name: 'History' }).element();
+	await parkMouse();
+	await settle(group);
+	const style = getComputedStyle(group);
+
+	expect(style.backgroundColor).toBe(resolve('var(--palta-color-danger-fill)', group));
+	expect(shownColors(style.backgroundImage, style.boxShadow)).toEqual([]);
 });
 
 test('has no axe violations', async () => {

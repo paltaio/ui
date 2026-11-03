@@ -266,6 +266,11 @@
 		border-radius: var(--palta-radius-lg);
 	}
 
+	/* On paper the stage has no padding, so the overlay keeps to the column. */
+	:global([data-theme='paper']) .thread :global(.composer) {
+		margin-inline: 0;
+	}
+
 	form {
 		display: grid;
 		gap: var(--palta-space-2);

@@ -188,7 +188,7 @@ Renders a `<div>` holding the children, a `Card.Title` and a `Card.Description`,
 | `level` | `2 \| 3 \| 4 \| 5 \| 6` |         | Required. `Card.Title` only |
 | `ref`   | `HTMLElement`           |         | Bindable                    |
 
-`Card.Title` renders an `<h2>` to `<h6>` and `Card.Description` a `<p>`. Choose `level` from the page outline: under a page's `h1` and a group's `h2`, a card title is `3`. The title is `--palta-text-heading` in the display font; the description is `--palta-text-small` in `--palta-color-content-secondary`, at most 72ch wide.
+`Card.Title` renders an `<h2>` to `<h6>` and `Card.Description` a `<p>`. Choose `level` from the page outline: under a page's `h1` and a group's `h2`, a card title is `3`. The title is `--palta-text-heading` in the display font; the description is `--palta-text-small` in `--palta-color-card-description`, at most 72ch wide.
 
 ## Card.Section
 
@@ -229,7 +229,7 @@ One setting, in a `none` section. Give it exactly one of `href`, `control`, `gro
 </Card.Row>
 ```
 
-A row is at least 48px tall, with 10px padding above and below and 16px at each inline edge. The title is `--palta-text-body` in `--palta-color-content-primary`; the description is `--palta-text-small` in `--palta-color-content-tertiary`, at most 60ch wide, 2px under it. Both wrap; only a link row's value is cut off. The control, group, action or value sits 16px after the text, centered on the row. A soft `sm` `Select.Trigger` there is as wide as its value, at least 7rem. A `RadioGroup` that is not segmented goes under the text on its inline start, 12px under the description. In a card narrower than 26rem, a Select and every group go under the text the same way, with `tall` or without, and a Select fills the row. Use controls at the Button family's `sm` height: the `sm` Select, the Switch, an `sm` Button.
+A row is at least 48px tall, with 10px padding above and below and 16px at each inline edge. The title is `--palta-text-body` in `--palta-color-content-primary` at `--palta-weight-row-title`; the description is `--palta-text-small` in `--palta-color-content-tertiary`, at most 60ch wide, 2px under it. Both wrap; only a link row's value is cut off. The control, group, action or value sits 16px after the text, centered on the row. A soft `sm` `Select.Trigger` there is as wide as its value, at least 7rem. A `RadioGroup` that is not segmented goes under the text on its inline start, 12px under the description. In a card narrower than 26rem, a Select and every group go under the text the same way, with `tall` or without, and a Select fills the row. Use controls at the Button family's `sm` height: the `sm` Select, the Switch, an `sm` Button.
 
 Every row after the first in its section has a 1px `--palta-color-card-rule` line at its top, 16px in from both ends. A link row reaches the card's edges, and the first and last rows of the card take its corners. A link row fills with `--palta-color-state-hover` on hover, on devices with hover, and draws a 1px `--palta-focus-line` ring inside its box on keyboard focus; the lines on both sides of it hide. The chevron mirrors under `dir="rtl"`.
 

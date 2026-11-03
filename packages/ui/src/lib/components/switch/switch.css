@@ -45,12 +45,8 @@
 		--palta-switch-reach: 3px;
 		--palta-switch-radius: var(--palta-radius-sm);
 		--palta-switch-thumb: calc(var(--palta-switch-height) - 2 * var(--palta-switch-inset));
-		--palta-switch-thumb-fill: color-mix(
-			in oklab,
-			var(--palta-color-content-primary) 38%,
-			var(--palta-color-surface-overlay)
-		);
-		--palta-switch-thumb-shadow: var(--palta-shadow-raised);
+		--palta-switch-thumb-fill: var(--palta-color-switch-thumb);
+		--palta-switch-thumb-shadow: var(--palta-shadow-switch-thumb-off);
 		--palta-switch-travel: calc(var(--palta-switch-width) - var(--palta-switch-height));
 		--palta-switch-stretch: var(--palta-switch-reach);
 		--palta-switch-at: 0;
@@ -90,11 +86,7 @@
 
 	.palta-switch[data-state='checked'] {
 		--palta-switch-at: 1;
-		--palta-switch-thumb-fill: color-mix(
-			in oklab,
-			var(--palta-color-content-primary) 88%,
-			var(--palta-color-surface-overlay)
-		);
+		--palta-switch-thumb-fill: var(--palta-color-switch-thumb-on);
 		--palta-switch-thumb-shadow: var(--palta-shadow-switch-thumb);
 	}
 
@@ -106,24 +98,34 @@
 		transition-duration: 0s;
 	}
 
-	/* A horizontal drag moves the thumb; a vertical one still scrolls the page. */
 	input.palta-switch-input {
+		/* The invalid rule of input.css outranks this edge. */
+		--palta-input-edge: var(--palta-color-switch-edge);
+
 		flex: none;
 		inline-size: var(--palta-switch-width);
 		block-size: var(--palta-switch-height);
 		border-radius: var(--palta-switch-radius);
 		appearance: none;
 		cursor: pointer;
+		/* A horizontal drag moves the thumb; a vertical one still scrolls the page. */
 		touch-action: pan-y;
+		background-color: var(--palta-color-switch-track);
+		box-shadow: var(--palta-shadow-switch-track);
 		transition-duration: var(--palta-duration-quick);
 	}
 
 	.palta-switch[data-state='checked'] > input.palta-switch-input {
-		background-color: color-mix(in oklab, var(--palta-color-action) 30%, transparent);
+		background-color: var(--palta-color-switch-track-on);
+	}
+
+	/* These outrank the disabled field rule of input.css, whose edge stays. */
+	input.palta-switch-input:disabled {
+		background-color: var(--palta-color-switch-track-disabled);
 	}
 
 	.palta-switch[data-state='checked'] > input.palta-switch-input:disabled {
-		background-color: var(--palta-color-state-selected);
+		background-color: var(--palta-color-switch-track-on-disabled);
 	}
 
 	.palta-switch::after {
@@ -148,34 +150,35 @@
 
 	@media (hover: hover) {
 		.palta-switch:hover:not(:has(> :disabled)) {
-			--palta-switch-thumb-fill: color-mix(
-				in oklab,
-				var(--palta-color-content-primary) 44%,
-				var(--palta-color-surface-overlay)
-			);
+			--palta-switch-thumb-fill: var(--palta-color-switch-thumb-hover);
 		}
 
 		.palta-switch[data-state='checked']:hover:not(:has(> :disabled)) {
-			--palta-switch-thumb-fill: color-mix(
-				in oklab,
-				var(--palta-color-content-primary) 94%,
-				var(--palta-color-surface-overlay)
-			);
+			--palta-switch-thumb-fill: var(--palta-color-switch-thumb-on-hover);
+		}
+
+		.palta-switch:hover:not(:has(> :disabled)) > input.palta-switch-input {
+			background-color: var(--palta-color-switch-track-hover);
+		}
+
+		.palta-switch[data-state='checked']:hover:not(:has(> :disabled)) > input.palta-switch-input {
+			background-color: var(--palta-color-switch-track-on-hover);
+		}
+
+		/* An invalid switch keeps the danger edge of input.css under the pointer. */
+		.palta-switch:hover:not(:has(> :disabled, > [aria-invalid='true'])) > input.palta-switch-input {
+			--palta-input-edge: var(--palta-color-switch-edge-hover);
 		}
 	}
 
 	.palta-switch:has(> :disabled)::after {
-		background-color: color-mix(
-			in oklab,
-			var(--palta-color-content-primary) 8%,
-			var(--palta-color-surface-card)
-		);
+		background-color: var(--palta-color-switch-thumb-disabled);
 		background-image: none;
 		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.palta-switch[data-state='checked']:has(> :disabled)::after {
-		background-color: var(--palta-color-content-disabled);
+		background-color: var(--palta-color-switch-thumb-on-disabled);
 		box-shadow: none;
 	}
 

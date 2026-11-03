@@ -245,8 +245,8 @@
 
 	.palta-table-body > .palta-table-row[aria-selected='true'] {
 		--palta-table-tile-top:
-			inset 0 1px 0 var(--palta-color-edge-light), inset 0 1px 0 var(--palta-color-border-subtle);
-		--palta-table-tile-bottom: inset 0 -1px 0 var(--palta-color-border-subtle);
+			inset 0 1px 0 var(--palta-color-edge-light), inset 0 1px 0 var(--palta-color-selected-edge);
+		--palta-table-tile-bottom: inset 0 -1px 0 var(--palta-color-selected-edge);
 		--palta-table-tile-block-start: 0px;
 		--palta-table-tile-block-end: 0px;
 	}
@@ -273,12 +273,12 @@
 	}
 
 	.palta-table-body > .palta-table-row[aria-selected='true'] > :first-child {
-		--palta-table-ring-start: inset var(--palta-table-start-x) 0 0 var(--palta-color-border-subtle);
+		--palta-table-ring-start: inset var(--palta-table-start-x) 0 0 var(--palta-color-selected-edge);
 	}
 
 	.palta-table-body > .palta-table-row[aria-selected='true'] > :last-child {
 		--palta-table-ring-end: inset calc(-1 * var(--palta-table-start-x)) 0 0
-			var(--palta-color-border-subtle);
+			var(--palta-color-selected-edge);
 	}
 
 	.palta-table-body > .palta-table-row[aria-selected='true'] > ::after {
@@ -372,7 +372,7 @@
 	}
 
 	/*
-	 * The card: an opaque fill with a lit top edge, a ring and `--palta-shadow-field`. The rows sit
+	 * The card: an opaque fill with `--palta-shadow-table-card` as its edge and drop. The rows sit
 	 * 4px inside it, so a 6px tile nests in the 10px corner.
 	 */
 	.palta-table-container[data-variant='card'] {
@@ -381,10 +381,7 @@
 		padding: var(--palta-space-1);
 		border-radius: var(--palta-radius-lg);
 		background-color: var(--palta-color-surface-card);
-		box-shadow:
-			inset 0 1px 0 var(--palta-color-edge-light),
-			inset 0 0 0 1px var(--palta-color-border-subtle),
-			var(--palta-shadow-field);
+		box-shadow: var(--palta-shadow-table-card);
 	}
 
 	.palta-table-container[data-variant='card'] > .palta-scroll-area-viewport {
@@ -452,6 +449,14 @@
 		vertical-align: middle;
 		cursor: pointer;
 		transition: color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	/*
+	 * The head row leaves about 4px above the button, and a scroll area cuts at the head's top
+	 * edge, so the ring keeps within 1px of the button.
+	 */
+	.palta-table-sort:focus-visible {
+		outline-offset: min(var(--palta-focus-offset), 1px);
 	}
 
 	/* At the end edge the indicator goes first, so the label lines up with the numbers below. */

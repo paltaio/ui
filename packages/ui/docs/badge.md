@@ -25,7 +25,7 @@ import { iconExternal, iconGit } from '@palta/ui/icons';
 | `href`    | `string`                                                                                |             | Renders an `<a>`                                      |
 | `ref`     | element                                                                                 |             | Bindable                                              |
 
-A soft badge has a faint fill, a lit top edge and a ring; an outline badge has a ring alone. The fill and the ring are the same for every tone. `success`, `progress`, `info`, `warning` and `danger` color the text and the icon in their status color, such as `--palta-color-status-progress`, which the themes set to the info color. `neutral` text is in the primary color, or the secondary color in a ghost badge, and `disabled` text in the secondary color; both color only the icon with their status color. As a link, a badge fills on hover.
+A soft badge is filled with its tone's chip, `--palta-color-chip-info` for `info` and `progress` and `--palta-color-chip-neutral` for `neutral` and `disabled`, with a lit top edge and a `--palta-color-chip-edge` ring; an outline badge has a ring alone. `success`, `progress`, `info`, `warning` and `danger` color the text and the icon in their status color, such as `--palta-color-status-progress`, which the themes set to the info color. `neutral` text is in the primary color, or the secondary color in a ghost badge, and `disabled` text in the secondary color; both color only the icon with their status color. As a link, a badge fills on hover, a soft one with `--palta-color-chip-hover`.
 
 Color does not carry meaning on its own: pair a status tone with text that names the state, or use `StatusBadge`. Counts use tabular numerals.
 
@@ -46,7 +46,7 @@ Styling hooks: `data-slot="badge"`, `data-tone`, `data-variant`.
 | `status` | `'neutral' \| 'success' \| 'progress' \| 'info' \| 'warning' \| 'danger' \| 'disabled'` |         | Required                  |
 | `icon`   | icon data                                                                               |         | Replaces the status glyph |
 
-The other `Badge` props apply too. The children are the state's name: in soft and outline badges in the primary color (`disabled` in the secondary color), in ghost badges in the secondary color. Only the glyph carries the status color. Each status has one glyph, the same in `ListRow` and `Breadcrumb`:
+The other `Badge` props apply too. The children are the state's name. In a soft badge they take the status's chip word color, such as `--palta-color-chip-word-info`, and the primary color for `neutral`. In an outline badge they take the primary color. In a `disabled` badge and in every ghost badge they take the secondary color. The glyph carries the status color. Each status has one glyph, the same in `ListRow` and `Breadcrumb`:
 
 | Status     | Glyph                    |
 | ---------- | ------------------------ |

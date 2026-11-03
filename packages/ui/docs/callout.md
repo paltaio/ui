@@ -78,7 +78,7 @@ Dismiss suits requests and information the reader cannot act on. Leave Dismiss o
 
 | Prop                | Type                                                        | Default     | Notes                                                                                |
 | ------------------- | ----------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
-| `tone`              | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger'` | `'neutral'` | The icon and its color, and the word read before the text; danger tints the fill     |
+| `tone`              | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger'` | `'neutral'` | The icon and its color, the word read before the text, and the fill                  |
 | `title`             | `string`                                                    |             | Says what happened                                                                   |
 | `children`          | `Snippet`                                                   |             | The body. May hold links, `<code>`, `Kbd`, a `<time>` and paragraphs                 |
 | `heading`           | `2 \| 3 \| 4 \| 5 \| 6`                                     |             | Renders the title as a heading of that level. Without it, a `<p>`. Only with `title` |
@@ -92,7 +92,7 @@ Dismiss suits requests and information the reader cannot act on. Leave Dismiss o
 
 Renders a `<div>` around a content `<div>` that holds the icon, a main `<div>` with the text and then the actions, and the Dismiss button. The title, body, actions and Dismiss button render only when given. Other attributes, except `role`, go to the root.
 
-The root has the `--palta-radius-lg` corners, the opaque `--palta-color-surface-card` fill, a lit top edge, a 1px `--palta-color-border-subtle` ring inside the box and the `--palta-shadow-field` shadow. Danger mixes 7% of its tone into the fill and 16% into the ring; the other tones keep the plain card. On danger, `callout-actions` sets `--palta-color-control-fill` and `--palta-color-control-fill-hover` to opaque colors, so a soft Button in `actions` stays grey.
+The root has the `--palta-radius-lg` corners, the opaque fill of its tone, such as `--palta-color-tint-info`, a lit top edge, a 1px `--palta-color-tint-edge` ring inside the box, `--palta-color-tint-edge-danger` on danger, and the `--palta-shadow-callout` shadow. On danger, `callout-actions` sets `--palta-color-control-fill` and `--palta-color-control-fill-hover` to the opaque `--palta-color-tint-control` and `--palta-color-tint-control-hover`, so a soft Button in `actions` keeps a fill of its own.
 
 The icon is the tone's filled glyph at `--palta-icon-md` in the tone's status color, centered on the first line. Neutral and info share the info glyph. Text stays in the content colors on every tone, at the small size on an 18px line: the title in medium weight, the body in the secondary color after a title. The body runs on from the title on the same line; in a callout under 30rem wide the title takes its own line. A body of paragraphs starts on the line under the title, with no space between paragraphs. Long words wrap. Inline `code` is a step smaller than the text.
 

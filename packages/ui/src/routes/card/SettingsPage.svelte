@@ -184,6 +184,17 @@
 		color: var(--palta-color-content-tertiary);
 	}
 
+	/* On paper the settings sit on the page itself, at its left edge. */
+	:global([data-theme='paper']) .frame {
+		padding: 0;
+		background: none;
+		box-shadow: none;
+	}
+
+	:global([data-theme='paper']) .settings {
+		margin-inline: 0;
+	}
+
 	@media (width < 30rem) {
 		.frame {
 			padding-inline: var(--palta-space-3);

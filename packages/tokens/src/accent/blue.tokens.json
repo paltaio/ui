@@ -5,11 +5,20 @@
 		"$type": "color",
 		"accent-for": {
 			"dark": { "$value": { "colorSpace": "oklch", "components": [0.74, 0.13, 250] } },
-			"light": { "$value": { "colorSpace": "oklch", "components": [0.52, 0.16, 255] } }
+			"light": { "$value": { "colorSpace": "oklch", "components": [0.535, 0.2, 262] } }
 		},
 		"on-accent-for": {
 			"dark": { "$value": { "colorSpace": "oklch", "components": [0.18, 0.03, 250] } },
 			"light": { "$value": { "colorSpace": "oklch", "components": [0.99, 0.005, 255] } }
+		},
+		"focus-for": {
+			"$description": "The focus ring in light themes.",
+			"light": {
+				"$value": "{color.accent-for.light}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.8 }
+				}
+			}
 		}
 	}
 }

@@ -205,6 +205,11 @@ file picker, simulated uploads, and the messages it sent. The value and the last
 		border-radius: var(--palta-radius-lg);
 	}
 
+	/* On paper the stage has no padding, so the overlay keeps to the column. */
+	:global([data-theme='paper']) .chat :global(.zone) {
+		margin-inline: 0;
+	}
+
 	.chat :global(.composer) {
 		display: grid;
 		gap: var(--palta-space-2);

@@ -1,6 +1,6 @@
 {
 	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-	"$description": "Tokens computed from the selected theme and accent. Hover and selected are translucent overlays that work on any surface.",
+	"$description": "Tokens computed from the selected theme and accent. The hover fill is a translucent overlay that works on any surface.",
 	"color": {
 		"$type": "color",
 		"state": {
@@ -9,29 +9,10 @@
 				"$extensions": {
 					"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.05 }
 				}
-			},
-			"selected": {
-				"$value": "{color.content.primary}",
-				"$extensions": {
-					"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.09 }
-				}
-			}
-		},
-		"control-fill": {
-			"$description": "Fill of soft buttons, select triggers, text fields and checkboxes, translucent over any surface.",
-			"$value": "{color.content.primary}",
-			"$extensions": {
-				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.03 }
-			}
-		},
-		"control-fill-hover": {
-			"$value": "{color.content.primary}",
-			"$extensions": {
-				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.07 }
 			}
 		},
 		"control-fill-on": {
-			"$description": "Fill of a pressed toggle and a selected segment.",
+			"$description": "Fill of a pressed toggle.",
 			"$value": "{color.content.primary}",
 			"$extensions": {
 				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.16 }
@@ -42,20 +23,6 @@
 			"$value": "{color.content.primary}",
 			"$extensions": {
 				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.15 }
-			}
-		},
-		"card-ring": {
-			"$description": "The ring drawn inside a card's edge.",
-			"$value": "{color.border.subtle}",
-			"$extensions": {
-				"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.75 }
-			}
-		},
-		"card-rule": {
-			"$description": "The rules between rows in a card.",
-			"$value": "{color.border.subtle}",
-			"$extensions": {
-				"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.66 }
 			}
 		},
 		"action": { "$value": "{color.accent}" },
@@ -76,12 +43,6 @@
 			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
 		},
 		"progress": { "$value": "{color.accent}" }
-	},
-	"focus-line": {
-		"$type": "color",
-		"$description": "The focus ring on list rows.",
-		"$value": "{color.content.primary}",
-		"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
 	},
 	"shadow": {
 		"$type": "shadow",

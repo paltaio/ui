@@ -1,6 +1,6 @@
 import { createRawSnippet } from 'svelte';
 import { expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import {
 	iconStatusDangerFill,
@@ -10,7 +10,7 @@ import {
 } from '../../icons/index.js';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { focus, markup, slot, tab } from '../shared.test.utils.js';
-import { near, rect, resolve } from '../style.test.utils.js';
+import { alpha, near, rect, resolve, settle, shownColors } from '../style.test.utils.js';
 import Callout from './Callout.svelte';
 import CalloutFocusHarness from './CalloutFocusHarness.test.svelte';
 import CalloutLayoutHarness from './CalloutLayoutHarness.test.svelte';
@@ -30,15 +30,6 @@ const medium = 'Requests to the engine resume at 2:05 PM today.';
 /** Too long for one line beside the action at 600px. */
 const long =
 	'The hub lost its connection at 14:02. Sessions on build-01 are paused until it reconnects.';
-
-/** The alpha of a color, drawn onto a transparent pixel. */
-function alpha(color: string) {
-	const context = new OffscreenCanvas(1, 1).getContext('2d');
-	if (!context) throw new Error('no 2d context');
-	context.fillStyle = color;
-	context.fillRect(0, 0, 1, 1);
-	return context.getImageData(0, 0, 1, 1).data[3] / 255;
-}
 
 async function pressDismiss() {
 	(dismiss().element() as HTMLElement).focus();
@@ -119,24 +110,48 @@ test('each tone shows its filled glyph, the danger glyph in the danger color, an
 	expect(document.querySelector('[data-slot="callout-icon"]')).toBeNull();
 });
 
-test('every tone but danger has the neutral fill, and a soft action is opaque only on danger', async () => {
+/** The first callout of a tone in the page. */
+function callout(tone: (typeof tones)[number]) {
+	const node = document.querySelector<HTMLElement>(`[data-slot="callout"][data-tone="${tone}"]`);
+	if (!node) throw new Error(`no ${tone} callout`);
+	return node;
+}
+
+/** The soft action of the first callout of a tone in the page. */
+function softAction(tone: (typeof tones)[number]) {
+	const action = callout(tone).querySelector<HTMLElement>('[data-slot="callout-actions"] button');
+	if (!action) throw new Error(`the ${tone} callout has no action`);
+	return action;
+}
+
+test('in carbon every tone but danger has the neutral fill, and a soft action is opaque only on danger', async () => {
 	await render(CalloutTones, { action: true });
-	const callout = (tone: (typeof tones)[number]) => {
-		const node = document.querySelector(`[data-slot="callout"][data-tone="${tone}"]`);
-		if (!node) throw new Error(`no ${tone} callout`);
-		return node;
-	};
 	const fill = (tone: (typeof tones)[number]) => getComputedStyle(callout(tone)).backgroundColor;
-	const soft = (tone: (typeof tones)[number]) => {
-		const action = callout(tone).querySelector('[data-slot="callout-actions"] button');
-		if (!action) throw new Error(`the ${tone} callout has no action`);
-		return alpha(getComputedStyle(action).backgroundColor);
-	};
+	const soft = (tone: (typeof tones)[number]) =>
+		alpha(getComputedStyle(softAction(tone)).backgroundColor);
 
 	expect([fill('info'), fill('success'), fill('warning')]).toEqual(Array(3).fill(fill('neutral')));
 	expect(fill('danger')).not.toBe(fill('neutral'));
 	expect(soft('warning')).toBeLessThan(1);
 	expect(soft('danger')).toBe(1);
+});
+
+test('in paper an info callout is the info tint with no edge or shadow, and a soft action on a danger callout takes the tint control fill', async () => {
+	await render(CalloutTones, { theme: 'paper', action: true });
+	const info = callout('info');
+	const action = softAction('danger');
+	// Clear of every action, so none shows its hover fill.
+	await commands.mouse({
+		to: { selector: '[data-slot="callout"][data-tone="info"] >> nth=0', x: 0.01, y: 0.5 }
+	});
+	await settle(action);
+
+	const style = getComputedStyle(info);
+	expect(style.backgroundColor).toBe(resolve('var(--palta-color-tint-info)', info));
+	expect(shownColors(style.boxShadow)).toEqual([]);
+	expect(getComputedStyle(action).backgroundColor).toBe(
+		resolve('var(--palta-color-tint-control)', action)
+	);
 });
 test('onDismiss adds a Dismiss button described by the title, called once per click, and the callout stays', async () => {
 	const onDismiss = vi.fn();

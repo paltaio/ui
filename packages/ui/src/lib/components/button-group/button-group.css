@@ -11,7 +11,8 @@
 		box-shadow: var(--palta-shadow-raised);
 	}
 
-	.palta-button-group:is([data-variant='primary'], [data-variant='danger']) {
+	.palta-button-group[data-variant='primary'] {
+		background-color: var(--palta-color-action);
 		background-image: linear-gradient(
 			var(--palta-color-sheen-top),
 			var(--palta-color-sheen-bottom)
@@ -19,12 +20,13 @@
 		box-shadow: var(--palta-shadow-solid);
 	}
 
-	.palta-button-group[data-variant='primary'] {
-		background-color: var(--palta-color-action);
-	}
-
 	.palta-button-group[data-variant='danger'] {
-		background-color: var(--palta-color-status-danger);
+		background-color: var(--palta-color-danger-fill);
+		background-image: linear-gradient(
+			var(--palta-color-sheen-danger-top),
+			var(--palta-color-sheen-danger-bottom)
+		);
+		box-shadow: var(--palta-shadow-danger);
 	}
 
 	/*
