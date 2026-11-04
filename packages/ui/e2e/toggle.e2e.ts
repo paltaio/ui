@@ -2,6 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { waitForAnimations } from './animation.js';
 import { openForced, probe, still } from './forced-colors.js';
 import { blur, example, open } from './gallery.js';
+import { pixels } from './tokens.js';
 
 /**
  * The relative luminance, from 0 for black to 1 for white, of the element's fill as it shows over
@@ -74,7 +75,7 @@ test('in forced colors a pressed soft or ghost Toggle looks different from when 
 	}
 });
 
-test('in forced colors a focused Toggle has a 2px CanvasText ring on its edge', async ({
+test('in forced colors a focused Toggle has a solid 2px CanvasText outline at the same offset as every focus ring', async ({
 	page
 }) => {
 	await openForced(page, '/toggle');
@@ -95,5 +96,6 @@ test('in forced colors a focused Toggle has a 2px CanvasText ring on its edge', 
 		};
 	});
 	const { color } = await probe(page, 'color: CanvasText');
-	expect(ring).toEqual({ visible: true, style: 'solid', width: '2px', offset: '0px', color });
+	const offset = `${await pixels(page, '--palta-focus-offset')}px`;
+	expect(ring).toEqual({ visible: true, style: 'solid', width: '2px', offset, color });
 });

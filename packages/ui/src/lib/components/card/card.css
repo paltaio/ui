@@ -6,14 +6,14 @@
 	 * up to z-index 1; `isolation` keeps that z-index inside the card.
 	 */
 	.palta-card {
-		--palta-table-surface: var(--palta-color-card-fill);
+		--palta-table-surface: var(--palta-color-surface-panel);
 
 		position: relative;
 		isolation: isolate;
 		overflow: clip;
 		container: palta-card / inline-size;
 		border-radius: var(--palta-radius-lg);
-		background-color: var(--palta-color-card-fill);
+		background-color: var(--palta-color-surface-panel);
 		box-shadow: var(--palta-shadow-card-drop);
 	}
 
@@ -71,7 +71,7 @@
 		max-inline-size: 72ch;
 		margin: 0;
 		overflow-wrap: anywhere;
-		color: var(--palta-color-card-description);
+		color: var(--palta-color-content-secondary);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
 	}
@@ -124,7 +124,7 @@
 		position: absolute;
 		inset-block-start: 0;
 		inset-inline: var(--palta-space-4);
-		border-block-start: 1px solid var(--palta-color-card-rule);
+		border-block-start: 1px solid var(--palta-color-border-rule);
 	}
 
 	.palta-card-row[data-tall] {
@@ -144,7 +144,7 @@
 		color: var(--palta-color-content-primary);
 		font-size: var(--palta-text-body);
 		line-height: var(--palta-leading-body);
-		font-weight: var(--palta-weight-row-title);
+		font-weight: var(--palta-weight-regular);
 	}
 
 	.palta-card-row-description {
@@ -256,7 +256,7 @@
 	}
 
 	.palta-card-row[data-kind='link']:focus-visible {
-		outline: 1px solid var(--palta-focus-line);
+		outline: 1px solid var(--palta-color-focus);
 		outline-offset: -1px;
 	}
 

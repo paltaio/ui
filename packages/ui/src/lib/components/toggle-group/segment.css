@@ -16,15 +16,13 @@
 		max-inline-size: 100%;
 		padding: var(--palta-control-inset);
 		border-radius: var(--palta-radius-md);
-		background-color: var(--palta-color-track);
-		box-shadow:
-			inset 0 0 0 1px var(--palta-input-edge),
-			var(--palta-shadow-track);
+		background-color: var(--palta-color-well);
+		box-shadow: inset 0 0 0 1px var(--palta-input-edge);
 		font-weight: var(--palta-weight-medium);
 	}
 
 	.palta-segment {
-		--palta-segment-label: var(--palta-color-content-idle);
+		--palta-segment-label: var(--palta-color-content-secondary);
 		--palta-segment-count: var(--palta-color-content-tertiary);
 
 		position: relative;
@@ -167,14 +165,11 @@
 		background-color: var(--palta-color-state-selected);
 	}
 
-	/*
-	 * On or checked: a lighter key with full text, lit along its top edge. It draws no ring and no
-	 * drop shadow, so keys that are on side by side stay apart by the track alone.
-	 */
+	/* On or checked: a key raised over the plain track, with full text. */
 	.palta-segment[aria-pressed='true'],
 	.palta-segment-input:checked {
-		background-color: var(--palta-color-pill);
-		box-shadow: var(--palta-shadow-pill);
+		background-color: var(--palta-color-raised);
+		box-shadow: var(--palta-shadow-raised);
 	}
 
 	.palta-segment[aria-pressed='true'],

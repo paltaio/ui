@@ -35,8 +35,8 @@ describe('tokens.json', () => {
 	test('writes CSS values in the tokens.css format', () => {
 		expect(value('color.surface.base')).toBe('oklch(0.145 0 0)');
 		expect(value('color.border.default')).toBe('oklch(1 0 0 / 0.1)');
-		expect(value('shadow.switch-thumb')).toBe(
-			'inset 0 1px 0 0 oklch(1 0 0 / 0.16), inset 0 0 0 1px oklch(0 0 0 / 0), 0 1px 1px 0 oklch(0 0 0 / 0.25), 0 1px 3px 0 oklch(0 0 0 / 0.15)'
+		expect(value('shadow.solid')).toBe(
+			'inset 0 1px 0 0 oklch(1 0 0 / 0.16), inset 0 0 0 1px oklch(0 0 0 / 0), 0 1px 2px 0 oklch(0 0 0 / 0.3)'
 		);
 		expect(value('font.sans')).toBe("'Instrument Sans', sans-serif");
 		expect(value('tracking.display')).toBe('-0.025em');
@@ -62,7 +62,7 @@ describe('tokens.json', () => {
 	});
 
 	// A box-shadow list transitions only when each layer pairs with one of the same kind, inset or not.
-	test('raised, pressed, solid, danger and both switch thumbs pair up layer for layer, inset with inset', () => {
+	test('raised, pressed and solid pair up layer for layer, inset with inset', () => {
 		for (const theme of json.modifiers.theme.contexts) {
 			const tokens = permutation({ theme });
 			const insets = (path: string) => {
@@ -70,14 +70,7 @@ describe('tokens.json', () => {
 				if (token?.type !== 'shadow') throw new Error(`${theme}: ${path} is not a shadow`);
 				return token.value.map((layer) => layer.inset === true);
 			};
-			const shadows = [
-				'shadow.raised',
-				'shadow.pressed',
-				'shadow.solid',
-				'shadow.danger',
-				'shadow.switch-thumb',
-				'shadow.switch-thumb-off'
-			];
+			const shadows = ['shadow.raised', 'shadow.pressed', 'shadow.solid'];
 			const [first, ...rest] = shadows.map(insets);
 			for (const [i, other] of rest.entries()) {
 				const shared = Math.min(first.length, other.length);
@@ -88,7 +81,7 @@ describe('tokens.json', () => {
 		}
 	});
 
-	test('shadow.card is two inset layers, one of them in color.card-ring, in every theme', () => {
+	test('shadow.card is two inset layers, one of them in color.border.panel, in every theme', () => {
 		for (const theme of json.modifiers.theme.contexts) {
 			const tokens = permutation({ theme });
 			const card = tokens['shadow.card'];
@@ -98,8 +91,8 @@ describe('tokens.json', () => {
 				card.value.map((layer) => layer.inset),
 				theme
 			).toEqual([true, true]);
-			const ring = tokens['color.card-ring'];
-			if (ring?.type !== 'color') throw new Error(`${theme}: color.card-ring is not a color`);
+			const ring = tokens['color.border.panel'];
+			if (ring?.type !== 'color') throw new Error(`${theme}: color.border.panel is not a color`);
 			expect(
 				card.value.map((layer) => layer.color),
 				theme
@@ -117,26 +110,12 @@ describe('tokens.json', () => {
 		});
 	});
 
-	test('the focus ring, the row ring and the focus bar take the accent color in light themes, and one color for every accent in dark ones', () => {
+	test("takes the focus ring color from the accent's focus color for the theme's scheme", () => {
 		for (const { input, tokens } of json.permutations) {
-			const pair = `${input.theme} ${input.accent}`;
-			const color = (from: typeof tokens, path: string) => {
-				const token = from[path];
-				if (token?.type !== 'color') throw new Error(`${pair}: ${path} is not a color`);
-				return token.value;
-			};
-			if (json.modifiers.theme.schemes?.[input.theme] === 'light') {
-				const accent = color(tokens, 'color.accent');
-				expect(color(tokens, 'color.focus-bar'), pair).toEqual(accent);
-				for (const path of ['color.focus', 'focus-line']) {
-					expect(color(tokens, path).components, `${pair}: ${path}`).toEqual(accent.components);
-				}
-			} else {
-				const neutral = permutation({ ...input, accent: 'neutral' });
-				for (const path of ['color.focus', 'focus-line', 'color.focus-bar']) {
-					expect(color(tokens, path), `${pair}: ${path}`).toEqual(color(neutral, path));
-				}
-			}
+			const scheme = json.modifiers.theme.schemes?.[input.theme];
+			expect(tokens['color.focus'].value, `${input.theme} ${input.accent}`).toEqual(
+				tokens[`color.focus-for.${scheme}`]?.value
+			);
 		}
 	});
 

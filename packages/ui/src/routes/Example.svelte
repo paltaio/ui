@@ -30,7 +30,7 @@ box of its own and the demo sits on the page.
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--palta-space-3);
 		padding-block-start: var(--palta-space-6);
-		border-block-start: 1px solid var(--palta-color-card-rule);
+		border-block-start: 1px solid var(--palta-color-border-rule);
 	}
 
 	h2 {
@@ -47,7 +47,7 @@ box of its own and the demo sits on the page.
 		align-items: center;
 		gap: var(--palta-space-3);
 		padding: var(--palta-space-6);
-		border: 1px solid var(--palta-color-card-ring);
+		border: 1px solid var(--palta-color-border-panel);
 		border-radius: 0.875rem;
 		background-color: var(--palta-color-surface-card);
 		box-shadow: var(--palta-shadow-card-drop);

@@ -93,15 +93,23 @@ test('in forced colors a callout the app focuses shows the focus ring outside it
 	await callout.scrollIntoViewIfNeeded();
 	await page.mouse.move(0, 0);
 	await page.keyboard.press('Shift');
-	const visible = await callout.evaluate((node: HTMLElement) => {
+	const { visible, offset, width } = await callout.evaluate((node: HTMLElement) => {
 		node.tabIndex = -1;
 		node.focus();
-		return node.matches(':focus-visible');
+		const style = getComputedStyle(node);
+		return {
+			visible: node.matches(':focus-visible'),
+			offset: parseFloat(style.outlineOffset),
+			width: parseFloat(style.outlineWidth)
+		};
 	});
 	const box = await rect(callout);
-	const x = Math.floor(box.x);
 	const y = box.y + box.height / 2;
+	// The middle of the ring, and the page just outside it.
+	const ring = Math.floor(box.x - offset - width / 2);
+	const outside = Math.floor(box.x - offset - width - 3);
 
 	expect(visible).toBe(true);
-	expect(await colorAt(page, { x: x - 1, y })).not.toEqual(await colorAt(page, { x: x - 6, y }));
+	expect(offset).toBeGreaterThanOrEqual(0);
+	expect(await colorAt(page, { x: ring, y })).not.toEqual(await colorAt(page, { x: outside, y }));
 });

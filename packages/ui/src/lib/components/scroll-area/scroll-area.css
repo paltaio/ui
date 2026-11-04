@@ -302,7 +302,7 @@
 	/* The script sets the length along the axis and moves the thumb with `translate`. */
 	.palta-scroll-area-thumb {
 		border-radius: var(--palta-radius-full);
-		background-color: var(--palta-color-scroll-thumb);
+		background-color: var(--palta-color-handle);
 		transition: background-color var(--palta-duration-hover) var(--palta-ease-standard);
 	}
 
@@ -316,12 +316,12 @@
 	}
 
 	.palta-scroll-area-scrollbar:active > .palta-scroll-area-thumb {
-		background-color: var(--palta-color-scroll-thumb-hover);
+		background-color: var(--palta-color-handle-hover);
 	}
 
 	@media (hover: hover) {
 		.palta-scroll-area-scrollbar:hover > .palta-scroll-area-thumb {
-			background-color: var(--palta-color-scroll-thumb-hover);
+			background-color: var(--palta-color-handle-hover);
 		}
 	}
 

@@ -12,7 +12,13 @@
 			"light": { "$value": "{color.surface.base}" }
 		},
 		"focus-for": {
-			"$description": "The focus ring in light themes.",
+			"$description": "The focus ring in each scheme.",
+			"dark": {
+				"$value": "{color.content.primary}",
+				"$extensions": {
+					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.45 }
+				}
+			},
 			"light": {
 				"$value": "{color.content.primary}",
 				"$extensions": {

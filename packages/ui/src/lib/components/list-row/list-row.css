@@ -283,7 +283,7 @@
 	}
 
 	.palta-list-row-target:focus-visible {
-		outline: 1px solid var(--palta-focus-line);
+		outline: 1px solid var(--palta-color-focus);
 		outline-offset: -1px;
 	}
 

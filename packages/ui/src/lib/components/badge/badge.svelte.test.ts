@@ -1,6 +1,6 @@
 import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconSpinner, iconStatusInfo } from '../../icons/index.js';
@@ -40,33 +40,29 @@ test('renders a link with an icon after the children when href and iconEnd are s
 	expect(link.element().lastElementChild?.getAttribute('data-slot')).toBe('icon');
 });
 
-test('in carbon no tone tints the fill or the ring: soft badges share one fill and outline badges one ring', async () => {
-	const { container } = await render(BadgeTones);
-	const styles = (variant: string) =>
-		[...container.querySelectorAll(`span.palta-badge[data-variant="${variant}"]`)].map((node) =>
-			getComputedStyle(node)
-		);
-
-	expect(new Set(styles('soft').map((style) => style.backgroundColor)).size).toBe(1);
-	expect(new Set(styles('outline').map((style) => style.boxShadow)).size).toBe(1);
-});
-
-test('a status tone colors the text', async () => {
-	const tones: BadgeTone[] = ['success', 'progress', 'info', 'warning', 'danger'];
-	for (const tone of tones) {
+test("a soft badge is its tone's tint with no ring, and its words are in the tone's ink", async () => {
+	const tones: [BadgeTone, string, string][] = [
+		['neutral', 'tone-neutral-tint', 'content-primary'],
+		['success', 'tone-success-tint', 'tone-success-ink'],
+		['progress', 'tone-info-tint', 'tone-info-ink'],
+		['info', 'tone-info-tint', 'tone-info-ink'],
+		['warning', 'tone-warning-tint', 'tone-warning-ink'],
+		['danger', 'tone-danger-tint', 'tone-danger-ink']
+	];
+	for (const [tone, tint, ink] of tones) {
 		const { unmount } = await render(Badge, { tone, children: text(tone) });
 		const badge = page.getByText(tone, { exact: true }).element().parentElement!;
+		const style = getComputedStyle(badge);
 
-		expect(getComputedStyle(badge).color, tone).toBe(
-			resolve(`var(--palta-color-status-${tone})`, badge)
-		);
+		expect(style.backgroundColor, tone).toBe(resolve(`var(--palta-color-${tint})`, badge));
+		expect(shownColors(style.boxShadow), tone).toEqual([]);
+		expect(style.color, tone).toBe(resolve(`var(--palta-color-${ink})`, badge));
 		await unmount();
 	}
 });
 
 test('a status badge colors its glyph and keeps its text in the content color', async () => {
 	const cases: ['soft' | 'outline' | 'ghost', BadgeTone, string, string][] = [
-		['soft', 'success', 'content-primary', 'status-success'],
 		['outline', 'success', 'content-primary', 'status-success'],
 		['soft', 'disabled', 'content-secondary', 'status-disabled'],
 		['ghost', 'success', 'content-secondary', 'status-success']
@@ -85,19 +81,6 @@ test('a status badge colors its glyph and keeps its text in the content color', 
 		);
 		await unmount();
 	}
-});
-
-test("in paper a soft badge is its tone's chip with no edge, and a status badge's word takes the tone's chip word", async () => {
-	const html = document.documentElement;
-	html.dataset.theme = 'paper';
-	onTestFinished(() => html.removeAttribute('data-theme'));
-	await render(StatusBadge, { status: 'info', variant: 'soft', children: text('Running') });
-	const badge = page.getByText('Running', { exact: true }).element().parentElement!;
-	const style = getComputedStyle(badge);
-
-	expect(style.backgroundColor).toBe(resolve('var(--palta-color-chip-info)', badge));
-	expect(shownColors(style.boxShadow)).toEqual([]);
-	expect(style.color).toBe(resolve('var(--palta-color-chip-word-info)', badge));
 });
 
 test('a status badge icon can be replaced', async () => {

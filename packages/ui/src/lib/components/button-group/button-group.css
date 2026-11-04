@@ -21,12 +21,12 @@
 	}
 
 	.palta-button-group[data-variant='danger'] {
-		background-color: var(--palta-color-danger-fill);
+		background-color: var(--palta-color-tone-danger-solid);
 		background-image: linear-gradient(
-			var(--palta-color-sheen-danger-top),
-			var(--palta-color-sheen-danger-bottom)
+			var(--palta-color-sheen-top),
+			var(--palta-color-sheen-bottom)
 		);
-		box-shadow: var(--palta-shadow-danger);
+		box-shadow: var(--palta-shadow-solid);
 	}
 
 	/*
@@ -123,7 +123,7 @@
 	}
 
 	.palta-button-group[data-variant='danger'] > .palta-separator[data-slot] {
-		color: var(--palta-color-on-danger);
+		color: var(--palta-color-tone-danger-on-solid);
 	}
 
 	/* Dividers next to a tinted or focused segment step aside. */

@@ -1,13 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { open, pageFits, serverRendered } from './gallery.js';
-
-/** The gallery pages, read from the route list the gallery's navigation is built from. */
-const pages = [
-	...readFileSync(new URL('../src/routes/pages.ts', import.meta.url), 'utf8').matchAll(
-		/^\t'(\/[\w-]*)': \{ label: '([^']+)'/gm
-	)
-].map(([, path, label]) => ({ path, label }));
+import { open, pageFits, pages, serverRendered } from './gallery.js';
 
 /** Collects console errors, uncaught exceptions, and requests that fail or answer with an error. */
 function watch(page: Page) {

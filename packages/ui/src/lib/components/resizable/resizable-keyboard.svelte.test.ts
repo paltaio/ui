@@ -3,7 +3,6 @@ import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { resolve } from '../style.test.utils.js';
 import ResizableHandle from './ResizableHandle.svelte';
 import ResizableHarness from './ResizableHarness.test.svelte';
 import {
@@ -230,28 +229,6 @@ test('a press with the mouse focuses the handle without a focus ring, and the ke
 	expect(node.matches(':focus-visible')).toBe(true);
 	expect(node.hasAttribute('data-pointer')).toBe(false);
 	await expect.poll(() => getComputedStyle(node, '::after').opacity).toBe('1');
-});
-
-test('with the blue accent the keyboard focus bar is the primary text color in carbon and the accent in paper', async () => {
-	const html = document.documentElement;
-	html.dataset.accent = 'blue';
-	onTestFinished(() => html.removeAttribute('data-accent'));
-	for (const [theme, color] of [
-		['carbon', 'content-primary'],
-		['paper', 'accent']
-	]) {
-		const { unmount } = await render(ResizableHarness, { theme });
-		const node = handle().element() as HTMLElement;
-
-		(page.getByRole('button', { name: 'Details' }).element() as HTMLElement).focus();
-		await userEvent.tab();
-		await expect.element(handle()).toHaveFocus();
-		await expect.poll(() => getComputedStyle(node, '::after').opacity).toBe('1');
-		expect(getComputedStyle(node, '::after').backgroundColor, theme).toBe(
-			resolve(`var(--palta-color-${color})`, node)
-		);
-		await unmount();
-	}
 });
 
 test('with collapsedSize, the smallest value of the handle is that size, and the handle says Collapsed there', async () => {

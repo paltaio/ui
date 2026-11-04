@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { tokenColor } from './tokens.js';
+import { pixels, tokenColor } from './tokens.js';
 
 /** The selection of a text field: its start and end offsets. */
 export const selection = (input: Locator) =>
@@ -15,8 +15,8 @@ export const highlighted = (el: Locator) =>
 	});
 
 /**
- * Asserts the field focus ring on an element: a 2px solid outline on its edge, in the focus color,
- * or in the danger focus color on an invalid control.
+ * Asserts the field focus ring on an element: a 2px solid outline `--palta-focus-offset` off its
+ * edge, in the focus color, or in the danger focus color on an invalid control.
  */
 export async function expectFieldRing(page: Page, el: Locator, tone: 'focus' | 'danger') {
 	const ring = await el.evaluate((node) => {
@@ -32,7 +32,7 @@ export async function expectFieldRing(page: Page, el: Locator, tone: 'focus' | '
 	expect(ring).toEqual({
 		style: 'solid',
 		width: '2px',
-		offset: '0px',
+		offset: `${await pixels(page, '--palta-focus-offset')}px`,
 		color: await tokenColor(page, token)
 	});
 }

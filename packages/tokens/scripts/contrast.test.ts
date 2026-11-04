@@ -86,10 +86,13 @@ function below(
 const surface = (color: (path: string) => Color, name: string) =>
 	srgb(color(`color.surface.${name}`));
 
-/** The four surfaces, and the card fill over the canvas. */
+/** The four surfaces, and the panel over the canvas. */
 const fills = (color: (path: string) => Color) => [
 	...SURFACES.map((name) => ({ name: `surface.${name}`, backdrop: surface(color, name) })),
-	{ name: 'card-fill', backdrop: over(color('color.card-fill'), surface(color, 'canvas')) }
+	{
+		name: 'surface.panel',
+		backdrop: over(color('color.surface.panel'), surface(color, 'canvas'))
+	}
 ];
 
 describe('contrast', () => {
@@ -107,7 +110,7 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
-	test('text is at least 4.5:1 on every surface and the card fill, bare and under the hover and selected fills', () => {
+	test('text is at least 4.5:1 on every surface and the panel, bare and under the hover and selected fills', () => {
 		const failures = below(4.5, (color) =>
 			['primary', 'secondary', 'tertiary'].flatMap((tier) => {
 				const text = color(`color.content.${tier}`);
@@ -128,7 +131,7 @@ describe('contrast', () => {
 	});
 
 	// Link text, the action fill, the progress bar and the Tabs line are all the accent color.
-	test('the accent is at least 4.5:1 on every surface and the card fill', () => {
+	test('the accent is at least 4.5:1 on every surface and the panel', () => {
 		const failures = below(4.5, (color) =>
 			fills(color).map(({ name, backdrop }) => ({
 				label: `color.accent on ${name}`,
@@ -138,32 +141,41 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
-	test('on-action, on-danger and on-find-current are at least 4.5:1 on their fills', () => {
-		const failures = below(4.5, (color) => {
-			const onDanger = color('color.on-danger');
-			return [
-				{
-					label: 'color.on-action on color.action',
-					ratio: contrast(color('color.on-action'), srgb(color('color.action')))
-				},
-				{
-					label: 'color.on-action on color.action-hover',
-					ratio: contrast(color('color.on-action'), srgb(color('color.action-hover')))
-				},
-				{
-					label: 'color.on-danger on color.danger-fill',
-					ratio: contrast(onDanger, srgb(color('color.danger-fill')))
-				},
-				{
-					label: 'color.on-danger on color.danger-fill-hover',
-					ratio: contrast(onDanger, srgb(color('color.danger-fill-hover')))
-				},
-				{
-					label: 'color.on-find-current on color.find-current',
-					ratio: contrast(color('color.on-find-current'), srgb(color('color.find-current')))
-				}
-			];
-		});
+	/*
+	 * Each tone's solid fills a Danger button and a Callout's main action, under the sheen, and
+	 * solid-hover is the Callout's main action under the pointer.
+	 */
+	test("on-action, on-find-current and each tone's on-solid are at least 4.5:1 on their fills", () => {
+		const failures = below(4.5, (color) => [
+			{
+				label: 'color.on-action on color.action',
+				ratio: contrast(color('color.on-action'), srgb(color('color.action')))
+			},
+			{
+				label: 'color.on-action on color.action-hover',
+				ratio: contrast(color('color.on-action'), srgb(color('color.action-hover')))
+			},
+			{
+				label: 'color.on-find-current on color.find-current',
+				ratio: contrast(color('color.on-find-current'), srgb(color('color.find-current')))
+			},
+			...['info', 'success', 'warning', 'danger'].flatMap((tone) => {
+				const text = color(`color.tone.${tone}.on-solid`);
+				const solid = color(`color.tone.${tone}.solid`);
+				const fills = [
+					{ name: 'solid', fill: srgb(solid) },
+					...['top', 'bottom'].map((edge) => ({
+						name: `solid under sheen.${edge}`,
+						fill: over(color(`color.sheen.${edge}`), srgb(solid))
+					})),
+					{ name: 'solid-hover', fill: srgb(color(`color.tone.${tone}.solid-hover`)) }
+				];
+				return fills.map(({ name, fill }) => ({
+					label: `tone.${tone}.on-solid on the ${name}`,
+					ratio: contrast(text, fill)
+				}));
+			})
+		]);
 		expect(failures).toEqual([]);
 	});
 
@@ -205,35 +217,29 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
-	// The scroll area has no background, so its thumb sits on whatever surface the scroll area is on.
-	test('the scroll area thumb is at least 3.4:1 against every surface', () => {
+	// A handle has no track, so it sits on whatever surface is under it, as a scroll area thumb does.
+	test('the handle is at least 3.4:1 against every surface', () => {
 		const failures = below(3.4, (color) =>
 			SURFACES.map((name) => ({
-				label: `color.scroll-thumb on surface.${name}`,
-				ratio: contrast(color('color.scroll-thumb'), surface(color, name))
+				label: `color.handle on surface.${name}`,
+				ratio: contrast(color('color.handle'), surface(color, name))
 			}))
 		);
 		expect(failures).toEqual([]);
 	});
 
-	// The ring is drawn inside the row, over its fill.
-	test('the row focus ring is at least 3:1 on every surface, bare and under the hover and selected fills', () => {
+	// A row draws the ring inside itself, over its fill.
+	test('the focus ring is at least 3:1 under the hover and selected fills on every surface', () => {
 		const failures = below(3, (color) =>
-			SURFACES.flatMap((name) => {
-				const ring = color('focus-line');
-				const plain = surface(color, name);
-				return [
-					{ label: `focus-line on surface.${name}`, ratio: contrast(ring, plain) },
-					{
-						label: `focus-line on surface.${name} under state.hover`,
-						ratio: contrast(ring, over(color('color.state.hover'), plain))
-					},
-					{
-						label: `focus-line on surface.${name} under state.selected`,
-						ratio: contrast(ring, over(color('color.state.selected'), plain))
-					}
-				];
-			})
+			SURFACES.flatMap((name) =>
+				['hover', 'selected'].map((state) => ({
+					label: `color.focus on surface.${name} under state.${state}`,
+					ratio: contrast(
+						color('color.focus'),
+						over(color(`color.state.${state}`), surface(color, name))
+					)
+				}))
+			)
 		);
 		expect(failures).toEqual([]);
 	});
@@ -242,8 +248,8 @@ describe('contrast', () => {
 	 * A control's ring is drawn on its edge, over the surface, where it touches the fill of a
 	 * Primary or Danger button. In the neutral accent the action fill is close to the ring color, so
 	 * the ring must stand apart from it too; a colored fill is measured against the surface only.
-	 * The checked segment and the selected Tabs tab draw their ring inside their pill, `pill` or
-	 * `glide-pill`, over the `track`.
+	 * The checked segment and the selected Tabs tab draw their ring inside their `raised` pill, over
+	 * the `well`.
 	 */
 	test('the focus ring is at least 3:1 against every surface, inside the checked pill and, in the neutral accent, against the action fill', () => {
 		const failures = [
@@ -262,12 +268,12 @@ describe('contrast', () => {
 				})
 			),
 			...below(3, (color) =>
-				SURFACES.flatMap((name) => {
-					const track = over(color('color.track'), surface(color, name));
-					return ['pill', 'glide-pill'].map((pill) => ({
-						label: `color.focus on color.${pill} over surface.${name}`,
-						ratio: contrast(color('color.focus'), over(color(`color.${pill}`), track))
-					}));
+				SURFACES.map((name) => {
+					const well = over(color('color.well'), surface(color, name));
+					return {
+						label: `color.focus on color.raised over the well over surface.${name}`,
+						ratio: contrast(color('color.focus'), over(color('color.raised'), well))
+					};
 				})
 			),
 			...below(3, (color) =>
@@ -294,61 +300,44 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
-	// The Resizable handle draws its keyboard focus bar on the surface between the panels.
-	test('the focus bar is at least 3:1 on every surface', () => {
-		const failures = below(3, (color) =>
-			SURFACES.map((name) => ({
-				label: `color.focus-bar on surface.${name}`,
-				ratio: contrast(color('color.focus-bar'), surface(color, name))
-			}))
-		);
-		expect(failures).toEqual([]);
-	});
-
 	/*
-	 * A Callout is its tone's tint over the card, with its title and body in the content colors
-	 * and its icon in the tone. A soft Badge is its tone's chip, with a status word in its
-	 * `chip-word`; progress shares the info chip, and neutral and disabled badges write in the
-	 * primary and secondary content colors on the neutral chip.
+	 * A Callout and a soft Badge are their tone's tint over a card or an overlay, with the words in
+	 * the tone's ink, a callout body in its ink-muted and a callout icon in the tone's status color.
+	 * A callout's soft actions are the tone's fill, fill-hover under the pointer and fill-press while
+	 * pressed, and a link badge is the fill under the pointer, all with the words in the ink.
 	 */
-	test('callout text is at least 4.5:1 and its icon 3:1 on its tint, and badge words 4.5:1 on their chips', () => {
+	test('callout and badge words are at least 4.5:1 on their tint and fills, and the callout icon 3:1 on its tint', () => {
 		const tones = ['neutral', 'info', 'success', 'warning', 'danger'];
-		const words = ['success', 'progress', 'info', 'warning', 'danger'];
-		const tint = (color: (path: string) => Color, tone: string) =>
-			over(color(`color.tint.${tone}`), surface(color, 'card'));
-		const chips = (color: (path: string) => Color, tone: string) =>
-			['card', 'overlay'].map((name) => ({
-				name,
-				backdrop: over(color(`color.chip.${tone}`), surface(color, name))
-			}));
+		const on = (color: (path: string) => Color, fill: string, name: string) =>
+			over(color(fill), surface(color, name));
 		const failures = [
 			...below(4.5, (color) =>
 				tones.flatMap((tone) =>
-					['primary', 'secondary'].map((tier) => ({
-						label: `content.${tier} on color.tint.${tone}`,
-						ratio: contrast(color(`color.content.${tier}`), tint(color, tone))
-					}))
+					['card', 'overlay'].flatMap((name) =>
+						[
+							['ink', 'tint'],
+							['ink-muted', 'tint'],
+							['ink', 'fill'],
+							['ink', 'fill-hover'],
+							['ink', 'fill-press']
+						].map(([text, fill]) => ({
+							label: `tone.${tone}.${text} on tone.${tone}.${fill} over surface.${name}`,
+							ratio: contrast(
+								color(`color.tone.${tone}.${text}`),
+								on(color, `color.tone.${tone}.${fill}`, name)
+							)
+						}))
+					)
 				)
 			),
 			...below(3, (color) =>
-				tones.map((tone) => ({
-					label: `status.${tone} on color.tint.${tone}`,
-					ratio: contrast(color(`color.status.${tone}`), tint(color, tone))
-				}))
-			),
-			...below(4.5, (color) =>
-				words.flatMap((word) =>
-					chips(color, word === 'progress' ? 'info' : word).map(({ name, backdrop }) => ({
-						label: `color.chip-word.${word} on its chip over surface.${name}`,
-						ratio: contrast(color(`color.chip-word.${word}`), backdrop)
-					}))
-				)
-			),
-			...below(4.5, (color) =>
-				['primary', 'secondary'].flatMap((tier) =>
-					chips(color, 'neutral').map(({ name, backdrop }) => ({
-						label: `content.${tier} on color.chip.neutral over surface.${name}`,
-						ratio: contrast(color(`color.content.${tier}`), backdrop)
+				tones.flatMap((tone) =>
+					['card', 'overlay'].map((name) => ({
+						label: `status.${tone} on tone.${tone}.tint over surface.${name}`,
+						ratio: contrast(
+							color(`color.status.${tone}`),
+							on(color, `color.tone.${tone}.tint`, name)
+						)
 					}))
 				)
 			)
@@ -356,64 +345,42 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
-	/*
-	 * Idle tab text is `content.idle` and selected tab text `content.primary`. The line variant
-	 * has no background, so its tabs sit on the surface. The segmented list and the glide track
-	 * are `track` over the surface. The selected tab's pill is `pill` over that in the segmented
-	 * list, and `glide-pill` in the glide track.
-	 */
-	describe('tabs', () => {
-		const backdrops = (color: (path: string) => Color) =>
-			SURFACES.map((name) => {
-				const plain = surface(color, name);
-				const track = over(color('color.track'), plain);
-				const pill = over(color('color.pill'), track);
-				const glide = over(color('color.glide-pill'), track);
-				return { name, plain, track, pill, glide };
-			});
+	// A Callout's buttons draw the focus ring outside themselves, on the callout's tint.
+	test("the focus ring is at least 3:1 on every tone's tint, over a card and an overlay", () => {
+		const failures = below(3, (color) =>
+			['neutral', 'info', 'success', 'warning', 'danger'].flatMap((tone) =>
+				['card', 'overlay'].map((name) => ({
+					label: `color.focus on tone.${tone}.tint over surface.${name}`,
+					ratio: contrast(
+						color('color.focus'),
+						over(color(`color.tone.${tone}.tint`), surface(color, name))
+					)
+				}))
+			)
+		);
+		expect(failures).toEqual([]);
+	});
 
-		test('idle tab text is at least 8:1 in dark themes and 4.5:1 in light ones', () => {
-			const light = (theme: string) => json.modifiers.theme.schemes?.[theme] === 'light';
-			const pairs = (color: (path: string) => Color) =>
-				backdrops(color).flatMap(({ name, plain, track }) => [
+	/*
+	 * Segmented and glide Tabs and a ToggleGroup are a well over the surface: idle labels are
+	 * `content.secondary` on the well, and the selected label `content.primary` on the raised pill.
+	 */
+	test('tab and segment labels are at least 4.5:1, idle on the well and selected on the raised pill', () => {
+		const failures = below(4.5, (color) =>
+			SURFACES.flatMap((name) => {
+				const well = over(color('color.well'), surface(color, name));
+				return [
 					{
-						label: `content.idle on surface.${name}`,
-						ratio: contrast(color('color.content.idle'), plain)
+						label: `content.secondary on the well over surface.${name}`,
+						ratio: contrast(color('color.content.secondary'), well)
 					},
 					{
-						label: `content.idle on the track over surface.${name}`,
-						ratio: contrast(color('color.content.idle'), track)
+						label: `content.primary on the raised pill over surface.${name}`,
+						ratio: contrast(color('color.content.primary'), over(color('color.raised'), well))
 					}
-				]);
-			const failures = [
-				...below(8, (color, { theme }) => (light(theme) ? [] : pairs(color))),
-				...below(4.5, (color, { theme }) => (light(theme) ? pairs(color) : []))
-			];
-			expect(failures).toEqual([]);
-		});
-
-		test('selected tab text is at least 10.7:1, and 8.1:1 on the segmented pill', () => {
-			const failures = [
-				...below(10.7, (color) =>
-					backdrops(color).flatMap(({ name, plain, glide }) => [
-						{
-							label: `content.primary on surface.${name}`,
-							ratio: contrast(color('color.content.primary'), plain)
-						},
-						{
-							label: `content.primary on the glide pill over surface.${name}`,
-							ratio: contrast(color('color.content.primary'), glide)
-						}
-					])
-				),
-				...below(8.1, (color) =>
-					backdrops(color).map(({ name, pill }) => ({
-						label: `content.primary on the segmented pill over surface.${name}`,
-						ratio: contrast(color('color.content.primary'), pill)
-					}))
-				)
-			];
-			expect(failures).toEqual([]);
-		});
+				];
+			})
+		);
+		expect(failures).toEqual([]);
 	});
 });

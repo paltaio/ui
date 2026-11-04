@@ -1,4 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
+
+/** The gallery pages, read from the route list the gallery's navigation is built from. */
+export const pages = [
+	...readFileSync(new URL('../src/routes/pages.ts', import.meta.url), 'utf8').matchAll(
+		/^\t'(\/[\w-]*)': \{ label: '([^']+)'/gm
+	)
+].map(([, path, label]) => ({ path, label }));
 
 /**
  * Opens a gallery page once it is hydrated and its fonts are in. Hydration leaves no mark in the

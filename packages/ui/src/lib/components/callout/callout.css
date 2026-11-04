@@ -3,7 +3,18 @@
 @layer palta.components {
 	.palta-callout {
 		--palta-callout-tone: var(--palta-color-status-neutral);
-		--palta-callout-ring: var(--palta-color-tint-edge);
+		--palta-callout-tint: var(--palta-color-tone-neutral-tint);
+		--palta-callout-ink: var(--palta-color-tone-neutral-ink);
+		--palta-callout-ink-muted: var(--palta-color-tone-neutral-ink-muted);
+		--palta-callout-fill: var(--palta-color-tone-neutral-fill);
+		--palta-callout-fill-hover: var(--palta-color-tone-neutral-fill-hover);
+		--palta-callout-fill-press: var(--palta-color-tone-neutral-fill-press);
+		/* The space between the edge and the buttons: the focus ring keeps a band of tint around it. */
+		--palta-callout-inset: var(--palta-space-2);
+		/* The dismiss glyph sits as far from the end edge as the tone's icon from the start. */
+		--palta-callout-pad-inline: calc(
+			var(--palta-callout-inset) + (var(--palta-control-sm) - var(--palta-icon-sm)) / 2
+		);
 
 		container: palta-callout / inline-size;
 		/*
@@ -11,46 +22,86 @@
 		 * container comes from `inline-size: 100%`.
 		 */
 		inline-size: 100%;
-		border-radius: var(--palta-radius-lg);
-		background-color: var(--palta-color-tint-neutral);
-		box-shadow:
-			inset 0 1px 0 var(--palta-color-edge-light),
-			inset 0 0 0 1px var(--palta-callout-ring),
-			var(--palta-shadow-callout);
+		/* The buttons' corners nest in it at the inset. */
+		border-radius: calc(var(--palta-radius-md) + var(--palta-callout-inset));
+		background-color: var(--palta-callout-tint);
 	}
 
 	.palta-callout[data-tone='info'] {
 		--palta-callout-tone: var(--palta-color-status-info);
-
-		background-color: var(--palta-color-tint-info);
+		--palta-callout-tint: var(--palta-color-tone-info-tint);
+		--palta-callout-ink: var(--palta-color-tone-info-ink);
+		--palta-callout-ink-muted: var(--palta-color-tone-info-ink-muted);
+		--palta-callout-fill: var(--palta-color-tone-info-fill);
+		--palta-callout-fill-hover: var(--palta-color-tone-info-fill-hover);
+		--palta-callout-fill-press: var(--palta-color-tone-info-fill-press);
+		--palta-callout-solid: var(--palta-color-tone-info-solid);
+		--palta-callout-solid-hover: var(--palta-color-tone-info-solid-hover);
+		--palta-callout-on-solid: var(--palta-color-tone-info-on-solid);
 	}
 
 	.palta-callout[data-tone='success'] {
 		--palta-callout-tone: var(--palta-color-status-success);
-
-		background-color: var(--palta-color-tint-success);
+		--palta-callout-tint: var(--palta-color-tone-success-tint);
+		--palta-callout-ink: var(--palta-color-tone-success-ink);
+		--palta-callout-ink-muted: var(--palta-color-tone-success-ink-muted);
+		--palta-callout-fill: var(--palta-color-tone-success-fill);
+		--palta-callout-fill-hover: var(--palta-color-tone-success-fill-hover);
+		--palta-callout-fill-press: var(--palta-color-tone-success-fill-press);
+		--palta-callout-solid: var(--palta-color-tone-success-solid);
+		--palta-callout-solid-hover: var(--palta-color-tone-success-solid-hover);
+		--palta-callout-on-solid: var(--palta-color-tone-success-on-solid);
 	}
 
 	.palta-callout[data-tone='warning'] {
 		--palta-callout-tone: var(--palta-color-status-warning);
-
-		background-color: var(--palta-color-tint-warning);
+		--palta-callout-tint: var(--palta-color-tone-warning-tint);
+		--palta-callout-ink: var(--palta-color-tone-warning-ink);
+		--palta-callout-ink-muted: var(--palta-color-tone-warning-ink-muted);
+		--palta-callout-fill: var(--palta-color-tone-warning-fill);
+		--palta-callout-fill-hover: var(--palta-color-tone-warning-fill-hover);
+		--palta-callout-fill-press: var(--palta-color-tone-warning-fill-press);
+		--palta-callout-solid: var(--palta-color-tone-warning-solid);
+		--palta-callout-solid-hover: var(--palta-color-tone-warning-solid-hover);
+		--palta-callout-on-solid: var(--palta-color-tone-warning-on-solid);
 	}
 
 	.palta-callout[data-tone='danger'] {
 		--palta-callout-tone: var(--palta-color-status-danger);
-		--palta-callout-ring: var(--palta-color-tint-edge-danger);
-
-		background-color: var(--palta-color-tint-danger);
+		--palta-callout-tint: var(--palta-color-tone-danger-tint);
+		--palta-callout-ink: var(--palta-color-tone-danger-ink);
+		--palta-callout-ink-muted: var(--palta-color-tone-danger-ink-muted);
+		--palta-callout-fill: var(--palta-color-tone-danger-fill);
+		--palta-callout-fill-hover: var(--palta-color-tone-danger-fill-hover);
+		--palta-callout-fill-press: var(--palta-color-tone-danger-fill-press);
+		--palta-callout-solid: var(--palta-color-tone-danger-solid);
+		--palta-callout-solid-hover: var(--palta-color-tone-danger-solid-hover);
+		--palta-callout-on-solid: var(--palta-color-tone-danger-on-solid);
 	}
 
-	/* Soft actions on the danger tint get an opaque fill of their own. */
-	.palta-callout[data-tone='danger']
-		> .palta-callout-content
-		> .palta-callout-main
-		> .palta-callout-actions {
-		--palta-color-control-fill: var(--palta-color-tint-control);
-		--palta-color-control-fill-hover: var(--palta-color-tint-control-hover);
+	/* The actions take the tone's fills and sit on the tint without an edge of their own. */
+	.palta-callout-actions {
+		--palta-color-control-fill: var(--palta-callout-fill);
+		--palta-color-control-fill-hover: var(--palta-callout-fill-hover);
+		--palta-shadow-raised: none;
+		--palta-shadow-pressed: none;
+		--palta-shadow-solid: var(--palta-shadow-solid-lit);
+	}
+
+	/* In a toned callout the primary button is the tone's solid. A neutral callout keeps the accent. */
+	.palta-callout:not([data-tone='neutral']) .palta-callout-actions {
+		--palta-color-action: var(--palta-callout-solid);
+		--palta-color-action-hover: var(--palta-callout-solid-hover);
+		--palta-color-on-action: var(--palta-callout-on-solid);
+	}
+
+	.palta-callout-actions .palta-button[data-variant='soft']:not([data-disabled]) {
+		color: var(--palta-callout-ink);
+	}
+
+	.palta-callout-actions
+		.palta-button[data-variant='soft']:active:not([data-disabled], [data-loading]) {
+		background-color: var(--palta-callout-fill-press);
 	}
 
 	/*
@@ -58,19 +109,21 @@
 	 * rendered leaves an empty column and no gap.
 	 */
 	.palta-callout-content {
-		/* With the 18px line, one line is 36px and a 28px button sits 4px from the top and bottom. */
-		--palta-callout-pad-block: calc(var(--palta-space-2) + 1px);
+		/* A one-line callout is as tall as a 28px button with the inset above and below it. */
+		--palta-callout-pad-block: calc(
+			(var(--palta-control-sm) + 2 * var(--palta-callout-inset) - var(--palta-leading-small)) / 2
+		);
 
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: start;
 		padding-block: var(--palta-callout-pad-block);
-		padding-inline: var(--palta-space-3);
+		padding-inline: var(--palta-callout-pad-inline);
 	}
 
-	/* The dismiss button sits 4px from the end edge, so its corner nests in the callout's. */
+	/* The dismiss button sits at the inset from the end edge, so its corner nests in the callout's. */
 	.palta-callout[data-dismissible] > .palta-callout-content {
-		padding-inline-end: var(--palta-space-1);
+		padding-inline-end: var(--palta-callout-inset);
 	}
 
 	/* As tall as the first line, so the icon centers on it. */
@@ -100,14 +153,16 @@
 		align-items: flex-start;
 		column-gap: var(--palta-space-3);
 		/* 8px between the text and the actions under it, after their negative top margin. */
-		row-gap: calc(var(--palta-space-2) + var(--palta-callout-pad-block) - var(--palta-space-1));
+		row-gap: calc(
+			var(--palta-space-2) + var(--palta-callout-pad-block) - var(--palta-callout-inset)
+		);
 		min-inline-size: 0;
 	}
 
 	.palta-callout-text {
 		flex: 1 1 auto;
 		min-inline-size: 0;
-		color: var(--palta-color-content-primary);
+		color: var(--palta-callout-ink);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
 		overflow-wrap: anywhere;
@@ -127,7 +182,11 @@
 	}
 
 	.palta-callout-title + .palta-callout-body {
-		color: var(--palta-color-content-secondary);
+		color: var(--palta-callout-ink-muted);
+	}
+
+	.palta-callout-title + .palta-callout-body code {
+		color: var(--palta-callout-ink);
 	}
 
 	.palta-callout-text code {
@@ -154,43 +213,26 @@
 
 	/*
 	 * The block margins make the buttons' margin box one 18px line, so they add no height: they sit
-	 * 4px from the top edge, and on the last line 4px from the bottom edge.
+	 * at the inset from the top edge, and on the last line at the inset from the bottom edge.
 	 */
 	.palta-callout-actions,
 	.palta-callout-content > .palta-callout-dismiss {
 		align-self: start;
-		margin-block: calc(var(--palta-space-1) - var(--palta-callout-pad-block))
+		margin-block: calc(var(--palta-callout-inset) - var(--palta-callout-pad-block))
 			calc(
-				var(--palta-leading-small) - var(--palta-control-sm) - var(--palta-space-1) +
+				var(--palta-leading-small) - var(--palta-control-sm) - var(--palta-callout-inset) +
 					var(--palta-callout-pad-block)
 			);
 	}
 
-	/* A trailing action ends 4px from the end edge, while the text keeps 12px. */
-	.palta-callout:not([data-dismissible])
-		> .palta-callout-content
-		> .palta-callout-main
-		> .palta-callout-actions {
-		margin-inline-end: calc(var(--palta-space-1) - var(--palta-space-3));
-	}
-
 	.palta-callout-content > .palta-callout-dismiss {
+		--palta-color-content-secondary: var(--palta-callout-ink-muted);
+		--palta-color-content-primary: var(--palta-callout-ink);
+		--palta-color-state-hover: var(--palta-callout-fill-hover);
+		--palta-color-state-selected: var(--palta-callout-fill-press);
+
 		grid-area: 1 / 3;
 		margin-inline-start: var(--palta-space-1);
-	}
-
-	/*
-	 * The buttons sit 4px from the callout's edge, so the focus ring is drawn inside them. Inside a
-	 * primary or danger fill the ring takes the text color, which contrasts with the fill.
-	 */
-	.palta-callout-actions .palta-button:focus-visible,
-	.palta-callout-content > .palta-callout-dismiss:focus-visible {
-		outline-offset: -2px;
-	}
-
-	.palta-callout-actions
-		.palta-button:is([data-variant='primary'], [data-variant='danger']):focus-visible {
-		outline-color: currentColor;
 	}
 
 	/* Too narrow to run in: the title takes its own line. */
@@ -202,6 +244,18 @@
 
 		.palta-callout-title + .palta-callout-body {
 			display: block;
+		}
+
+		/* The actions go under the text and end as far from the bottom as the text starts from the top. */
+		.palta-callout[data-actions] > .palta-callout-content {
+			padding-block-end: calc(2 * var(--palta-callout-pad-block) - var(--palta-callout-inset));
+		}
+
+		.palta-callout[data-actions]
+			> .palta-callout-content
+			> .palta-callout-main
+			> .palta-callout-text {
+			min-inline-size: 100%;
 		}
 	}
 

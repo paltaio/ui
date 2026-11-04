@@ -77,7 +77,7 @@ Renders a `<button type="button">` with `aria-pressed`. Other attributes, such a
 ## Behavior
 
 - A click, a tap, Space, or Enter switches the item and calls `onValueChange`. Setting `value` from outside does not call it.
-- The track is `--palta-color-track`. An item that is off is flat, with `--palta-color-content-idle` text. The item that is on has primary text on a key filled with `--palta-color-pill` and edged with `--palta-shadow-pill`, which fade in over `--palta-duration-quick`. Hover, on a pointer that can hover, gives an item that is off a faint fill and primary text. Nothing moves, and the text keeps its weight.
+- The track is the recessed `--palta-color-well`, with no edge. An item that is off is flat, with `--palta-color-content-secondary` text. The item that is on has primary text on a key filled with `--palta-color-raised` and edged with `--palta-shadow-raised`, which fade in over `--palta-duration-quick`. Hover, on a pointer that can hover, gives an item that is off a faint fill and primary text. Nothing moves, and the text keeps its weight.
 - When the track is too narrow, items shrink: their padding gives way first, down to `--palta-space-2`, then their `<span>` labels end in an ellipsis; icons and counts keep their size. The track never wraps or scrolls.
 
 ## Keyboard

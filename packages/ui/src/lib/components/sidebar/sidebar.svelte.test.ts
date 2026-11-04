@@ -6,7 +6,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { slot } from '../shared.test.utils.js';
-import { computed, near, outline, resolve, rowRing, settle } from '../style.test.utils.js';
+import { near, outline, rowRing } from '../style.test.utils.js';
 import SidebarHarness, { long, restore } from './SidebarHarness.test.svelte';
 import SidebarPageHeaderHarness from './SidebarPageHeaderHarness.test.svelte';
 import SidebarScopeHarness from './SidebarScopeHarness.test.svelte';
@@ -821,20 +821,6 @@ test('a part outside Sidebar.Root says where it belongs', async () => {
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 	await expect(async () => render(SidebarTrigger)).rejects.toThrow(
 		'Sidebar.Trigger must be inside Sidebar.Root'
-	);
-});
-
-test('in paper an idle row takes the idle text color and the current row the current weight', async () => {
-	await render(SidebarHarness, { theme: 'paper' });
-	await expect.element(nav()).toBeVisible();
-	await commands.mouse({ to: { selector: '[data-testid="synced"]', x: 0.5, y: 0.5 } });
-	await settle(nav().element());
-	const idle = link('Overview').element();
-	const current = link(web).element();
-
-	expect(getComputedStyle(idle).color).toBe(resolve('var(--palta-color-content-idle)', idle));
-	expect(getComputedStyle(current).fontWeight).toBe(
-		computed('font-weight', 'var(--palta-weight-nav-current)', current)
 	);
 });
 

@@ -45,8 +45,7 @@
 		--palta-switch-reach: 3px;
 		--palta-switch-radius: var(--palta-radius-md);
 		--palta-switch-thumb: calc(var(--palta-switch-height) - 2 * var(--palta-switch-inset));
-		--palta-switch-thumb-fill: var(--palta-color-switch-thumb);
-		--palta-switch-thumb-shadow: var(--palta-shadow-switch-thumb-off);
+		--palta-switch-thumb-fill: var(--palta-color-content-tertiary);
 		--palta-switch-travel: calc(var(--palta-switch-width) - var(--palta-switch-height));
 		--palta-switch-stretch: var(--palta-switch-reach);
 		--palta-switch-at: 0;
@@ -86,8 +85,7 @@
 
 	.palta-switch[data-state='checked'] {
 		--palta-switch-at: 1;
-		--palta-switch-thumb-fill: var(--palta-color-switch-thumb-on);
-		--palta-switch-thumb-shadow: var(--palta-shadow-switch-thumb);
+		--palta-switch-thumb-fill: var(--palta-color-on-action);
 	}
 
 	.palta-switch[data-pressed] {
@@ -99,9 +97,6 @@
 	}
 
 	input.palta-switch-input {
-		/* The invalid rule of input.css outranks this edge. */
-		--palta-input-edge: var(--palta-color-switch-edge);
-
 		flex: none;
 		inline-size: var(--palta-switch-width);
 		block-size: var(--palta-switch-height);
@@ -110,22 +105,29 @@
 		cursor: pointer;
 		/* A horizontal drag moves the thumb; a vertical one still scrolls the page. */
 		touch-action: pan-y;
-		background-color: var(--palta-color-switch-track);
-		box-shadow: var(--palta-shadow-switch-track);
+		background-color: var(--palta-color-control-fill-strong);
 		transition-duration: var(--palta-duration-quick);
 	}
 
+	/* On, the track is the action fill, and so is its edge unless the switch is invalid. */
 	.palta-switch[data-state='checked'] > input.palta-switch-input {
-		background-color: var(--palta-color-switch-track-on);
+		background-color: var(--palta-color-action);
 	}
 
-	/* These outrank the disabled field rule of input.css, whose edge stays. */
-	input.palta-switch-input:disabled {
-		background-color: var(--palta-color-switch-track-disabled);
+	.palta-switch[data-state='checked'] > input.palta-switch-input:not([aria-invalid='true']) {
+		--palta-input-edge: var(--palta-color-action);
+	}
+
+	/*
+	 * Disabled, the track keeps its fill over the disabled field rule of input.css, whose edge
+	 * stays: the off fill, or the disabled action fill when on.
+	 */
+	.palta-switch > input.palta-switch-input:disabled {
+		background-color: var(--palta-color-control-fill-strong);
 	}
 
 	.palta-switch[data-state='checked'] > input.palta-switch-input:disabled {
-		background-color: var(--palta-color-switch-track-on-disabled);
+		background-color: var(--palta-color-action-disabled);
 	}
 
 	.palta-switch::after {
@@ -140,7 +142,7 @@
 			var(--palta-color-sheen-top),
 			var(--palta-color-sheen-bottom)
 		);
-		box-shadow: var(--palta-switch-thumb-shadow);
+		box-shadow: var(--palta-shadow-raised-inset);
 		content: '';
 		pointer-events: none;
 		transition-property: background-color, box-shadow;
@@ -148,37 +150,21 @@
 		transition-timing-function: var(--palta-ease-standard);
 	}
 
+	/* Off, the hover edge is the field's, from input.css. */
 	@media (hover: hover) {
-		.palta-switch:hover:not(:has(> :disabled)) {
-			--palta-switch-thumb-fill: var(--palta-color-switch-thumb-hover);
+		.palta-switch[data-state='checked'] > input.palta-switch-input:hover:not(:disabled) {
+			background-color: var(--palta-color-action-hover);
 		}
 
-		.palta-switch[data-state='checked']:hover:not(:has(> :disabled)) {
-			--palta-switch-thumb-fill: var(--palta-color-switch-thumb-on-hover);
-		}
-
-		.palta-switch:hover:not(:has(> :disabled)) > input.palta-switch-input {
-			background-color: var(--palta-color-switch-track-hover);
-		}
-
-		.palta-switch[data-state='checked']:hover:not(:has(> :disabled)) > input.palta-switch-input {
-			background-color: var(--palta-color-switch-track-on-hover);
-		}
-
-		/* An invalid switch keeps the danger edge of input.css under the pointer. */
-		.palta-switch:hover:not(:has(> :disabled, > [aria-invalid='true'])) > input.palta-switch-input {
-			--palta-input-edge: var(--palta-color-switch-edge-hover);
+		.palta-switch[data-state='checked']
+			> input.palta-switch-input:hover:not(:disabled, [aria-invalid='true']) {
+			--palta-input-edge: var(--palta-color-action-hover);
 		}
 	}
 
 	.palta-switch:has(> :disabled)::after {
-		background-color: var(--palta-color-switch-thumb-disabled);
+		background-color: var(--palta-color-content-disabled);
 		background-image: none;
-		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
-	}
-
-	.palta-switch[data-state='checked']:has(> :disabled)::after {
-		background-color: var(--palta-color-switch-thumb-on-disabled);
 		box-shadow: none;
 	}
 
@@ -193,8 +179,7 @@
 			box-shadow: none;
 		}
 
-		.palta-switch:has(> :disabled)::after,
-		.palta-switch[data-state='checked']:has(> :disabled)::after {
+		.palta-switch:has(> :disabled)::after {
 			background-color: GrayText;
 		}
 	}

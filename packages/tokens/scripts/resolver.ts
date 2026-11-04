@@ -243,7 +243,8 @@ export function parseTokens(doc: Json): Source {
 /**
  * Reads a resolver document. Supports the subset `palta.resolver.json` uses: `sets` and
  * `modifiers` whose sources are file references or inline tokens, and a
- * `resolutionOrder` of `#/sets/<name>` and `#/modifiers/<name>` references.
+ * `resolutionOrder` of `#/sets/<name>` and `#/modifiers/<name>` references. A token is defined
+ * once: two sources of one set or context, or two steps, cannot both define it.
  */
 export async function loadSteps(
 	resolver: Json,
@@ -254,17 +255,28 @@ export async function loadSteps(
 	const modifiers = isObject(resolver.modifiers) ? resolver.modifiers : {};
 	if (!Array.isArray(resolver.resolutionOrder)) throw new Error('resolutionOrder is missing');
 
-	const sources = (list: unknown, where: string): Promise<Source[]> => {
+	const sources = async (list: unknown, where: string): Promise<Source[]> => {
 		if (!Array.isArray(list)) return fail(where, 'sources must be an array');
-		return Promise.all(
-			list.map(async (entry) => {
+		const parsed = await Promise.all(
+			list.map(async (entry, index) => {
 				if (!isObject(entry)) return fail(where, 'invalid source');
-				return parseTokens(typeof entry.$ref === 'string' ? await load(entry.$ref) : entry);
+				const ref = typeof entry.$ref === 'string' ? entry.$ref : null;
+				const name = ref ?? `${where}[${index}]`;
+				return { name, source: parseTokens(ref ? await load(ref) : entry) };
 			})
 		);
+		const owners = new Map<string, string>();
+		for (const { name, source } of parsed) {
+			for (const { path } of source.tokens) {
+				const other = owners.get(path);
+				if (other) fail(path, `defined in both ${other} and ${name}`);
+				owners.set(path, name);
+			}
+		}
+		return parsed.map(({ source }) => source);
 	};
 
-	return Promise.all(
+	const steps = await Promise.all(
 		resolver.resolutionOrder.map(async (item): Promise<Step> => {
 			const ref = isObject(item) && typeof item.$ref === 'string' ? item.$ref : '';
 			const match = /^#\/(sets|modifiers)\/(.+)$/.exec(ref);
@@ -296,6 +308,17 @@ export async function loadSteps(
 			return { kind: 'modifier', name, contexts, default: fallback };
 		})
 	);
+	const owners = new Map<string, string>();
+	for (const step of steps) {
+		const lists = step.kind === 'set' ? [step.sources] : Object.values(step.contexts);
+		const paths = new Set(lists.flat().flatMap((source) => source.tokens.map(({ path }) => path)));
+		for (const path of paths) {
+			const other = owners.get(path);
+			if (other) fail(path, `defined in both the ${other} and the ${step.name} step`);
+			owners.set(path, step.name);
+		}
+	}
+	return steps;
 }
 
 export async function readSteps(resolverPath: string): Promise<Step[]> {

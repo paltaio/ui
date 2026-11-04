@@ -144,7 +144,7 @@
 	}
 
 	.palta-sidebar-group-trigger:focus-visible {
-		outline: 1px solid var(--palta-focus-line);
+		outline: 1px solid var(--palta-color-focus);
 		outline-offset: -1px;
 	}
 
@@ -207,7 +207,7 @@
 		border: 0;
 		border-radius: var(--palta-radius-md);
 		background: none;
-		color: var(--palta-color-content-idle);
+		color: var(--palta-color-content-secondary);
 		font: inherit;
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
@@ -247,7 +247,7 @@
 	}
 
 	.palta-sidebar-button:focus-visible {
-		outline: 1px solid var(--palta-focus-line);
+		outline: 1px solid var(--palta-color-focus);
 		outline-offset: -1px;
 	}
 
@@ -278,7 +278,7 @@
 		background-color: var(--palta-color-state-selected);
 		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
 		color: var(--palta-color-content-primary);
-		font-weight: var(--palta-weight-nav-current);
+		font-weight: var(--palta-weight-medium);
 	}
 
 	:is(.palta-sidebar-button[data-active], .palta-sidebar-button[data-active] > .palta-count-anchor)

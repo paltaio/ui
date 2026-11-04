@@ -30,7 +30,7 @@ import { iconBack, iconDown, iconEdit, iconForward } from '@palta/ui/icons';
 | `type`         | `'button' \| 'submit' \| 'reset'`            | `'button'`  |                                                              |
 | `ref`          | element                                      |             | Bindable                                                     |
 
-Variants: `primary` for the one main action of a view, `soft` for everything else, `ghost` for toolbars and dense rows, `danger` for destructive actions. A `danger` button, and a danger `ButtonGroup`, is filled with `--palta-color-danger-fill` under the `--palta-color-sheen-danger-*` sheen, with `--palta-color-on-danger` text and `--palta-shadow-danger`.
+Variants: `primary` for the one main action of a view, `soft` for everything else, `ghost` for toolbars and dense rows, `danger` for destructive actions. A `danger` button, and a danger `ButtonGroup`, is filled with `--palta-color-tone-danger-solid` under the `--palta-color-sheen-*` sheen, with `--palta-color-tone-danger-on-solid` text and `--palta-shadow-solid`, as a primary one is. Under a hovering pointer and while pressed it is `--palta-color-tone-danger-solid-hover`, 12% toward the primary text color, as a primary button keeps its hover fill when pressed.
 
 ### Icon only
 

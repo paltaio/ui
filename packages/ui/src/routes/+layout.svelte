@@ -171,7 +171,7 @@
 
 	/* The page is the inset's panel on the base surface, edged by the card ring. */
 	:global(.palta-sidebar-inset.gallery-page) {
-		border: 1px solid var(--palta-color-card-ring);
+		border: 1px solid var(--palta-color-border-panel);
 		box-shadow: none;
 	}
 
@@ -191,7 +191,7 @@
 		align-items: center;
 		gap: var(--palta-space-2);
 		padding: var(--palta-space-2);
-		border-block-end: 1px solid var(--palta-color-card-ring);
+		border-block-end: 1px solid var(--palta-color-border-panel);
 		background-color: var(--palta-color-surface-canvas);
 	}
 

@@ -46,10 +46,6 @@ test('default theme rule', () => {
 	expect(theme).toContain('--palta-color-backdrop: oklch(0.08 0 0 / 0.7);');
 	expect(theme).toContain('--palta-color-terminal-error: oklch(0.74 0.15 30);');
 	expect(theme).toContain('--palta-color-find-current: var(--palta-color-status-warning);');
-	expect(theme).toContain('--palta-color-status-progress: var(--palta-color-status-info);');
-	expect(theme).toContain(
-		'--palta-shadow-switch-thumb: inset 0 1px 0 0 var(--palta-color-edge-solid), inset 0 0 0 1px oklch(0 0 0 / 0), 0 1px 1px 0 oklch(0 0 0 / 0.25), 0 1px 3px 0 oklch(0 0 0 / 0.15);'
-	);
 	expect(theme).toContain(
 		'--palta-shadow-popover: 0 -1px 0 0 var(--palta-color-edge-light), 0 0 0 1px var(--palta-color-border-default), 0 18px 44px -18px oklch(0 0 0 / 0.8);'
 	);
@@ -61,7 +57,6 @@ test('other theme rules', () => {
 	expect(theme).toContain('color-scheme: dark;');
 	expect(theme).toContain('--palta-color-surface-base: oklch(0.15 0.01 60);');
 	expect(theme).toContain('--palta-color-border-default: oklch(0.95 0.02 80 / 0.1);');
-	expect(theme).toContain('--palta-color-status-progress: var(--palta-color-status-info);');
 });
 
 test('every context has a rule outside @scope on its own attribute', () => {

@@ -152,7 +152,7 @@ Attributes the component does not name, such as `style` and `id`, go to the root
 
 While its content overflows on an axis it scrolls, the viewport has `tabindex="0"`, so keyboard users can reach it and scroll it with the arrow keys, Page Up, Page Down, Home, End, and Space. It shows the focus outline inside its edge. Content that fits leaves it at `tabindex="-1"`, out of the tab order, and it joins the order once the content grows past it. With `focusable={false}` it stays at `tabindex="-1"` even while it overflows; use it when the controls inside scroll the viewport to themselves as they take focus, as the tabs of a `Tabs.List` do. With `label` it is a `region` named by the label; set one when the area holds a distinct part of the page, such as a message list.
 
-The scrollbars are empty elements with no role, so assistive technology skips them, as it skips native scrollbars. In forced colors mode the thumb takes the system text color. The thumb is `--palta-color-scroll-thumb`, at least 3.4:1 against every theme surface.
+The scrollbars are empty elements with no role, so assistive technology skips them, as it skips native scrollbars. In forced colors mode the thumb takes the system text color. The thumb is `--palta-color-handle`, at least 3.4:1 against every theme surface.
 
 ## Styling hooks
 

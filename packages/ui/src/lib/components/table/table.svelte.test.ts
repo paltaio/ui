@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { hoverStart } from '../shared.test.utils.js';
-import { computed, near, rect, resolve, shownColors } from '../style.test.utils.js';
+import { computed, near, rect, resolve } from '../style.test.utils.js';
 import TableHarness, { long } from './TableHarness.test.svelte';
 import TableSurface from './TableSurface.test.svelte';
 
@@ -184,7 +184,7 @@ test('without a variant a table is a card: the card fill with the rows 4px insid
 test.for([
 	{ surface: 'dialog', surfaceFill: 'var(--palta-color-surface-overlay)' },
 	{ surface: 'popover', surfaceFill: 'var(--palta-color-surface-overlay)' },
-	{ surface: 'card', surfaceFill: 'var(--palta-color-card-fill)' }
+	{ surface: 'card', surfaceFill: 'var(--palta-color-surface-panel)' }
 ] as const)(
 	'inside a $surface a table without a variant is plain, on the $surface fill, and a set variant wins',
 	async ({ surface, surfaceFill }) => {
@@ -460,8 +460,8 @@ test('the row a menu is open from keeps the hover fill, and a selected row its s
 	await userEvent.keyboard('{Escape}');
 });
 
-test('in paper a selected row draws no edge, and a card table takes the table card shadow', async () => {
-	await render(TableHarness, { theme: 'paper', selected: ['host-02'] });
+test('a selected row draws the subtle edge at both ends', async () => {
+	await render(TableHarness, { selected: ['host-02'] });
 	await expect.element(row('host-02')).toHaveAttribute('aria-selected', 'true');
 	const cells = [...(row('host-02').element() as HTMLTableRowElement).cells];
 
@@ -469,11 +469,16 @@ test('in paper a selected row draws no edge, and a card table takes the table ca
 		['first', cells[0]],
 		['last', cells.at(-1)!]
 	] as const) {
-		expect(shownColors(getComputedStyle(cell, '::after').boxShadow), end).toEqual([]);
+		const subtle = resolve('var(--palta-color-border-subtle)', cell);
+		// The edge at the row's end is the subtle layer offset along the inline axis.
+		const side = getComputedStyle(cell, '::after')
+			.boxShadow.split(/,(?![^(]*\))/)
+			.map((layer) => layer.trim())
+			.filter(
+				(layer) => layer.startsWith(subtle) && !layer.slice(subtle.length).startsWith(' 0px')
+			);
+		expect(side, end).toHaveLength(1);
 	}
-	expect(getComputedStyle(container()).boxShadow).toBe(
-		computed('box-shadow', 'var(--palta-shadow-table-card)', container())
-	);
 });
 
 test('a full example has no axe violations in every theme and both variants', async () => {

@@ -144,8 +144,7 @@
 	/* The glide's track is the ScrollArea, so the row scrolls inside it. */
 	.palta-tabs-track {
 		border-radius: var(--palta-radius-md);
-		background-color: var(--palta-color-track);
-		box-shadow: var(--palta-shadow-track);
+		background-color: var(--palta-color-well);
 	}
 
 	/* The selection drives the row, and a scrollbar would lie over the pill. */
@@ -175,8 +174,7 @@
 		align-self: flex-start;
 		padding: var(--palta-control-inset);
 		border-radius: var(--palta-radius-md);
-		background-color: var(--palta-color-track);
-		box-shadow: var(--palta-shadow-track);
+		background-color: var(--palta-color-well);
 	}
 
 	/* Triggers */
@@ -193,7 +191,7 @@
 		border: 0;
 		border-radius: var(--palta-radius-md);
 		background: none;
-		color: var(--palta-color-content-idle);
+		color: var(--palta-color-content-secondary);
 		font-family: inherit;
 		font-weight: var(--palta-weight-medium);
 		white-space: nowrap;
@@ -257,7 +255,9 @@
 		}
 
 		.palta-tabs-list[data-variant='line'][data-orientation='vertical']
-			.palta-tabs-trigger:hover:not(:disabled) {
+			.palta-tabs-trigger:hover:not(:disabled),
+		.palta-tabs-list[data-variant='segmented']
+			.palta-tabs-trigger:hover:not(:disabled, [data-state='active']) {
 			background-color: var(--palta-color-state-hover);
 		}
 	}
@@ -415,8 +415,8 @@
 
 	/*
 	 * The pill takes the size of the segment rather than a scale, which would stretch its corners
-	 * and its lit top edge. It is out of the flow, so its size changes move nothing else. It draws
-	 * no ring and no drop shadow: the track's edge is the only one.
+	 * and its edges. It is out of the flow, so its size changes move nothing else. It is raised
+	 * over the plain track with a lit top, a ring and a drop shadow.
 	 */
 	.palta-tabs-list[data-variant='segmented'] > .palta-tabs-indicator {
 		top: 0;
@@ -424,8 +424,8 @@
 		inline-size: calc(var(--palta-tabs-indicator-width) * 1px);
 		block-size: calc(var(--palta-tabs-indicator-height) * 1px);
 		border-radius: calc(var(--palta-radius-md) - var(--palta-control-inset));
-		background-color: var(--palta-color-pill);
-		box-shadow: var(--palta-shadow-pill);
+		background-color: var(--palta-color-raised);
+		box-shadow: var(--palta-shadow-raised);
 		translate: calc(var(--palta-tabs-indicator-x) * 1px) calc(var(--palta-tabs-indicator-y) * 1px);
 		transition-property: translate, inline-size, block-size;
 	}
@@ -440,7 +440,7 @@
 		--palta-tabs-lead: calc(var(--palta-tabs-duration, var(--palta-duration-moderate)) * 1.35);
 		--palta-tabs-trail: calc(var(--palta-tabs-duration, var(--palta-duration-moderate)) * 1.75);
 
-		background-color: var(--palta-color-glide-pill);
+		background-color: var(--palta-color-raised);
 		transition-property: --palta-tabs-pill-start, --palta-tabs-pill-end;
 		transition-duration: var(--palta-tabs-trail), var(--palta-tabs-lead);
 		transition-timing-function:

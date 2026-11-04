@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { frame } from '../shared.test.utils.js';
+import { frame, parkMouse } from '../shared.test.utils.js';
 import { resolve, settle } from '../style.test.utils.js';
 import SwitchHarness from './SwitchHarness.test.svelte';
 import { edges, node, root } from './switch.test.utils.js';
@@ -16,6 +16,8 @@ const thumb = (element: Element = root()) =>
 
 test('the thumb springs across, the leading edge sooner than the other, and the track fills', async () => {
 	await render(SwitchHarness);
+	// A pointer left over the switch would show the hover fill in place of the action.
+	await parkMouse();
 
 	node().click();
 	await frame();
@@ -29,7 +31,7 @@ test('the thumb springs across, the leading edge sooner than the other, and the 
 	await settle(root());
 	expect(edges()).toEqual([14, 26]);
 	expect(getComputedStyle(node()).backgroundColor).toBe(
-		resolve('color-mix(in oklab, var(--palta-color-action) 30%, transparent)', node())
+		resolve('var(--palta-color-action)', node())
 	);
 
 	node().click();

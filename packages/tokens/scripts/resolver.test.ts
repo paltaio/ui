@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { inlineSteps } from './inline.ts';
-import { inputs, merge, permutations, readSteps, resolve } from './resolver.ts';
+import { inputs, loadSteps, merge, permutations, readSteps, resolve } from './resolver.ts';
 
 const steps = await readSteps(join(import.meta.dir, '../src/palta.resolver.json'));
 const defaults = resolve(merge(steps, {}));
@@ -58,6 +58,36 @@ describe('resolution', () => {
 			}
 		);
 		expect(() => permutations(disagree)).toThrow('a: is fontWeight');
+	});
+
+	test('a token defined in two files of one context', async () => {
+		const files: Record<string, Record<string, unknown>> = {
+			'one.tokens.json': { twice: { $type: 'number', $value: 1 } },
+			'two.tokens.json': { twice: { $type: 'number', $value: 2 } }
+		};
+		const steps = loadSteps(
+			{
+				version: '2025.10',
+				modifiers: {
+					mode: {
+						contexts: { only: [{ $ref: 'one.tokens.json' }, { $ref: 'two.tokens.json' }] }
+					}
+				},
+				resolutionOrder: [{ $ref: '#/modifiers/mode' }]
+			},
+			(ref) => Promise.resolve(files[ref])
+		);
+		await expect(steps).rejects.toThrow(
+			'twice: defined in both one.tokens.json and two.tokens.json'
+		);
+	});
+
+	test('a token defined in two steps', async () => {
+		const steps = inlineSteps(
+			{ twice: { $type: 'number', $value: 1 } },
+			{ one: { twice: { $type: 'number', $value: 2 } } }
+		);
+		await expect(steps).rejects.toThrow('twice: defined in both the base and the mode step');
 	});
 });
 

@@ -128,6 +128,11 @@
 		"sm": { "$value": { "value": 14, "unit": "px" } },
 		"md": { "$value": { "value": 16, "unit": "px" } }
 	},
+	"focus-offset": {
+		"$type": "dimension",
+		"$description": "The space between a control and its focus ring.",
+		"$value": { "value": 2, "unit": "px" }
+	},
 	"duration": {
 		"$type": "duration",
 		"fast": { "$value": { "value": 120, "unit": "ms" } },

@@ -79,7 +79,7 @@ test.describe('tooltip', () => {
 		await expect(wrap).toHaveAttribute('aria-pressed', 'true');
 		await waitForAnimations(wrap);
 		expect(await wrap.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-			await tokenColor(page, '--palta-color-control-fill-on')
+			await tokenColor(page, '--palta-color-raised')
 		);
 
 		await wrap.click();

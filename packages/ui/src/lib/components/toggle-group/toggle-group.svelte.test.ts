@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { parkMouse, start, tab } from '../shared.test.utils.js';
-import { computed, luminance, resolve, settle } from '../style.test.utils.js';
+import { luminance, resolve, settle } from '../style.test.utils.js';
 import ToggleGroupHarness from './ToggleGroupHarness.test.svelte';
 import ToggleGroupItem from './ToggleGroupItem.svelte';
 
@@ -211,7 +211,7 @@ test('an item that is on stands out from one that is off by its fill and its tex
 	expect(text(on)).toBeGreaterThan(text(off));
 });
 
-test('a disabled item or group ignores clicks and keeps its on look with disabled text', async () => {
+test('a disabled item or group ignores clicks and keeps its raised on look with disabled text', async () => {
 	const { rerender } = await render(ToggleGroupHarness, {
 		value: ['errors'],
 		disabledItem: 'errors'
@@ -225,9 +225,7 @@ test('a disabled item or group ignores clicks and keeps its on look with disable
 	await settle(errors);
 	const style = getComputedStyle(errors);
 	expect(style.color).toBe(resolve('var(--palta-color-content-disabled)', errors));
-	expect(style.backgroundColor).toBe(
-		computed('background-color', 'var(--palta-color-control-fill-on)', errors)
-	);
+	expect(style.backgroundColor).toBe(resolve('var(--palta-color-raised)', errors));
 
 	await rerender({ disabled: true, disabledItem: undefined });
 	await expect.element(toolbar()).toHaveAttribute('data-disabled', '');
@@ -235,24 +233,6 @@ test('a disabled item or group ignores clicks and keeps its on look with disable
 		await expect.element(item(name)).toBeDisabled();
 	button('Messages').click();
 	await expect.poll(values).toBe('errors');
-});
-
-test('in paper the track takes the track fill, an item that is on the pill fill and shadow, and the label of an item that is off the idle text color', async () => {
-	await render(ToggleGroupHarness, { theme: 'paper', value: ['errors'] });
-	await parkMouse();
-	await settle(toolbar().element());
-	const on = button('Errors');
-	const label = button('Messages').querySelector('span');
-	if (!label) throw new Error('the Messages item has no label span');
-
-	expect(getComputedStyle(toolbar().element()).backgroundColor).toBe(
-		resolve('var(--palta-color-track)', on)
-	);
-	expect(getComputedStyle(on).backgroundColor).toBe(resolve('var(--palta-color-pill)', on));
-	expect(getComputedStyle(on).boxShadow).toBe(
-		computed('box-shadow', 'var(--palta-shadow-pill)', on)
-	);
-	expect(getComputedStyle(label).color).toBe(resolve('var(--palta-color-content-idle)', label));
 });
 
 test('an icon-only item is square at both sizes', async () => {

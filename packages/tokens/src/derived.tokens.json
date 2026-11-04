@@ -3,6 +3,9 @@
 	"$description": "Tokens computed from the selected theme and accent. The hover fill is a translucent overlay that works on any surface.",
 	"color": {
 		"$type": "color",
+		"status": {
+			"progress": { "$value": "{color.status.info}" }
+		},
 		"state": {
 			"hover": {
 				"$value": "{color.content.primary}",
@@ -11,12 +14,10 @@
 				}
 			}
 		},
-		"control-fill-on": {
-			"$description": "Fill of a pressed toggle.",
+		"control-fill-strong": {
+			"$description": "A control fill that stands apart from the surface: a pressed Toggle, and the track of a Switch.",
 			"$value": "{color.content.primary}",
-			"$extensions": {
-				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.16 }
-			}
+			"$extensions": { "me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.16 } }
 		},
 		"control-edge-hover": {
 			"$description": "Edge of a field under a hovering pointer.",
@@ -33,6 +34,11 @@
 				"me.palta.mix": { "space": "oklab", "with": "{color.surface.base}", "amount": 0.93 }
 			}
 		},
+		"action-disabled": {
+			"$description": "The action fill of a control that is on and disabled.",
+			"$value": "{color.action}",
+			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
+		},
 		"accent-soft": {
 			"$value": "{color.accent}",
 			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.14 } }
@@ -42,7 +48,160 @@
 			"$value": "{color.accent}",
 			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
 		},
-		"progress": { "$value": "{color.accent}" }
+		"progress": { "$value": "{color.accent}" },
+		"tone": {
+			"$description": "Steps on each tone, built on the theme's tone colors. fill, fill-hover and fill-press move the tint 10%, 14% and 18% toward the ink: a soft button in a callout at rest, hovered and pressed, the Dismiss button of a callout hovered and pressed, and a soft link badge hovered (fill). solid-hover moves the solid 12% toward the primary text: a danger button, or the main action of a toned callout, hovered and pressed. Neutral takes the primary and secondary text as its inks.",
+			"neutral": {
+				"ink": { "$value": "{color.content.primary}" },
+				"ink-muted": { "$value": "{color.content.secondary}" },
+				"fill": {
+					"$value": "{color.tone.neutral.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.neutral.tint}", "amount": 0.1 }
+					}
+				},
+				"fill-hover": {
+					"$value": "{color.tone.neutral.ink}",
+					"$extensions": {
+						"me.palta.mix": {
+							"space": "oklab",
+							"with": "{color.tone.neutral.tint}",
+							"amount": 0.14
+						}
+					}
+				},
+				"fill-press": {
+					"$value": "{color.tone.neutral.ink}",
+					"$extensions": {
+						"me.palta.mix": {
+							"space": "oklab",
+							"with": "{color.tone.neutral.tint}",
+							"amount": 0.18
+						}
+					}
+				}
+			},
+			"info": {
+				"fill": {
+					"$value": "{color.tone.info.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.1 }
+					}
+				},
+				"fill-hover": {
+					"$value": "{color.tone.info.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.14 }
+					}
+				},
+				"fill-press": {
+					"$value": "{color.tone.info.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.18 }
+					}
+				},
+				"solid-hover": {
+					"$value": "{color.tone.info.solid}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
+					}
+				}
+			},
+			"success": {
+				"fill": {
+					"$value": "{color.tone.success.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.success.tint}", "amount": 0.1 }
+					}
+				},
+				"fill-hover": {
+					"$value": "{color.tone.success.ink}",
+					"$extensions": {
+						"me.palta.mix": {
+							"space": "oklab",
+							"with": "{color.tone.success.tint}",
+							"amount": 0.14
+						}
+					}
+				},
+				"fill-press": {
+					"$value": "{color.tone.success.ink}",
+					"$extensions": {
+						"me.palta.mix": {
+							"space": "oklab",
+							"with": "{color.tone.success.tint}",
+							"amount": 0.18
+						}
+					}
+				},
+				"solid-hover": {
+					"$value": "{color.tone.success.solid}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
+					}
+				}
+			},
+			"warning": {
+				"fill": {
+					"$value": "{color.tone.warning.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.warning.tint}", "amount": 0.1 }
+					}
+				},
+				"fill-hover": {
+					"$value": "{color.tone.warning.ink}",
+					"$extensions": {
+						"me.palta.mix": {
+							"space": "oklab",
+							"with": "{color.tone.warning.tint}",
+							"amount": 0.14
+						}
+					}
+				},
+				"fill-press": {
+					"$value": "{color.tone.warning.ink}",
+					"$extensions": {
+						"me.palta.mix": {
+							"space": "oklab",
+							"with": "{color.tone.warning.tint}",
+							"amount": 0.18
+						}
+					}
+				},
+				"solid-hover": {
+					"$value": "{color.tone.warning.solid}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
+					}
+				}
+			},
+			"danger": {
+				"fill": {
+					"$value": "{color.tone.danger.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.1 }
+					}
+				},
+				"fill-hover": {
+					"$value": "{color.tone.danger.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.14 }
+					}
+				},
+				"fill-press": {
+					"$value": "{color.tone.danger.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.18 }
+					}
+				},
+				"solid-hover": {
+					"$value": "{color.tone.danger.solid}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
+					}
+				}
+			}
+		}
 	},
 	"shadow": {
 		"$type": "shadow",
@@ -58,11 +217,45 @@
 					"inset": true
 				},
 				{
-					"color": "{color.card-ring}",
+					"color": "{color.border.panel}",
 					"offsetX": { "value": 0, "unit": "px" },
 					"offsetY": { "value": 0, "unit": "px" },
 					"blur": { "value": 0, "unit": "px" },
 					"spread": { "value": 1, "unit": "px" },
+					"inset": true
+				}
+			]
+		},
+		"raised-inset": {
+			"$description": "The lit top and ring of a raised part, both inside its box, for a part with no room for a drop: the thumb of a Switch.",
+			"$value": [
+				{
+					"color": "{color.edge.light}",
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": "{color.border.default}",
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 0, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 1, "unit": "px" },
+					"inset": true
+				}
+			]
+		},
+		"solid-lit": {
+			"$description": "The lit top of a solid control alone, with no ring or drop: the solid buttons of a callout.",
+			"$value": [
+				{
+					"color": "{color.edge.solid}",
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" },
 					"inset": true
 				}
 			]

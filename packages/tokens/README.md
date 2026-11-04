@@ -54,7 +54,7 @@ Under `prefers-reduced-motion: reduce`, and on an element with a `data-rm` attri
 
 `value` is the Design Tokens Community Group (DTCG) value with aliases and color mixes resolved, and `unit` is set on numbers that carry one, such as `em` on tracking. `css.name` is the custom property in `tokens.css`, and `css.value` is the value in CSS syntax.
 
-Each accent's pairs appear as `color.accent-for.dark` and `color.on-accent-for.dark`, and `color.accent-for.light` and `color.on-accent-for.light`: the accent color and the color drawn on it, for dark and light themes. Each accent also sets `color.focus-for.light`, the focus ring of light themes.
+Each accent's pairs appear as `color.accent-for.dark` and `color.on-accent-for.dark`, and `color.accent-for.light` and `color.on-accent-for.light`: the accent color and the color drawn on it, for dark and light themes. Each accent also sets `color.focus-for.dark` and `color.focus-for.light`, the focus ring for dark and light themes.
 
 `TokensFile`, `Permutation`, and `TokenEntry` from `@palta/tokens/appearance` describe this file, and importing `@palta/tokens/tokens.json` in TypeScript gives a `TokensFile`.
 
@@ -151,3 +151,11 @@ A font without an entry gets no stylesheet, and the page uses its fallback famil
 ## Development
 
 The sources in `src/` are DTCG 2025.10 token files and a resolver. `bun run build` writes `dist/`.
+
+`palta.resolver.json` applies `base.tokens.json`, then one context of each modifier (theme, accent, density, font), then `derived.tokens.json`. Each token is defined once: when two files of one set or context, or two steps, define the same token, the build fails and names the token and both places.
+
+Carbon reads `theme/dark.tokens.json`, the tokens it shares with graphite, then `theme/carbon.tokens.json`. Graphite reads `theme/dark.tokens.json`, then `theme/graphite.tokens.json`. Paper reads `theme/paper.tokens.json`.
+
+A theme file sets colors and shadows only. Every theme gives each shadow the same layers, offsets, blur, spread and inset; only colors differ. Sizes, weights, radii and the focus ring's offset are in `base.tokens.json`, the same in every theme.
+
+The theme colors are roles: surfaces, content, borders, status colors, the lit edge and sheen, the accent for the theme's scheme, fills such as `color.well`, `color.raised` and `color.control-fill`, and a ramp for each status tone under `color.tone`. A tone has a `tint` fill, an `ink` for words on the tint and a quieter `ink-muted`, and a `solid` fill with `on-solid` for the text on it; `neutral` has a tint only. `derived.tokens.json` adds the steps on them: `fill`, `fill-hover` and `fill-press` move the tint toward the ink, `solid-hover` moves the solid toward the primary text, and `tone.neutral.ink` and `ink-muted` are the primary and secondary text colors.

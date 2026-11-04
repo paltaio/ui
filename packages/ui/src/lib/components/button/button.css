@@ -89,13 +89,13 @@
 	}
 
 	.palta-button[data-variant='danger'] {
-		background-color: var(--palta-color-danger-fill);
+		background-color: var(--palta-color-tone-danger-solid);
 		background-image: linear-gradient(
-			var(--palta-color-sheen-danger-top),
-			var(--palta-color-sheen-danger-bottom)
+			var(--palta-color-sheen-top),
+			var(--palta-color-sheen-bottom)
 		);
-		box-shadow: var(--palta-shadow-danger);
-		color: var(--palta-color-on-danger);
+		box-shadow: var(--palta-shadow-solid);
+		color: var(--palta-color-tone-danger-on-solid);
 	}
 
 	/* Touch screens keep :hover after a tap, so hover styles need a hovering pointer. */
@@ -114,7 +114,7 @@
 		}
 
 		.palta-button[data-variant='danger']:hover:not([data-disabled], [data-loading]) {
-			background-color: var(--palta-color-danger-fill-hover);
+			background-color: var(--palta-color-tone-danger-solid-hover);
 		}
 	}
 
@@ -164,7 +164,7 @@
 			:active,
 			[aria-haspopup]:not([aria-haspopup='false'])[aria-expanded='true']
 		):not([data-disabled], [data-loading]) {
-		background-color: var(--palta-color-danger-fill);
+		background-color: var(--palta-color-tone-danger-solid-hover);
 	}
 
 	.palta-button[data-disabled] {

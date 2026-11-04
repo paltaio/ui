@@ -10,7 +10,7 @@ import {
 } from '../../icons/index.js';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { focus, markup, slot, tab } from '../shared.test.utils.js';
-import { alpha, near, rect, resolve, settle, shownColors } from '../style.test.utils.js';
+import { near, outline, rect, resolve, ringBox, settle, shownColors } from '../style.test.utils.js';
 import Callout from './Callout.svelte';
 import CalloutFocusHarness from './CalloutFocusHarness.test.svelte';
 import CalloutLayoutHarness from './CalloutLayoutHarness.test.svelte';
@@ -124,35 +124,31 @@ function softAction(tone: (typeof tones)[number]) {
 	return action;
 }
 
-test('in carbon every tone but danger has the neutral fill, and a soft action is opaque only on danger', async () => {
+test("every tone is its tint with no edge or shadow, and a soft action is the tint stepped toward the tone's ink, with its label in the ink", async () => {
 	await render(CalloutTones, { action: true });
-	const fill = (tone: (typeof tones)[number]) => getComputedStyle(callout(tone)).backgroundColor;
-	const soft = (tone: (typeof tones)[number]) =>
-		alpha(getComputedStyle(softAction(tone)).backgroundColor);
-
-	expect([fill('info'), fill('success'), fill('warning')]).toEqual(Array(3).fill(fill('neutral')));
-	expect(fill('danger')).not.toBe(fill('neutral'));
-	expect(soft('warning')).toBeLessThan(1);
-	expect(soft('danger')).toBe(1);
-});
-
-test('in paper an info callout is the info tint with no edge or shadow, and a soft action on a danger callout takes the tint control fill', async () => {
-	await render(CalloutTones, { theme: 'paper', action: true });
-	const info = callout('info');
-	const action = softAction('danger');
 	// Clear of every action, so none shows its hover fill.
 	await commands.mouse({
 		to: { selector: '[data-slot="callout"][data-tone="info"] >> nth=0', x: 0.01, y: 0.5 }
 	});
-	await settle(action);
+	for (const tone of tones) {
+		const root = callout(tone);
+		const action = softAction(tone);
+		await settle(action);
+		const [tint, ink] =
+			tone === 'neutral'
+				? ['var(--palta-color-tone-neutral-tint)', 'var(--palta-color-content-primary)']
+				: [`var(--palta-color-tone-${tone}-tint)`, `var(--palta-color-tone-${tone}-ink)`];
+		const style = getComputedStyle(root);
 
-	const style = getComputedStyle(info);
-	expect(style.backgroundColor).toBe(resolve('var(--palta-color-tint-info)', info));
-	expect(shownColors(style.boxShadow)).toEqual([]);
-	expect(getComputedStyle(action).backgroundColor).toBe(
-		resolve('var(--palta-color-tint-control)', action)
-	);
+		expect(style.backgroundColor, tone).toBe(resolve(tint, root));
+		expect(shownColors(style.boxShadow), tone).toEqual([]);
+		expect(getComputedStyle(action).backgroundColor, `${tone} action`).toBe(
+			resolve(`color-mix(in oklab, ${tint}, ${ink} 10%)`, action)
+		);
+		expect(getComputedStyle(action).color, `${tone} action label`).toBe(resolve(ink, action));
+	}
 });
+
 test('onDismiss adds a Dismiss button described by the title, called once per click, and the callout stays', async () => {
 	const onDismiss = vi.fn();
 	const { rerender } = await render(Callout, {
@@ -244,42 +240,38 @@ test('focusAfterDismiss={false} leaves focus on the dismiss button', async () =>
 	await expect.element(dismiss()).toHaveFocus();
 });
 
-test('at 600px a one-line callout is 36px tall with or without its buttons, each 4px from the top and the bottom, and the last 4px from the end', async () => {
+test('at 600px a one-line callout is 44px tall with or without its buttons, each 8px from the top and the bottom, and the last action or the Dismiss glyph as far from the end edge as the icon from the start', async () => {
 	const { rerender } = await render(CalloutLayoutHarness, { width: 600, action: false });
 	const measure = () => {
 		const root = rect(slot('callout'));
 		const buttons = [...slot('callout').querySelectorAll('button')].map(rect);
-		const last = buttons.at(-1);
+		const glyph = slot('callout').querySelector('[data-slot="callout-dismiss"] svg');
+		const last = glyph ? rect(glyph) : buttons.at(-1);
 		return {
 			height: Math.round(root.height),
 			insets: buttons.map((box) => [box.top - root.top, root.bottom - box.bottom].map(Math.round)),
-			end: last ? Math.round(root.right - last.right) : null
+			end: last ? Math.round(root.right - last.right) : null,
+			start: Math.round(rect(slot('callout-icon')).left - root.left)
 		};
 	};
-	const measured = [measure()];
-	await rerender({ action: true });
-	measured.push(measure());
-	await rerender({ action: false, dismiss: true });
-	measured.push(measure());
-	await rerender({ action: true });
-	measured.push(measure());
-
-	expect(measured).toEqual([
-		{ height: 36, insets: [], end: null },
-		{ height: 36, insets: [[4, 4]], end: 4 },
-		{ height: 36, insets: [[4, 4]], end: 4 },
-		{
-			height: 36,
-			insets: [
-				[4, 4],
-				[4, 4]
-			],
-			end: 4
-		}
-	]);
+	for (const [action, dismiss, buttons] of [
+		[false, false, 0],
+		[true, false, 1],
+		[false, true, 1],
+		[true, true, 2]
+	] as const) {
+		await rerender({ action, dismiss });
+		const measured = measure();
+		expect(measured, `action ${action}, dismiss ${dismiss}`).toEqual({
+			height: 44,
+			insets: Array.from({ length: buttons }, () => [8, 8]),
+			end: buttons ? measured.start : null,
+			start: measured.start
+		});
+	}
 });
 
-test('an action that does not fit beside the text drops 8px under it at its start, 4px from the bottom, at 600px and 1100px', async () => {
+test('an action that does not fit beside the text drops 8px under it at its start, 8px from the bottom, at 600px and 1100px', async () => {
 	const { rerender } = await render(CalloutLayoutHarness, {
 		width: 600,
 		body: long,
@@ -301,7 +293,7 @@ test('an action that does not fit beside the text drops 8px under it at its star
 	const narrow = measure();
 	await rerender({ width: 1100, body: `${long} ${long}` });
 
-	const dropped = { underText: 8, start: 0, bottom: 4, dismissTop: 4, dismissEnd: 4 };
+	const dropped = { underText: 8, start: 0, bottom: 8, dismissTop: 8, dismissEnd: 8 };
 	expect({ 600: narrow, 1100: measure() }).toEqual({ 600: dropped, 1100: dropped });
 });
 
@@ -339,10 +331,10 @@ test('a body of two paragraphs starts on the line under the title and keeps the 
 		height: Math.round(rect(slot('callout')).height),
 		firstTop: Math.round(paragraphs[0].top - text.top),
 		starts: paragraphs.map((box) => Math.round(box.left - title.left))
-	}).toEqual({ height: 72, firstTop: 18, starts: [0, 0] });
+	}).toEqual({ height: 80, firstTop: 18, starts: [0, 0] });
 });
 
-test('an action beside a body at 600px drops under it at 320px, where the text ends 12px from the callout edge', async () => {
+test('an action beside a body at 600px drops under it at 320px, where the text ends as far from the end edge as the icon starts from the start', async () => {
 	const { rerender } = await render(CalloutLayoutHarness, { width: 600, body: medium });
 	expect(rect(slot('callout-actions')).top).toBeLessThan(rect(slot('callout-body')).bottom);
 
@@ -350,7 +342,12 @@ test('an action beside a body at 600px drops under it at 320px, where the text e
 	expect(rect(slot('callout-actions')).top).toBeGreaterThanOrEqual(
 		rect(slot('callout-body')).bottom
 	);
-	near(rect(slot('callout')).right - rect(slot('callout-text')).right, 12, 'text end inset');
+	const root = rect(slot('callout'));
+	near(
+		root.right - rect(slot('callout-text')).right,
+		rect(slot('callout-icon')).left - root.left,
+		'text end inset vs icon start inset'
+	);
 });
 
 test('at 320px two actions wider than the line wrap inside the callout, the second under the first', async () => {
@@ -384,31 +381,40 @@ test('a 60-character unbroken word wraps inside a 240px callout', async () => {
 	expect(root.scrollWidth).toBe(root.clientWidth);
 });
 
-test('a focused primary or danger action has its text color as the ring, and a soft action and Dismiss the focus color', async () => {
+test('every focused button draws the focus ring 2px outside its box, and 4px of tint stays between the ring and the edge', async () => {
 	const { rerender } = await render(CalloutLayoutHarness, {
 		width: 600,
 		second: 'Details',
 		dismiss: true
 	});
-	const ring = (node: Element) => getComputedStyle(node).outlineColor;
+	const details = page.getByRole('button', { name: 'Details', exact: true });
+	const expectRing = (node: Element, what: string) => {
+		const root = rect(slot('callout'));
+		const ring = ringBox(node);
+		expect(outline(node), what).toEqual([
+			'solid',
+			'2px',
+			'2px',
+			resolve('var(--palta-color-focus)', node)
+		]);
+		expect(
+			[ring.top - root.top, root.bottom - ring.bottom].map(Math.round),
+			`${what}: tint above and below the ring`
+		).toEqual([4, 4]);
+	};
 
-	for (const variant of ['primary', 'danger'] as const) {
+	for (const variant of ['primary', 'danger', 'soft'] as const) {
 		await rerender({ variant });
 		await tab(retry());
-		expect(ring(retry().element()), variant).toBe(getComputedStyle(retry().element()).color);
+		expectRing(retry().element(), variant);
 	}
-
-	const details = page.getByRole('button', { name: 'Details', exact: true });
 	await userEvent.tab();
 	await expect.element(details).toHaveFocus();
-	expect(ring(details.element()), 'soft').toBe(
-		resolve('var(--palta-color-focus)', details.element())
-	);
+	expectRing(details.element(), 'second action');
 	await userEvent.tab();
 	await expect.element(dismiss()).toHaveFocus();
-	expect(ring(dismiss().element()), 'Dismiss').toBe(
-		resolve('var(--palta-color-focus)', dismiss().element())
-	);
+	expectRing(dismiss().element(), 'Dismiss');
+	expect(ringBox(dismiss().element()).right).toBeCloseTo(rect(slot('callout')).right - 4, 0);
 });
 
 test('has no axe violations in every theme', async () => {

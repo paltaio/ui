@@ -9,8 +9,11 @@
 	"modifiers": {
 		"theme": {
 			"contexts": {
-				"carbon": [{ "$ref": "theme/carbon.tokens.json" }],
-				"graphite": [{ "$ref": "theme/graphite.tokens.json" }],
+				"carbon": [{ "$ref": "theme/dark.tokens.json" }, { "$ref": "theme/carbon.tokens.json" }],
+				"graphite": [
+					{ "$ref": "theme/dark.tokens.json" },
+					{ "$ref": "theme/graphite.tokens.json" }
+				],
 				"paper": [{ "$ref": "theme/paper.tokens.json" }]
 			},
 			"default": "carbon"

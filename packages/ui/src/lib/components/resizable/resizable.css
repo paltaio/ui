@@ -266,19 +266,19 @@
 		}
 
 		.palta-resizable-handle[tabindex][data-collapsed]:hover::after {
-			background-color: color-mix(in oklab, var(--palta-color-content-tertiary) 60%, transparent);
+			background-color: var(--palta-color-handle);
 		}
 	}
 
 	.palta-resizable-handle[data-dragging]::after {
-		background-color: color-mix(in oklab, var(--palta-color-content-tertiary) 50%, transparent);
+		background-color: var(--palta-color-handle-hover);
 		opacity: 1;
 		transition-delay: 0s;
 	}
 
 	/* Keyboard focus. A press also focuses the handle, for the keys, and shows no ring. */
 	.palta-resizable-handle:focus-visible:not([data-pointer])::after {
-		background-color: var(--palta-color-focus-bar);
+		background-color: var(--palta-color-focus);
 		opacity: 1;
 		transition-delay: 0s;
 	}

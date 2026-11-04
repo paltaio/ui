@@ -55,7 +55,7 @@ Renders a `Button` with `aria-pressed`, so other attributes go to the `<button>`
 
 - A click, a tap, Space, or Enter switches `pressed` and calls `onPressedChange`. Setting `pressed` from outside does not call it.
 - An `onclick` passed to it runs first; calling `preventDefault()` in it leaves `pressed` as it was.
-- Not pressed, the label is in the secondary text color. Pressed, both variants are a key filled with `--palta-color-control-fill-on` with the primary text color and no ring.
+- Not pressed, the label is in the secondary text color. Pressed, both variants are a key filled with `--palta-color-control-fill-strong` with the primary text color and no ring.
 - With the label in a `<span>`, text after it is a count, a step dimmer than the label and in the regular weight.
 
 ## Accessibility

@@ -168,9 +168,9 @@ A `ScrollArea` that fills a `none` section to the card's corners sets `border-ra
 
 Renders a `<div>` with no role. Attributes it does not name go to the `<div>`. Put `Card.Header`, `Card.Section` and `Card.Footer` directly in it. The card fills its column and takes its width from it, never from its content: in a box that shrinks to fit, such as an `inline-flex` row or an `auto` grid column, give it a width.
 
-The card has no padding of its own; its parts carry a 16px inset. It sits on `--palta-color-card-fill` with `--palta-radius-lg` corners and the `--palta-shadow-card-drop` shadow. Its edge, `--palta-shadow-card`, is drawn inside the box over its content, so a full-bleed child such as a sticky header or a hovered row does not cover it. Content inside the card is clipped to its corners with `overflow: clip`, so sticky content sticks to the page's scroller. The edge paints over content up to `z-index: 1`; content inside the card above that, such as a positioned overlay, paints over the edge. To keep it under the edge, give its wrapper `isolation: isolate`.
+The card has no padding of its own; its parts carry a 16px inset. It sits on `--palta-color-surface-panel` with `--palta-radius-lg` corners and the `--palta-shadow-card-drop` shadow. Its edge, `--palta-shadow-card`, is drawn inside the box over its content, so a full-bleed child such as a sticky header or a hovered row does not cover it. Content inside the card is clipped to its corners with `overflow: clip`, so sticky content sticks to the page's scroller. The edge paints over content up to `z-index: 1`; content inside the card above that, such as a positioned overlay, paints over the edge. To keep it under the edge, give its wrapper `isolation: isolate`.
 
-A `Table` inside the card is plain unless it sets `variant`; a plain table's sticky header fills with `--palta-color-card-fill`.
+A `Table` inside the card is plain unless it sets `variant`; a plain table's sticky header fills with `--palta-color-surface-panel`.
 
 ## Card.Header
 
@@ -188,7 +188,7 @@ Renders a `<div>` holding the children, a `Card.Title` and a `Card.Description`,
 | `level` | `2 \| 3 \| 4 \| 5 \| 6` |         | Required. `Card.Title` only |
 | `ref`   | `HTMLElement`           |         | Bindable                    |
 
-`Card.Title` renders an `<h2>` to `<h6>` and `Card.Description` a `<p>`. Choose `level` from the page outline: under a page's `h1` and a group's `h2`, a card title is `3`. The title is `--palta-text-heading` in the display font; the description is `--palta-text-small` in `--palta-color-card-description`, at most 72ch wide.
+`Card.Title` renders an `<h2>` to `<h6>` and `Card.Description` a `<p>`. Choose `level` from the page outline: under a page's `h1` and a group's `h2`, a card title is `3`. The title is `--palta-text-heading` in the display font; the description is `--palta-text-small` in `--palta-color-content-secondary`, at most 72ch wide.
 
 ## Card.Section
 
@@ -229,9 +229,9 @@ One setting, in a `none` section. Give it exactly one of `href`, `control`, `gro
 </Card.Row>
 ```
 
-A row is at least 48px tall, with 10px padding above and below and 16px at each inline edge. The title is `--palta-text-body` in `--palta-color-content-primary` at `--palta-weight-row-title`; the description is `--palta-text-small` in `--palta-color-content-tertiary`, at most 60ch wide, 2px under it. Both wrap; only a link row's value is cut off. The control, group, action or value sits 16px after the text, centered on the row. A soft `sm` `Select.Trigger` there is as wide as its value, at least 7rem. A `RadioGroup` that is not segmented goes under the text on its inline start, 12px under the description. In a card narrower than 26rem, a Select and every group go under the text the same way, with `tall` or without, and a Select fills the row. Use controls at the Button family's `sm` height: the `sm` Select, the Switch, an `sm` Button.
+A row is at least 48px tall, with 10px padding above and below and 16px at each inline edge. The title is `--palta-text-body` in `--palta-color-content-primary` at `--palta-weight-regular`; the description is `--palta-text-small` in `--palta-color-content-tertiary`, at most 60ch wide, 2px under it. Both wrap; only a link row's value is cut off. The control, group, action or value sits 16px after the text, centered on the row. A soft `sm` `Select.Trigger` there is as wide as its value, at least 7rem. A `RadioGroup` that is not segmented goes under the text on its inline start, 12px under the description. In a card narrower than 26rem, a Select and every group go under the text the same way, with `tall` or without, and a Select fills the row. Use controls at the Button family's `sm` height: the `sm` Select, the Switch, an `sm` Button.
 
-Every row after the first in its section has a 1px `--palta-color-card-rule` line at its top, 16px in from both ends. A link row reaches the card's edges, and the first and last rows of the card take its corners. A link row fills with `--palta-color-state-hover` on hover, on devices with hover, and draws a 1px `--palta-focus-line` ring inside its box on keyboard focus; the lines on both sides of it hide. The chevron mirrors under `dir="rtl"`.
+Every row after the first in its section has a 1px `--palta-color-border-rule` line at its top, 16px in from both ends. A link row reaches the card's edges, and the first and last rows of the card take its corners. A link row fills with `--palta-color-state-hover` on hover, on devices with hover, and draws a 1px `--palta-color-focus` ring inside its box on keyboard focus; the lines on both sides of it hide. The chevron mirrors under `dir="rtl"`.
 
 ## Card.Footer
 

@@ -105,8 +105,8 @@ test('required blocks the submit while off, and the browser focuses it', async (
 	await expect.element(submitted()).toHaveTextContent('egress=yes notify=on');
 });
 
-test('a disabled switch takes no click, drag or focus, and has the disabled look on', async () => {
-	await render(SwitchHarness, { disabled: true, checked: true });
+test('a disabled switch takes no click, drag or focus; on, its track differs from the off track and from an enabled on track, and its thumb stays the disabled thumb', async () => {
+	const disabledOn = await render(SwitchHarness, { disabled: true, checked: true });
 
 	await expect.element(egress()).toBeDisabled();
 	await mouse(0.7, 'down');
@@ -121,9 +121,25 @@ test('a disabled switch takes no click, drag or focus, and has the disabled look
 	await page.getByRole('textbox', { name: 'Start' }).click();
 	await userEvent.tab();
 	await expect.element(notify()).toHaveFocus();
-	const style = getComputedStyle(node());
-	expect(style.backgroundColor).toBe(resolve('var(--palta-color-state-selected)', node()));
-	expect(style.cursor).toBe('not-allowed');
+	expect(getComputedStyle(node()).cursor).toBe('not-allowed');
+	await disabledOn.unmount();
+
+	const look = async (props: { disabled: boolean; checked: boolean }) => {
+		const { unmount } = await render(SwitchHarness, { ...props, reducedMotion: true });
+		await parkMouse();
+		const shown = {
+			track: getComputedStyle(node()).backgroundColor,
+			thumb: getComputedStyle(root(), '::after').backgroundColor
+		};
+		await unmount();
+		return shown;
+	};
+	const on = await look({ disabled: true, checked: true });
+	const off = await look({ disabled: true, checked: false });
+	const enabled = await look({ disabled: false, checked: true });
+	expect(on.track, 'against the disabled off track').not.toBe(off.track);
+	expect(on.track, 'against the enabled on track').not.toBe(enabled.track);
+	expect(on.thumb).toBe(off.thumb);
 });
 
 test('md is a 32 by 18px track with a 12px thumb, and sm a 26 by 14px one with a 10px thumb', async () => {
@@ -348,17 +364,19 @@ test('a checked thumb is at least 3:1 against its track in every theme and accen
 	}
 });
 
-test('in paper the off track, its edge and the thumb take the switch colors', async () => {
-	await render(SwitchHarness, { theme: 'paper' });
-	await parkMouse();
-	await settle(root());
-
-	const style = getComputedStyle(node());
-	expect(style.backgroundColor).toBe(resolve('var(--palta-color-switch-track)', node()));
-	expect(style.borderTopColor).toBe(resolve('var(--palta-color-switch-edge)', node()));
-	expect(getComputedStyle(root(), '::after').backgroundColor).toBe(
-		resolve('var(--palta-color-switch-thumb)', node())
-	);
+test('an unchecked thumb is at least 3:1 against its track in every theme, on a card and in an overlay', async () => {
+	for (const theme of modifiers.theme.contexts) {
+		for (const surface of ['card', 'overlay'] as const) {
+			const { unmount } = await render(SwitchHarness, { reducedMotion: true, theme, surface });
+			await parkMouse();
+			expect(root().matches(':hover')).toBe(false);
+			const thumb = getComputedStyle(root(), '::after').backgroundColor;
+			const track = luminance(root(), node());
+			const ratio = contrast(luminance(root(), node(), thumb), track);
+			expect(ratio, `${theme} ${surface}`).toBeGreaterThanOrEqual(3);
+			await unmount();
+		}
+	}
 });
 
 test('a hovered invalid switch keeps the danger edge in carbon and paper', async () => {

@@ -245,8 +245,8 @@
 
 	.palta-table-body > .palta-table-row[aria-selected='true'] {
 		--palta-table-tile-top:
-			inset 0 1px 0 var(--palta-color-edge-light), inset 0 1px 0 var(--palta-color-selected-edge);
-		--palta-table-tile-bottom: inset 0 -1px 0 var(--palta-color-selected-edge);
+			inset 0 1px 0 var(--palta-color-edge-light), inset 0 1px 0 var(--palta-color-border-subtle);
+		--palta-table-tile-bottom: inset 0 -1px 0 var(--palta-color-border-subtle);
 		--palta-table-tile-block-start: 0px;
 		--palta-table-tile-block-end: 0px;
 	}
@@ -273,12 +273,12 @@
 	}
 
 	.palta-table-body > .palta-table-row[aria-selected='true'] > :first-child {
-		--palta-table-ring-start: inset var(--palta-table-start-x) 0 0 var(--palta-color-selected-edge);
+		--palta-table-ring-start: inset var(--palta-table-start-x) 0 0 var(--palta-color-border-subtle);
 	}
 
 	.palta-table-body > .palta-table-row[aria-selected='true'] > :last-child {
 		--palta-table-ring-end: inset calc(-1 * var(--palta-table-start-x)) 0 0
-			var(--palta-color-selected-edge);
+			var(--palta-color-border-subtle);
 	}
 
 	.palta-table-body > .palta-table-row[aria-selected='true'] > ::after {
@@ -372,8 +372,8 @@
 	}
 
 	/*
-	 * The card: an opaque fill with `--palta-shadow-table-card` as its edge and drop. The rows sit
-	 * 4px inside it, so a 6px tile nests in the 10px corner.
+	 * The card: an opaque fill with the edge and drop of a Card. The rows sit 4px inside it, so a
+	 * 6px tile nests in the 10px corner.
 	 */
 	.palta-table-container[data-variant='card'] {
 		--palta-table-surface: var(--palta-color-surface-card);
@@ -381,7 +381,7 @@
 		padding: var(--palta-space-1);
 		border-radius: var(--palta-radius-lg);
 		background-color: var(--palta-color-surface-card);
-		box-shadow: var(--palta-shadow-table-card);
+		box-shadow: var(--palta-shadow-card), var(--palta-shadow-card-drop);
 	}
 
 	.palta-table-container[data-variant='card'] > .palta-scroll-area-viewport {
@@ -456,7 +456,7 @@
 	 * edge, so the ring keeps within 1px of the button.
 	 */
 	.palta-table-sort:focus-visible {
-		outline-offset: min(var(--palta-focus-offset), 1px);
+		outline-offset: 1px;
 	}
 
 	/* At the end edge the indicator goes first, so the label lines up with the numbers below. */

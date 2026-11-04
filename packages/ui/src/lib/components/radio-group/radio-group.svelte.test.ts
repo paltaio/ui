@@ -303,9 +303,8 @@ test('a Field error marks a segmented group invalid and draws the danger edge ar
 	const root = page.getByTestId('layout');
 	const track = root.element();
 
-	/** The track's shadows, with a 1px edge in `color` inside its own. */
-	const edged = (color: string) =>
-		computed('box-shadow', `inset 0 0 0 1px ${color}, var(--palta-shadow-raised)`, track);
+	/** The track's 1px edge in `color`, inside its box. */
+	const edged = (color: string) => computed('box-shadow', `inset 0 0 0 1px ${color}`, track);
 
 	expect(getComputedStyle(track).boxShadow).toBe(edged('transparent'));
 	await rerender({ error: 'Pick a layout.' });

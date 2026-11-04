@@ -28,7 +28,7 @@
 
 	.palta-toggle.palta-button[aria-pressed='true'],
 	.palta-toggle.palta-button[aria-pressed='true']:hover {
-		background-color: var(--palta-color-control-fill-on);
+		background-color: var(--palta-color-control-fill-strong);
 	}
 
 	/* Disabled and on, the fill alone marks the edge, without the ring of a disabled soft Button. */

@@ -1,10 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { frames, waitForStillPage } from './animation.js';
+import { frames } from './animation.js';
 import { openForced, still } from './forced-colors.js';
 import { example, open } from './gallery.js';
 import { boxes, center, rect, sameBox, within, type Box, type Point } from './geometry.js';
 import { click, outerScroll, press, record, ring, type Frame } from './motion.js';
-import { brightnessAlong, lines } from './paint.js';
 import { Finger } from './pointer.js';
 import { pixels, tokenColor, tokenDuration } from './tokens.js';
 
@@ -445,53 +444,6 @@ test.describe('layout', () => {
 		});
 		expect(within(content, button), 'the button holds its icon and label').toBe(true);
 		expect(within(button, await rect(region)), 'the button is inside the example').toBe(true);
-	});
-});
-
-test.describe('tracks', () => {
-	test('one edge runs around the track, two pixels or more clear of the selected pill', async ({
-		page
-	}) => {
-		await page.mouse.move(0, 0);
-		/** Lines on a strip and the CSS pixels of fill between each line and the next. */
-		const read = async (from: Point, to: Point) => {
-			const { values, scale } = await brightnessAlong(page, from, to);
-			const found = lines(values);
-			const gaps = found.slice(1).map(([start], i) => (start - found[i][1]) / scale);
-			return { count: found.length, gaps, strip: values.join(' ') };
-		};
-
-		const range = tablist(page, 'Range, md');
-		await range.scrollIntoViewIfNeeded();
-		await waitForStillPage(page);
-		const list = await rect(range);
-		const pill = await indicatorBox(range);
-		// Into the pill from the side, then from the top, stopping before its label.
-		const side = await read(
-			{ x: list.x - 3, y: center(pill).y },
-			{ x: pill.x + 6, y: center(pill).y }
-		);
-		expect(side.count, `segmented, the pill draws no side edge: ${side.strip}`).toBe(1);
-		const top = await read(
-			{ x: center(pill).x, y: list.y - 3 },
-			{ x: center(pill).x, y: pill.y + 4 }
-		);
-		expect(top.count, `segmented, track and pill edges: ${top.strip}`).toBeGreaterThanOrEqual(2);
-		for (const gap of top.gaps)
-			expect(gap, `segmented, from the top: ${top.strip}`).toBeGreaterThanOrEqual(2);
-
-		const deployment = tablist(page, 'Deployment');
-		await deployment.scrollIntoViewIfNeeded();
-		await waitForStillPage(page);
-		const track = await rect(page.locator('.palta-tabs-track').filter({ has: deployment }));
-		const glide = await indicatorBox(deployment);
-		const down = await read(
-			{ x: center(glide).x, y: track.y - 3 },
-			{ x: center(glide).x, y: glide.y + 4 }
-		);
-		expect(down.count, `glide, track and pill edges: ${down.strip}`).toBeGreaterThanOrEqual(2);
-		for (const gap of down.gaps)
-			expect(gap, `glide, from the top: ${down.strip}`).toBeGreaterThanOrEqual(2);
 	});
 });
 
