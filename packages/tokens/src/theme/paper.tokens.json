@@ -63,7 +63,11 @@
 		"edge": {
 			"$description": "Light from above: added to the top edge of raised surfaces, and the inner top line of solid controls.",
 			"light": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0], "alpha": 0.6 } },
-			"solid": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0], "alpha": 0.1 } }
+			"solid": { "$value": { "colorSpace": "oklch", "components": [1, 0, 0], "alpha": 0.1 } },
+			"rim": {
+				"$description": "The darker ring inside a solid control that has no drop.",
+				"$value": { "colorSpace": "oklch", "components": [0.25, 0, 0], "alpha": 0.16 }
+			}
 		},
 		"sheen": {
 			"$description": "Vertical gradient laid over the fill of solid controls, top to bottom.",

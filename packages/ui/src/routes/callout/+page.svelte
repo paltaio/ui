@@ -4,6 +4,7 @@
 	import Example from '../Example.svelte';
 	import AmongControls from './AmongControls.svelte';
 	import Dismissible from './Dismissible.svelte';
+	import Surface from './Surface.svelte';
 	import Tones from './Tones.svelte';
 	import WithActions from './WithActions.svelte';
 
@@ -27,6 +28,10 @@
 
 	<Example title="Dismissible" align="start">
 		<Dismissible />
+	</Example>
+
+	<Example title="Surface" align="start">
+		<Surface />
 	</Example>
 
 	<Example title="Body only" align="start">

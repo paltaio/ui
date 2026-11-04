@@ -17,18 +17,21 @@ the state behind it changes.
 	import Button from '../button/Button.svelte';
 	import Icon from '../icon/Icon.svelte';
 	import { calloutIcons } from './icons.js';
-	import type { CalloutTone } from './types.js';
+	import type { CalloutTone, CalloutVariant } from './types.js';
 	import './callout.css';
 
 	interface BaseProps extends Omit<
 		HTMLAttributes<HTMLDivElement>,
 		'class' | 'children' | 'title' | 'role'
 	> {
-		/**
-		 * Sets the icon and its color, the word read before the text, and on danger the fill and
-		 * ring.
-		 */
+		/** Sets the icon and its color, the word read before the text, and the colors of the box. */
 		tone?: CalloutTone;
+		/**
+		 * `soft` fills the box with the tone's tint, fainter toward the bottom, and draws the text and
+		 * buttons in the tone. `surface` is a card with an edge and standard buttons, the tone in the
+		 * icon; in the danger tone the card and its edge take some of the danger color.
+		 */
+		variant?: CalloutVariant;
 		/** The body. */
 		children?: Snippet;
 		/** Replaces the tone's icon; `null` shows none. */
@@ -72,6 +75,7 @@ the state behind it changes.
 
 	let {
 		tone = 'neutral',
+		variant = 'soft',
 		title,
 		heading,
 		children,
@@ -125,6 +129,7 @@ the state behind it changes.
 	class={['palta-callout', className]}
 	data-slot="callout"
 	data-tone={tone}
+	data-variant={variant}
 	data-dismissible={onDismiss ? '' : undefined}
 	data-actions={actions ? '' : undefined}
 	role={alert ? 'alert' : undefined}

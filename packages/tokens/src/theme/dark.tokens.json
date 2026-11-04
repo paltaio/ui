@@ -32,6 +32,12 @@
 		"status": {
 			"success": { "$value": { "colorSpace": "oklch", "components": [0.72, 0.13, 150] } }
 		},
+		"edge": {
+			"rim": {
+				"$description": "The darker ring inside a solid control that has no drop.",
+				"$value": { "colorSpace": "oklch", "components": [0, 0, 0], "alpha": 0.16 }
+			}
+		},
 		"terminal-error": { "$value": { "colorSpace": "oklch", "components": [0.74, 0.15, 30] } },
 		"find-current": { "$value": "{color.status.warning}" },
 		"sheen": {

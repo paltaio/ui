@@ -1,5 +1,6 @@
+import { modifiers } from '@palta/tokens/appearance';
 import { createRawSnippet } from 'svelte';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import {
@@ -9,8 +10,8 @@ import {
 	iconStatusWarningFill
 } from '../../icons/index.js';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { focus, markup, slot, tab } from '../shared.test.utils.js';
-import { near, outline, rect, resolve, ringBox, settle, shownColors } from '../style.test.utils.js';
+import { focus, markup, parkMouse, slot, tab } from '../shared.test.utils.js';
+import { computed, near, outline, rect, resolve, ringBox, settle } from '../style.test.utils.js';
 import Callout from './Callout.svelte';
 import CalloutFocusHarness from './CalloutFocusHarness.test.svelte';
 import CalloutLayoutHarness from './CalloutLayoutHarness.test.svelte';
@@ -124,28 +125,92 @@ function softAction(tone: (typeof tones)[number]) {
 	return action;
 }
 
-test("every tone is its tint with no edge or shadow, and a soft action is the tint stepped toward the tone's ink, with its label in the ink", async () => {
-	await render(CalloutTones, { action: true });
-	// Clear of every action, so none shows its hover fill.
-	await commands.mouse({
-		to: { selector: '[data-slot="callout"][data-tone="info"] >> nth=0', x: 0.01, y: 0.5 }
-	});
+/** The soft Reference button, outside every callout. */
+const reference = () =>
+	page.getByRole('button', { name: 'Reference', exact: true }).element() as HTMLElement;
+
+test("a callout is soft by default, a gradient with its soft action in the tone's fill; a surface callout has no gradient and keeps Button's own soft action, in every theme", async () => {
+	for (const theme of modifiers.theme.contexts) {
+		for (const variant of [undefined, 'surface'] as const) {
+			const { unmount } = await render(CalloutTones, { theme, variant, action: true });
+			await parkMouse();
+			const plain = getComputedStyle(reference()).backgroundColor;
+			for (const tone of tones) {
+				const where = `${theme} ${variant ?? 'default'} ${tone}`;
+				const action = softAction(tone);
+				expect(action.matches(':hover'), where).toBe(false);
+				await settle(action);
+				const gradient = getComputedStyle(callout(tone)).backgroundImage;
+				const fill = getComputedStyle(action).backgroundColor;
+				if (variant === 'surface') {
+					expect(gradient, where).toBe('none');
+					expect(fill, where).toBe(plain);
+				} else {
+					expect(gradient, where).toContain('linear-gradient');
+					expect(fill, where).toBe(resolve(`var(--palta-color-tone-${tone}-fill)`, action));
+				}
+			}
+			await unmount();
+		}
+	}
+});
+
+test('in a soft callout a pressed primary action keeps the solid lit top and rim', async () => {
+	await render(CalloutTones, { action: true, actionVariant: 'primary' });
+	await parkMouse();
+	onTestFinished(() => commands.mouse({ button: 'up' }));
 	for (const tone of tones) {
-		const root = callout(tone);
+		const action = softAction(tone);
+		action.dataset.probe = tone;
+		await commands.mouse({
+			to: { selector: `[data-probe="${tone}"]`, x: 0.5, y: 0.5 },
+			button: 'down'
+		});
+		expect(action.matches(':active'), tone).toBe(true);
+		await settle(action);
+		expect(getComputedStyle(action).boxShadow, tone).toBe(
+			computed('box-shadow', 'var(--palta-shadow-solid-inset)', action)
+		);
+		await commands.mouse({ button: 'up' });
+	}
+});
+
+test("in a soft callout a ghost action is in the tone's muted ink, as the Dismiss button is", async () => {
+	await render(CalloutTones, { action: true, actionVariant: 'ghost' });
+	await parkMouse();
+	for (const tone of ['info', 'success', 'warning', 'danger'] as const) {
 		const action = softAction(tone);
 		await settle(action);
-		const [tint, ink] =
-			tone === 'neutral'
-				? ['var(--palta-color-tone-neutral-tint)', 'var(--palta-color-content-primary)']
-				: [`var(--palta-color-tone-${tone}-tint)`, `var(--palta-color-tone-${tone}-ink)`];
-		const style = getComputedStyle(root);
-
-		expect(style.backgroundColor, tone).toBe(resolve(tint, root));
-		expect(shownColors(style.boxShadow), tone).toEqual([]);
-		expect(getComputedStyle(action).backgroundColor, `${tone} action`).toBe(
-			resolve(`color-mix(in oklab, ${tint}, ${ink} 10%)`, action)
+		expect(getComputedStyle(action).color, tone).toBe(
+			resolve(`var(--palta-color-tone-${tone}-ink-muted)`, action)
 		);
-		expect(getComputedStyle(action).color, `${tone} action label`).toBe(resolve(ink, action));
+	}
+});
+
+test('a surface callout is one card with one title and body color in every tone, the danger card apart, in every theme', async () => {
+	const look = (tone: (typeof tones)[number]) => {
+		const root = callout(tone);
+		const color = (name: string) => {
+			const part = root.querySelector(`[data-slot="${name}"]`);
+			if (!part) throw new Error(`the ${tone} callout has no ${name}`);
+			return getComputedStyle(part).color;
+		};
+		return {
+			card: getComputedStyle(root).backgroundColor,
+			title: color('callout-title'),
+			body: color('callout-body')
+		};
+	};
+	for (const theme of modifiers.theme.contexts) {
+		const { unmount } = await render(CalloutTones, { theme, variant: 'surface' });
+		const neutral = look('neutral');
+		for (const tone of ['info', 'success', 'warning'] as const) {
+			expect(look(tone), `${theme} ${tone}`).toEqual(neutral);
+		}
+		const { card, ...text } = look('danger');
+		expect(card, `${theme} danger card`).not.toBe(neutral.card);
+		expect(text, `${theme} danger text`).toEqual({ title: neutral.title, body: neutral.body });
+		await unmount();
 	}
 });
 
@@ -240,34 +305,35 @@ test('focusAfterDismiss={false} leaves focus on the dismiss button', async () =>
 	await expect.element(dismiss()).toHaveFocus();
 });
 
-test('at 600px a one-line callout is 44px tall with or without its buttons, each 8px from the top and the bottom, and the last action or the Dismiss glyph as far from the end edge as the icon from the start', async () => {
+test('at 600px a one-line callout is 44px tall, each button as far from the top as from the bottom, the last one as far from the end, and the corners that gap more round than the buttons, in both variants', async () => {
 	const { rerender } = await render(CalloutLayoutHarness, { width: 600, action: false });
-	const measure = () => {
-		const root = rect(slot('callout'));
-		const buttons = [...slot('callout').querySelectorAll('button')].map(rect);
-		const glyph = slot('callout').querySelector('[data-slot="callout-dismiss"] svg');
-		const last = glyph ? rect(glyph) : buttons.at(-1);
-		return {
-			height: Math.round(root.height),
-			insets: buttons.map((box) => [box.top - root.top, root.bottom - box.bottom].map(Math.round)),
-			end: last ? Math.round(root.right - last.right) : null,
-			start: Math.round(rect(slot('callout-icon')).left - root.left)
-		};
-	};
-	for (const [action, dismiss, buttons] of [
-		[false, false, 0],
-		[true, false, 1],
-		[false, true, 1],
-		[true, true, 2]
-	] as const) {
-		await rerender({ action, dismiss });
-		const measured = measure();
-		expect(measured, `action ${action}, dismiss ${dismiss}`).toEqual({
-			height: 44,
-			insets: Array.from({ length: buttons }, () => [8, 8]),
-			end: buttons ? measured.start : null,
-			start: measured.start
-		});
+	for (const variant of ['soft', 'surface'] as const) {
+		for (const [action, dismiss] of [
+			[false, false],
+			[true, false],
+			[false, true],
+			[true, true]
+		] as const) {
+			await rerender({ variant, action, dismiss });
+			const where = `${variant}, action ${action}, dismiss ${dismiss}`;
+			const root = slot('callout');
+			const box = rect(root);
+			expect(Math.round(box.height), where).toBe(44);
+			const buttons = [...root.querySelectorAll('button')];
+			for (const button of buttons) {
+				const r = rect(button);
+				near(r.top - box.top, box.bottom - r.bottom, `${where}: top vs bottom`);
+			}
+			const last = buttons.at(-1);
+			if (!last) continue;
+			const gap = rect(last).top - box.top;
+			near(box.right - rect(last).right, gap, `${where}: end vs top`);
+			near(
+				parseFloat(getComputedStyle(root).borderStartEndRadius),
+				parseFloat(getComputedStyle(last).borderStartEndRadius) + gap,
+				`${where}: corner radius vs button radius plus the gap`
+			);
+		}
 	}
 });
 
@@ -404,7 +470,7 @@ test('every focused button draws the focus ring 2px outside its box, and 4px of 
 	};
 
 	for (const variant of ['primary', 'danger', 'soft'] as const) {
-		await rerender({ variant });
+		await rerender({ actionVariant: variant });
 		await tab(retry());
 		expectRing(retry().element(), variant);
 	}
@@ -417,6 +483,12 @@ test('every focused button draws the focus ring 2px outside its box, and 4px of 
 	expect(ringBox(dismiss().element()).right).toBeCloseTo(rect(slot('callout')).right - 4, 0);
 });
 
-test('has no axe violations in every theme', async () => {
-	await expectNoAxe(CalloutTones, [{}], { contrast: true });
+// axe cannot measure the title and body on the soft gradient; the token contrast tests hold the
+// soft inks to 4.5:1 from its top to its bottom.
+test('has no axe violations in both variants and every theme', async () => {
+	await expectNoAxe(CalloutTones, [{}, { variant: 'surface' }], {
+		contrast: true,
+		gradient:
+			'[data-variant="soft"] :is([data-slot="callout-title"], [data-slot="callout-body"], [data-slot="callout-tone"])'
+	});
 });

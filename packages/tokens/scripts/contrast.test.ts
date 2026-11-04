@@ -95,6 +95,25 @@ const fills = (color: (path: string) => Color) => [
 	}
 ];
 
+/**
+ * A soft Callout's fill over a surface: its tone's tint at the top, `tint-faded` at the bottom, and
+ * the two mixed in Oklab halfway down, as a CSS gradient between them interpolates.
+ */
+const gradient = (color: (path: string) => Color, tone: string, name: string) => {
+	const [tint, faded] = [color(`color.tone.${tone}.tint`), color(`color.tone.${tone}.tint-faded`)];
+	return [
+		{ where: `tone.${tone}.tint`, fill: tint },
+		{
+			where: `the midpoint of tone.${tone}.tint and tint-faded`,
+			fill: mix(tint, faded, 0.5, 'oklab')
+		},
+		{ where: `tone.${tone}.tint-faded`, fill: faded }
+	].map(({ where, fill }) => ({
+		where: `${where} over surface.${name}`,
+		rgb: over(fill, surface(color, name))
+	}));
+};
+
 describe('contrast', () => {
 	test('syntax colors pass 4.5:1 on the base, canvas and card surfaces', () => {
 		const paths = Object.keys(json.permutations[0].tokens).filter((p) => p.startsWith('code.'));
@@ -301,61 +320,85 @@ describe('contrast', () => {
 	});
 
 	/*
-	 * A Callout and a soft Badge are their tone's tint over a card or an overlay, with the words in
-	 * the tone's ink, a callout body in its ink-muted and a callout icon in the tone's status color.
-	 * A callout's soft actions are the tone's fill, fill-hover under the pointer and fill-press while
-	 * pressed, and a link badge is the fill under the pointer, all with the words in the ink.
+	 * A soft Callout fades from its tone's tint at the top to `tint-faded` at the bottom, over a
+	 * canvas, a card or an overlay, with the words in the tone's ink, the body in its ink-muted and
+	 * the icon in the tone's status color. Its soft actions are the tone's fill, fill-hover under the
+	 * pointer and fill-press while pressed, over that gradient, with the label in the ink. A soft
+	 * Badge is the tint over the surface, and a link badge the fill under the pointer.
 	 */
-	test('callout and badge words are at least 4.5:1 on their tint and fills, and the callout icon 3:1 on its tint', () => {
+	test('callout and badge words are at least 4.5:1 and the callout icon 3:1 on their fills, from the top of the soft gradient to its bottom', () => {
 		const tones = ['neutral', 'info', 'success', 'warning', 'danger'];
-		const on = (color: (path: string) => Color, fill: string, name: string) =>
-			over(color(fill), surface(color, name));
 		const failures = [
 			...below(4.5, (color) =>
 				tones.flatMap((tone) =>
-					['card', 'overlay'].flatMap((name) =>
-						[
-							['ink', 'tint'],
-							['ink-muted', 'tint'],
-							['ink', 'fill'],
-							['ink', 'fill-hover'],
-							['ink', 'fill-press']
-						].map(([text, fill]) => ({
-							label: `tone.${tone}.${text} on tone.${tone}.${fill} over surface.${name}`,
-							ratio: contrast(
-								color(`color.tone.${tone}.${text}`),
-								on(color, `color.tone.${tone}.${fill}`, name)
+					['canvas', 'card', 'overlay'].flatMap((name) => {
+						const ink = color(`color.tone.${tone}.ink`);
+						const muted = color(`color.tone.${tone}.ink-muted`);
+						const backdrops = [
+							{ where: `surface.${name}`, rgb: surface(color, name) },
+							...gradient(color, tone, name)
+						];
+						return [
+							...gradient(color, tone, name).flatMap(({ where, rgb }) => [
+								{ label: `tone.${tone}.ink on ${where}`, ratio: contrast(ink, rgb) },
+								{ label: `tone.${tone}.ink-muted on ${where}`, ratio: contrast(muted, rgb) }
+							]),
+							...['fill', 'fill-hover', 'fill-press'].flatMap((fill) =>
+								backdrops.map(({ where, rgb }) => ({
+									label: `tone.${tone}.ink on tone.${tone}.${fill} over ${where}`,
+									ratio: contrast(ink, over(color(`color.tone.${tone}.${fill}`), rgb))
+								}))
 							)
-						}))
-					)
+						];
+					})
 				)
 			),
 			...below(3, (color) =>
 				tones.flatMap((tone) =>
-					['card', 'overlay'].map((name) => ({
-						label: `status.${tone} on tone.${tone}.tint over surface.${name}`,
-						ratio: contrast(
-							color(`color.status.${tone}`),
-							on(color, `color.tone.${tone}.tint`, name)
-						)
-					}))
+					['canvas', 'card', 'overlay'].flatMap((name) =>
+						gradient(color, tone, name).map(({ where, rgb }) => ({
+							label: `status.${tone} on ${where}`,
+							ratio: contrast(color(`color.status.${tone}`), rgb)
+						}))
+					)
 				)
 			)
 		];
 		expect(failures).toEqual([]);
 	});
 
-	// A Callout's buttons draw the focus ring outside themselves, on the callout's tint.
-	test("the focus ring is at least 3:1 on every tone's tint, over a card and an overlay", () => {
+	/*
+	 * A soft button in a soft callout draws a 1px ring in the tone's `edge` inside its box, over its
+	 * `fill`, against the callout's tint at the top and `tint-faded` at the bottom.
+	 */
+	test("a soft button's edge in a soft callout is at least 1.3:1 against the callout's fill", () => {
+		const failures = below(1.3, (color) =>
+			['neutral', 'info', 'success', 'warning', 'danger'].flatMap((tone) =>
+				['canvas', 'card', 'overlay'].flatMap((name) =>
+					['tint', 'tint-faded'].map((fill) => {
+						const behind = over(color(`color.tone.${tone}.${fill}`), surface(color, name));
+						const button = over(color(`color.tone.${tone}.fill`), behind);
+						return {
+							label: `tone.${tone}.edge against tone.${tone}.${fill} over surface.${name}`,
+							ratio: ratio(over(color(`color.tone.${tone}.edge`), button), behind)
+						};
+					})
+				)
+			)
+		);
+		expect(failures).toEqual([]);
+	});
+
+	// A soft Callout's buttons draw the focus ring outside themselves, on the callout's gradient.
+	test('the focus ring is at least 3:1 from the top of the soft gradient to its bottom, on every tone', () => {
 		const failures = below(3, (color) =>
 			['neutral', 'info', 'success', 'warning', 'danger'].flatMap((tone) =>
-				['card', 'overlay'].map((name) => ({
-					label: `color.focus on tone.${tone}.tint over surface.${name}`,
-					ratio: contrast(
-						color('color.focus'),
-						over(color(`color.tone.${tone}.tint`), surface(color, name))
-					)
-				}))
+				['canvas', 'card', 'overlay'].flatMap((name) =>
+					gradient(color, tone, name).map(({ where, rgb }) => ({
+						label: `color.focus on ${where}`,
+						ratio: contrast(color('color.focus'), rgb)
+					}))
+				)
 			)
 		);
 		expect(failures).toEqual([]);

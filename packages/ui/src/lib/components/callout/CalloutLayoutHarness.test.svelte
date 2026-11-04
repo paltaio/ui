@@ -1,14 +1,15 @@
 <!--
-A Start field, then a callout titled "Rate limited" with the text `body` and a Retry now action in
-`variant`, in a box `width` pixels wide. `second` adds a soft second action with that name.
-`paragraphs` replaces the body text with one `<p>` each. With `dismiss` it has a dismiss button;
-with `center` the box is a flex column that centers its children; `action` set to false leaves the
-action out.
+A Start field, then a `variant` callout titled "Rate limited" with the text `body` and a Retry now
+action in `actionVariant`, in a box `width` pixels wide. `second` adds a soft second action with
+that name. `paragraphs` replaces the body text with one `<p>` each. With `dismiss` it has a dismiss
+button; with `center` the box is a flex column that centers its children; `action` set to false
+leaves the action out.
 -->
 <script lang="ts">
 	import Button from '../button/Button.svelte';
 	import type { ButtonVariant } from '../button/context.js';
 	import Callout from './Callout.svelte';
+	import type { CalloutVariant } from './types.js';
 
 	let {
 		width,
@@ -17,8 +18,9 @@ action out.
 		dismiss = false,
 		center = false,
 		action = true,
-		variant,
-		second
+		actionVariant,
+		second,
+		variant
 	}: {
 		width: number;
 		body?: string;
@@ -26,8 +28,9 @@ action out.
 		dismiss?: boolean;
 		center?: boolean;
 		action?: boolean;
-		variant?: ButtonVariant;
+		actionVariant?: ButtonVariant;
 		second?: string;
+		variant?: CalloutVariant;
 	} = $props();
 </script>
 
@@ -42,7 +45,7 @@ action out.
 {/snippet}
 
 {#snippet actions()}
-	<Button size="sm" {variant}>Retry now</Button>
+	<Button size="sm" variant={actionVariant}>Retry now</Button>
 	{#if second}
 		<Button size="sm">{second}</Button>
 	{/if}
@@ -57,6 +60,7 @@ action out.
 	style:align-items={center ? 'center' : undefined}
 >
 	<Callout
+		{variant}
 		title="Rate limited"
 		onDismiss={dismiss ? () => {} : undefined}
 		children={text}

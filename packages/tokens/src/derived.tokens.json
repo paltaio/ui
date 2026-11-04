@@ -50,10 +50,26 @@
 		},
 		"progress": { "$value": "{color.accent}" },
 		"tone": {
-			"$description": "Steps on each tone, built on the theme's tone colors. fill, fill-hover and fill-press move the tint 10%, 14% and 18% toward the ink: a soft button in a callout at rest, hovered and pressed, the Dismiss button of a callout hovered and pressed, and a soft link badge hovered (fill). solid-hover moves the solid 12% toward the primary text: a danger button, or the main action of a toned callout, hovered and pressed. Neutral takes the primary and secondary text as its inks.",
+			"$description": "Steps on each tone, built on the theme's tone colors. fill, fill-hover and fill-press move the tint 10%, 14% and 18% toward the ink: a soft button in a callout at rest, hovered and pressed, the Dismiss button of a callout hovered and pressed, and a soft link badge hovered (fill). solid-hover moves the solid 12% toward the primary text: a danger button, or the main action of a toned callout, hovered and pressed. edge moves the tint 28% toward the ink: the ring of a soft button on the tint. tint-faded is the tint at 65%: the bottom of a soft callout's fill, which runs from the tint at its top. danger.card is the card with 7% of the danger color, and danger.border the subtle border with 16% of it: a surface callout in the danger tone. Neutral takes the primary and secondary text as its inks.",
 			"neutral": {
 				"ink": { "$value": "{color.content.primary}" },
 				"ink-muted": { "$value": "{color.content.secondary}" },
+				"edge": {
+					"$value": "{color.tone.neutral.ink}",
+					"$extensions": {
+						"me.palta.mix": {
+							"space": "oklab",
+							"with": "{color.tone.neutral.tint}",
+							"amount": 0.28
+						}
+					}
+				},
+				"tint-faded": {
+					"$value": "{color.tone.neutral.tint}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
+					}
+				},
 				"fill": {
 					"$value": "{color.tone.neutral.ink}",
 					"$extensions": {
@@ -82,6 +98,18 @@
 				}
 			},
 			"info": {
+				"edge": {
+					"$value": "{color.tone.info.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.28 }
+					}
+				},
+				"tint-faded": {
+					"$value": "{color.tone.info.tint}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
+					}
+				},
 				"fill": {
 					"$value": "{color.tone.info.ink}",
 					"$extensions": {
@@ -108,6 +136,22 @@
 				}
 			},
 			"success": {
+				"edge": {
+					"$value": "{color.tone.success.ink}",
+					"$extensions": {
+						"me.palta.mix": {
+							"space": "oklab",
+							"with": "{color.tone.success.tint}",
+							"amount": 0.28
+						}
+					}
+				},
+				"tint-faded": {
+					"$value": "{color.tone.success.tint}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
+					}
+				},
 				"fill": {
 					"$value": "{color.tone.success.ink}",
 					"$extensions": {
@@ -142,6 +186,22 @@
 				}
 			},
 			"warning": {
+				"edge": {
+					"$value": "{color.tone.warning.ink}",
+					"$extensions": {
+						"me.palta.mix": {
+							"space": "oklab",
+							"with": "{color.tone.warning.tint}",
+							"amount": 0.28
+						}
+					}
+				},
+				"tint-faded": {
+					"$value": "{color.tone.warning.tint}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
+					}
+				},
 				"fill": {
 					"$value": "{color.tone.warning.ink}",
 					"$extensions": {
@@ -176,6 +236,18 @@
 				}
 			},
 			"danger": {
+				"edge": {
+					"$value": "{color.tone.danger.ink}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.28 }
+					}
+				},
+				"tint-faded": {
+					"$value": "{color.tone.danger.tint}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
+					}
+				},
 				"fill": {
 					"$value": "{color.tone.danger.ink}",
 					"$extensions": {
@@ -198,6 +270,18 @@
 					"$value": "{color.tone.danger.solid}",
 					"$extensions": {
 						"me.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
+					}
+				},
+				"card": {
+					"$value": "{color.status.danger}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.07 }
+					}
+				},
+				"border": {
+					"$value": "{color.status.danger}",
+					"$extensions": {
+						"me.palta.mix": { "space": "oklab", "with": "{color.border.subtle}", "amount": 0.16 }
 					}
 				}
 			}
@@ -247,8 +331,262 @@
 				}
 			]
 		},
-		"solid-lit": {
-			"$description": "The lit top of a solid control alone, with no ring or drop: the solid buttons of a callout.",
+		"edge-subtle": {
+			"$description": "The lit top and a ring in the subtle border, both inside the box: a surface callout.",
+			"$value": [
+				{
+					"color": "{color.edge.light}",
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 1, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 0, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": "{color.border.subtle}",
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 0, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 1, "unit": "px" },
+					"inset": true
+				}
+			]
+		},
+		"tone": {
+			"$description": "Edges inside the box on each tone. tint-edge is the lit top and a ring in the tint: a soft callout. raised is the lit top and a ring in the tone's edge color: a soft button on the tint, at rest and pressed. danger.card-edge is the lit top and a ring in the danger border: a surface callout in the danger tone.",
+			"neutral": {
+				"tint-edge": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.neutral.tint}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				},
+				"raised": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.neutral.edge}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				}
+			},
+			"info": {
+				"tint-edge": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.info.tint}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				},
+				"raised": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.info.edge}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				}
+			},
+			"success": {
+				"tint-edge": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.success.tint}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				},
+				"raised": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.success.edge}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				}
+			},
+			"warning": {
+				"tint-edge": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.warning.tint}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				},
+				"raised": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.warning.edge}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				}
+			},
+			"danger": {
+				"tint-edge": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.danger.tint}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				},
+				"raised": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.danger.edge}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				},
+				"card-edge": {
+					"$value": [
+						{
+							"color": "{color.edge.light}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 1, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 0, "unit": "px" },
+							"inset": true
+						},
+						{
+							"color": "{color.tone.danger.border}",
+							"offsetX": { "value": 0, "unit": "px" },
+							"offsetY": { "value": 0, "unit": "px" },
+							"blur": { "value": 0, "unit": "px" },
+							"spread": { "value": 1, "unit": "px" },
+							"inset": true
+						}
+					]
+				}
+			}
+		},
+		"solid-inset": {
+			"$description": "The lit top and the rim of a solid control, both inside its box, with no drop: the solid buttons of a soft callout.",
 			"$value": [
 				{
 					"color": "{color.edge.solid}",
@@ -256,6 +594,14 @@
 					"offsetY": { "value": 1, "unit": "px" },
 					"blur": { "value": 0, "unit": "px" },
 					"spread": { "value": 0, "unit": "px" },
+					"inset": true
+				},
+				{
+					"color": "{color.edge.rim}",
+					"offsetX": { "value": 0, "unit": "px" },
+					"offsetY": { "value": 0, "unit": "px" },
+					"blur": { "value": 0, "unit": "px" },
+					"spread": { "value": 1, "unit": "px" },
 					"inset": true
 				}
 			]

@@ -50,7 +50,7 @@ export type { ListRowSize } from './components/list-row/types.js';
 export { default as EmptyState } from './components/empty-state/EmptyState.svelte';
 export type { EmptyStateSize } from './components/empty-state/types.js';
 export { default as Callout } from './components/callout/Callout.svelte';
-export type { CalloutTone } from './components/callout/types.js';
+export type { CalloutTone, CalloutVariant } from './components/callout/types.js';
 export { default as PageHeader } from './components/page-header/PageHeader.svelte';
 export type { PageHeaderVariant } from './components/page-header/types.js';
 export * as Card from './components/card/index.js';
