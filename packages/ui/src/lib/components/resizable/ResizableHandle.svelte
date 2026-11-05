@@ -123,5 +123,8 @@ size by double-click. Enter collapses and expands a collapsible panel.
 		{#if grip !== 'off'}
 			<span class="palta-resizable-grip" data-slot="resizable-grip" aria-hidden="true"></span>
 		{/if}
+		{#if panel}
+			<span class="palta-resizable-ring" data-slot="resizable-ring" aria-hidden="true"></span>
+		{/if}
 	</div>
 {/if}

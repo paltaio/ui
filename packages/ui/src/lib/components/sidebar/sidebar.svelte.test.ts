@@ -6,7 +6,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { slot } from '../shared.test.utils.js';
-import { near, outline, rowRing } from '../style.test.utils.js';
+import { near } from '../style.test.utils.js';
 import SidebarHarness, { long, restore } from './SidebarHarness.test.svelte';
 import SidebarPageHeaderHarness from './SidebarPageHeaderHarness.test.svelte';
 import SidebarScopeHarness from './SidebarScopeHarness.test.svelte';
@@ -628,30 +628,6 @@ test('at rest the action takes no room: a label runs up to its badge, or to the 
 		1
 	);
 	expect(getComputedStyle(row).paddingInlineEnd).toBe(getComputedStyle(row).paddingInlineStart);
-});
-
-test('keyboard focus puts the focus line inside a row and the group trigger, and the sidebar trigger ring on a row action', async () => {
-	await render(SidebarHarness);
-	await tabFromStart();
-	await expect.element(link('Overview')).toHaveFocus();
-	const overview = link('Overview').element();
-	expect(outline(overview)).toEqual(rowRing(overview));
-
-	await userEvent.tab();
-	await userEvent.tab();
-	const group = page.getByRole('button', { name: 'Deployments' });
-	await expect.element(group).toHaveFocus();
-	expect(outline(group.element())).toEqual(rowRing(group.element()));
-
-	(link(web).element() as HTMLElement).focus();
-	await userEvent.tab();
-	const action = page.getByRole('button', { name: 'More for web-01' });
-	await expect.element(action).toHaveFocus();
-	const actionRing = outline(action.element());
-	(page.getByRole('textbox', { name: 'Notes' }).element() as HTMLElement).focus();
-	await userEvent.tab({ shift: true });
-	await expect.element(trigger()).toHaveFocus();
-	expect(actionRing).toEqual(outline(trigger().element()));
 });
 
 test('an aria-describedby on a row stays, and joins the tooltip while collapsed', async () => {

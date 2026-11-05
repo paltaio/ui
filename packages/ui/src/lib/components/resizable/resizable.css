@@ -144,6 +144,8 @@
 		/* Its panel's duration, set inline, and unset here otherwise, as on a panel. */
 		--palta-resizable-duration: initial;
 		--palta-resizable-time: var(--palta-resizable-duration, var(--palta-duration-panel));
+		/* The width of the grip's plate across the line, which the focus ring also goes around. */
+		--palta-resizable-plate: 11px;
 
 		position: relative;
 		z-index: 1;
@@ -276,11 +278,36 @@
 		transition-delay: 0s;
 	}
 
-	/* Keyboard focus. A press also focuses the handle, for the keys, and shows no ring. */
+	/*
+	 * Keyboard focus shows the drag's bar and the focus ring around the grip's plate, also when no
+	 * grip shows. A press also focuses the handle, for the keys, and shows neither.
+	 */
 	.palta-resizable-handle:focus-visible:not([data-pointer])::after {
-		background-color: var(--palta-color-focus);
+		background-color: var(--palta-color-handle-hover);
 		opacity: 1;
 		transition-delay: 0s;
+	}
+
+	.palta-resizable-ring {
+		position: absolute;
+		inline-size: var(--palta-resizable-plate);
+		block-size: var(--palta-icon-md);
+		inset-inline-start: calc(50% - var(--palta-resizable-plate) / 2);
+		inset-block-start: calc(50% - var(--palta-icon-md) / 2);
+		border-radius: var(--palta-radius-sm);
+		pointer-events: none;
+	}
+
+	.palta-resizable-handle[aria-orientation='horizontal'] > .palta-resizable-ring {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-resizable-plate);
+		inset-inline-start: calc(50% - var(--palta-icon-md) / 2);
+		inset-block-start: calc(50% - var(--palta-resizable-plate) / 2);
+	}
+
+	.palta-resizable-handle:focus-visible:not([data-pointer]) > .palta-resizable-ring {
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset);
 	}
 
 	/*
@@ -296,9 +323,9 @@
 		position: absolute;
 		z-index: 1;
 		box-sizing: border-box;
-		inline-size: 11px;
+		inline-size: var(--palta-resizable-plate);
 		block-size: var(--palta-icon-md);
-		inset-inline-start: calc(50% - 5.5px);
+		inset-inline-start: calc(50% - var(--palta-resizable-plate) / 2);
 		inset-block-start: calc(50% - var(--palta-icon-md) / 2);
 		padding: 2px 1px;
 		border-radius: var(--palta-radius-sm);
@@ -313,9 +340,9 @@
 
 	.palta-resizable-handle[aria-orientation='horizontal'] > .palta-resizable-grip {
 		inline-size: var(--palta-icon-md);
-		block-size: 11px;
+		block-size: var(--palta-resizable-plate);
 		inset-inline-start: calc(50% - var(--palta-icon-md) / 2);
-		inset-block-start: calc(50% - 5.5px);
+		inset-block-start: calc(50% - var(--palta-resizable-plate) / 2);
 		padding: 1px 2px;
 		background-size:
 			4px 5px,

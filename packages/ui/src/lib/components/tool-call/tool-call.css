@@ -34,7 +34,7 @@
 	}
 
 	.palta-tool-call-trigger:focus-visible {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	@media (hover: hover) {

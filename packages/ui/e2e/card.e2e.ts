@@ -1,9 +1,8 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { frames, waitForAnimations } from './animation.js';
-import { openForced } from './forced-colors.js';
 import { example, open } from './gallery.js';
 import { rect } from './geometry.js';
-import { brightnessAlong, colorAt, lines } from './paint.js';
+import { colorAt } from './paint.js';
 
 test.describe('a card over a full-bleed block at z-index 1', () => {
 	test.beforeEach(async ({ page }) => {
@@ -29,38 +28,6 @@ test.describe('a card over a full-bleed block at z-index 1', () => {
 			`corner ${corner.join(', ')}`
 		).toBeLessThanOrEqual(10);
 	});
-});
-
-/**
- * The lines that stand out from the page's Canvas on a row of pixels at `y`, from `from` to `to`,
- * whether the forced palette is light or dark.
- */
-async function inkLines(page: Page, y: number, from: number, to: number) {
-	const { values } = await brightnessAlong(page, { x: from, y }, { x: to, y });
-	return lines(values[0] > 127 ? values.map((v) => 255 - v) : values);
-}
-
-test('in forced colors the focus ring of a link row is apart from the card edge', async ({
-	page
-}) => {
-	await openForced(page, '/card');
-	const states = example(page, 'States');
-	const kit = states.getByRole('link', { name: /^Kit\b/ });
-	const card = states
-		.locator('[data-slot="card"]')
-		.filter({ has: page.getByRole('link', { name: /^Kit\b/ }) });
-	await kit.scrollIntoViewIfNeeded();
-	await page.mouse.move(0, 0);
-	await kit.focus();
-	await page.keyboard.press('Shift+Tab');
-	await page.keyboard.press('Tab');
-	await expect(kit).toBeFocused();
-	const box = await rect(card);
-	const row = await rect(kit);
-
-	expect(
-		await inkLines(page, row.y + row.height / 2, Math.floor(box.x) - 3, Math.ceil(box.x) + 6)
-	).toHaveLength(2);
 });
 
 test.describe('on a touch screen', () => {

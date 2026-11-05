@@ -179,6 +179,8 @@ Lists reset with `list-style: none` lose their list role in WebKit outside a `na
 - In right-to-left text the columns mirror. Set `dir` on an element around the rows, and on the `Config`, which places the menus.
 - `md` rows are `--palta-row-h` tall on one line (40px, or 34px with `data-density="compact"`); `sm` rows are 32px on one line and 46px on two.
 
+A focused row's link or button draws the focus ring 2px inside its edge, following the row's corners.
+
 ## Styling hooks
 
 - `ListRowContent`: `data-slot="list-row-content"`, `data-size`, `data-lines="2"` with a second line, `data-unread`, `data-wrap`. Parts: `list-row-start` (with `data-status`), `list-row-title`, `list-row-status`, `list-row-unread-text`, `list-row-description`, `list-row-meta`, `list-row-unread`, `list-row-end`.

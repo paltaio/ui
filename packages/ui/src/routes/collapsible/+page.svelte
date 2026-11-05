@@ -222,7 +222,7 @@
 	}
 
 	.examples :global(.row:focus-visible) {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	.tree :global(.row) {

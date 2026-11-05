@@ -124,7 +124,7 @@ event list.
 
 	/* The button sits on the panel's top and end edges, which clip, so its ring is drawn inside. */
 	.example :global(.panel-header > .palta-button:focus-visible) {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	.files {
@@ -150,7 +150,7 @@ event list.
 	}
 
 	.files button:focus-visible {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	@media (hover: hover) {

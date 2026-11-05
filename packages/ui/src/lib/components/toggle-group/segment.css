@@ -191,13 +191,12 @@
 
 	.palta-segment:focus-visible,
 	.palta-segment-input:focus-visible {
-		outline-offset: -1px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	/*
 	 * Forced colors drop the fills and shadows, so the track gets an edge, a segment that is on or
-	 * checked is Highlight with HighlightText, and the focus ring sits apart from the key in
-	 * CanvasText.
+	 * checked is Highlight with HighlightText, and a focus ring on the Highlight is HighlightText.
 	 */
 	@media (forced-colors: active) {
 		.palta-segments {
@@ -214,6 +213,9 @@
 
 		.palta-segment[aria-pressed='true'],
 		.palta-segment-input:checked {
+			--palta-color-focus: HighlightText;
+			--palta-color-focus-danger: HighlightText;
+
 			background-color: Highlight;
 			box-shadow: none;
 		}
@@ -233,12 +235,6 @@
 		.palta-segment[aria-pressed='true']:disabled,
 		.palta-segment-input:checked:disabled {
 			background-color: GrayText;
-		}
-
-		.palta-segment:focus-visible,
-		.palta-segment-input:focus-visible {
-			outline-color: CanvasText;
-			outline-offset: 0;
 		}
 	}
 }

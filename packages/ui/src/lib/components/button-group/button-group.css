@@ -87,13 +87,13 @@
 
 	.palta-button-group > .palta-button:focus-visible {
 		z-index: 1;
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	/* Inside a primary or danger fill, the ring takes the text color, which contrasts with the fill. */
 	.palta-button-group:is([data-variant='primary'], [data-variant='danger'])
 		> .palta-button:focus-visible {
-		outline-color: currentColor;
+		outline-color: var(--palta-color-focus-on-fill);
 	}
 
 	.palta-button-group > .palta-button + .palta-button::before {
@@ -148,7 +148,9 @@
 		):not([data-disabled], [data-loading])
 		+ .palta-button::before,
 	.palta-button-group > .palta-button:focus-visible::before,
-	.palta-button-group > .palta-button:focus-visible + .palta-button::before {
+	.palta-button-group > .palta-button:focus-visible + .palta-button::before,
+	.palta-button-group > .palta-button:focus-visible + .palta-separator[data-slot],
+	.palta-button-group > .palta-separator[data-slot]:has(+ .palta-button:focus-visible) {
 		opacity: 0;
 	}
 }

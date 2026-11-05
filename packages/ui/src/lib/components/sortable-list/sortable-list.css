@@ -156,7 +156,7 @@
 			inline-size: var(--palta-row-h);
 			block-size: var(--palta-row-h);
 			margin-block: calc(var(--palta-space-1) * -1);
-			outline-offset: -2px;
+			outline-offset: var(--palta-focus-offset-inside);
 		}
 	}
 

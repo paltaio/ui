@@ -53,11 +53,11 @@
 	}
 
 	/*
-	 * Forced colors drop the fills and shadows: every Toggle gets an edge, a pressed one is
-	 * Highlight with HighlightText, and the focus ring stays in CanvasText.
+	 * Forced colors drop the fills and shadows: every Toggle gets an edge, which the focus ring
+	 * takes the place of, and a pressed one is Highlight with HighlightText.
 	 */
 	@media (forced-colors: active) {
-		.palta-toggle.palta-button {
+		.palta-toggle.palta-button:not(:focus-visible) {
 			outline: 1px solid CanvasText;
 			outline-offset: -1px;
 		}
@@ -81,11 +81,6 @@
 			forced-color-adjust: none;
 			background-color: GrayText;
 			color: Canvas;
-		}
-
-		.palta-toggle.palta-button:focus-visible {
-			outline: 2px solid CanvasText;
-			outline-offset: var(--palta-focus-offset);
 		}
 	}
 }

@@ -73,7 +73,6 @@
 
 	a.palta-attachment-name:focus-visible {
 		border-radius: var(--palta-radius-sm);
-		outline-offset: 1px;
 	}
 
 	@media (hover: hover) {

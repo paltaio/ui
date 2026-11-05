@@ -107,9 +107,7 @@
 		transition: text-decoration-color var(--palta-duration-hover) var(--palta-ease-standard);
 	}
 
-	/* Close to the text, clear of the letters beside the link. */
 	:where(.palta-prose a:not([data-slot]):focus-visible) {
-		outline-offset: 1px;
 		text-decoration-color: currentColor;
 	}
 
@@ -151,7 +149,7 @@
 
 	/* Inside the edge, where an ancestor's overflow cannot clip it. */
 	:where(.palta-prose pre:not([data-slot]):focus-visible) {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	:where(.palta-prose pre:not([data-slot]) > code) {

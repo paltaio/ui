@@ -136,8 +136,8 @@ In a `segmented` group the item is always a `<label>`, with the children in a `<
 - A click on a radio or its label checks it.
 - Checking grows the dot from the center over `--palta-duration-quick`. Under reduced motion it shows at once.
 - Outside a segmented group, hover, on a pointer that can hover, turns the edge of an enabled, unchecked radio to `--palta-color-control-edge-hover`; a checked radio, and every radio of an invalid group, keeps its edge. Focus from the keyboard draws the focus ring of `Input`, and `aria-invalid="true"` on the root turns the edge of every radio to danger and its focus ring to `--palta-color-focus-danger`.
-- A segmented root with `aria-invalid="true"` draws the danger edge around its track, and its segments keep their usual focus ring.
-- In forced colors a segmented track has a `CanvasText` edge, the checked segment is `Highlight` with `HighlightText`, a disabled segment is `GrayText`, and the focus ring is `CanvasText` around the segment.
+- A segmented root with `aria-invalid="true"` draws the danger edge around its track, and keyboard focus draws the danger focus ring 2px inside the focused segment. Without `aria-invalid` a segment's ring is `--palta-color-focus`, also 2px inside it.
+- In forced colors a segmented track has a `CanvasText` edge, the checked segment is `Highlight` with `HighlightText`, a disabled segment is `GrayText`, and the focus ring is `CanvasText`, or `HighlightText` on the checked segment.
 - In a segmented group, the checked segment is a key raised over the track, in `--palta-color-raised` with `--palta-shadow-raised`, and takes primary text; they fade in over `--palta-duration-quick`, and hover, on a pointer that can hover, gives an unchecked segment a faint fill and primary text. Nothing slides between segments, and the text keeps its weight. A disabled segment keeps its place and its look, with disabled text.
 - A disabled item, or every item of a disabled root, has the disabled look of `Input`, and its label takes `--palta-color-content-disabled`.
 

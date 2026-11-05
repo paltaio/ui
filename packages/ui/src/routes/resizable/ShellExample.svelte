@@ -205,7 +205,7 @@ screen opens as a sheet.
 	/* The panel clips at its top edge, where these buttons sit, so their ring is drawn inside. */
 	.bar :global(.palta-button:focus-visible),
 	.details-header :global(.palta-button:focus-visible) {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	h3 {
@@ -260,12 +260,22 @@ screen opens as a sheet.
 		min-block-size: 0;
 	}
 
+	.details-header > :global(.palta-tabs-bar) {
+		flex: 1 1 0;
+		min-inline-size: 0;
+	}
+
 	.details-header {
 		display: flex;
 		align-items: center;
 		gap: var(--palta-space-1);
 		padding-inline-end: var(--palta-space-1);
 		box-shadow: inset 0 -1px 0 var(--palta-color-border-default);
+	}
+
+	/* A focused panel's ring takes the place of the divider above it. */
+	:global(.palta-tabs):has(> :global(.palta-tabs-content:focus-visible)) > .details-header {
+		box-shadow: none;
 	}
 
 	.frame :global(.details-terminal) {

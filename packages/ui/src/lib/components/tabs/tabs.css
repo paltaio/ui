@@ -51,12 +51,15 @@
 	}
 
 	.palta-tabs-content:focus-visible {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	/* List */
 
 	.palta-tabs-list {
+		/* The width of the line under or beside the selected tab. */
+		--palta-tabs-line: 2px;
+
 		position: relative;
 		display: flex;
 	}
@@ -107,15 +110,15 @@
 		gap: var(--palta-space-1);
 	}
 
-	/* The tabs' ring, so the bar shows one ring style. */
+	/* Buttons in the bar sit flush in it, so they take the ring inside, as the tabs do. */
 	.palta-tabs-end .palta-button:focus-visible {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	/* Inside a primary or danger fill, the ring takes the text color, which contrasts with the fill. */
 	.palta-tabs-end
 		.palta-button:is([data-variant='primary'], [data-variant='danger']):focus-visible {
-		outline-color: currentColor;
+		outline-color: var(--palta-color-focus-on-fill);
 	}
 
 	.palta-tabs-close-button {
@@ -267,8 +270,40 @@
 		cursor: not-allowed;
 	}
 
-	.palta-tabs-trigger:focus-visible {
-		outline-offset: -2px;
+	/*
+	 * A tab's ring is drawn inside its edge. A default line tab draws it instead on a box inside
+	 * it, which stops short of the tab's top and bottom by the line and a gap of its width, and of
+	 * the line at the start when vertical, so the ring is never on the line.
+	 */
+	.palta-tabs-list
+		[role='tab']:not(.palta-tabs-list[data-variant='line'] .palta-tabs-trigger):focus-visible {
+		outline-offset: var(--palta-focus-offset-inside);
+	}
+
+	.palta-tabs-list[data-variant='line'] .palta-tabs-trigger {
+		--palta-tabs-box-gap: calc(2 * var(--palta-tabs-line));
+	}
+
+	.palta-tabs-list[data-variant='line'] .palta-tabs-trigger::before {
+		content: '';
+		position: absolute;
+		inset-block: var(--palta-tabs-box-gap);
+		inset-inline: 0;
+		border-radius: var(--palta-radius-sm);
+		pointer-events: none;
+	}
+
+	.palta-tabs-list[data-variant='line'][data-orientation='vertical'] .palta-tabs-trigger::before {
+		inset-inline-start: var(--palta-tabs-box-gap);
+	}
+
+	.palta-tabs-list[data-variant='line'] .palta-tabs-trigger:focus-visible {
+		outline-style: none;
+	}
+
+	.palta-tabs-list[data-variant='line'] .palta-tabs-trigger:focus-visible::before {
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	/* Closable triggers */
@@ -397,7 +432,7 @@
 		bottom: 0;
 		left: 0;
 		inline-size: 1px;
-		block-size: 2px;
+		block-size: var(--palta-tabs-line);
 		transform-origin: left;
 		translate: calc(var(--palta-tabs-indicator-x) * 1px) 0;
 		scale: var(--palta-tabs-indicator-width) 1;
@@ -406,7 +441,7 @@
 	.palta-tabs-list[data-variant='line'][data-orientation='vertical'] > .palta-tabs-indicator {
 		top: 0;
 		inset-inline-start: 0;
-		inline-size: 2px;
+		inline-size: var(--palta-tabs-line);
 		block-size: 1px;
 		transform-origin: top;
 		translate: 0 calc(var(--palta-tabs-indicator-y) * 1px);
@@ -486,8 +521,8 @@
 
 	/*
 	 * Forced colors drop the fills and shadows, so the track gets an edge, the selected tab is
-	 * Highlight with HighlightText, and the focus ring sits apart from it in CanvasText. The end
-	 * Buttons take the same ring.
+	 * Highlight with HighlightText, a focus ring on the Highlight is HighlightText, and the line
+	 * under a selected line tab is Highlight.
 	 */
 	@media (forced-colors: active) {
 		.palta-tabs-list[data-variant='segmented'],
@@ -497,6 +532,8 @@
 
 		.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])
 			.palta-tabs-trigger[data-state='active'] {
+			--palta-color-focus: HighlightText;
+
 			forced-color-adjust: none;
 			background-color: Highlight;
 			color: HighlightText;
@@ -508,11 +545,10 @@
 			color: Canvas;
 		}
 
-		.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])
-			.palta-tabs-trigger:focus-visible,
-		.palta-tabs-bar[data-variant='glide'] > .palta-tabs-end .palta-button:focus-visible {
-			outline-color: CanvasText;
-			outline-offset: 0;
+		/* The line is a fill, which forced colors drop, so it takes the system highlight. */
+		.palta-tabs-list[data-variant='line'] > .palta-tabs-indicator {
+			forced-color-adjust: none;
+			background-color: Highlight;
 		}
 
 		.palta-tabs-close,

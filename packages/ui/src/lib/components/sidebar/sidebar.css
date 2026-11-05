@@ -144,8 +144,7 @@
 	}
 
 	.palta-sidebar-group-trigger:focus-visible {
-		outline: 1px solid var(--palta-color-focus);
-		outline-offset: -1px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	/* Points to the inline end while closed and down while open. */
@@ -247,8 +246,7 @@
 	}
 
 	.palta-sidebar-button:focus-visible {
-		outline: 1px solid var(--palta-color-focus);
-		outline-offset: -1px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	@media (hover: hover) {

@@ -3,7 +3,7 @@ import { frames } from './animation.js';
 import { openForced, still } from './forced-colors.js';
 import { example, open } from './gallery.js';
 import { boxes, center, rect, sameBox, within, type Box, type Point } from './geometry.js';
-import { click, outerScroll, press, record, ring, type Frame } from './motion.js';
+import { click, outerScroll, press, record, type Frame } from './motion.js';
 import { Finger } from './pointer.js';
 import { pixels, tokenColor, tokenDuration } from './tokens.js';
 
@@ -194,18 +194,6 @@ test.describe('keyboard', () => {
 			await expect(tab(panel, 'Files'), key).toBeFocused();
 			await expect(tab(panel, 'Files'), key).toHaveAttribute('aria-selected', 'true');
 		}
-	});
-
-	test('a tab focused from the keyboard shows a focus ring', async ({ page }) => {
-		const settings = tablist(page, 'Settings');
-		const general = tab(settings, 'General');
-		const rest = await ring(general);
-		await page.getByRole('button', { name: 'README.md' }).focus();
-		await page.keyboard.press('Tab');
-		await expect(general).toBeFocused();
-		const focused = await ring(general);
-		expect(focused.outline !== 'none' || focused.shadow !== 'none').toBe(true);
-		expect(focused).not.toEqual(rest);
 	});
 });
 

@@ -58,7 +58,7 @@ file tree.
 	}
 
 	.files button:focus-visible {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	@media (hover: hover) {

@@ -21,7 +21,7 @@
 
 	/* Covers the 1px edge and the pixel inside it, so focus shows as one 2px line. */
 	.palta-question:focus-visible {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	.palta-question-header {

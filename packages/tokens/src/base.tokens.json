@@ -130,8 +130,19 @@
 	},
 	"focus-offset": {
 		"$type": "dimension",
-		"$description": "The space between a control and its focus ring.",
+		"$description": "The space between a standalone control and its focus ring, outside its edge.",
 		"$value": { "value": 2, "unit": "px" }
+	},
+	"focus-width": {
+		"$type": "dimension",
+		"$description": "The width of the focus ring.",
+		"$value": { "value": 2, "unit": "px" }
+	},
+	"focus-offset-inside": {
+		"$type": "dimension",
+		"$description": "The outline offset of the focus ring on an item that sits flush in a container, such as a segment, a tab, a row or a button in a group: the ring's width, inside the item's edge.",
+		"$value": "{focus-width}",
+		"$extensions": { "me.palta.scale": -1 }
 	},
 	"duration": {
 		"$type": "duration",

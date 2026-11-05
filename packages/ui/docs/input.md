@@ -120,7 +120,7 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 ## Behavior
 
 - The text never runs under the icon or the `end` content: they sit beside the `<input>` in the box, on the matching sides in a right-to-left page.
-- A press on the box or the icon puts the caret in the field. A press on a button or link in `end` does not.
+- A press on the box or the icon puts the caret in the field. A press on a button or link in `end` does not. A focused button in `end` draws the focus ring 2px inside its own edge.
 - Hover, on a pointer that can hover, turns the edge of an enabled field to `--palta-color-control-edge-hover`; an invalid field keeps its danger edge.
 - Focus, from the keyboard or a click, draws the 2px focus ring outside the edge, `--palta-focus-offset` from it, in `--palta-color-focus`. Focus changes no size or position.
 - `aria-invalid="true"` turns the edge to danger and the focus ring to `--palta-color-focus-danger`. Pair it with a message, such as the `error` of a `Field`.

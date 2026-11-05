@@ -236,6 +236,8 @@ Renders a `<div role="group">` named by its label, which gets the attributes it 
 
 Each menu is one Tab stop, with the arrow keys between its rows; Behavior lists the keys.
 
+A focused row or group trigger draws the focus ring 2px inside its edge.
+
 ## Sidebar.Button
 
 | Prop        | Type                            | Default | Notes                                                                           |

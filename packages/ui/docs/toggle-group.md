@@ -97,7 +97,9 @@ The arrows switch nothing, and skip disabled items. In right-to-left text, from 
 
 The root has `role="toolbar"`; name it with `aria-label` or `aria-labelledby`. Each item is a button with `aria-pressed`. An icon-only item needs an `aria-label`. In development, a root or an icon-only item without a name logs a warning.
 
-In forced colors the track has a `CanvasText` edge, an item that is on is `Highlight` with `HighlightText`, a disabled one is `GrayText`, and the focus ring is `CanvasText` around the item.
+Keyboard focus draws the focus ring 2px inside the focused item's edge, following its corners.
+
+In forced colors the track has a `CanvasText` edge, an item that is on is `Highlight` with `HighlightText`, a disabled one is `GrayText`, and the focus ring is `CanvasText`, or `HighlightText` on an item that is on.
 
 ## Styling hooks
 

@@ -26,8 +26,24 @@
 	}
 
 	:focus-visible {
-		outline: 2px solid var(--palta-color-focus);
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
 		outline-offset: var(--palta-focus-offset);
+	}
+
+	/* The ring inside a primary or danger fill takes the text on the fill. */
+	:root,
+	[data-theme] {
+		--palta-color-focus-on-fill: currentColor;
+	}
+
+	/* Forced colors keep every focus ring, in one opaque system color. */
+	@media (forced-colors: active) {
+		:root,
+		[data-theme] {
+			--palta-color-focus: CanvasText;
+			--palta-color-focus-danger: CanvasText;
+			--palta-color-focus-on-fill: CanvasText;
+		}
 	}
 
 	code,

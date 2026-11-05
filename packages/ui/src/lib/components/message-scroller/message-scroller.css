@@ -9,8 +9,10 @@
 		min-block-size: 0;
 	}
 
+	/* Its focus ring follows corners set on the scroller. */
 	.palta-message-scroller-viewport {
 		flex: 1 1 auto;
+		border-radius: inherit;
 	}
 
 	/* The content wrapper fills a viewport taller than the transcript, and the column fills it. */

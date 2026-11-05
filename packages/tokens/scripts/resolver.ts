@@ -49,6 +49,8 @@ export interface SourceToken {
 	type: TokenType | null;
 	value: Alias | SourceLiteral;
 	mix: Mix | null;
+	/** A factor the dimension value is multiplied by. */
+	scale: number | null;
 	unit: string | null;
 }
 
@@ -68,6 +70,7 @@ export type ResolvedToken = ResolvedLiteral & { path: string; unit: string | nul
 type Json = Record<string, unknown>;
 
 const MIX_KEY = 'me.palta.mix';
+const SCALE_KEY = 'me.palta.scale';
 const UNIT_KEY = 'me.palta.unit';
 const THEME_KEY = 'me.palta.theme';
 const GROUP_KEYS = new Set(['$type', '$description', '$extensions', '$deprecated', '$schema']);
@@ -211,9 +214,14 @@ function parseToken(path: string, node: Json, groupType: TokenType | null): Sour
 		alias ?? (type ? parseLiteral(path, type, node.$value) : fail(path, 'has no $type'));
 	const mixSpec = parseMix(path, extensions[MIX_KEY]);
 	if (mixSpec && !isAlias(value) && value.type !== 'color') fail(path, `${MIX_KEY} needs a color`);
+	const scale = extensions[SCALE_KEY];
+	if (scale !== undefined && !isNumber(scale)) fail(path, `${SCALE_KEY} must be a number`);
+	if (scale !== undefined && !isAlias(value) && value.type !== 'dimension') {
+		fail(path, `${SCALE_KEY} needs a dimension`);
+	}
 	const unit = extensions[UNIT_KEY];
 	if (unit !== undefined && typeof unit !== 'string') fail(path, `${UNIT_KEY} must be a string`);
-	return { path, type, value, mix: mixSpec, unit: unit ?? null };
+	return { path, type, value, mix: mixSpec, scale: scale ?? null, unit: unit ?? null };
 }
 
 function walk(group: Json, path: string[], inherited: TokenType | null, out: SourceToken[]) {
@@ -410,6 +418,14 @@ export function resolve(tokens: Map<string, SourceToken>): Map<string, ResolvedT
 			literal = {
 				type: 'color',
 				value: mix(literal.value, other, token.mix.amount, token.mix.space)
+			};
+		}
+
+		if (token.scale !== null) {
+			if (literal.type !== 'dimension') return fail(path, `${SCALE_KEY} needs a dimension`);
+			literal = {
+				type: 'dimension',
+				value: { ...literal.value, value: literal.value.value * token.scale }
 			};
 		}
 

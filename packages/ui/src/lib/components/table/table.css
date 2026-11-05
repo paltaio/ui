@@ -451,14 +451,6 @@
 		transition: color var(--palta-duration-hover) var(--palta-ease-standard);
 	}
 
-	/*
-	 * The head row leaves about 4px above the button, and a scroll area cuts at the head's top
-	 * edge, so the ring keeps within 1px of the button.
-	 */
-	.palta-table-sort:focus-visible {
-		outline-offset: 1px;
-	}
-
 	/* At the end edge the indicator goes first, so the label lines up with the numbers below. */
 	.palta-table-head[data-align='end'] > .palta-table-sort {
 		flex-direction: row-reverse;

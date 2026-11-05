@@ -63,14 +63,6 @@ export function ringBox(node: Element) {
 	};
 }
 
-/** The focus ring of a list row, `outline: 1px solid var(--palta-color-focus)` at -1px. */
-export const rowRing = (node: Element) => [
-	'solid',
-	'1px',
-	'-1px',
-	resolve('var(--palta-color-focus)', node)
-];
-
 /** The focus ring of a field: 2px wide, 2px outside its edge, in the given color. */
 export const fieldRing = (color: string, node: Element) => [
 	'solid',

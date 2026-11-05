@@ -283,8 +283,7 @@
 	}
 
 	.palta-list-row-target:focus-visible {
-		outline: 1px solid var(--palta-color-focus);
-		outline-offset: -1px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	@media (hover: hover) {
@@ -384,15 +383,15 @@
 
 	/*
 	 * Forced colors drop the fills, so the selected row is filled with the system highlight, and
-	 * its parts take the highlight's text color. The focus ring stays in
-	 * CanvasText, which shows against the Canvas around the row, and the actions' buttons keep
-	 * their own face over the fill.
+	 * its parts and its focus ring take the highlight's text color. The actions' buttons keep their
+	 * own face over the fill.
 	 */
 	@media (forced-colors: active) {
 		.palta-list-row[data-selected] > .palta-list-row-target,
 		.palta-list-row[data-selected][data-kind='plain'] {
 			--palta-list-row-icon: HighlightText;
 			--palta-list-row-detail: HighlightText;
+			--palta-color-focus: HighlightText;
 
 			forced-color-adjust: none;
 			background-color: Highlight;
@@ -423,10 +422,6 @@
 
 		.palta-list-row[data-selected] > .palta-list-row-actions .palta-button {
 			background-color: ButtonFace;
-		}
-
-		.palta-list-row[data-selected] > .palta-list-row-target:focus-visible {
-			outline-color: CanvasText;
 		}
 	}
 }

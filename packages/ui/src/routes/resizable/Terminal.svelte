@@ -69,6 +69,11 @@ A terminal with a Terminal and an Output tab, filling its panel. A click on a ta
 		box-shadow: inset 0 -1px 0 var(--palta-color-border-default);
 	}
 
+	/* A focused panel's ring takes the place of the divider above it. */
+	.terminal:has(:global(.palta-tabs-content:focus-visible)) .header {
+		box-shadow: none;
+	}
+
 	.terminal :global(.body) {
 		display: flex;
 		flex-direction: column;

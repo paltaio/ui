@@ -87,6 +87,7 @@ export const cssValue = (token: ResolvedToken) => literal(token, token.unit);
 
 function declaration(token: SourceToken): string {
 	const value = isAlias(token.value) ? varRef(token.value) : literal(token.value, token.unit);
+	if (token.scale !== null) return `${cssVar(token.path)}: calc(${value} * ${num(token.scale)});`;
 	if (!token.mix) return `${cssVar(token.path)}: ${value};`;
 	const other = token.mix.with === 'transparent' ? 'transparent' : varRef(token.mix.with);
 	const amount = num(token.mix.amount * 100);

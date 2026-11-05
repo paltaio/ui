@@ -256,7 +256,9 @@ Disabled tabs have the `disabled` attribute. They stay in the list for screen re
 
 Tab text is `--palta-color-content-secondary`, and the primary text color when selected; the line indicator is the accent color. The segmented list and the `glide` track are the recessed `--palta-color-well` with no edge. Both pills are `--palta-color-raised`: the segmented pill with `--palta-shadow-raised`, the `glide` pill with a lit top edge only. In every theme and accent, idle and selected tab text is at least 4.5:1 on the surface, the track and the pill, and the line at least 4.5:1 on the surface.
 
-In forced colors a segmented list and a `glide` track have a `CanvasText` edge, the selected tab in either is `Highlight` with `HighlightText`, a disabled selected tab is `GrayText`, and the focus ring is `CanvasText` around the tab, and around a Button in a `glide` list's `end`. A close mark takes the tab's text color, and the mark under the pointer has a 1px edge.
+Keyboard focus draws the focus ring 2px inside the edge of a `segmented` or `glide` tab, and of a Button in `end`. In a `line` list the ring is drawn 2px inside a box on the tab's `::before`, which stops 4px short of the tab's top and bottom, clear of the line; in a vertical `line` list the box also stops 4px short of the line at the start. The tab's layout does not change. A tab rendered from `child` draws the ring 2px inside its own edge, in every variant. A focused panel has the ring 2px inside its edge.
+
+In forced colors a segmented list and a `glide` track have a `CanvasText` edge, the selected tab in either is `Highlight` with `HighlightText`, a disabled selected tab is `GrayText`, the line under or beside a selected `line` tab is `Highlight`, and the focus ring is `CanvasText`, or `HighlightText` on a selected segmented or `glide` tab. A close mark takes the tab's text color, and the mark under the pointer has a 1px edge.
 
 A tab's children are presentational, so the close mark is hidden from assistive technology and takes no focus. A closable tab has `aria-keyshortcuts="Delete"`. While the selected tab is closable, a visually hidden button after the tab list closes it. Tab skips it; screen readers reach it by swiping and in browse mode. Its name is the `closeTab` message, "Close {tab}", with the selected tab's name in place of `{tab}`. The selected tab's `aria-actions` names it, which screen readers that support the attribute announce on the tab.
 
@@ -268,7 +270,7 @@ The close mark is `--palta-color-content-tertiary`, at least 3:1 on every surfac
 - List: `data-slot="tabs-list"`, `data-variant`, `data-size`, `data-orientation`.
 - Indicator: `data-slot="tabs-indicator"`, and `data-instant` before its first placement and from a jump to its tab without sliding, as on a resize, until the selected tab changes.
 - Bar, around a horizontal `line` or `glide` list: `data-slot="tabs-bar"`, the list's `data-variant`, and `data-end` while `end` is set; the end content: `data-slot="tabs-end"`.
-- Trigger: `data-state` (`active` or `inactive`), `data-disabled`, `data-closable`; the default `<button>` has `data-slot="tabs-trigger"`. A closable default trigger holds its children in `data-slot="tabs-label"`, then the mark, `data-slot="tabs-close"`.
+- Trigger: `data-state` (`active` or `inactive`), `data-disabled`, `data-closable`; the default `<button>` has `data-slot="tabs-trigger"`; in a `line` list it draws the focus ring on its `::before`. A closable default trigger holds its children in `data-slot="tabs-label"`, then the mark, `data-slot="tabs-close"`.
 - Close button for screen readers: `data-slot="tabs-close-button"`.
 - `--palta-tabs-trigger-max` on the root: the widest a closable default trigger grows.
 - Content: `data-slot="tabs-content"`, `data-state`. A `display` set on a panel does not show it while another tab is selected.

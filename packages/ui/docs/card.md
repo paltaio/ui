@@ -231,7 +231,7 @@ One setting, in a `none` section. Give it exactly one of `href`, `control`, `gro
 
 A row is at least 48px tall, with 10px padding above and below and 16px at each inline edge. The title is `--palta-text-body` in `--palta-color-content-primary` at `--palta-weight-regular`; the description is `--palta-text-small` in `--palta-color-content-tertiary`, at most 60ch wide, 2px under it. Both wrap; only a link row's value is cut off. The control, group, action or value sits 16px after the text, centered on the row. A soft `sm` `Select.Trigger` there is as wide as its value, at least 7rem. A `RadioGroup` that is not segmented goes under the text on its inline start, 12px under the description. In a card narrower than 26rem, a Select and every group go under the text the same way, with `tall` or without, and a Select fills the row. Use controls at the Button family's `sm` height: the `sm` Select, the Switch, an `sm` Button.
 
-Every row after the first in its section has a 1px `--palta-color-border-rule` line at its top, 16px in from both ends. A link row reaches the card's edges, and the first and last rows of the card take its corners. A link row fills with `--palta-color-state-hover` on hover, on devices with hover, and draws a 1px `--palta-color-focus` ring inside its box on keyboard focus; the lines on both sides of it hide. The chevron mirrors under `dir="rtl"`.
+Every row after the first in its section has a 1px `--palta-color-border-rule` line at its top, 16px in from both ends. A link row reaches the card's edges, and the first and last rows of the card take its corners. A link row fills with `--palta-color-state-hover` on hover, on devices with hover, and draws the focus ring 2px inside its box on keyboard focus, above the card's edge; the lines on both sides of it hide. The chevron mirrors under `dir="rtl"`.
 
 ## Card.Footer
 
@@ -243,7 +243,7 @@ A card is a visual group: it is not a landmark and has no role, and it never tak
 
 Every control in a `Card.Row` is named by the visible title and described by the description; a link row is named by all of its visible text. Header actions and action-row buttons name the card or the action in full, such as "Edit display name", not "Edit".
 
-In forced colors the fill becomes `Canvas` and the shadows drop out, so the edge is drawn as a 1px `CanvasText` border. A focused link row's ring there sits inside that border, with a 1px gap between them. The hover fill does not show.
+In forced colors the fill becomes `Canvas` and the shadows drop out, so the edge is drawn as a 1px `CanvasText` border. A focused link row's ring there lies over that border. The hover fill does not show.
 
 ## Styling hooks
 

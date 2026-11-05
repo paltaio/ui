@@ -255,9 +255,10 @@
 		border-end-end-radius: var(--palta-radius-lg);
 	}
 
+	/* Above the card's edge, so the ring covers it where they meet. */
 	.palta-card-row[data-kind='link']:focus-visible {
-		outline: 1px solid var(--palta-color-focus);
-		outline-offset: -1px;
+		z-index: 2;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	.palta-card-row[data-kind='link'] {
@@ -281,17 +282,10 @@
 		opacity: 0;
 	}
 
-	/*
-	 * Box shadows drop out in forced colors, so the edge becomes a border. A link row's ring sits
-	 * a pixel inside it, apart from the border it would otherwise cover.
-	 */
+	/* Box shadows drop out in forced colors, so the edge becomes a border. */
 	@media (forced-colors: active) {
 		.palta-card::after {
 			border: 1px solid CanvasText;
-		}
-
-		.palta-card-row[data-kind='link']:focus-visible {
-			outline-offset: -3px;
 		}
 	}
 }

@@ -55,7 +55,6 @@
 
 	a.palta-label-body:focus-visible {
 		border-radius: var(--palta-radius-sm);
-		outline-offset: 1px;
 	}
 
 	@media (hover: hover) {
@@ -116,7 +115,7 @@
 
 	/* Inside the button, so the ring stays off the name before it. */
 	.palta-label-more:focus-visible {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	/* A thin track on the straight part of the bottom edge, as an Attachment's. */

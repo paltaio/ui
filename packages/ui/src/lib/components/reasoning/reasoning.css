@@ -36,7 +36,7 @@
 
 	/* Inside the trigger, so the ring stays off the content below it. */
 	.palta-reasoning-trigger:focus-visible {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	@media (pointer: coarse) {

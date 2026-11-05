@@ -55,7 +55,7 @@
 	}
 
 	.palta-composer-input:has(> .palta-composer-editable:focus-visible) {
-		outline: 2px solid var(--palta-color-focus);
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
 		outline-offset: var(--palta-focus-offset);
 	}
 
@@ -109,8 +109,8 @@
 	}
 
 	.palta-composer-label[data-selected] {
-		outline: 2px solid var(--palta-color-focus);
-		outline-offset: 1px;
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset);
 	}
 
 	.palta-composer-picker {

@@ -92,7 +92,7 @@
 
 	/* Inside the edge, where an ancestor's overflow cannot clip it. */
 	.palta-scroll-area-viewport:focus-visible {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	/*
@@ -100,8 +100,8 @@
 	 * The scrollbars are siblings of the viewport and stay unmasked.
 	 */
 	.palta-scroll-area[data-fade]:has(> .palta-scroll-area-viewport:focus-visible) {
-		outline: 2px solid var(--palta-color-focus);
-		outline-offset: -2px;
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	.palta-scroll-area[data-fade] > .palta-scroll-area-viewport {

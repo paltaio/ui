@@ -82,6 +82,39 @@ describe('resolution', () => {
 		);
 	});
 
+	test('a scale multiplies the dimension of an alias and keeps its unit', async () => {
+		const tokens = resolve(
+			merge(
+				await inlineSteps({
+					width: { $type: 'dimension', $value: { value: 2, unit: 'px' } },
+					inside: { $value: '{width}', $extensions: { 'me.palta.scale': -1 } },
+					wide: {
+						$type: 'dimension',
+						$value: { value: 1.5, unit: 'rem' },
+						$extensions: { 'me.palta.scale': 2 }
+					}
+				}),
+				{}
+			)
+		);
+		expect(tokens.get('inside')).toMatchObject({
+			type: 'dimension',
+			value: { value: -2, unit: 'px' }
+		});
+		expect(tokens.get('wide')).toMatchObject({
+			type: 'dimension',
+			value: { value: 3, unit: 'rem' }
+		});
+	});
+
+	test('a scale on an alias to a number', async () => {
+		const scaled = await inlineSteps({
+			n: { $type: 'number', $value: 2 },
+			a: { $value: '{n}', $extensions: { 'me.palta.scale': 2 } }
+		});
+		expect(() => resolve(merge(scaled, {}))).toThrow('a: me.palta.scale needs a dimension');
+	});
+
 	test('a token defined in two steps', async () => {
 		const steps = inlineSteps(
 			{ twice: { $type: 'number', $value: 1 } },
@@ -111,6 +144,18 @@ describe('parsing rejects', () => {
 
 	test('unsupported group keys', () =>
 		rejects({ g: { $root: { $type: 'number', $value: 1 } } }, 'g: $root is not supported'));
+
+	test('a scale that is not a number', () =>
+		rejects(
+			{
+				a: {
+					$type: 'dimension',
+					$value: { value: 2, unit: 'px' },
+					$extensions: { 'me.palta.scale': '-1' }
+				}
+			},
+			'a: me.palta.scale must be a number'
+		));
 
 	test('a mix with a literal string', () =>
 		rejects(

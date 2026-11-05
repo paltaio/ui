@@ -82,7 +82,7 @@
 
 	/* Inside the edge, where an ancestor's overflow cannot clip it. */
 	.palta-code-block-pre:focus-visible {
-		outline-offset: -2px;
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	/* As wide as its longest line, so its size changes whenever the scroll width does. */

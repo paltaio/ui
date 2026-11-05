@@ -30,8 +30,8 @@
 	}
 
 	.palta-tree-item:focus-visible > .palta-tree-row {
-		outline: 1px solid var(--palta-color-focus);
-		outline-offset: -1px;
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset-inside);
 	}
 
 	.palta-tree-row {

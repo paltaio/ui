@@ -99,6 +99,17 @@ Events tab that stay, with switches for the glide look and the small size.
 		box-shadow: inset 0 -1px 0 var(--palta-color-border-default);
 	}
 
+	/* A panel's bottom corners are the panel's, so its ring nests in them. */
+	.panel :global(.palta-tabs-content) {
+		border-end-start-radius: var(--palta-radius-lg);
+		border-end-end-radius: var(--palta-radius-lg);
+	}
+
+	/* A focused panel's ring takes the place of the divider above it. */
+	.panel:has(:global(.palta-tabs-content:focus-visible)) .header {
+		box-shadow: none;
+	}
+
 	.header.glide {
 		padding: var(--palta-space-2);
 	}

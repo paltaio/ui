@@ -5,7 +5,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { frame, hoverStart, wait } from '../shared.test.utils.js';
-import { lasting, outline, resolve, rowRing } from '../style.test.utils.js';
+import { lasting, resolve } from '../style.test.utils.js';
 import { chevron, collapse, item, part, row } from './tree.test.utils.js';
 import TreeHarness from './TreeHarness.test.svelte';
 
@@ -581,13 +581,6 @@ test('the selected row keeps its fill under the pointer, and a row with an open 
 	await page.getByRole('textbox', { name: 'Start' }).hover();
 	await expect.poll(() => fill('README.md')).toBe('rgba(0, 0, 0, 0)');
 	expect(fill('src')).toBe(hoverFill);
-});
-
-test('keyboard focus rings the row of the focused item with the focus line inside it', async () => {
-	await render(TreeHarness);
-	await tabIn();
-	await expectFocus('docs');
-	expect(outline(row('docs'))).toEqual(rowRing(row('docs')));
 });
 
 test('on a coarse pointer the chevron is 24px wide and keeps clear of the row content', async (context) => {

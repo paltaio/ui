@@ -38,11 +38,27 @@ lays out the tab list and any buttons in one row over a divider.
 		block-size: 100%;
 	}
 
+	.panel :global(.panel-header > .palta-tabs-bar) {
+		flex: 1 1 0;
+		min-inline-size: 0;
+	}
+
 	.panel :global(.panel-header) {
 		display: flex;
 		align-items: center;
 		gap: var(--palta-space-1);
 		padding-inline-end: var(--palta-space-1);
 		box-shadow: inset 0 -1px 0 var(--palta-color-border-default);
+	}
+
+	/* A panel's bottom corners are the panel's, so its ring nests in them. */
+	.panel :global(.palta-tabs-content) {
+		border-end-start-radius: var(--palta-radius-lg);
+		border-end-end-radius: var(--palta-radius-lg);
+	}
+
+	/* A focused panel's ring takes the place of the divider above it. */
+	.panel:has(:global(.palta-tabs-content:focus-visible)) :global(.panel-header) {
+		box-shadow: none;
 	}
 </style>

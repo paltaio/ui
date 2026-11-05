@@ -261,6 +261,8 @@ In right-to-left text Arrow Left opens and moves in, and Arrow Right closes and 
 
 The rows carry `aria-level`, `aria-setsize`, and `aria-posinset`, a parent `aria-expanded`, the selected row `aria-selected="true"` and the other rows that can be selected `"false"`, and a disabled row `aria-disabled`. A row is `aria-busy` while it loads, and the spinner in place of its chevron is a `Spinner` that announces the loading message. The `empty` or `error` message is a `role="status"` region inside the group, and the row's `aria-describedby` points to it, so the message is the description of the row. A row without `label` is named by its content. A button in a row needs an `aria-label` that names the row.
 
+A focused row, nested or not, draws the focus ring 2px inside its edge.
+
 ## Styling hooks
 
 - `data-slot` on each part: `tree`, `tree-item`, `tree-row`, `tree-chevron`, `tree-content` (the row content), `tree-group`, `tree-empty`, and `tree-error` (the message rows).

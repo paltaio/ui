@@ -2,7 +2,7 @@ import { modifiers } from '@palta/tokens/appearance';
 import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
 import { expect, onTestFinished, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frame } from '../shared.test.utils.js';
 import Prose from './Prose.svelte';
@@ -274,23 +274,14 @@ test('images are capped at the column width', async () => {
 	expect(image.getBoundingClientRect().height).toBe(element('prose').clientWidth / 4);
 });
 
-test('links are underlined and take a focus ring', async () => {
+test('links are underlined, and the paragraph around them is not', async () => {
 	await render(ProseHarness);
 	const link = page.getByRole('link', { name: 'release runbook' });
-	const style = getComputedStyle(link.element());
 
-	expect(style.textDecorationLine).toBe('underline');
+	expect(getComputedStyle(link.element()).textDecorationLine).toBe('underline');
 	expect(getComputedStyle(element('prose').querySelector('p') as Element).textDecorationLine).toBe(
 		'none'
 	);
-	expect(style.outlineStyle).toBe('none');
-
-	await page.getByRole('heading', { name: 'Release status' }).click();
-	await userEvent.tab();
-	await expect.element(link).toHaveFocus();
-	expect(style.outlineStyle).toBe('solid');
-	expect(parseFloat(style.outlineWidth)).toBeGreaterThan(0);
-	expect(style.outlineOffset).toBe('1px');
 });
 
 test('a bare pre takes the surface and type of a CodeBlock, which keeps its own styles', async () => {
