@@ -5,6 +5,7 @@
 @import '../overlay/plain-button.css';
 @import '../motion/enter.css';
 @import '../components/attachment/attachment.css';
+@import '../components/avatar/avatar.css';
 @import '../components/badge/badge.css';
 @import '../components/breadcrumb/breadcrumb.css';
 @import '../components/button/button.css';

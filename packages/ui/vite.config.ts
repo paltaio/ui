@@ -82,6 +82,21 @@ const mouse: BrowserCommand<[options: MouseOptions]> = async ({ page, iframe }, 
 	if (options.button === 'up') await page.mouse.up({ button });
 };
 
+/**
+ * Renders a component exported from the package index on the server, and returns the HTML of
+ * the body for a test to hydrate.
+ */
+const serverRender: BrowserCommand<[name: string, props: Record<string, unknown>]> = async (
+	{ project },
+	name,
+	props
+) => {
+	const { render } = await project.vite.ssrLoadModule('svelte/server');
+	const library = await project.vite.ssrLoadModule('/src/lib/index.ts');
+	if (!library[name]) throw new Error(`the package index exports no ${name}`);
+	return render(library[name], { props }).body;
+};
+
 type Browser = 'chromium' | 'firefox' | 'webkit';
 
 const browserProject = (
@@ -104,7 +119,7 @@ const browserProject = (
 			// Linux and Windows.
 			provider: playwright({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } }),
 			instances: browsers.map((browser) => ({ browser, headless: true })),
-			commands: { emulateReducedMotion, emulateTouch, mouse, touch }
+			commands: { emulateReducedMotion, emulateTouch, mouse, serverRender, touch }
 		},
 		include,
 		exclude,

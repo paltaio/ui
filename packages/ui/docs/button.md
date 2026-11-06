@@ -22,7 +22,7 @@ import { iconBack, iconDown, iconEdit, iconForward } from '@palta/ui/icons';
 | -------------- | -------------------------------------------- | ----------- | ------------------------------------------------------------ |
 | `variant`      | `'primary' \| 'soft' \| 'ghost' \| 'danger'` | `'soft'`    | Inside a `ButtonGroup`, the group's variant applies instead  |
 | `size`         | `'sm' \| 'md'`                               | `'md'`      | 28px and 32px tall. Inside a group, the group's size applies |
-| `icon`         | icon data                                    |             | Shown before the children                                    |
+| `icon`         | icon data or `Snippet`                       |             | Shown before the children                                    |
 | `disabled`     | `boolean`                                    | `false`     |                                                              |
 | `loading`      | `boolean`                                    | `false`     | See below                                                    |
 | `loadingLabel` | `string`                                     | `'Loading'` | Description while loading, from the `loading` message        |
@@ -34,7 +34,7 @@ Variants: `primary` for the one main action of a view, `soft` for everything els
 
 ### Icon only
 
-With `icon` and no children the button is square, and it needs `aria-label` or `aria-labelledby`. In development a missing name logs a warning.
+With `icon` and no children the button is square, and it needs `aria-label` or `aria-labelledby`. In development a missing name logs a warning. A snippet `icon`, such as a decorative `Avatar` at `size="sm"`, sets its own size.
 
 ### Loading
 

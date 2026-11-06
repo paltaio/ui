@@ -15,6 +15,7 @@ declare module 'vitest/browser' {
 		emulateReducedMotion: (reduce: boolean) => Promise<void>;
 		emulateTouch: (touch: boolean) => Promise<boolean>;
 		mouse: (options: MouseOptions) => Promise<void>;
+		serverRender: (name: string, props: Record<string, unknown>) => Promise<string>;
 		touch: (options: TouchOptions) => Promise<boolean>;
 	}
 }

@@ -1,0 +1,184 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * Avatar, and the "+N" chip of a group, which has the look of an avatar's initials.
+	 *
+	 * --palta-avatar-ring: the ring around each avatar in a group and the base under it. Defaults
+	 * to the canvas color; a host on another surface sets its own.
+	 */
+	:is(.palta-avatar, .palta-avatar-more, .palta-avatar-group)[data-size='xs'] {
+		--palta-avatar-size: 16px;
+		--palta-avatar-text: 9px;
+		--palta-avatar-icon: 10px;
+		--palta-avatar-square: var(--palta-radius-sm);
+		--palta-avatar-pad: 2px;
+	}
+
+	:is(.palta-avatar, .palta-avatar-more, .palta-avatar-group)[data-size='sm'] {
+		--palta-avatar-size: 20px;
+		--palta-avatar-text: 9px;
+		--palta-avatar-icon: 12px;
+		--palta-avatar-square: var(--palta-radius-sm);
+		--palta-avatar-pad: 2px;
+	}
+
+	:is(.palta-avatar, .palta-avatar-more, .palta-avatar-group)[data-size='md'] {
+		--palta-avatar-size: var(--palta-control-md);
+		--palta-avatar-text: var(--palta-text-caption);
+		--palta-avatar-icon: var(--palta-icon-md);
+		--palta-avatar-square: var(--palta-radius-md);
+		--palta-avatar-pad: 4px;
+	}
+
+	:is(.palta-avatar, .palta-avatar-more, .palta-avatar-group)[data-size='lg'] {
+		--palta-avatar-size: 40px;
+		--palta-avatar-text: var(--palta-text-body);
+		--palta-avatar-icon: 20px;
+		--palta-avatar-square: var(--palta-radius-md);
+		--palta-avatar-pad: 4px;
+	}
+
+	:is(.palta-avatar, .palta-avatar-more)[data-variant='soft'] {
+		--palta-avatar-fill: var(--palta-color-tone-neutral-tint);
+		--palta-avatar-ink: var(--palta-color-content-primary);
+		--palta-avatar-edge: transparent;
+		--palta-avatar-image-edge: var(--palta-color-border-subtle);
+	}
+
+	:is(.palta-avatar, .palta-avatar-more)[data-variant='outline'] {
+		--palta-avatar-fill: transparent;
+		--palta-avatar-ink: var(--palta-color-content-secondary);
+		--palta-avatar-edge: var(--palta-color-border-default);
+		--palta-avatar-image-edge: var(--palta-color-border-default);
+	}
+
+	.palta-avatar,
+	.palta-avatar-more {
+		position: relative;
+		display: inline-grid;
+		flex: none;
+		place-items: center;
+		inline-size: var(--palta-avatar-size);
+		block-size: var(--palta-avatar-size);
+		border-radius: var(--palta-radius-full);
+		background-color: var(--palta-avatar-fill);
+		color: var(--palta-avatar-ink);
+		font-family: var(--palta-font-sans);
+		font-size: var(--palta-avatar-text);
+		font-weight: var(--palta-weight-medium);
+		line-height: 1;
+		white-space: nowrap;
+		vertical-align: middle;
+	}
+
+	.palta-avatar[data-shape='square'],
+	.palta-avatar[data-shape='square'] + .palta-avatar-more {
+		border-radius: var(--palta-avatar-square);
+	}
+
+	/* The edge paints over the image's outer pixel, so a picture the color of the surface keeps it. */
+	:is(.palta-avatar, .palta-avatar-more)::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px var(--palta-avatar-edge);
+		pointer-events: none;
+	}
+
+	.palta-avatar[data-status='loaded']::after {
+		box-shadow: inset 0 0 0 1px var(--palta-avatar-image-edge);
+	}
+
+	/* Laid out while it loads, so decoding and a lazy load run, and shown once it has loaded. */
+	.palta-avatar > img {
+		position: absolute;
+		inset: 0;
+		inline-size: 100%;
+		block-size: 100%;
+		border-radius: inherit;
+		object-fit: cover;
+	}
+
+	.palta-avatar:not([data-status='loaded']) > img {
+		opacity: 0;
+	}
+
+	.palta-avatar > .palta-icon {
+		inline-size: var(--palta-avatar-icon);
+		block-size: var(--palta-avatar-icon);
+	}
+
+	/* Centers the capitals rather than the line box. */
+	@supports (text-box: trim-both cap alphabetic) {
+		.palta-avatar-initials {
+			text-box: trim-both cap alphabetic;
+		}
+	}
+
+	.palta-avatar-more {
+		inline-size: auto;
+		min-inline-size: var(--palta-avatar-size);
+		padding-inline: var(--palta-avatar-pad);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.palta-avatar-group {
+		display: inline-flex;
+		align-items: center;
+		isolation: isolate;
+	}
+
+	/* Each one covers the end quarter of the one before it. */
+	.palta-avatar-group > * + * {
+		margin-inline-start: calc(var(--palta-avatar-size) * -0.25);
+	}
+
+	.palta-avatar-group > :is(.palta-avatar, .palta-avatar-more) {
+		background-color: var(--palta-avatar-ring, var(--palta-color-surface-canvas));
+		box-shadow: 0 0 0 2px var(--palta-avatar-ring, var(--palta-color-surface-canvas));
+	}
+
+	/* The tint over an opaque base, so the avatar under it never shows through. */
+	.palta-avatar-group > :is(.palta-avatar, .palta-avatar-more)[data-variant='soft'] {
+		background-image: linear-gradient(var(--palta-avatar-fill), var(--palta-avatar-fill));
+	}
+
+	/*
+	 * On a circle the dot's center sits on the circle at 45 degrees: half the dot (3px) less
+	 * r (1 - 1/sqrt(2)) for the avatar's radius r.
+	 */
+	.palta-count-anchor:has(> .palta-avatar[data-shape='circle'][data-size='xs']) > .palta-count-dot {
+		--palta-count-badge-pull: 0.66px;
+	}
+
+	.palta-count-anchor:has(> .palta-avatar[data-shape='circle'][data-size='sm']) > .palta-count-dot {
+		--palta-count-badge-pull: 0.07px;
+	}
+
+	.palta-count-anchor:has(> .palta-avatar[data-shape='circle'][data-size='md']) > .palta-count-dot {
+		--palta-count-badge-pull: -1.69px;
+	}
+
+	.palta-count-anchor:has(> .palta-avatar[data-shape='circle'][data-size='lg']) > .palta-count-dot {
+		--palta-count-badge-pull: -2.86px;
+	}
+
+	/* box-shadow computes to none in forced colors, so the avatar keeps its own colors. */
+	@media (forced-colors: active) {
+		:is(.palta-avatar, .palta-avatar-more)[data-variant] {
+			--palta-avatar-ring: Canvas;
+			--palta-avatar-fill: Canvas;
+			--palta-avatar-ink: CanvasText;
+			--palta-avatar-edge: CanvasText;
+			--palta-avatar-image-edge: CanvasText;
+
+			forced-color-adjust: none;
+		}
+
+		.palta-avatar-group > :is(.palta-avatar, .palta-avatar-more)[data-variant='soft'] {
+			background-image: none;
+		}
+	}
+}

@@ -1,5 +1,7 @@
 /** English text for every built-in string palta components render. */
 export const defaultMessages = {
+	/** Name of the "+N" chip of an avatar group. `{count}` is N, already formatted. */
+	avatarMore: '{count} more',
 	breadcrumb: 'Breadcrumb',
 	/** `{count}` is the number of items in the menu, always 2 or more. */
 	breadcrumbMore: 'Show {count} more',

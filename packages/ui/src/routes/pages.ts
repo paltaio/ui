@@ -51,6 +51,7 @@ import {
 	iconTile,
 	iconTopology,
 	iconUpdown,
+	iconUser,
 	iconWindow,
 	type IconData
 } from '#lib/icons/index.js';
@@ -77,6 +78,7 @@ const entries: Record<PageId, Entry> = {
 	'/': { label: 'Overview', icon: iconHome },
 	'/alert-dialog': { label: 'AlertDialog', icon: iconAlert },
 	'/attachments': { label: 'Attachments', icon: iconAttach },
+	'/avatar': { label: 'Avatar', icon: iconUser },
 	'/badge': { label: 'Badge', icon: iconTag },
 	'/breadcrumb': { label: 'Breadcrumb', icon: iconChevron },
 	'/button': { label: 'Button', icon: iconClick },

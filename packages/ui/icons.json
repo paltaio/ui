@@ -135,6 +135,7 @@
 	"updown": "ph:caret-up-down",
 	"upgrade": "ph:arrow-circle-up",
 	"upload": "ph:upload-simple",
+	"user": "ph:user",
 	"view": "ph:funnel-simple",
 	"warning": "ph:warning-circle-fill",
 	"window": "ph:app-window",

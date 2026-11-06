@@ -36,6 +36,14 @@ export { default as CountAnchor } from './components/count-badge/CountAnchor.sve
 export { default as CountBadge } from './components/count-badge/CountBadge.svelte';
 export { default as CountDot } from './components/count-badge/CountDot.svelte';
 export type { CountBadgeTone, CountDotTone } from './components/count-badge/types.js';
+export { default as Avatar } from './components/avatar/Avatar.svelte';
+export { default as AvatarGroup } from './components/avatar/AvatarGroup.svelte';
+export type {
+	AvatarShape,
+	AvatarSize,
+	AvatarStatus,
+	AvatarVariant
+} from './components/avatar/types.js';
 export { default as Marker } from './components/marker/Marker.svelte';
 export { default as Breadcrumb } from './components/breadcrumb/Breadcrumb.svelte';
 export type {

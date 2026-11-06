@@ -196,6 +196,20 @@ test('an icon without children is square at every size', async () => {
 	}
 });
 
+test('a snippet icon with no children renders, and the button is icon-only and square', async () => {
+	const picture = createRawSnippet(() => ({
+		render: () =>
+			'<span data-testid="picture" style="display: block; inline-size: 20px; block-size: 20px"></span>'
+	}));
+	await render(Button, { icon: picture, 'aria-label': 'Account' });
+	const button = page.getByRole('button', { name: 'Account', exact: true }).element();
+	const { width, height } = button.getBoundingClientRect();
+
+	expect(button.querySelector('[data-testid="picture"]')).not.toBeNull();
+	expect(button.hasAttribute('data-icon-only')).toBe(true);
+	expect(width).toBe(height);
+});
+
 test('the spinner takes the place of the icon while loading', async () => {
 	await render(Button, { icon: iconEdit, loading: true, 'aria-label': 'Edit' });
 	const icons = page

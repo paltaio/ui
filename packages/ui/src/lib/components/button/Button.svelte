@@ -1,7 +1,8 @@
 <!--
 @component
 Renders a `<button type="button">`, or an `<a>` when `href` is set.
-With `icon` and no children the button is square and needs an `aria-label`.
+With `icon` and no children the button is square and needs an `aria-label`. A snippet `icon`, such
+as an `Avatar`, sets its own size.
 -->
 <script lang="ts">
 	import { DEV } from 'esm-env';
@@ -25,8 +26,11 @@ With `icon` and no children the button is square and needs an `aria-label`.
 		variant?: ButtonVariant;
 		/** Defaults to `md`. Inside a `ButtonGroup` the group's size applies instead. */
 		size?: ButtonSize;
-		/** Shown before the children. The spinner replaces it while loading. */
-		icon?: IconData;
+		/**
+		 * Shown before the children: icon data, or a snippet that sizes its own content, such as an
+		 * `Avatar`. The spinner replaces it while loading.
+		 */
+		icon?: IconData | Snippet;
 		disabled?: boolean;
 		/**
 		 * Shows a spinner, sets `aria-busy`, adds `loadingLabel` to the description, and ignores
@@ -115,6 +119,8 @@ With `icon` and no children the button is square and needs an `aria-label`.
 		<span id={loadingId} data-slot="button-loading" hidden>
 			{loadingLabel ?? config.messages.loading}
 		</span>
+	{:else if typeof icon === 'function'}
+		{@render icon()}
 	{:else if icon}
 		<Icon {icon} />
 	{/if}
