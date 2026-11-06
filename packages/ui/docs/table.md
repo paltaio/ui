@@ -248,6 +248,8 @@ A `DropdownMenu` in a `Table.Cell` with `actions`, opened from a small ghost ico
 
 The actions column is as wide as its content, which sits at the end edge. With a mouse or trackpad, the content of an actions cell shows while the pointer is over the row, while a control in the row has keyboard focus, while a control in the cell has focus, and while a menu opened from the cell is open. On touch screens it always shows. While a menu opened from a row is open, the row keeps the hover fill.
 
+A row can also be the area of a `ContextMenu`, through its trigger's `child`: `<Table.Row {...props}>`. While that menu is open the row keeps the hover fill and has a 1px edge, the lines above and below it are hidden, and a selected row keeps its selected fill and lit top. See [ContextMenu](context-menu.md).
+
 ### No results
 
 `Table.Empty` in place of the rows, with a message and an action. It spans every column of the header:

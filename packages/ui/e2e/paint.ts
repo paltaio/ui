@@ -187,3 +187,18 @@ export async function colorAt(page: Page, point: Point) {
 	const clip = { x: Math.floor(point.x), y: Math.floor(point.y), width: 1, height: 1 };
 	return (await capture(page, clip)).data.slice(0, 3);
 }
+
+/** The relative luminance of an sRGB pixel, from 0 for black to 1 for white. Alpha is ignored. */
+export function luminance(rgb: number[]) {
+	const [r, g, b] = rgb.slice(0, 3).map((byte) => {
+		const c = byte / 255;
+		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The contrast ratio of two sRGB pixels, from 1 to 21. */
+export function contrast(a: number[], b: number[]) {
+	const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+	return (high + 0.05) / (low + 0.05);
+}

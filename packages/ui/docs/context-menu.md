@@ -3,7 +3,7 @@
 `ContextMenu` is the menu a right-click, a long press, or the keyboard's menu key opens over an area such as a table row, a file, or a message, with actions for the thing under the pointer. Its parts are `ContextMenu.Root`, `ContextMenu.Trigger`, and `ContextMenu.Content`, and the items of `DropdownMenu` under the same names: `ContextMenu.Item`, `ContextMenu.CheckboxItem`, `ContextMenu.RadioGroup`, `ContextMenu.RadioItem`, `ContextMenu.Label`, `ContextMenu.Separator`, `ContextMenu.Group`, `ContextMenu.Sub`, `ContextMenu.SubTrigger`, and `ContextMenu.SubContent`.
 
 ```js
-import { Button, ContextMenu, DropdownMenu } from '@palta/ui';
+import { Button, ContextMenu, DropdownMenu, ListRow, Message, Table } from '@palta/ui';
 import { iconArchive, iconMore, iconPin } from '@palta/ui/icons';
 ```
 
@@ -11,7 +11,7 @@ Nothing on the page shows that a context menu is there, so put every action in i
 
 ## Examples
 
-A table row as the area, through the `child` snippet, with a menu button that opens the same items:
+A `Table.Row` as the area, through the `child` snippet, with a menu button that opens the same items:
 
 ```svelte
 {#snippet items()}
@@ -22,9 +22,9 @@ A table row as the area, through the `child` snippet, with a menu button that op
 <ContextMenu.Root>
 	<ContextMenu.Trigger>
 		{#snippet child({ props })}
-			<tr {...props}>
-				<td>web-01</td>
-				<td>
+			<Table.Row {...props}>
+				<Table.Cell>web-01</Table.Cell>
+				<Table.Cell actions>
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
 							{#snippet child({ props })}
@@ -39,13 +39,17 @@ A table row as the area, through the `child` snippet, with a menu button that op
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end">{@render items()}</DropdownMenu.Content>
 					</DropdownMenu.Root>
-				</td>
-			</tr>
+				</Table.Cell>
+			</Table.Row>
 		{/snippet}
 	</ContextMenu.Trigger>
 	<ContextMenu.Content aria-label="Actions for web-01">{@render items()}</ContextMenu.Content>
 </ContextMenu.Root>
 ```
+
+`props` go to any element, or to a component that spreads the attributes it does not take onto its element, as `Table.Row`, `ListRow` and `Message.Root` do: `<ListRow {...props} title="web-01" />`, `<Message.Root {...props}>`.
+
+While its menu is open, the area has the hover fill and a 1px edge inside it, with 6px corners. An area with a fill or a radius of its own keeps it, and the edge shows on every area. For a table row use a `Table.Row`, which draws the fill and the edge on its cells; engines differ on painting them on a plain `<tr>`. The lines above and below a `Table.Row` target are hidden, and a selected row keeps its selected fill and lit top; a selected `ListRow` does too.
 
 The items, groups, and submenus are the `DropdownMenu` parts, and take the same props; see `DropdownMenu`.
 
@@ -57,7 +61,9 @@ Areas nest: a message inside a transcript opens the message's menu, and the spac
 		{#each messages as m (m.id)}
 			<ContextMenu.Root finalFocus={() => replyField}>
 				<ContextMenu.Trigger>
-					<Message.Root>...</Message.Root>
+					{#snippet child({ props })}
+						<Message.Root {...props}>...</Message.Root>
+					{/snippet}
 				</ContextMenu.Trigger>
 				<ContextMenu.Content aria-label="Message actions">...</ContextMenu.Content>
 			</ContextMenu.Root>
@@ -88,7 +94,7 @@ The area. Renders a `<div>`, or your own element through `child`. It takes no fo
 | `child`    | `Snippet<[{ props }]>` |         | Renders your own element; spread `props` onto it. Other attributes go unused        |
 | `ref`      | `HTMLElement`          |         | Bindable. The area element, with or without `child`                                 |
 
-`props` holds `data-slot`, `data-state`, `data-disabled`, `data-touch-press`, and an attachment that adds the event listeners.
+`props` holds `data-context-menu-area` (`""`, or `"disabled"` while disabled), `data-state`, `data-touch-press`, and an attachment that adds the event listeners. The `<div>` also has `data-slot="context-menu-trigger"` and `data-disabled` when disabled.
 
 ## ContextMenu.Content
 
@@ -122,6 +128,7 @@ The content has `role="menu"` and takes its name from `aria-label` or `aria-labe
 
 ## Styling hooks
 
-- Area: `data-slot="context-menu-trigger"`, `data-state="open"` or `"closed"`, `data-disabled` when disabled, and `data-touch-press` while a touch or pen press is held on it.
+- Area: `data-context-menu-area`, `"disabled"` when disabled; `data-state="open"` or `"closed"`; `data-touch-press` while a touch or pen press is held on it. The `<div>` adds `data-slot="context-menu-trigger"` and `data-disabled`.
+- Open area: the fill `--palta-color-state-hover`, a `--palta-radius-md` radius, and `box-shadow: inset 0 0 0 1px var(--palta-context-menu-target-edge)`. Every area sets `--palta-context-menu-target-edge`, so a component's own rules can draw the edge. Forced colors drop the shadow, and a 1px `Highlight` outline inside the area's box takes the edge's place.
 - Content: `data-slot="context-menu-content"`, `data-state`, and `data-side` and `data-align` with the corner it ends at.
 - Items, groups, labels, separators, and submenus have the `DropdownMenu` slots and look.

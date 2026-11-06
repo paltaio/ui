@@ -2,11 +2,12 @@ import { expect, test, type Locator } from '@playwright/test';
 import { waitForAnimations } from './animation.js';
 import { openForced, probe, still } from './forced-colors.js';
 import { blur, example, open } from './gallery.js';
+import { luminance } from './paint.js';
 import { pixels } from './tokens.js';
 
 /**
- * The relative luminance, from 0 for black to 1 for white, of the element's fill as it shows over
- * its ancestors, up to the first one with an opaque fill, and the white of the page below them.
+ * The sRGB pixel of the element's fill as it shows over its ancestors, up to the first one with an
+ * opaque fill, and the white of the page below them.
  */
 const fill = (target: Locator) =>
 	target.evaluate((node) => {
@@ -26,11 +27,7 @@ const fill = (target: Locator) =>
 			context.fillStyle = color;
 			context.fillRect(0, 0, 1, 1);
 		}
-		const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((byte) => {
-			const c = byte / 255;
-			return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-		});
-		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		return [...context.getImageData(0, 0, 1, 1).data];
 	});
 
 test.beforeEach(async ({ page }) => {
@@ -50,7 +47,7 @@ test('a pressed soft Toggle is lighter than a hovered one', async ({ page }) => 
 	await blur(page);
 	await waitForAnimations(filter);
 	const pressed = await fill(filter);
-	expect((pressed + 0.05) / (hovered + 0.05)).toBeGreaterThanOrEqual(1.2);
+	expect((luminance(pressed) + 0.05) / (luminance(hovered) + 0.05)).toBeGreaterThanOrEqual(1.2);
 });
 
 test('in forced colors a pressed soft or ghost Toggle looks different from when it is not pressed', async ({

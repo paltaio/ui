@@ -1,5 +1,6 @@
 import { test, expect, type JSHandle, type Page } from '@playwright/test';
 import { open, pages } from './gallery.js';
+import { contrast } from './paint.js';
 
 const start = new Date('2026-06-01T12:00:00Z');
 /** Before `start`, so the clock never runs past the pause between installing and pausing. */
@@ -82,8 +83,8 @@ interface Ring {
 	clipped: string | null;
 	/** A ring drawn inside the edge of an item that is not listed as flush. */
 	strayInside: boolean;
-	/** For a ring inside an accent or danger fill: the fill and the ring's contrast against it. */
-	onFill: { fill: string; ratio: number } | null;
+	/** For a ring inside an accent or danger fill: the fill, and the pixels of the ring and the fill. */
+	onFill: { fill: string; ring: number[]; under: number[] } | null;
 }
 
 interface Stop {
@@ -197,13 +198,6 @@ const stop = (
 				}
 				return [...canvas.getImageData(0, 0, 1, 1).data];
 			};
-			const luminance = (rgb: number[]) => {
-				const [r, g, b] = rgb.slice(0, 3).map((byte) => {
-					const c = byte / 255;
-					return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-				});
-				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-			};
 			/** The first background color that paints, from `el` out. */
 			const backdrop = (el: Element) => {
 				for (let n: Element | null = el; n; n = n.parentElement) {
@@ -272,12 +266,7 @@ const stop = (
 				let onFill: Ring['onFill'] = null;
 				const fill = flushItem && !forced ? backdrop(el) : null;
 				if (fill && fillColors.has(fill)) {
-					const [ring, under] = [
-						luminance(paint(fill, style.outlineColor)),
-						luminance(paint(fill))
-					];
-					const ratio = (Math.max(ring, under) + 0.05) / (Math.min(ring, under) + 0.05);
-					onFill = { fill, ratio: Math.round(ratio * 100) / 100 };
+					onFill = { fill, ring: paint(fill, style.outlineColor), under: paint(fill) };
 				}
 				const out = offset + parseFloat(style.outlineWidth);
 				// Focus scrolls the element only just into view, so the ring is centered first: what
@@ -375,10 +364,13 @@ async function tabThrough(page: Page, inMain: boolean, forced: boolean) {
 				ring.offset !== ring.wantOffset ||
 				// A ring on an accent or danger fill takes a color that stands out on it instead.
 				(!ring.onFill && ring.color !== ring.wantColor);
-			if (!forced && ring.onFill && ring.onFill.ratio < 3) {
-				lines.push(
-					`${focused}${on}: ring ${ring.color} reaches ${ring.onFill.ratio}:1 on ${ring.onFill.fill}`
-				);
+			if (!forced && ring.onFill) {
+				const ratio = Math.round(contrast(ring.onFill.ring, ring.onFill.under) * 100) / 100;
+				if (ratio < 3) {
+					lines.push(
+						`${focused}${on}: ring ${ring.color} reaches ${ratio}:1 on ${ring.onFill.fill}`
+					);
+				}
 			}
 			if (!wrong) continue;
 			lines.push(

@@ -1,13 +1,18 @@
 <script lang="ts">
+	import { SvelteSet } from 'svelte/reactivity';
 	import {
 		Badge,
 		Button,
+		Checkbox,
 		ContextMenu,
 		CopyButton,
 		Dialog,
 		DropdownMenu,
 		Input,
-		Message
+		ListRow,
+		ListRowList,
+		Message,
+		Table
 	} from '#lib';
 	import {
 		iconArchive,
@@ -38,6 +43,12 @@
 		{ name: 'db-01', group: 'billing-api', status: 'Updating', pinned: false, archived: false },
 		{ name: 'cache-01', group: 'edge-cache', status: 'Stopped', pinned: false, archived: true }
 	]);
+
+	const selected = new SvelteSet(['web-02']);
+	const allSelected = $derived(hosts.every((host) => selected.has(host.name)));
+	const someSelected = $derived(!allSelected && hosts.some((host) => selected.has(host.name)));
+
+	let currentHost = $state('web-02');
 
 	interface SharedFile {
 		name: string;
@@ -145,9 +156,9 @@
 	</DropdownMenu.Trigger>
 {/snippet}
 
-{#snippet hostButton(host: Host)}
+{#snippet hostButton(host: Host, label = `Actions for ${host.name}`)}
 	<DropdownMenu.Root>
-		{@render menuButton(`Actions for ${host.name}`)}
+		{@render menuButton(label)}
 		<DropdownMenu.Content align="end">{@render hostItems(host)}</DropdownMenu.Content>
 	</DropdownMenu.Root>
 {/snippet}
@@ -162,60 +173,21 @@
 <ComponentPage
 	name="ContextMenu"
 	doc="context-menu"
-	imports={['Button', 'ContextMenu', 'DropdownMenu']}
+	imports={[
+		'Badge',
+		'Button',
+		'Checkbox',
+		'ContextMenu',
+		'CopyButton',
+		'Dialog',
+		'DropdownMenu',
+		'Input',
+		'ListRow',
+		'ListRowList',
+		'Message',
+		'Table'
+	]}
 >
-	<Example title="Table rows" align="start">
-		<table>
-			<thead>
-				<tr>
-					<th scope="col">Host</th>
-					<th scope="col">Group</th>
-					<th scope="col">Status</th>
-					<th scope="col"><span class="visually-hidden">Actions</span></th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each hosts as host (host.name)}
-					<ContextMenu.Root>
-						<ContextMenu.Trigger>
-							{#snippet child({ props })}
-								<tr {...props} class={{ archived: host.archived }}>
-									<td>
-										<span class="cell">
-											<span class="name">{host.name}</span>
-											{#if host.pinned}<span class="meta">Pinned</span>{/if}
-											{#if host.archived}<Badge>Archived</Badge>{/if}
-										</span>
-									</td>
-									<td class="meta">{host.group}</td>
-									<td class="meta">{host.status}</td>
-									<td class="end">
-										{@render hostButton(host)}
-									</td>
-								</tr>
-							{/snippet}
-						</ContextMenu.Trigger>
-						<ContextMenu.Content aria-label={`Actions for ${host.name}`}>
-							{@render hostItems(host)}
-						</ContextMenu.Content>
-					</ContextMenu.Root>
-				{/each}
-			</tbody>
-		</table>
-	</Example>
-
-	<Example title="Disabled area" align="start">
-		<ContextMenu.Root>
-			<ContextMenu.Trigger disabled class="host-area">
-				<span class="name">web-03</span>
-				<span class="meta">Locked. Right-click shows the browser's menu.</span>
-			</ContextMenu.Trigger>
-			<ContextMenu.Content aria-label="Actions for web-03">
-				<ContextMenu.Item>Restart</ContextMenu.Item>
-			</ContextMenu.Content>
-		</ContextMenu.Root>
-	</Example>
-
 	<Example title="Transcript" align="start">
 		<div class="transcript">
 			<ContextMenu.Root>
@@ -224,22 +196,24 @@
 						{#each notes as note (note.id)}
 							<ContextMenu.Root finalFocus={() => replyField}>
 								<ContextMenu.Trigger>
-									<Message.Root>
-										<Message.Header>
-											<Message.Author>{note.author}</Message.Author>
-										</Message.Header>
-										<Message.Body>{note.text}</Message.Body>
-										<Message.Actions>
-											<CopyButton value={note.text} />
-											<Button
-												size="sm"
-												variant="ghost"
-												icon={iconComment}
-												aria-label="Quote in reply"
-												onclick={() => quote(note)}
-											/>
-										</Message.Actions>
-									</Message.Root>
+									{#snippet child({ props })}
+										<Message.Root {...props}>
+											<Message.Header>
+												<Message.Author>{note.author}</Message.Author>
+											</Message.Header>
+											<Message.Body>{note.text}</Message.Body>
+											<Message.Actions>
+												<CopyButton value={note.text} />
+												<Button
+													size="sm"
+													variant="ghost"
+													icon={iconComment}
+													aria-label="Quote in reply"
+													onclick={() => quote(note)}
+												/>
+											</Message.Actions>
+										</Message.Root>
+									{/snippet}
 								</ContextMenu.Trigger>
 								<ContextMenu.Content aria-label="Message actions">
 									<ContextMenu.Item
@@ -275,10 +249,77 @@
 				</ContextMenu.Content>
 			</ContextMenu.Root>
 		</div>
-		<p class="hint">
-			A message opens its own menu, and the space around the messages opens the transcript's. The
-			reply field keeps the browser's menu, with cut, copy, and paste.
-		</p>
+	</Example>
+
+	<Example title="Table rows" align="start">
+		<div class="table-frame">
+			<Table.Root aria-label="Hosts">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>
+							<Checkbox
+								aria-label="Select all hosts"
+								checked={allSelected}
+								indeterminate={someSelected}
+								onCheckedChange={(on) => {
+									if (on) for (const host of hosts) selected.add(host.name);
+									else selected.clear();
+								}}
+							/>
+						</Table.Head>
+						<Table.Head>Host</Table.Head>
+						<Table.Head>Group</Table.Head>
+						<Table.Head>Status</Table.Head>
+						<Table.Head actions>Actions</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each hosts as host (host.name)}
+						<ContextMenu.Root>
+							<ContextMenu.Trigger>
+								{#snippet child({ props })}
+									<Table.Row {...props} selected={selected.has(host.name)}>
+										<Table.Cell>
+											<Checkbox
+												aria-label={`Select ${host.name}`}
+												checked={selected.has(host.name)}
+												onCheckedChange={(on) =>
+													on ? selected.add(host.name) : selected.delete(host.name)}
+											/>
+										</Table.Cell>
+										<Table.Cell>
+											<span class="cell">
+												<span class={['name', host.archived && 'archived']}>{host.name}</span>
+												{#if host.pinned}<span class="meta">Pinned</span>{/if}
+												{#if host.archived}<Badge>Archived</Badge>{/if}
+											</span>
+										</Table.Cell>
+										<Table.Cell>{host.group}</Table.Cell>
+										<Table.Cell>{host.status}</Table.Cell>
+										<Table.Cell actions>{@render hostButton(host)}</Table.Cell>
+									</Table.Row>
+								{/snippet}
+							</ContextMenu.Trigger>
+							<ContextMenu.Content aria-label={`Actions for ${host.name}`}>
+								{@render hostItems(host)}
+							</ContextMenu.Content>
+						</ContextMenu.Root>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</div>
+	</Example>
+
+	<Example title="Disabled area" align="start">
+		<ContextMenu.Root>
+			<ContextMenu.Trigger disabled class="host-area">
+				<span class="name">web-03</span>
+				<span class="meta">Locked. Right-click shows the browser's menu.</span>
+			</ContextMenu.Trigger>
+			<ContextMenu.Content aria-label="Actions for web-03">
+				<ContextMenu.Item>Restart</ContextMenu.Item>
+			</ContextMenu.Content>
+		</ContextMenu.Root>
 	</Example>
 
 	<Example title="File list" align="start">
@@ -309,6 +350,31 @@
 			Nothing on the page shows that a context menu is there, so each row's button opens the same
 			actions.
 		</p>
+	</Example>
+
+	<Example title="List rows" align="start">
+		<ListRowList label="Hosts" class="host-list">
+			{#each hosts as host (host.name)}
+				<ContextMenu.Root>
+					<ContextMenu.Trigger>
+						{#snippet child({ props })}
+							<ListRow
+								{...props}
+								title={host.name}
+								description={host.group}
+								selected={currentHost === host.name}
+								onSelect={() => (currentHost = host.name)}
+							>
+								{#snippet actions()}{@render hostButton(host, `More for ${host.name}`)}{/snippet}
+							</ListRow>
+						{/snippet}
+					</ContextMenu.Trigger>
+					<ContextMenu.Content aria-label={`Actions for ${host.name}`}>
+						{@render hostItems(host)}
+					</ContextMenu.Content>
+				</ContextMenu.Root>
+			{/each}
+		</ListRowList>
 	</Example>
 
 	<Example title="In a dialog">
@@ -350,34 +416,11 @@
 		line-height: var(--palta-leading-small);
 	}
 
-	table {
+	.table-frame {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		inline-size: 100%;
-		max-inline-size: calc(var(--palta-space-12) * 10);
-		border-collapse: collapse;
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
-	}
-
-	th {
-		color: var(--palta-color-content-tertiary);
-		font-weight: var(--palta-weight-medium);
-		text-align: start;
-	}
-
-	th,
-	td {
-		padding-block: var(--palta-space-1);
-		padding-inline: 0 var(--palta-space-4);
-		box-shadow: inset 0 -1px 0 var(--palta-color-border-subtle);
-	}
-
-	td {
-		block-size: var(--palta-row-h);
-	}
-
-	td.end {
-		padding-inline-end: 0;
-		text-align: end;
+		max-inline-size: calc(var(--palta-space-12) * 12);
 	}
 
 	.cell {
@@ -392,7 +435,7 @@
 		line-height: var(--palta-leading-mono);
 	}
 
-	tr.archived .name {
+	.name.archived {
 		color: var(--palta-color-content-tertiary);
 	}
 
@@ -400,6 +443,11 @@
 		color: var(--palta-color-content-tertiary);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
+	}
+
+	:global(.host-list) {
+		inline-size: 100%;
+		max-inline-size: calc(var(--palta-space-12) * 8);
 	}
 
 	.file-list {
@@ -420,16 +468,28 @@
 	}
 
 	.transcript,
-	.transcript > :global([data-slot='context-menu-trigger']) {
+	.transcript > :global([data-context-menu-area]) {
 		display: grid;
-		gap: var(--palta-space-4);
+		gap: var(--palta-space-2);
 		inline-size: 100%;
+	}
+
+	/* Room for the edge outside the reply field, with corners that nest around the field's. */
+	.transcript > :global([data-context-menu-area]) {
+		box-sizing: border-box;
+		padding: var(--palta-space-1);
+		border-radius: calc(var(--palta-radius-md) + var(--palta-space-1));
 	}
 
 	.notes {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
 		gap: var(--palta-space-4);
+	}
+
+	/* Room inside each message for the edge its menu draws while open. */
+	.notes > :global(.palta-message) {
+		padding: var(--palta-space-2) var(--palta-space-3);
 	}
 
 	.reply {
@@ -458,14 +518,5 @@
 		display: flex;
 		justify-content: flex-end;
 		gap: var(--palta-space-2);
-	}
-
-	.visually-hidden {
-		position: absolute;
-		inline-size: 1px;
-		block-size: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 </style>

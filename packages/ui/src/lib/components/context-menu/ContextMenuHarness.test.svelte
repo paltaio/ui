@@ -8,7 +8,8 @@
 		disabled = false,
 		labelledby = false,
 		dropdown = false,
-		inputs = false
+		inputs = false,
+		ownRadius = false
 	}: {
 		onOpenChange?: (open: boolean) => void;
 		/** `areas` adds a second area beside the first; `nested` puts the first inside an outer area. */
@@ -20,6 +21,8 @@
 		dropdown?: boolean;
 		/** Puts a checkbox and a text field in the area. */
 		inputs?: boolean;
+		/** Gives the area a 10px radius of its own, in the components layer. */
+		ownRadius?: boolean;
 	} = $props();
 
 	let clicks = $state(0);
@@ -35,7 +38,7 @@
 
 {#snippet host()}
 	<ContextMenu.Root {onOpenChange}>
-		<ContextMenu.Trigger {disabled} data-testid="area">
+		<ContextMenu.Trigger {disabled} class={ownRadius ? 'own-radius' : undefined} data-testid="area">
 			<div style="display: flex; gap: 8px; align-items: center; padding: 8px">
 				<span data-testid="cell">web-01</span>
 				<button type="button" data-testid="row-button" onclick={() => clicks++}>Open web-01</button>
@@ -99,3 +102,11 @@
 </div>
 
 <p data-testid="clicks">{clicks}</p>
+
+<style>
+	@layer palta.components {
+		:global(.own-radius) {
+			border-radius: 10px;
+		}
+	}
+</style>

@@ -1,6 +1,7 @@
 import { expect, onTestFinished } from 'vitest';
 import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import type { IconData } from '../icons/types.js';
+import type { Point } from '../overlay/floating.svelte.js';
 
 /** The first field of a harness, before the component under test. */
 export const start = () => page.getByRole('textbox', { name: 'Start' });
@@ -59,4 +60,47 @@ export const frame = () => new Promise<number>((resolve) => requestAnimationFram
 /** Waits for `count` animation frames. */
 export async function frames(count: number) {
 	for (let i = 0; i < count; i++) await frame();
+}
+
+/** The middle of an element's box, in whole pixels. */
+export function middle(el: Element): Point {
+	const r = el.getBoundingClientRect();
+	return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
+}
+
+/** Dispatches a pointer event at a point and returns false when a listener prevented it. */
+export function pointer(target: Element, type: string, at: Point, init: PointerEventInit = {}) {
+	return target.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: true,
+			cancelable: true,
+			composed: true,
+			pointerId: 1,
+			isPrimary: true,
+			clientX: at.x,
+			clientY: at.y,
+			...init
+		})
+	);
+}
+
+export const rightButton: PointerEventInit = { pointerType: 'mouse', button: 2, buttons: 2 };
+
+/** A right press, then the `contextmenu` the engine fires on it; false when it was prevented. */
+export function rightClick(target: Element, at: Point = middle(target)) {
+	pointer(target, 'pointerdown', at, rightButton);
+	return pointer(target, 'contextmenu', at, rightButton);
+}
+
+/** Right-clicks the middle of `target` and waits for focus on the context menu named `name`. */
+export async function openContextMenu(target: Element, name: string) {
+	rightClick(target);
+	await expect.element(page.getByRole('menu', { name })).toHaveFocus();
+}
+
+/** The edge color of an open context menu's target, as `el`, an area or a cell in one, reads it. */
+export function targetEdge(el: Element) {
+	const edge = getComputedStyle(el).getPropertyValue('--palta-context-menu-target-edge').trim();
+	expect(edge, 'the area sets --palta-context-menu-target-edge').not.toBe('');
+	return edge;
 }

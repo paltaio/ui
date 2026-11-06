@@ -69,6 +69,10 @@ Set `streaming` while the text arrives. The body ends with a pulsing mark until 
 
 Use `reveal="hover"` for the actions of older messages, and leave the latest message at the default, `reveal="always"`.
 
+### Context menu
+
+A message can be the area of a `ContextMenu`, through its trigger's `child`: `<Message.Root {...props}>`. While that menu is open the message has the hover fill, 6px corners and a 1px edge on its own box; pad the root to give its parts room inside the edge. See [ContextMenu](context-menu.md).
+
 ### Editing
 
 The component has no edit mode. Swap the body's content for a `Textarea` with Save and Cancel, move focus to the text field, and back to the Edit button when the edit ends. Escape in the field cancels; Enter adds a new line:

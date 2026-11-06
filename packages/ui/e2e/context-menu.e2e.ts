@@ -3,10 +3,14 @@ import { frames, waitForStillPage } from './animation.js';
 import { scrollTop } from './dom.js';
 import { blur, example, open } from './gallery.js';
 import { center, line, visibleBox, type Point } from './geometry.js';
+import { openForced, probe } from './forced-colors.js';
+import { colorAt, contrast } from './paint.js';
 import { expectInViewport, inset } from './overlay.js';
 import { Finger, mouseThrough } from './pointer.js';
 
 const contextMenu = (page: Page) => page.locator('[data-slot="context-menu-content"]');
+/** Every context menu area, a plain one or a host component through `child`. */
+const areas = '[data-context-menu-area]';
 const table = (page: Page) => example(page, 'Table rows');
 const row = (page: Page, host: string) => table(page).getByRole('row').filter({ hasText: host });
 /** The host's name in its row, a spot of the row that does nothing on a press. */
@@ -16,15 +20,15 @@ const rowButton = (page: Page, host: string) =>
 	row(page, host).getByRole('button', { name: `Actions for ${host}`, exact: true });
 const transcript = (page: Page) => example(page, 'Transcript');
 /** An area inside another area: a message in the transcript. */
-const message = (page: Page) =>
-	transcript(page)
-		.locator('[data-slot="context-menu-trigger"] [data-slot="context-menu-trigger"]')
-		.first();
+const message = (page: Page) => transcript(page).locator(`${areas} ${areas}`).first();
 
 const round = (p: Point): Point => ({ x: Math.round(p.x), y: Math.round(p.y) });
 
-/** The middle of the element's box, in whole pixels. */
-const middleOf = async (locator: Locator) => round(center(await visibleBox(locator)));
+/** The middle of the element's box, in whole pixels, once it is scrolled into view. */
+async function middleOf(locator: Locator) {
+	await locator.scrollIntoViewIfNeeded();
+	return round(center(await visibleBox(locator)));
+}
 
 async function rightClick(page: Page, p: Point) {
 	await page.mouse.click(p.x, p.y, { button: 'right' });
@@ -258,7 +262,7 @@ test.describe('pointer', () => {
 
 	test('a disabled area and a text field in an area keep the browser menu', async ({ page }) => {
 		await recordContextMenus(page);
-		const disabled = example(page, 'Disabled area').locator('[data-slot="context-menu-trigger"]');
+		const disabled = example(page, 'Disabled area').locator(areas);
 		await rightClick(page, await middleOf(disabled));
 		await expect.poll(() => contextMenus(page), 'disabled area').toEqual([false]);
 		await page.keyboard.press('Escape');
@@ -307,7 +311,7 @@ test.describe('in a dialog', () => {
 		const dialog = page.getByRole('dialog', { name: 'Host details' });
 		await expect(dialog).toBeVisible();
 		await waitForStillPage(page);
-		const area = dialog.locator('[data-slot="context-menu-trigger"]').first();
+		const area = dialog.locator(areas).first();
 		const menu = contextMenu(page);
 
 		await rightClick(page, await middleOf(area));
@@ -359,5 +363,79 @@ test.describe('on a touch screen', { tag: '@touch' }, () => {
 		await frames(page, 2);
 		await expect(menu).toBeVisible();
 		await expect(page.locator('[data-slot="dropdown-menu-content"]')).toHaveCount(0);
+	});
+});
+
+test.describe('forced colors', () => {
+	test('the open area of a table row has a 1px Highlight outline inside its box, in HighlightText on a selected row', async ({
+		page
+	}) => {
+		await openForced(page, '/context-menu');
+		const system = async (color: string) =>
+			(await probe(page, `forced-color-adjust: none; color: ${color}`)).color;
+		const outline = (area: Locator) =>
+			area.evaluate((el) => {
+				const style = getComputedStyle(el);
+				return [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor];
+			});
+		const selected = table(page).locator('[aria-selected="true"]').first();
+		const cases: [string, Locator, string][] = [
+			['table row', row(page, 'web-01'), await system('Highlight')],
+			['selected table row', selected, await system('HighlightText')]
+		];
+
+		for (const [name, area, color] of cases) {
+			await rightClick(page, await middleOf(area));
+			await expect(contextMenu(page), name).toBeFocused();
+			await expect(area, name).toHaveAttribute('data-state', 'open');
+			expect(await outline(area), name).toEqual(['solid', '1px', '-1px', color]);
+			await page.keyboard.press('Escape');
+			await expect(contextMenu(page)).toHaveCount(0);
+		}
+	});
+
+	test('a selected table row and a selected list row, as the open target, show an edge at 3:1 to their fill', async ({
+		page
+	}) => {
+		await openForced(page, '/context-menu');
+		const cases: [string, Locator][] = [
+			['table row', table(page).locator('[aria-selected="true"]').first()],
+			['list row', example(page, 'List rows').locator('[data-selected]').first()]
+		];
+
+		for (const [name, area] of cases) {
+			await area.scrollIntoViewIfNeeded();
+			const r = await visibleBox(area);
+			// Pressed near the end, so the menu opens clear of the top edge where it is read.
+			await rightClick(page, round({ x: r.x + r.width * 0.85, y: r.y + r.height / 2 }));
+			await expect(contextMenu(page), name).toBeFocused();
+			await waitForStillPage(page);
+			const x = r.x + r.width * 0.4;
+			const fill = await colorAt(page, { x, y: r.y + 5 });
+			// The 1px edge lies on the first pixel row inside the box, or across two when it is
+			// fractional.
+			let edge = 1;
+			for (let dy = 0; dy < 3; dy++)
+				edge = Math.max(edge, contrast(await colorAt(page, { x, y: Math.floor(r.y) + dy }), fill));
+			expect(edge, name).toBeGreaterThanOrEqual(3);
+			await page.keyboard.press('Escape');
+			await expect(contextMenu(page)).toHaveCount(0);
+		}
+	});
+
+	test('the header line drops out above a first-row target', async ({ page }) => {
+		await openForced(page, '/context-menu');
+		const head = table(page).getByRole('columnheader').nth(1);
+		const droppedOut = () =>
+			head.evaluate((el) => {
+				const style = getComputedStyle(el);
+				return style.borderBottomWidth === '0px' || style.borderBottomColor === 'rgba(0, 0, 0, 0)';
+			});
+		expect(await droppedOut(), 'drawn while closed').toBe(false);
+
+		await rightClick(page, await middleOf(hostName(page, 'web-01')));
+		await expect(contextMenu(page)).toBeFocused();
+		await expect(row(page, 'web-01')).toHaveAttribute('data-state', 'open');
+		expect(await droppedOut(), 'gone while web-01 is the target').toBe(true);
 	});
 });

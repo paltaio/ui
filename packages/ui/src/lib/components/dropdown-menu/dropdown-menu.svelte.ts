@@ -544,7 +544,7 @@ export class MenuState {
 						this.area &&
 						isSecondaryPress(event) &&
 						target instanceof Element &&
-						target.closest('[data-slot="context-menu-trigger"]') === this.area
+						target.closest('[data-context-menu-area]') === this.area
 					) {
 						return;
 					}

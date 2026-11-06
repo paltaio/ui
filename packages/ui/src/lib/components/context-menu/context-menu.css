@@ -1,13 +1,41 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
-/* A long press on the area opens the menu: it starts no text selection and no iOS link callout. */
 @layer palta.components {
-	[data-slot='context-menu-trigger']:not([data-disabled]) {
+	[data-context-menu-area] {
+		--palta-context-menu-target-edge: color-mix(
+			in oklab,
+			var(--palta-color-border-strong),
+			var(--palta-color-content-primary) 15%
+		);
+	}
+
+	/* A long press on the area opens the menu: it starts no text selection and no iOS link callout. */
+	[data-context-menu-area]:not([data-context-menu-area='disabled']) {
 		-webkit-touch-callout: none;
 	}
 
-	[data-slot='context-menu-trigger'][data-touch-press] {
+	[data-context-menu-area][data-touch-press] {
 		-webkit-user-select: none;
 		user-select: none;
+	}
+
+	/*
+	 * While its menu is open the area keeps the hover fill and a 1px edge inside its box. An area
+	 * with a fill or a radius of its own keeps it; the edge shows on every area.
+	 */
+	:where([data-context-menu-area][data-state='open']) {
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-state-hover);
+	}
+
+	[data-context-menu-area][data-state='open'] {
+		box-shadow: inset 0 0 0 1px var(--palta-context-menu-target-edge);
+	}
+
+	@media (forced-colors: active) {
+		[data-context-menu-area][data-state='open'] {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
 	}
 }

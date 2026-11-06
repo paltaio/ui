@@ -2,7 +2,8 @@
 @component
 The area a right-click, a long press, or the keyboard's menu key opens the menu over. Renders a
 `<div>`. With a `child` snippet it renders nothing itself: spread the snippet's `props` onto an
-element of your own, such as a `<tr>`, and put that element's attributes on it directly.
+element of your own, such as a `Table.Row` for a table row, and put that element's attributes on it
+directly.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
@@ -55,9 +56,8 @@ element of your own, such as a `<tr>`, and put that element's attributes on it d
 	}
 
 	const triggerProps: ContextMenuTriggerChildProps = $derived({
-		'data-slot': 'context-menu-trigger',
+		'data-context-menu-area': disabled ? 'disabled' : '',
 		'data-state': menu.open ? 'open' : 'closed',
-		'data-disabled': disabled ? '' : undefined,
 		'data-touch-press': area.touchPress ? '' : undefined,
 		[attachmentKey]: attach
 	});
@@ -66,7 +66,13 @@ element of your own, such as a `<tr>`, and put that element's attributes on it d
 {#if child}
 	{@render child({ props: triggerProps })}
 {:else}
-	<div {...rest} {...triggerProps} class={className}>
+	<div
+		{...rest}
+		{...triggerProps}
+		class={className}
+		data-slot="context-menu-trigger"
+		data-disabled={disabled ? '' : undefined}
+	>
 		{@render children?.()}
 	</div>
 {/if}

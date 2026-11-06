@@ -2,8 +2,9 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { hoverStart } from '../shared.test.utils.js';
+import { hoverStart, openContextMenu, targetEdge } from '../shared.test.utils.js';
 import { computed, near, rect, resolve } from '../style.test.utils.js';
+import TableContextHarness from './TableContextHarness.test.svelte';
 import TableHarness, { long } from './TableHarness.test.svelte';
 import TableSurface from './TableSurface.test.svelte';
 
@@ -484,4 +485,61 @@ test('a selected row draws the subtle edge at both ends', async () => {
 test('a full example has no axe violations in every theme and both variants', async () => {
 	const full = { selected: ['host-02'], onSort: () => {}, sorts: { name: 'ascending' as const } };
 	await expectNoAxe(TableHarness, [full, { ...full, variant: 'plain' }, { rows: 0 }]);
+});
+
+/** The layers of a computed `box-shadow`. */
+const layers = (shadow: string) => shadow.split(/,(?![^(]*\))/).map((layer) => layer.trim());
+
+/** One inset shadow layer as the cell computes it. */
+const inset = (offsets: string, color: string, cell: Element) =>
+	computed('box-shadow', `inset ${offsets} ${color}`, cell);
+
+async function closeContextMenu() {
+	await userEvent.keyboard('{Escape}');
+	await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+}
+
+test('the row of an open context menu fills its cells and draws a 1px edge on them', async () => {
+	await render(TableContextHarness);
+	await openContextMenu(firstCell('host-02'), 'Actions for host-02');
+	const tr = row('host-02').element() as HTMLTableRowElement;
+	const own = getComputedStyle(tr);
+	expect([own.backgroundColor, own.boxShadow]).toEqual([transparent, 'none']);
+
+	const cells = [...tr.cells];
+	for (const cell of cells)
+		expect(getComputedStyle(cell).backgroundColor).toBe(color('var(--palta-color-state-hover)'));
+	const [first, last] = [cells[0], cells.at(-1)!];
+	const firstEdge = layers(getComputedStyle(first, '::after').boxShadow);
+	for (const offsets of ['0 1px 0', '0 -1px 0', '1px 0 0'])
+		expect(firstEdge, offsets).toContain(inset(offsets, targetEdge(first), first));
+	expect(layers(getComputedStyle(last, '::after').boxShadow)).toContain(
+		inset('-1px 0 0', targetEdge(last), last)
+	);
+});
+
+test('no line doubles the edge of an open context menu row: body lines, a selected neighbour, the header and the footer', async () => {
+	const plain = await render(TableContextHarness, { variant: 'plain', selected: ['host-03'] });
+	await openContextMenu(firstCell('host-02'), 'Actions for host-02');
+	expect(getComputedStyle(firstCell('host-01'), '::before').backgroundColor, 'line above').toBe(
+		transparent
+	);
+	const below = firstCell('host-03');
+	const ring = layers(getComputedStyle(below, '::after').boxShadow);
+	for (const top of ['var(--palta-color-border-subtle)', 'var(--palta-color-edge-light)'])
+		expect(ring, top).not.toContain(inset('0 1px 0', top, below));
+	expect(ring).toContain(inset('0 -1px 0', 'var(--palta-color-border-subtle)', below));
+	await closeContextMenu();
+	await plain.unmount();
+
+	await render(TableContextHarness, { footer: true });
+	const head = page.getByTestId('header-region').element();
+	const foot = page.getByTestId('footer-region').element();
+	expect(getComputedStyle(head).borderBottomColor).not.toBe(transparent);
+	await openContextMenu(firstCell('host-01'), 'Actions for host-01');
+	expect(getComputedStyle(head).borderBottomColor, 'header line').toBe(transparent);
+	await closeContextMenu();
+	expect(getComputedStyle(foot).borderTopColor).not.toBe(transparent);
+	await openContextMenu(firstCell('host-04'), 'Actions for host-04');
+	expect(getComputedStyle(foot).borderTopColor, 'footer line').toBe(transparent);
 });

@@ -2,9 +2,21 @@ import { flushSync } from 'svelte';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { frames, parkMouse, start } from '../shared.test.utils.js';
+import {
+	frames,
+	middle,
+	openContextMenu,
+	parkMouse,
+	pointer,
+	rightButton,
+	rightClick,
+	start,
+	targetEdge
+} from '../shared.test.utils.js';
+import { computed, resolve } from '../style.test.utils.js';
 import type { Point } from '../../overlay/floating.svelte.js';
 import ContextMenuHarness from './ContextMenuHarness.test.svelte';
+import ContextMenuListRowHarness from './ContextMenuListRowHarness.test.svelte';
 import * as ContextMenu from './index.js';
 
 const area = () => page.getByTestId('area');
@@ -17,38 +29,9 @@ const clicks = () => page.getByTestId('clicks');
 
 const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
-/** The middle of an element's box, in whole pixels. */
-function middle(el: Element): Point {
-	const r = el.getBoundingClientRect();
-	return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
-}
-
-/** Dispatches a pointer event at a point and returns false when a listener prevented it. */
-function pointer(target: Element, type: string, at: Point, init: PointerEventInit = {}) {
-	return target.dispatchEvent(
-		new PointerEvent(type, {
-			bubbles: true,
-			cancelable: true,
-			composed: true,
-			pointerId: 1,
-			isPrimary: true,
-			clientX: at.x,
-			clientY: at.y,
-			...init
-		})
-	);
-}
-
-const rightButton: PointerEventInit = { pointerType: 'mouse', button: 2, buttons: 2 };
 /** A `contextmenu` from the keyboard, as Chromium sends it for Shift+F10. */
 const fromKeyboard: PointerEventInit = { pointerType: 'mouse', button: -1, buttons: 0 };
 const finger: PointerEventInit = { pointerType: 'touch', pointerId: 2, button: 0, buttons: 1 };
-
-/** A right press, then the `contextmenu` the engine fires on it. */
-function rightClick(target: Element, at: Point) {
-	pointer(target, 'pointerdown', at, rightButton);
-	return pointer(target, 'contextmenu', at, rightButton);
-}
 
 /** Fails unless the menu has its top left corner 2px right of and below `at`. */
 async function expectAt(at: Point) {
@@ -489,4 +472,55 @@ test('while the menu is open, a plain wheel outside it is prevented, and a Contr
 	expect(wheel(), 'plain wheel').toBe(false);
 	expect(wheel({ ctrlKey: true }), 'Control wheel').toBe(true);
 	expect(pinch(field), 'pinch').toBe(true);
+});
+
+test('the area of an open menu takes the hover fill, a 1px inset edge and a 6px radius until it closes, and keeps a radius of its own', async () => {
+	const view = await render(ContextMenuHarness);
+	const node = area().element();
+	const target = cell().element();
+	const look = () => {
+		const style = getComputedStyle(node);
+		return [style.backgroundColor, style.boxShadow, style.borderTopLeftRadius];
+	};
+	const closed = ['rgba(0, 0, 0, 0)', 'none', '0px'];
+	expect(look()).toEqual(closed);
+
+	await openContextMenu(target, 'Actions for web-01');
+	expect(look()).toEqual([
+		resolve('var(--palta-color-state-hover)', node),
+		computed('box-shadow', `inset 0 0 0 1px ${targetEdge(node)}`, node),
+		'6px'
+	]);
+
+	await userEvent.keyboard('{Escape}');
+	await expect.element(content()).not.toBeInTheDocument();
+	expect(look()).toEqual(closed);
+
+	await view.rerender({ ownRadius: true });
+	await openContextMenu(target, 'Actions for web-01');
+	expect(getComputedStyle(node).borderTopLeftRadius).toBe('10px');
+});
+
+test('a selected ListRow is an area through child, and while open keeps its lit top beside the 1px edge', async () => {
+	await render(ContextMenuListRowHarness);
+	const node = page.getByTestId('host');
+	const element = node.element();
+	const inner = element.querySelector('a')!;
+	const at = middle(inner);
+
+	expect(rightClick(inner, at)).toBe(false);
+	await expect.element(menu()).toHaveFocus();
+	await expect.element(node).toHaveAttribute('data-context-menu-area', '');
+	await expect.element(node).toHaveAttribute('data-state', 'open');
+
+	pointer(inner, 'pointerdown', at, rightButton);
+	await frames(2);
+	await expect.element(content()).toHaveAttribute('data-state', 'open');
+	expect(getComputedStyle(element).boxShadow).toBe(
+		computed(
+			'box-shadow',
+			`inset 0 1px 0 var(--palta-color-edge-light), inset 0 0 0 1px ${targetEdge(element)}`,
+			element
+		)
+	);
 });

@@ -128,6 +128,8 @@ A disabled link has `role="link"` and `aria-disabled="true"`. Outside a `ListRow
 
 The actions show while the pointer is over the row, while anything in the row has focus, and while a menu opened from them is open; on screens without hover they always show, and the row keeps room for them. Each control's name names the row, such as "Actions for Fix the tooltip gap". A press on an action never reaches the link or button.
 
+A row can also be the area of a `ContextMenu`, through its trigger's `child`: `<ListRow {...props} ...>`. While that menu is open the row has the hover fill and a 1px edge; a selected row keeps its selected fill and lit top. See [ContextMenu](context-menu.md).
+
 In development, a row with neither `href` nor `onSelect` inside a `ListRowList` logs a warning: the list holds rows with a link or a button, and plain rows go outside it.
 
 ## ListRowList
