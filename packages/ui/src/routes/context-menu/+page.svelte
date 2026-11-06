@@ -459,12 +459,18 @@
 		list-style: none;
 	}
 
+	/*
+	 * Each row pads its content so the edge of its open menu clears it; the negative margin keeps
+	 * the text in line with the content around the list.
+	 */
 	.file-list li {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) max-content max-content;
 		align-items: center;
 		gap: var(--palta-space-4);
 		min-block-size: var(--palta-row-h);
+		margin-inline: calc(-1 * var(--palta-space-3));
+		padding-inline: var(--palta-space-3);
 	}
 
 	.transcript,
@@ -474,11 +480,13 @@
 		inline-size: 100%;
 	}
 
-	/* Room for the edge outside the reply field, with corners that nest around the field's. */
+	/* The corners nest around the reply field's. */
 	.transcript > :global([data-context-menu-area]) {
 		box-sizing: border-box;
-		padding: var(--palta-space-1);
-		border-radius: calc(var(--palta-radius-md) + var(--palta-space-1));
+		inline-size: calc(100% + 2 * var(--palta-space-2));
+		margin-inline: calc(-1 * var(--palta-space-2));
+		padding: var(--palta-space-2);
+		border-radius: calc(var(--palta-radius-md) + var(--palta-space-2));
 	}
 
 	.notes {
@@ -487,9 +495,9 @@
 		gap: var(--palta-space-4);
 	}
 
-	/* Room inside each message for the edge its menu draws while open. */
-	.notes > :global(.palta-message) {
-		padding: var(--palta-space-2) var(--palta-space-3);
+	.notes > :global(.palta-message),
+	:global(.host-area) {
+		padding: calc((var(--palta-row-h) - var(--palta-leading-body)) / 2) var(--palta-space-3);
 	}
 
 	.reply {
@@ -507,7 +515,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--palta-space-2) var(--palta-space-4);
-		min-block-size: var(--palta-row-h);
+		margin-inline: calc(-1 * var(--palta-space-3));
 	}
 
 	:global(.host-area) > :global(.palta-button) {

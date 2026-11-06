@@ -49,7 +49,7 @@ A `Table.Row` as the area, through the `child` snippet, with a menu button that 
 
 `props` go to any element, or to a component that spreads the attributes it does not take onto its element, as `Table.Row`, `ListRow` and `Message.Root` do: `<ListRow {...props} title="web-01" />`, `<Message.Root {...props}>`.
 
-While its menu is open, the area has the hover fill and a 1px edge inside it, with 6px corners. An area with a fill or a radius of its own keeps it, and the edge shows on every area. For a table row use a `Table.Row`, which draws the fill and the edge on its cells; engines differ on painting them on a plain `<tr>`. The lines above and below a `Table.Row` target are hidden, and a selected row keeps its selected fill and lit top; a selected `ListRow` does too.
+While its menu is open, the area has the hover fill and a 1px edge inside it, with 6px corners. An area with a fill or a radius of its own keeps it, and the edge shows on every area. The edge needs room around the area's content: a `ListRow` and the cells of a `Table.Row` pad theirs, and a `Message.Root` or a `<div>` area pads its own, adding a negative margin of the same size when its content should stay in line with what is around it. For a table row use a `Table.Row`, which draws the fill and the edge on its cells; engines differ on painting them on a plain `<tr>`. The lines above and below a `Table.Row` target are hidden, and a selected row keeps its selected fill and lit top; a selected `ListRow` does too.
 
 The items, groups, and submenus are the `DropdownMenu` parts, and take the same props; see `DropdownMenu`.
 
