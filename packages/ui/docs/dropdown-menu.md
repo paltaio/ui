@@ -229,7 +229,7 @@ The group renders a `<div role="group">`, and each item a `<div role="menuitemra
 
 ## DropdownMenu.Sub, DropdownMenu.SubTrigger, and DropdownMenu.SubContent
 
-`DropdownMenu.Sub` holds one submenu and renders no element. `DropdownMenu.SubTrigger` is its item in the menu around it: a `<div role="menuitem">` with `aria-haspopup="menu"`, `aria-expanded`, a chevron, and an optional `icon` and `disabled`. `DropdownMenu.SubContent` is the submenu, a `<div role="menu">` at the inline end of the trigger, or the other side when there is no room, with its first item level with the trigger. It renders where the menu around it renders.
+`DropdownMenu.Sub` holds one submenu and renders no element. `DropdownMenu.SubTrigger` is its item in the menu around it: a `<div role="menuitem">` with `aria-haspopup="menu"`, `aria-expanded`, a chevron, and an optional `icon` and `disabled`. `DropdownMenu.SubContent` is the submenu, a `<div role="menu">` at the inline end of the trigger, or the other side when there is no room, and over the menu around it when neither side has room, with its first item level with the trigger. It renders where the menu around it renders.
 
 | Prop         | Type     | Default | Notes                                         |
 | ------------ | -------- | ------- | --------------------------------------------- |
@@ -253,14 +253,14 @@ The group renders a `<div role="group">`, and each item a `<div role="menuitemra
 
 ## Accessibility
 
-The trigger has `aria-haspopup="menu"` and `aria-expanded`, and `aria-controls` points at the content while it is in the DOM. The content has `role="menu"` and is named by the trigger through `aria-labelledby`, so an icon-only trigger needs an `aria-label`. Items take focus themselves; none is in the page's tab order.
+The trigger has `aria-haspopup="menu"` and `aria-expanded`, and `aria-controls` points at the content while it is in the DOM. The content has `role="menu"` and is named by the trigger through `aria-labelledby`, so an icon-only trigger needs an `aria-label`. An `aria-label` or `aria-labelledby` on the content names it in place of the trigger. Items take focus themselves; none is in the page's tab order.
 
 Label an item that opens a dialog or another step with a trailing `...`, such as "Delete...", and keep labels short and specific.
 
 ## Styling hooks
 
 - Trigger: `data-state="open"` or `"closed"`; the default `<button>` has `data-slot="dropdown-menu-trigger"`. The default button has no look of its own: no margin, padding, border, or fill, and the font and color of its parent. Disabled, its text is `--palta-color-content-disabled`.
-- Content and submenu: `data-slot="dropdown-menu-content"` or `"dropdown-menu-sub-content"`, `data-state`, and `data-side` and `data-align` with the placement after flipping. They are on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, and stack at `--palta-layer-popover`.
+- Content and submenu: `data-slot="dropdown-menu-content"` or `"dropdown-menu-sub-content"`, `data-state`, and `data-side` and `data-align` with the placement after flipping. They are on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, and stack at `--palta-layer-popover`. In forced colors they have a 1px `CanvasText` edge.
 - Items: `data-slot="dropdown-menu-item"`, `"dropdown-menu-checkbox-item"`, `"dropdown-menu-radio-item"`, or `"dropdown-menu-sub-trigger"`, with `data-variant`, `data-disabled`, and `data-state` (`checked` or `unchecked` on checkbox and radio items, `open` or `closed` on a submenu trigger). The focused item, and a submenu trigger with its submenu open, are highlighted with `--palta-color-state-selected`. The label, shortcut, and indicator inside have `data-slot="dropdown-menu-item-label"`, `"dropdown-menu-shortcut"`, and `"dropdown-menu-indicator"`.
 - Label, group, radio group, and separator: `data-slot="dropdown-menu-label"`, `"dropdown-menu-group"`, `"dropdown-menu-radio-group"`, and `"dropdown-menu-separator"`.
 - On a coarse pointer, items are as tall as `--palta-row-h`.

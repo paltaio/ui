@@ -8,7 +8,8 @@ import {
 	platform,
 	shift,
 	size,
-	type Placement
+	type Placement,
+	type VirtualElement
 } from '@floating-ui/dom';
 import { onMount, untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
@@ -18,6 +19,12 @@ import { layoutReference } from './layout-reference.js';
 
 export type Side = 'top' | 'right' | 'bottom' | 'left';
 export type Align = 'start' | 'center' | 'end';
+
+/** A point in the viewport, in pixels. */
+export interface Point {
+	x: number;
+	y: number;
+}
 
 /** Space kept between the content and the edges of the viewport, in pixels. */
 const collisionPadding = 8;
@@ -66,8 +73,24 @@ function origin(side: Side, align: Align, rtl: boolean) {
 	return `${side === 'right' ? '0' : '100%'} ${along}`;
 }
 
-/** The trigger of each placed node, and the update that places the node. */
-const placed: { trigger: HTMLElement; update(): void }[] = [];
+/** The trigger of each placed node, `null` for a point, and the update that places the node. */
+const placed: { trigger: HTMLElement | null; update(): void }[] = [];
+
+/** A floating-ui reference with no size, at a point. */
+function pointReference({ x, y }: Point): VirtualElement {
+	return {
+		getBoundingClientRect: () => ({
+			x,
+			y,
+			width: 0,
+			height: 0,
+			left: x,
+			top: y,
+			right: x,
+			bottom: y
+		})
+	};
+}
 
 export interface PlaceOptions {
 	/** Preferred side of the trigger. Flips to the opposite side when there is no room. */
@@ -79,15 +102,23 @@ export interface PlaceOptions {
 	/** Offset along the side in pixels, applied as floating-ui's `alignmentAxis`. */
 	alignOffset?: number;
 	dir: Direction;
+	/** Sets `--palta-floating-trigger-width`. Defaults to `true`; a point has no width to set. */
+	triggerWidth?: boolean;
+	/**
+	 * When neither the preferred side nor the opposite one has room, moves the node back inside the
+	 * viewport over the trigger. Defaults to `false`, which leaves it past the edge.
+	 */
+	overlap?: boolean;
 	/** Called with the side and alignment the content ends up at after each update. */
 	onplace(side: Side, align: Align): void;
 }
 
 /**
- * Keeps a `position: fixed` node next to its trigger and inside the viewport until the returned
- * function is called. Each update sets the node's transform origin and the
- * `--palta-floating-available-width`, `--palta-floating-available-height`, and
- * `--palta-floating-trigger-width` variables on it, in pixels.
+ * Keeps a `position: fixed` node next to its trigger, or at a point in the viewport, and inside the
+ * viewport until the returned function is called. Each update sets the node's transform origin and
+ * the `--palta-floating-available-width`, `--palta-floating-available-height`, and, unless
+ * `triggerWidth` is `false` or the node is placed at a point, `--palta-floating-trigger-width`
+ * variables on it, in pixels.
  *
  * A scroll of a container moves the node in an animation frame, at most once a frame, which runs
  * in the same rendering update as the scroll event, so the node stays with its trigger in every
@@ -98,22 +129,37 @@ export interface PlaceOptions {
  * placed again right after, in the same frame. No container of their trigger scrolls, since the
  * node they follow is fixed, so nothing else would move them.
  */
-export function place(node: HTMLElement, trigger: HTMLElement, options: PlaceOptions): () => void {
+export function place(
+	node: HTMLElement,
+	anchor: HTMLElement | Point,
+	options: PlaceOptions
+): () => void {
 	const { side, align, sideOffset, alignOffset = 0, dir, onplace } = options;
 	// The trigger's box before transforms, so a pressed trigger's scale does not move the content.
-	const reference = layoutReference(trigger);
+	const [trigger, reference] =
+		anchor instanceof HTMLElement
+			? [anchor, layoutReference(anchor)]
+			: [null, pointReference(anchor)];
+	const triggerWidth = trigger !== null && options.triggerWidth !== false;
 	const placement: Placement = align === 'center' ? side : `${side}-${align}`;
 	const rtl = dir === 'rtl';
 	const middleware = [
 		offset({ mainAxis: sideOffset, alignmentAxis: alignOffset }),
 		flip({ padding: collisionPadding }),
-		shift({ padding: collisionPadding, limiter: limitShift() }),
+		// Kept beside the trigger; a point has no length the content could stay beside.
+		shift({
+			padding: collisionPadding,
+			crossAxis: options.overlap === true,
+			limiter: trigger ? limitShift() : undefined
+		}),
 		size({
 			padding: collisionPadding,
 			apply({ availableWidth, availableHeight, rects }) {
 				node.style.setProperty('--palta-floating-available-width', `${availableWidth}px`);
 				node.style.setProperty('--palta-floating-available-height', `${availableHeight}px`);
-				node.style.setProperty('--palta-floating-trigger-width', `${rects.reference.width}px`);
+				if (triggerWidth) {
+					node.style.setProperty('--palta-floating-trigger-width', `${rects.reference.width}px`);
+				}
 			}
 		})
 	];
@@ -132,7 +178,7 @@ export function place(node: HTMLElement, trigger: HTMLElement, options: PlaceOpt
 			node.style.transformOrigin = origin(placedSide, placedAlign, rtl);
 			onplace(placedSide, placedAlign);
 			for (const other of placed) {
-				if (other !== entry && node.contains(other.trigger)) other.update();
+				if (other !== entry && other.trigger && node.contains(other.trigger)) other.update();
 			}
 		});
 	};
@@ -147,8 +193,12 @@ export function place(node: HTMLElement, trigger: HTMLElement, options: PlaceOpt
 		});
 	};
 	// Every overflow ancestor of the trigger and of the node, each once. The lists end with `window`
-	// and `visualViewport`, since a scroll of the page moves the trigger under fixed content.
-	const ancestors = [...getOverflowAncestors(trigger), ...getOverflowAncestors(node)];
+	// and `visualViewport`, since a scroll of the page moves the trigger under fixed content. A
+	// point holds still in the viewport, so only the node's own ancestors move it.
+	const ancestors = [
+		...(trigger ? getOverflowAncestors(trigger) : []),
+		...getOverflowAncestors(node)
+	];
 	const scrollers = ancestors
 		.filter((ancestor, index) => ancestors.indexOf(ancestor) === index)
 		.map((ancestor) => on(ancestor, 'scroll', scrolled, { passive: true }));

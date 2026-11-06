@@ -1,0 +1,13 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/* A long press on the area opens the menu: it starts no text selection and no iOS link callout. */
+@layer palta.components {
+	[data-slot='context-menu-trigger']:not([data-disabled]) {
+		-webkit-touch-callout: none;
+	}
+
+	[data-slot='context-menu-trigger'][data-touch-press] {
+		-webkit-user-select: none;
+		user-select: none;
+	}
+}

@@ -1,7 +1,8 @@
 <!--
 @component
-The element behind `DropdownMenu.Content` and `DropdownMenu.SubContent`: a `role="menu"` panel
-rendered into an overlay host, placed next to its trigger, that animates in and out.
+The element behind `DropdownMenu.Content`, `DropdownMenu.SubContent` and `ContextMenu.Content`: a
+`role="menu"` panel rendered into an overlay host, placed at the menu's anchor or next to its
+trigger, that animates in and out.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
@@ -15,10 +16,12 @@ rendered into an overlay host, placed next to its trigger, that animates in and 
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'id' | 'role'> {
 		menu: MenuState;
-		part: 'dropdown-menu-content' | 'dropdown-menu-sub-content';
+		part: 'dropdown-menu-content' | 'dropdown-menu-sub-content' | 'context-menu-content';
 		side: DropdownMenuSide;
 		align: DropdownMenuAlign;
 		sideOffset: number;
+		/** Offset along the side in pixels, for a top-level menu. */
+		alignOffset?: number;
 		duration: number | undefined;
 		easing: string | undefined;
 		to: HTMLElement | string | undefined;
@@ -33,6 +36,7 @@ rendered into an overlay host, placed next to its trigger, that animates in and 
 		side,
 		align,
 		sideOffset,
+		alignOffset = 0,
 		duration,
 		easing,
 		to,
@@ -55,21 +59,34 @@ rendered into an overlay host, placed next to its trigger, that animates in and 
 		() => menu.open,
 		'palta-list-exit',
 		(node) => {
-			// Closed from outside, through `open`: focus inside goes back to the trigger, or to the element `finalFocus` returns.
+			// Closed from outside, through `open`: focus inside goes back to the return element, or to the element `finalFocus` returns.
 			if (node.contains(document.activeElement)) menu.returnFocus();
 		}
 	);
 
+	// The trigger names the menu unless the consumer did.
+	const labelledBy = $derived(
+		rest['aria-labelledby'] ??
+			(rest['aria-label'] === undefined ? menu.triggerNode?.id || undefined : undefined)
+	);
+
 	function position(node: HTMLElement) {
-		const trigger = menu.triggerNode;
-		if (!trigger) return;
-		const stop = place(node, trigger, {
+		const anchor = menu.anchor;
+		const reference = anchor ?? menu.triggerNode;
+		if (!reference) return;
+		const stop = place(node, reference, {
 			side,
 			align,
 			sideOffset,
 			// A submenu moves up by its padding, so its first item lines up with its trigger.
-			alignOffset: menu.parent ? -parseFloat(getComputedStyle(node).paddingBlockStart) : 0,
+			alignOffset: menu.parent
+				? -parseFloat(getComputedStyle(node).paddingBlockStart)
+				: alignOffset,
 			dir: menu.dir,
+			// An anchor sets no minimum width: a menu opened on a wide row stays a menu's width.
+			triggerWidth: !anchor,
+			// A submenu with no room on either side covers part of its parent menu.
+			overlap: menu.parent !== null,
 			onplace(placedSide, placedAlign) {
 				placed = { side: placedSide, align: placedAlign };
 			}
@@ -92,7 +109,7 @@ rendered into an overlay host, placed next to its trigger, that animates in and 
 		id={menu.contentId}
 		role="menu"
 		tabindex="-1"
-		aria-labelledby={menu.triggerNode?.id || undefined}
+		aria-labelledby={labelledBy}
 		inert={!menu.open}
 		class={['palta-list', 'palta-dropdown-menu-content', className]}
 		data-slot={part}

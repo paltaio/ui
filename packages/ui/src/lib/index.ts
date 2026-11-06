@@ -127,6 +127,8 @@ export type {
 	DropdownMenuSide,
 	DropdownMenuTriggerChildProps
 } from './components/dropdown-menu/types.js';
+export * as ContextMenu from './components/context-menu/index.js';
+export type { ContextMenuTriggerChildProps } from './components/context-menu/types.js';
 export * as Resizable from './components/resizable/index.js';
 export type {
 	ResizableDirection,

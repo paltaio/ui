@@ -129,6 +129,45 @@ test.describe('forced colors', () => {
 			)
 		);
 	});
+
+	test('the menu and its submenu each have a CanvasText edge', async ({ page }) => {
+		await openForced(page, '/dropdown-menu');
+		const menu = await openByKey(page, 'Actions for web-01');
+		for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+		await expect(item(menu, 'Move to group')).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		const sub = subContent(page);
+		await expect(sub).toBeVisible();
+		await waitForStillPage(page);
+
+		const { color: canvasText } = await probe(page, 'color: CanvasText');
+		// A border on every side or an outline counts as the edge.
+		const edge = (panel: Locator) =>
+			panel.evaluate((el) => {
+				const s = getComputedStyle(el);
+				const sides = ['top', 'right', 'bottom', 'left'] as const;
+				const drawn = (width: string, style: string) => parseFloat(width) >= 1 && style !== 'none';
+				const border = sides.every((side) =>
+					drawn(
+						s.getPropertyValue(`border-${side}-width`),
+						s.getPropertyValue(`border-${side}-style`)
+					)
+				);
+				if (border) {
+					return sides.map((side) => s.getPropertyValue(`border-${side}-color`));
+				}
+				if (drawn(s.outlineWidth, s.outlineStyle)) return [s.outlineColor];
+				return [];
+			});
+		for (const [name, panel] of [
+			['menu', menu],
+			['submenu', sub]
+		] as const) {
+			const colors = await edge(panel);
+			expect(colors.length, `${name} has an edge`).toBeGreaterThan(0);
+			for (const color of colors) expect(color, `${name} edge color`).toBe(canvasText);
+		}
+	});
 });
 
 test.describe('submenu', () => {

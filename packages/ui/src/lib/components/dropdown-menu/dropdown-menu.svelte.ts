@@ -12,7 +12,7 @@
 import { createContext } from 'svelte';
 import { on } from 'svelte/events';
 import type { Direction } from '../../config/context.js';
-import { swallowClick } from '../../overlay/floating.svelte.js';
+import { swallowClick, type Point } from '../../overlay/floating.svelte.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
 import { isTouch, reveal, Typeahead } from '../../overlay/list.js';
 import { onTriggerClick } from '../../overlay/trigger.js';
@@ -36,15 +36,10 @@ export interface ItemHandle {
 
 /**
  * `outside` is a press outside the menus: focus goes where the press puts it. `tab` moves focus to
- * the trigger, and the browser moves it on from there. Every other close moves focus to the
- * trigger, or for the top-level menu to the element its `finalFocus` returns.
+ * the return element, and the browser moves it on from there. Every other close moves focus to the
+ * return element, or for the top-level menu to the element its `finalFocus` returns.
  */
 type CloseReason = 'outside' | 'tab' | 'other';
-
-interface Point {
-	x: number;
-	y: number;
-}
 
 export interface MenuOptions {
 	readonly open: boolean;
@@ -81,6 +76,10 @@ function labelOf(item: Element) {
 	return (label.textContent ?? '').trim();
 }
 
+/** The top-level menus that are open. */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read from DOM events, never reactively
+const openMenus = new Set<MenuState>();
+
 /** One menu: the top-level menu of a `DropdownMenu.Root`, or a submenu. */
 export class MenuState {
 	readonly parent: MenuState | null;
@@ -92,6 +91,17 @@ export class MenuState {
 
 	triggerNode: HTMLElement | null = $state(null);
 	contentNode: HTMLElement | null = $state(null);
+	/** What the content is placed at in place of the trigger: an element, or a point in the viewport. */
+	anchor: HTMLElement | Point | null = $state.raw(null);
+	/** Where focus goes back to when the menu closes, in place of the trigger. */
+	returnTo: HTMLElement | null = null;
+	/**
+	 * Of a `ContextMenu.Root`: its area. A secondary press on it leaves the open menu open, so the
+	 * `contextmenu` that follows moves the menu.
+	 */
+	area: HTMLElement | null = null;
+	/** The press outside that last closed this menu. */
+	closedBy: PointerEvent | null = null;
 	/** The open submenu of this menu. */
 	child: MenuState | null = null;
 	/** Of a submenu: the content of the parent menu it opened in, or `null` while closed. */
@@ -157,18 +167,26 @@ export class MenuState {
 		const hadFocus = active === null || active === document.body || this.layer.contains(active);
 		this.#close();
 		if (!hadFocus) return;
-		if (reason === 'outside') {
-			if (active instanceof HTMLElement) active.blur();
-		} else if (reason === 'tab') {
-			this.triggerNode?.focus();
-		} else {
-			this.returnFocus();
-		}
+		const back = reason === 'tab' ? this.returnElement() : null;
+		if (back) back.focus();
+		else if (reason === 'other') this.returnFocus();
+		else if (active instanceof HTMLElement) active.blur();
 	}
 
-	/** Focuses the element `finalFocus` returns, for the top-level menu, or else the trigger. */
+	/** The element focus goes back to: `returnTo` while it is in the document, else the trigger. */
+	returnElement(): HTMLElement | null {
+		if (this.returnTo && !this.returnTo.isConnected) this.returnTo = null;
+		return this.returnTo ?? this.triggerNode;
+	}
+
+	/** The element `finalFocus` returns, for the top-level menu, or else the return element. */
+	focusTarget(): HTMLElement | null {
+		return this.#options?.finalFocus?.() ?? this.returnElement();
+	}
+
+	/** Focuses the element `focusTarget()` returns. */
 	returnFocus() {
-		(this.#options?.finalFocus?.() ?? this.triggerNode)?.focus();
+		this.focusTarget()?.focus();
 	}
 
 	#close() {
@@ -228,7 +246,9 @@ export class MenuState {
 
 		switch (event.key) {
 			case 'Tab':
-				// Not prevented: the browser moves focus on from the trigger, which has it now.
+				// The browser moves focus on from the return element, which has it now. With none, Tab is
+				// prevented and focus leaves the menu for the page body.
+				if (!this.top.returnElement()) event.preventDefault();
 				this.top.hide('tab');
 				return;
 			case 'Escape':
@@ -294,6 +314,10 @@ export class MenuState {
 				const target = event.target;
 				if (!child || !(target instanceof HTMLElement) || target === child.triggerNode) return;
 				if (target.matches(itemSelector)) child.#close();
+			}),
+			// The browser's menu does not open over a context menu.
+			on(node, 'contextmenu', (event) => {
+				if (this.top.area) event.preventDefault();
 			})
 		];
 		return () => {
@@ -318,10 +342,13 @@ export class MenuState {
 				if (isTouch(event) || this.#transit || this.child?.triggerNode === node) return;
 				if (document.activeElement === node) this.contentNode?.focus({ preventScroll: true });
 			}),
-			// A press that started elsewhere, such as on the trigger, chooses the item it ends on.
+			// A press that started elsewhere, such as on the trigger, chooses the item it ends on. A
+			// secondary press chooses only when it started outside the menus, such as on a context area.
 			on(node, 'pointerup', (event) => {
-				const start = this.top.pressStart;
-				if (event.button !== 0 || !start || node.contains(start) || !this.open) return;
+				const top = this.top;
+				const start = top.pressStart;
+				if (!start || node.contains(start) || !this.open) return;
+				if (event.button !== 0 && (event.button !== 2 || top.layer.contains(start))) return;
 				if (!handle.disabled) node.click();
 			}),
 			on(node, 'click', () => {
@@ -451,7 +478,7 @@ export class MenuState {
 				}
 				// Focus stays where it is until the menu takes it, and no text is selected by the drag.
 				event.preventDefault();
-				this.#pressFrom(node);
+				this.pressFrom(node);
 				this.show('content');
 			}),
 			on(node, 'keydown', (event) => {
@@ -475,7 +502,7 @@ export class MenuState {
 	}
 
 	/** Remembers the element a press started on until the press ends, wherever it ends. */
-	#pressFrom(start: Element | null) {
+	pressFrom(start: Element | null) {
 		this.pressStart = start;
 		if (this.#offPress) return;
 		// After the listeners of the element the press ended on.
@@ -497,9 +524,11 @@ export class MenuState {
 
 	/**
 	 * Document listeners of an open top-level menu: a press outside the trigger and the layer closes
-	 * the menus, and a press inside is remembered until it ends.
+	 * the menus, and a press inside is remembered until it ends. A secondary press whose innermost
+	 * context area is this menu's area leaves the menu open.
 	 */
 	listen() {
+		openMenus.add(this);
 		const off = [
 			on(
 				document,
@@ -508,9 +537,18 @@ export class MenuState {
 					const target = event.target;
 					if (!(target instanceof Node) || this.triggerNode?.contains(target)) return;
 					if (this.layer.contains(target)) {
-						this.#pressFrom(target instanceof Element ? target : null);
+						this.pressFrom(target instanceof Element ? target : null);
 						return;
 					}
+					if (
+						this.area &&
+						isSecondaryPress(event) &&
+						target instanceof Element &&
+						target.closest('[data-slot="context-menu-trigger"]') === this.area
+					) {
+						return;
+					}
+					this.closedBy = event;
 					this.hide('outside');
 					// A press on the backdrop of the dialog the menu is in closes only the menu.
 					if (target instanceof HTMLDialogElement && target.contains(this.contentNode)) {
@@ -521,10 +559,39 @@ export class MenuState {
 			)
 		];
 		return () => {
+			openMenus.delete(this);
 			for (const stop of off) stop();
 			this.#endPress();
 		};
 	}
+
+	/** Closes every other open top-level menu, as a press outside them would. */
+	closeOthers() {
+		for (const menu of [...openMenus]) if (menu !== this) menu.hide('outside');
+	}
+}
+
+/**
+ * Where focus goes once the open menu that holds `element` closes, or `element` itself when no open
+ * menu holds it.
+ */
+export function focusAfterMenus(element: Element | null): Element | null {
+	if (!element) return null;
+	for (const menu of openMenus) {
+		if (menu.layer.contains(element)) return menu.focusTarget();
+	}
+	return element;
+}
+
+/** A press with the secondary button, or with the primary one and Control. */
+export function isSecondaryButton(event: PointerEvent) {
+	return event.button === 2 || (event.button === 0 && event.ctrlKey);
+}
+
+/** A mouse or pen press with the secondary button, or with the primary one and Control. */
+function isSecondaryPress(event: PointerEvent) {
+	if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return false;
+	return isSecondaryButton(event);
 }
 
 const [getMenuContext, setMenuContext] = createContext<MenuState>();
@@ -536,7 +603,7 @@ export function getMenu(component: string): MenuState {
 	try {
 		return getMenuContext();
 	} catch {
-		throw new Error(`${component} must be inside DropdownMenu.Root`);
+		throw new Error(`${component} must be inside DropdownMenu.Root or ContextMenu.Root`);
 	}
 }
 
