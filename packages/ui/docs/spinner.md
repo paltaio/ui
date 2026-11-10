@@ -3,7 +3,7 @@
 `Spinner` is a turning icon inside a status region that screen readers announce.
 
 ```js
-import { Spinner } from '@palta/ui';
+import { Spinner } from '@paltaio/ui';
 ```
 
 ```svelte

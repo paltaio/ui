@@ -3,8 +3,8 @@
 `ContextMenu` is the menu a right-click, a long press, or the keyboard's menu key opens over an area such as a table row, a file, or a message, with actions for the thing under the pointer. Its parts are `ContextMenu.Root`, `ContextMenu.Trigger`, and `ContextMenu.Content`, and the items of `DropdownMenu` under the same names: `ContextMenu.Item`, `ContextMenu.CheckboxItem`, `ContextMenu.RadioGroup`, `ContextMenu.RadioItem`, `ContextMenu.Label`, `ContextMenu.Separator`, `ContextMenu.Group`, `ContextMenu.Sub`, `ContextMenu.SubTrigger`, and `ContextMenu.SubContent`.
 
 ```js
-import { Button, ContextMenu, DropdownMenu, ListRow, Message, Table } from '@palta/ui';
-import { iconArchive, iconMore, iconPin } from '@palta/ui/icons';
+import { Button, ContextMenu, DropdownMenu, ListRow, Message, Table } from '@paltaio/ui';
+import { iconArchive, iconMore, iconPin } from '@paltaio/ui/icons';
 ```
 
 Nothing on the page shows that a context menu is there, so put every action in it somewhere else too: a row's menu button, a toolbar, or a shortcut.

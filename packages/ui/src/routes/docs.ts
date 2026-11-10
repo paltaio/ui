@@ -23,7 +23,7 @@ function parse(path: string, body: string): Doc {
 	};
 }
 
-/** The markdown docs of `@palta/ui`, setup first, then by name. */
+/** The markdown docs of `@paltaio/ui`, setup first, then by name. */
 export const docs: Doc[] = Object.entries(files)
 	.map(([path, body]) => parse(path, body))
 	.sort((a, b) =>

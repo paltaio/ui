@@ -3,7 +3,7 @@
 `Resizable` splits a region into panels with a divider between them that the user drags, such as a details panel beside the page, or an editor above a terminal. Its parts are `Resizable.Group`, `Resizable.Panel`, and `Resizable.Handle`.
 
 ```js
-import { Resizable } from '@palta/ui';
+import { Resizable } from '@paltaio/ui';
 ```
 
 ## Examples
@@ -100,7 +100,7 @@ On a narrow screen a panel can open over the page as a sheet from the end edge i
 
 ```svelte
 <script>
-	import { Breakpoint, Button, Resizable } from '@palta/ui';
+	import { Breakpoint, Button, Resizable } from '@paltaio/ui';
 
 	const narrow = new Breakpoint('panel');
 	let collapsed = $state(false);

@@ -303,7 +303,7 @@ test.describe('breakpoint', () => {
 	 * test, after the web server has built the tokens.
 	 */
 	async function breakpoint() {
-		const { breakpoints } = await import('@palta/tokens/breakpoints');
+		const { breakpoints } = await import('@paltaio/tokens/breakpoints');
 		return parseFloat(breakpoints.sidebar);
 	}
 

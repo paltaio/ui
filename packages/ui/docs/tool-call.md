@@ -3,7 +3,7 @@
 `ToolCall` is one tool invocation in an agent transcript: the tool's name, a line about its input, its status, how long it took, and on demand its input and output. It can ask the reader to approve the call before it runs. Its parts are `ToolCall.Root`, `ToolCall.Trigger`, `ToolCall.Content`, `ToolCall.Input`, `ToolCall.Output`, `ToolCall.Actions`, `ToolCall.Action`, and `ToolCall.Reason`.
 
 ```js
-import { ToolCall } from '@palta/ui';
+import { ToolCall } from '@paltaio/ui';
 ```
 
 The app maps its own events onto the parts: which tool, what input, which status, and the duration. It formats the input and output, and decides what approving and denying do. The component owns the row's layout, the status icon and text, the duration's formatting, the open state, the call opening when it starts waiting for approval, the line limit on long code, the Deny control and its reason field, and where focus goes after an action or a denial.

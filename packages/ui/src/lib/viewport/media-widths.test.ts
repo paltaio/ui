@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { breakpoints } from '@palta/tokens/breakpoints';
+import { breakpoints } from '@paltaio/tokens/breakpoints';
 import { expect, test } from 'vitest';
 
 const lib = join(import.meta.dirname, '..');

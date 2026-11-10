@@ -3,7 +3,7 @@
 `Reasoning` is a model's thinking inside an assistant turn, behind a button that opens and closes it. While the thinking streams, the block is open and its label reads "Thinking"; when it ends, the label reads how long it took and the block closes. Its parts are `Reasoning.Root`, `Reasoning.Trigger`, and `Reasoning.Content`.
 
 ```js
-import { Prose, Reasoning } from '@palta/ui';
+import { Prose, Reasoning } from '@paltaio/ui';
 ```
 
 The app renders the text, says when it streams, and passes the duration it measured from its own event timestamps. The component owns the label for each state, the duration's formatting, the open state, opening when a stream starts and closing when it ends, and the height animation.

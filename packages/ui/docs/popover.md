@@ -3,8 +3,8 @@
 `Popover` opens a panel next to a button for content that is not a menu or a list of options, such as filters over a list, the details of a row, or a small form. It is a non-modal dialog: the rest of the page stays usable, and focus leaving the panel closes it. Its parts are `Popover.Root`, `Popover.Trigger`, `Popover.Content`, `Popover.Title`, `Popover.Description`, and `Popover.Close`.
 
 ```js
-import { Button, Field, Input, Popover, Select } from '@palta/ui';
-import { iconFilter, iconRename, iconStatusInfo } from '@palta/ui/icons';
+import { Button, Field, Input, Popover, Select } from '@paltaio/ui';
+import { iconFilter, iconRename, iconStatusInfo } from '@paltaio/ui/icons';
 ```
 
 ## Examples

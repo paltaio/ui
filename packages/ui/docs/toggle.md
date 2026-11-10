@@ -3,7 +3,7 @@
 `Toggle` is a `Button` that stays pressed or not, such as a filter that shows only the sessions waiting for an answer. It has `aria-pressed` and a pressed look.
 
 ```js
-import { Toggle } from '@palta/ui';
+import { Toggle } from '@paltaio/ui';
 ```
 
 | To                                            | Use                                     |

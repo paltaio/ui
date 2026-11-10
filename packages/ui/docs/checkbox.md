@@ -3,7 +3,7 @@
 `Checkbox` is a native `<input type="checkbox">` drawn as a field box with a check mark, or a dash while `indeterminate`. It turns one option on or off, such as a filter in a list, or a row in a "select all" group.
 
 ```js
-import { Checkbox, Field } from '@palta/ui';
+import { Checkbox, Field } from '@paltaio/ui';
 ```
 
 ## Examples

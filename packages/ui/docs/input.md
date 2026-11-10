@@ -3,8 +3,8 @@
 `Input` is a one-line text field: a native `<input>` in a box as tall as a `Button` of the same size, with an optional icon before the text and content after it, such as a clear button.
 
 ```js
-import { Button, CopyButton, Field, Input, Kbd } from '@palta/ui';
-import { iconClose, iconHide, iconSearch, iconShow } from '@palta/ui/icons';
+import { Button, CopyButton, Field, Input, Kbd } from '@paltaio/ui';
+import { iconClose, iconHide, iconSearch, iconShow } from '@paltaio/ui/icons';
 ```
 
 ## Examples

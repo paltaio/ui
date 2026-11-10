@@ -1,4 +1,4 @@
-import { modifiers } from '@palta/tokens/appearance';
+import { modifiers } from '@paltaio/tokens/appearance';
 import { createRawSnippet } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';

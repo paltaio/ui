@@ -11,8 +11,8 @@ import {
 	PageHeader,
 	Sidebar,
 	StatusBadge
-} from '@palta/ui';
-import { iconGit, iconMore } from '@palta/ui/icons';
+} from '@paltaio/ui';
+import { iconGit, iconMore } from '@paltaio/ui/icons';
 ```
 
 ## Examples

@@ -3,8 +3,8 @@
 `Separator` draws a 1px line between blocks of content, or between controls in a row. It is decorative by default; with `decorative={false}` it is a `separator` that screen readers announce.
 
 ```js
-import { Button, ButtonGroup, Separator } from '@palta/ui';
-import { iconBack, iconForward } from '@palta/ui/icons';
+import { Button, ButtonGroup, Separator } from '@paltaio/ui';
+import { iconBack, iconForward } from '@paltaio/ui/icons';
 ```
 
 ## Examples

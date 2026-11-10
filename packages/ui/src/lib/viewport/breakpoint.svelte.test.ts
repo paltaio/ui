@@ -1,4 +1,4 @@
-import { breakpoints } from '@palta/tokens/breakpoints';
+import { breakpoints } from '@paltaio/tokens/breakpoints';
 import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';

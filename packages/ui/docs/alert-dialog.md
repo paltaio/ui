@@ -3,7 +3,7 @@
 `AlertDialog` asks the user to confirm an action before it runs, such as deleting a snapshot. It stays open until the user picks an answer or presses Escape. Its parts are `AlertDialog.Root`, `AlertDialog.Trigger`, `AlertDialog.Content`, `AlertDialog.Title`, `AlertDialog.Description`, `AlertDialog.Cancel`, and `AlertDialog.Action`.
 
 ```js
-import { AlertDialog, Button } from '@palta/ui';
+import { AlertDialog, Button } from '@paltaio/ui';
 ```
 
 ## Examples

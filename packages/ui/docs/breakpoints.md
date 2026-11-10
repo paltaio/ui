@@ -3,12 +3,12 @@
 The viewport widths at which a page changes layout, as tokens, and `Breakpoint`, which tells script whether the viewport is narrower than one of them.
 
 ```js
-import { Breakpoint } from '@palta/ui';
+import { Breakpoint } from '@paltaio/ui';
 ```
 
 ```svelte
 <script>
-	import { Breakpoint, Button, Resizable } from '@palta/ui';
+	import { Breakpoint, Button, Resizable } from '@paltaio/ui';
 
 	const narrow = new Breakpoint('panel');
 	let sheetOpen = $state(false);
@@ -53,7 +53,7 @@ import { Breakpoint } from '@palta/ui';
 | `sidebar` | 768px | a `Sidebar` opens as a sheet over the page       |
 | `panel`   | 960px | a panel beside the page opens as a sheet         |
 
-`@palta/tokens/breakpoints` exports them as CSS lengths. Media queries cannot read custom properties, so CSS writes the value itself.
+`@paltaio/tokens/breakpoints` exports them as CSS lengths. Media queries cannot read custom properties, so CSS writes the value itself.
 
 ## Width and pointer
 

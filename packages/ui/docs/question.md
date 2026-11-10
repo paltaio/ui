@@ -3,7 +3,7 @@
 `Question` is a form in an agent transcript that asks the reader one or more questions and sends the answers with one button. Each question is single choice, multiple choice, or free text. A choice question can add an "Other" choice with a text field, and a notes field; an option can carry a description, a "Recommended" mark, and a preview. Once the question is settled, a record of the answers replaces the form.
 
 ```js
-import { Question, questionHotkeys } from '@palta/ui';
+import { Question, questionHotkeys } from '@paltaio/ui';
 ```
 
 The app maps its events to `questions` and `status`, sends the answers, and announces arrivals and outcomes. The component owns the form, its keyboard, validation, the shape of the answers, the record, and where focus goes when the form leaves.

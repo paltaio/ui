@@ -219,7 +219,7 @@ function checkRegistration(binding: Binding) {
 	if (bindings.size === 0) {
 		if (Reflect.has(window, copyFlag)) {
 			console.warn(
-				'hotkey: another copy of @palta/ui has shortcuts on this page. Each copy listens on its own, so precedence between their scopes follows the order their listeners were added.'
+				'hotkey: another copy of @paltaio/ui has shortcuts on this page. Each copy listens on its own, so precedence between their scopes follows the order their listeners were added.'
 			);
 		} else {
 			Reflect.set(window, copyFlag, copyToken);

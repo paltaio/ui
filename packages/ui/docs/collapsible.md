@@ -3,8 +3,8 @@
 `Collapsible` shows and hides a section of content with a button, such as a settings group or a folder in a sidebar list. Its parts are `Collapsible.Root`, `Collapsible.Trigger`, and `Collapsible.Content`.
 
 ```js
-import { Button, Collapsible, Icon } from '@palta/ui';
-import { iconDown } from '@palta/ui/icons';
+import { Button, Collapsible, Icon } from '@paltaio/ui';
+import { iconDown } from '@paltaio/ui/icons';
 ```
 
 ## Examples

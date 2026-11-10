@@ -3,7 +3,7 @@
 `ToggleGroup` is a row of buttons that each switch on and off, any number at once, such as the event types a log shows. Its parts are `ToggleGroup.Root`, a toolbar drawn as one track, and `ToggleGroup.Item`, a button with `aria-pressed`.
 
 ```js
-import { ToggleGroup } from '@palta/ui';
+import { ToggleGroup } from '@paltaio/ui';
 ```
 
 | To                                                  | Use                                     |

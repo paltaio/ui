@@ -3,8 +3,8 @@
 `Combobox` picks one value from a list that the user narrows by typing into a text field. Its parts are `Combobox.Root`, `Combobox.Input`, `Combobox.Content`, `Combobox.Item`, `Combobox.Group`, `Combobox.Label`, `Combobox.Separator`, and `Combobox.Empty`.
 
 ```js
-import { Button, Combobox, Field, Icon, Select, Spinner } from '@palta/ui';
-import { iconChip, iconGpu } from '@palta/ui/icons';
+import { Button, Combobox, Field, Icon, Select, Spinner } from '@paltaio/ui';
+import { iconChip, iconGpu } from '@paltaio/ui/icons';
 ```
 
 ## Examples

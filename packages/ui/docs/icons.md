@@ -1,10 +1,10 @@
 # Icons
 
-`Icon` renders an inline SVG from icon data; `@palta/ui/icons` exports the data for every icon by semantic name.
+`Icon` renders an inline SVG from icon data; `@paltaio/ui/icons` exports the data for every icon by semantic name.
 
 ```js
-import { Icon } from '@palta/ui';
-import { iconDownload, icons } from '@palta/ui/icons';
+import { Icon } from '@paltaio/ui';
+import { iconDownload, icons } from '@paltaio/ui/icons';
 ```
 
 ```svelte
@@ -21,8 +21,8 @@ The icon is `1em` square and fills with `currentColor`, so it follows the surrou
 
 ## Icon data
 
-`@palta/ui/icons` exports one `icon<Name>` per icon, such as `iconDownload` and `iconStatusDanger`, and `icons`, an object keyed by semantic name. Import single icons by name so a bundler keeps only those.
+`@paltaio/ui/icons` exports one `icon<Name>` per icon, such as `iconDownload` and `iconStatusDanger`, and `icons`, an object keyed by semantic name. Import single icons by name so a bundler keeps only those.
 
-`@palta/ui/icons/manifest.json` lists the name, iconify id, viewBox, and file of every icon, and `@palta/ui/icons/svg/<name>.svg` holds each icon as a standalone SVG.
+`@paltaio/ui/icons/manifest.json` lists the name, iconify id, viewBox, and file of every icon, and `@paltaio/ui/icons/svg/<name>.svg` holds each icon as a standalone SVG.
 
 Status icons: `iconStatusSuccessFill`, `iconStatusProgressFill`, `iconStatusInfoFill`, `iconStatusWarningFill`, `iconStatusDangerFill` and `iconStatusNeutral`, the glyphs of `StatusBadge`. Outline: `iconStatusSuccess`, `iconStatusInfo`, `iconStatusWarning`, `iconStatusDanger`, `iconStatusDisabled` and `iconStatusDenied`.

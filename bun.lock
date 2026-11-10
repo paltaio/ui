@@ -18,10 +18,10 @@
       },
     },
     "fixtures/vite-spa": {
-      "name": "@palta/fixture-vite-spa",
+      "name": "@paltaio/fixture-vite-spa",
       "dependencies": {
-        "@palta/tokens": "workspace:^",
-        "@palta/ui": "workspace:^",
+        "@paltaio/tokens": "workspace:^",
+        "@paltaio/ui": "workspace:^",
         "svelte": "^5.57.2",
       },
       "devDependencies": {
@@ -33,7 +33,7 @@
       },
     },
     "packages/tokens": {
-      "name": "@palta/tokens",
+      "name": "@paltaio/tokens",
       "version": "0.0.1",
       "devDependencies": {
         "@fontsource-variable/bricolage-grotesque": "^5.3.0",
@@ -48,7 +48,7 @@
       },
     },
     "packages/ui": {
-      "name": "@palta/ui",
+      "name": "@paltaio/ui",
       "version": "0.0.1",
       "dependencies": {
         "@floating-ui/dom": "^1.8.0",
@@ -64,7 +64,7 @@
         "@iconify-json/fluent": "^1.2.59",
         "@iconify-json/ph": "^1.2.2",
         "@iconify/utils": "^3.1.7",
-        "@palta/tokens": "workspace:^",
+        "@paltaio/tokens": "workspace:^",
         "@playwright/test": "1.63.0",
         "@sveltejs/kit": "^3.0.1",
         "@sveltejs/package": "^3.0.0",
@@ -83,7 +83,7 @@
         "vitest-browser-svelte": "^3.1.0",
       },
       "peerDependencies": {
-        "@palta/tokens": "workspace:^",
+        "@paltaio/tokens": "workspace:^",
         "svelte": "^5.57.1",
       },
     },
@@ -243,11 +243,11 @@
 
     "@oxlint/binding-win32-x64-msvc": ["@oxlint/binding-win32-x64-msvc@1.87.0", "", { "os": "win32", "cpu": "x64" }, "sha512-k+m/EShyXE29J/r1fjk0HlAzhN5JhIvj044oSJkXTEkCLrWZQgXb/3r4q5LTw/eaKW/4GuMXG2xmiJs3s5rPNw=="],
 
-    "@palta/fixture-vite-spa": ["@palta/fixture-vite-spa@workspace:fixtures/vite-spa"],
+    "@paltaio/fixture-vite-spa": ["@paltaio/fixture-vite-spa@workspace:fixtures/vite-spa"],
 
-    "@palta/tokens": ["@palta/tokens@workspace:packages/tokens"],
+    "@paltaio/tokens": ["@paltaio/tokens@workspace:packages/tokens"],
 
-    "@palta/ui": ["@palta/ui@workspace:packages/ui"],
+    "@paltaio/ui": ["@paltaio/ui@workspace:packages/ui"],
 
     "@playwright/test": ["@playwright/test@1.63.0", "", { "dependencies": { "playwright": "1.63.0" }, "bin": { "playwright": "cli.js" } }, "sha512-oxMK4vllB9RK5NQ2l1pq1IfOf2AvnEuj/vYGDj0H2nMtmtZpKtCwt/l00GEO6xjGfpBNAvjovvYdCm50dRQkpQ=="],
 

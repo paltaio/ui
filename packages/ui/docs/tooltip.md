@@ -3,8 +3,8 @@
 `Tooltip` shows a short text next to a control while the pointer rests on it or it has keyboard focus. Its parts are `Tooltip.Provider`, `Tooltip.Root`, `Tooltip.Trigger`, and `Tooltip.Content`.
 
 ```js
-import { Button, Kbd, Tooltip } from '@palta/ui';
-import { iconEdit, iconSearch } from '@palta/ui/icons';
+import { Button, Kbd, Tooltip } from '@paltaio/ui';
+import { iconEdit, iconSearch } from '@paltaio/ui/icons';
 ```
 
 ## Examples

@@ -1,5 +1,5 @@
-import { modifiers } from '@palta/tokens/appearance';
-import { breakpoints } from '@palta/tokens/breakpoints';
+import { modifiers } from '@paltaio/tokens/appearance';
+import { breakpoints } from '@paltaio/tokens/breakpoints';
 import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';

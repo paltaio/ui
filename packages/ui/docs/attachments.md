@@ -3,8 +3,8 @@
 `DropZone`, `FileTrigger`, and `Attachment` attach files to a form, such as a message composer: `DropZone` takes files dropped onto it or pasted into it, `FileTrigger` opens the system file picker, and `Attachment` shows one file as a chip with its upload progress or error. The app uploads the files and keeps the list; the components only hand over files and show what they are given.
 
 ```js
-import { Attachment, Button, DropZone, FileTrigger, Textarea } from '@palta/ui';
-import { iconAttach, iconSend } from '@palta/ui/icons';
+import { Attachment, Button, DropZone, FileTrigger, Textarea } from '@paltaio/ui';
+import { iconAttach, iconSend } from '@paltaio/ui/icons';
 ```
 
 ## Examples

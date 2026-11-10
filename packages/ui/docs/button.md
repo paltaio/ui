@@ -3,8 +3,8 @@
 `Button` renders a `<button type="button">`, or an `<a>` when `href` is set. `ButtonGroup` joins buttons into one control.
 
 ```js
-import { Button, ButtonGroup } from '@palta/ui';
-import { iconBack, iconDown, iconEdit, iconForward } from '@palta/ui/icons';
+import { Button, ButtonGroup } from '@paltaio/ui';
+import { iconBack, iconDown, iconEdit, iconForward } from '@paltaio/ui/icons';
 ```
 
 ## Button

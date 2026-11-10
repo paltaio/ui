@@ -60,7 +60,7 @@
 
 <ComponentPage
 	name="Hotkeys"
-	lines={["import { defineHotkey, hotkey, hotkeyScope, Kbd } from '@palta/ui';"]}
+	lines={["import { defineHotkey, hotkey, hotkeyScope, Kbd } from '@paltaio/ui';"]}
 >
 	<Example title="Scopes" align="start">
 		<div class="example">

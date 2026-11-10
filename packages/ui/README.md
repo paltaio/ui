@@ -1,22 +1,22 @@
-# @palta/ui
+# @paltaio/ui
 
-Svelte 5 components, styled with the `--palta-*` custom properties from `@palta/tokens`.
+Svelte 5 components, styled with the `--palta-*` custom properties from `@paltaio/tokens`.
 
-`@palta/tokens` and `svelte` are peer dependencies, so the app installs them next to `@palta/ui`:
+`@paltaio/tokens` and `svelte` are peer dependencies, so the app installs them next to `@paltaio/ui`:
 
 ```sh
-bun add @palta/ui @palta/tokens svelte
+bun add @paltaio/ui @paltaio/tokens svelte
 ```
 
-| Import                           | Contents                                                                         |
-| -------------------------------- | -------------------------------------------------------------------------------- |
-| `@palta/ui`                      | Components, such as `Icon` and `Config`                                          |
-| `@palta/ui/composer`             | `Composer`, the chat input with inline labels, built on ProseMirror              |
-| `@palta/ui/icons`                | Icon data: one `icon<Name>` export per icon, and `icons`, keyed by semantic name |
-| `@palta/ui/icons/manifest.json`  | Name, iconify id, viewBox, and file of every icon                                |
-| `@palta/ui/icons/svg/<name>.svg` | Each icon as a standalone SVG that fills with `currentColor`                     |
-| `@palta/ui/base.css`             | Tokens, the default fonts, a reset, and base element styles                      |
-| `@palta/ui/styles.css`           | `base.css` plus the stylesheet of every component                                |
+| Import                             | Contents                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| `@paltaio/ui`                      | Components, such as `Icon` and `Config`                                          |
+| `@paltaio/ui/composer`             | `Composer`, the chat input with inline labels, built on ProseMirror              |
+| `@paltaio/ui/icons`                | Icon data: one `icon<Name>` export per icon, and `icons`, keyed by semantic name |
+| `@paltaio/ui/icons/manifest.json`  | Name, iconify id, viewBox, and file of every icon                                |
+| `@paltaio/ui/icons/svg/<name>.svg` | Each icon as a standalone SVG that fills with `currentColor`                     |
+| `@paltaio/ui/base.css`             | Tokens, the default fonts, a reset, and base element styles                      |
+| `@paltaio/ui/styles.css`           | `base.css` plus the stylesheet of every component                                |
 
 Each component has a markdown reference in `docs/`. [`docs/setup.md`](docs/setup.md) covers the stylesheets, switching the appearance, `Config`, and the conventions every component follows.
 

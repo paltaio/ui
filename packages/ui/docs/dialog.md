@@ -3,8 +3,8 @@
 `Dialog` opens a window over the page for a task that needs the user's attention before they go back to the page, such as a settings form; with `side` it is a sheet that slides in from an edge of the viewport, such as navigation on a phone. Its parts are `Dialog.Root`, `Dialog.Trigger`, `Dialog.Content`, `Dialog.Title`, `Dialog.Description`, and `Dialog.Close`.
 
 ```js
-import { Button, Dialog, Textarea } from '@palta/ui';
-import { iconClose } from '@palta/ui/icons';
+import { Button, Dialog, Textarea } from '@paltaio/ui';
+import { iconClose } from '@paltaio/ui/icons';
 ```
 
 ## Examples

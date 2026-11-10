@@ -3,8 +3,8 @@
 `Marker` is a row in a transcript that is no one's message: a note such as "Session resumed" or "Connection lost", or a divider with a label such as "Today". It sits between messages, or inside a message's body between its parts.
 
 ```js
-import { Marker, Message } from '@palta/ui';
-import { iconHistory, iconRefresh, iconStatusDanger } from '@palta/ui/icons';
+import { Marker, Message } from '@paltaio/ui';
+import { iconHistory, iconRefresh, iconStatusDanger } from '@paltaio/ui/icons';
 ```
 
 ## Examples

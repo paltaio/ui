@@ -3,13 +3,13 @@
 `CodeBlock` shows a block of code on a sunken surface, with the language in a header and a button that copies the code. Long lines scroll sideways, or wrap with `wrap`. The app highlights the code itself if it wants colors.
 
 ```js
-import { CodeBlock } from '@palta/ui';
+import { CodeBlock } from '@paltaio/ui';
 ```
 
 ## Examples
 
 ```svelte
-<CodeBlock code="bun add @palta/ui" language="sh" />
+<CodeBlock code="bun add @paltaio/ui" language="sh" />
 ```
 
 `wrap` for output that reads better wrapped than scrolled, such as log lines:

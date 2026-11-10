@@ -3,7 +3,7 @@
 `Prose` styles rendered markdown and other plain HTML for reading: paragraphs, headings, lists, links, inline code, code blocks, quotes, rules, tables, and images. It is tuned for chat answers, with tight spacing and small heading steps. The app renders the markdown to HTML; `Prose` only styles it.
 
 ```js
-import { CodeBlock, Prose } from '@palta/ui';
+import { CodeBlock, Prose } from '@paltaio/ui';
 ```
 
 ## Examples

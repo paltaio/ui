@@ -1,4 +1,4 @@
-import type { TokenEntry } from '@palta/tokens/appearance';
+import type { TokenEntry } from '@paltaio/tokens/appearance';
 
 export type Token = Pick<TokenEntry, 'type' | 'css'>;
 

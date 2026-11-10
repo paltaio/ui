@@ -3,7 +3,7 @@
 `Kbd` is a key cap: a `<kbd>` around the name of a key or a short combination, sized to sit in a line of body text or a tooltip.
 
 ```js
-import { Kbd } from '@palta/ui';
+import { Kbd } from '@paltaio/ui';
 ```
 
 ```svelte
@@ -28,7 +28,7 @@ With `hotkey`, `Kbd` shows the keys of a [hotkey](hotkeys.md) definition, or of 
 
 ```svelte
 <script lang="ts">
-	import { defineHotkey, Kbd } from '@palta/ui';
+	import { defineHotkey, Kbd } from '@paltaio/ui';
 
 	const search = defineHotkey({ id: 'files.search', keys: 'mod+k', label: 'Search files' });
 </script>

@@ -3,8 +3,8 @@
 `Select` picks one value from a list that opens from a button with the look of a `Button`. Its parts are `Select.Root`, `Select.Trigger`, `Select.Content`, `Select.Item`, `Select.Group`, `Select.Label`, and `Select.Separator`.
 
 ```js
-import { Button, Field, Icon, Input, Select } from '@palta/ui';
-import { iconChip, iconGpu } from '@palta/ui/icons';
+import { Button, Field, Icon, Input, Select } from '@paltaio/ui';
+import { iconChip, iconGpu } from '@paltaio/ui/icons';
 ```
 
 ## Examples

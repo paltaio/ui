@@ -1,4 +1,4 @@
-Phosphor Icons (https://github.com/phosphor-icons/core): icon data in @palta/ui
+Phosphor Icons (https://github.com/phosphor-icons/core): icon data in @paltaio/ui
 
 MIT License
 
@@ -24,7 +24,7 @@ SOFTWARE.
 
 ---
 
-Fluent UI System Icons (https://github.com/microsoft/fluentui-system-icons): icon data in @palta/ui
+Fluent UI System Icons (https://github.com/microsoft/fluentui-system-icons): icon data in @paltaio/ui
 
 MIT License
 
@@ -50,7 +50,7 @@ SOFTWARE.
 
 ---
 
-bits-ui (https://github.com/huntabyte/bits-ui): tooltip pointer, focus, and delay behavior in @palta/ui, src/lib/components/tooltip/tooltip.svelte.ts; scroll area thumb sizing, placement, dragging, and wheel scrolling in @palta/ui, src/lib/components/scroll-area/scroll-area.svelte.ts; submenu grace area in @palta/ui, src/lib/components/dropdown-menu/dropdown-menu.svelte.ts; menu and select typeahead in @palta/ui, src/lib/overlay/list.ts
+bits-ui (https://github.com/huntabyte/bits-ui): tooltip pointer, focus, and delay behavior in @paltaio/ui, src/lib/components/tooltip/tooltip.svelte.ts; scroll area thumb sizing, placement, dragging, and wheel scrolling in @paltaio/ui, src/lib/components/scroll-area/scroll-area.svelte.ts; submenu grace area in @paltaio/ui, src/lib/components/dropdown-menu/dropdown-menu.svelte.ts; menu and select typeahead in @paltaio/ui, src/lib/overlay/list.ts
 
 MIT License
 
@@ -78,7 +78,7 @@ SOFTWARE.
 
 ---
 
-Radix UI Primitives (https://github.com/radix-ui/primitives): scroll area thumb sizing, placement, and dragging, through bits-ui, in @palta/ui, src/lib/components/scroll-area/scroll-area.svelte.ts; submenu grace area, through bits-ui, in @palta/ui, src/lib/components/dropdown-menu/dropdown-menu.svelte.ts
+Radix UI Primitives (https://github.com/radix-ui/primitives): scroll area thumb sizing, placement, and dragging, through bits-ui, in @paltaio/ui, src/lib/components/scroll-area/scroll-area.svelte.ts; submenu grace area, through bits-ui, in @paltaio/ui, src/lib/components/dropdown-menu/dropdown-menu.svelte.ts
 
 MIT License
 
@@ -104,7 +104,7 @@ SOFTWARE.
 
 ---
 
-prosemirror-view (https://code.haverbeke.berlin/prosemirror/prosemirror-view): editor selection, cursor, and drag styles in @palta/ui, src/lib/components/composer/composer.css
+prosemirror-view (https://code.haverbeke.berlin/prosemirror/prosemirror-view): editor selection, cursor, and drag styles in @paltaio/ui, src/lib/components/composer/composer.css
 
 MIT License
 

@@ -3,8 +3,8 @@
 `Textarea` is a native `<textarea>` that grows with its text from `rows` lines up to `maxRows`, then scrolls. It has the edge, states, and focus ring of `Input`.
 
 ```js
-import { Button, Textarea } from '@palta/ui';
-import { iconSend } from '@palta/ui/icons';
+import { Button, Textarea } from '@paltaio/ui';
+import { iconSend } from '@paltaio/ui/icons';
 ```
 
 ## Examples

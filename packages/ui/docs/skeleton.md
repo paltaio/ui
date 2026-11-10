@@ -3,7 +3,7 @@
 `Skeleton` shows placeholder shapes in the layout of content that is loading, such as a list, a tree, a table, or a transcript, and the content replaces it in the same space. Its parts are `Skeleton.Root`, one per loading region, and `Skeleton.Item`, one per shape.
 
 ```js
-import { Skeleton } from '@palta/ui';
+import { Skeleton } from '@paltaio/ui';
 ```
 
 ## Examples

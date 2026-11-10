@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.E2E_PORT ?? 5190);
-export const build = 'bun run icons && bun run --filter @palta/tokens build && vite build';
+export const build = 'bun run icons && bun run --filter @paltaio/tokens build && vite build';
 // Tests tagged @motion count animation frames, which a loaded machine drops. They run in a pass of
 // their own with E2E_MOTION=1, one at a time in each engine (scripts/e2e-motion.ts).
 const motion = process.env.E2E_MOTION === '1';

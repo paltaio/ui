@@ -1,4 +1,4 @@
-import tokens from '@palta/tokens/tokens.json';
+import tokens from '@paltaio/tokens/tokens.json';
 import { markdown, tokensSummary } from '../docs.js';
 import { groupTokens, type Entry } from '../tokens/groups.js';
 import type { RequestHandler } from './$types.js';
@@ -26,7 +26,7 @@ export const GET: RequestHandler = () => {
 		`# Tokens\n\n${tokensSummary}`,
 		[
 			'## Contexts',
-			'Set `data-<modifier>="<context>"` on an element to switch a context for it and its descendants. `@palta/tokens/tokens.json` holds the values for every combination.',
+			'Set `data-<modifier>="<context>"` on an element to switch a context for it and its descendants. `@paltaio/tokens/tokens.json` holds the values for every combination.',
 			table(
 				['Modifier', 'Contexts', 'Default'],
 				modifiers.map(([name, { contexts, default: context }]) => [

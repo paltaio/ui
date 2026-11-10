@@ -3,8 +3,8 @@
 `Table` is a styled HTML table for lists of records: rows as rounded tiles, sortable column headers, selected rows, and a row for no results. It comes as a card on its own surface or plain on the surface around it. The app keeps the rows, their order, the selection, and paging; the table renders what it is given. Its parts are `Table.Root`, `Table.Caption`, `Table.Header`, `Table.Body`, `Table.Footer`, `Table.Row`, `Table.Head`, `Table.Cell`, and `Table.Empty`.
 
 ```js
-import { Button, Checkbox, DropdownMenu, StatusBadge, Table } from '@palta/ui';
-import { iconDelete, iconMore, iconRefresh } from '@palta/ui/icons';
+import { Button, Checkbox, DropdownMenu, StatusBadge, Table } from '@paltaio/ui';
+import { iconDelete, iconMore, iconRefresh } from '@paltaio/ui/icons';
 ```
 
 ## Examples

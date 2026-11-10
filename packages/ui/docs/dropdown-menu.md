@@ -3,8 +3,8 @@
 `DropdownMenu` opens a list of actions or options from a button, such as the actions of a row or the columns a table shows. Its parts are `DropdownMenu.Root`, `DropdownMenu.Trigger`, `DropdownMenu.Content`, `DropdownMenu.Item`, `DropdownMenu.CheckboxItem`, `DropdownMenu.RadioGroup`, `DropdownMenu.RadioItem`, `DropdownMenu.Label`, `DropdownMenu.Separator`, `DropdownMenu.Group`, `DropdownMenu.Sub`, `DropdownMenu.SubTrigger`, and `DropdownMenu.SubContent`.
 
 ```js
-import { AlertDialog, Button, DropdownMenu, Sidebar } from '@palta/ui';
-import { iconDelete, iconMore, iconMove, iconPin, iconRename, iconServer } from '@palta/ui/icons';
+import { AlertDialog, Button, DropdownMenu, Sidebar } from '@paltaio/ui';
+import { iconDelete, iconMore, iconMove, iconPin, iconRename, iconServer } from '@paltaio/ui/icons';
 ```
 
 ## Examples
@@ -192,7 +192,7 @@ The shortcut is hidden from assistive technology, so the item's name is its labe
 
 ```svelte
 <script lang="ts">
-	import { defineHotkey, DropdownMenu, hotkey } from '@palta/ui';
+	import { defineHotkey, DropdownMenu, hotkey } from '@paltaio/ui';
 
 	const renameKey = defineHotkey({ id: 'host.rename', keys: 'mod+e', label: 'Rename' });
 	hotkey(renameKey, rename);

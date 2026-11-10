@@ -12,12 +12,12 @@ import {
 	LabelText,
 	Message,
 	emptyValue
-} from '@palta/ui';
-import { Composer } from '@palta/ui/composer';
-import { iconAttach, iconEntry, iconMembers } from '@palta/ui/icons';
+} from '@paltaio/ui';
+import { Composer } from '@paltaio/ui/composer';
+import { iconAttach, iconEntry, iconMembers } from '@paltaio/ui/icons';
 ```
 
-`@palta/ui/composer` holds the editor, built on ProseMirror. `@palta/ui` holds `Label`, `LabelText`, and the value helpers, and no editor code, so a page that shows sent messages and no input loads none of it.
+`@paltaio/ui/composer` holds the editor, built on ProseMirror. `@paltaio/ui` holds `Label`, `LabelText`, and the value helpers, and no editor code, so a page that shows sent messages and no input loads none of it.
 
 ## Examples
 
@@ -114,7 +114,7 @@ Files dropped onto the text, or pasted into it, go to `onFiles` and land where t
 
 ```svelte
 <script>
-	import { Composer } from '@palta/ui/composer';
+	import { Composer } from '@paltaio/ui/composer';
 	import { SvelteSet } from 'svelte/reactivity';
 
 	// The ids of the labels still uploading: add each in `start`, delete it when its upload ends.

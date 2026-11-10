@@ -3,8 +3,8 @@
 `EmptyState` says that a region has nothing to show and offers the next step: a title, a line of body text, and an action. It sits on the surface of the content it stands in for. `md` centers it in a main area; `sm` start-aligns it in a sidebar group or a panel.
 
 ```js
-import { Button, EmptyState, Input, Sidebar, Table, Tree } from '@palta/ui';
-import { iconCompose, iconRefresh, iconUpload, iconWarning } from '@palta/ui/icons';
+import { Button, EmptyState, Input, Sidebar, Table, Tree } from '@paltaio/ui';
+import { iconCompose, iconRefresh, iconUpload, iconWarning } from '@paltaio/ui/icons';
 ```
 
 ## Examples

@@ -1,4 +1,4 @@
-import { modifiers } from '@palta/tokens/appearance';
+import { modifiers } from '@paltaio/tokens/appearance';
 import { expect, test, type Page } from '@playwright/test';
 import { axeViolations } from './axe.js';
 import { example, open } from './gallery.js';

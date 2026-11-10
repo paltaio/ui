@@ -3,8 +3,8 @@
 `SortableList` is a vertical list the user reorders by dragging a row by its handle, by the keys on the handle, or through the app's own controls. It suits a queue of messages or the order of sections in settings. The app keeps the items; the list renders them and hands back a new array after each move. Its parts are `SortableList.Root` and `SortableList.Handle`.
 
 ```js
-import { Button, DropdownMenu, SortableList, Textarea } from '@palta/ui';
-import { iconChevup, iconDelete, iconDown } from '@palta/ui/icons';
+import { Button, DropdownMenu, SortableList, Textarea } from '@paltaio/ui';
+import { iconChevup, iconDelete, iconDown } from '@paltaio/ui/icons';
 ```
 
 ## Examples

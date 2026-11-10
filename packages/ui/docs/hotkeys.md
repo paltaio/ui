@@ -3,7 +3,7 @@
 Keyboard shortcuts that belong to a part of the page and fire only while that part is active. `hotkeyScope()` marks a region, `hotkey()` binds a shortcut in it, and one `keydown` listener on the page decides which shortcut a key press is for. `Kbd`, menu items and `aria-keyshortcuts` show the keys from the same definition.
 
 ```js
-import { defineHotkey, hotkey, hotkeyScope, Kbd, matchesShortcut } from '@palta/ui';
+import { defineHotkey, hotkey, hotkeyScope, Kbd, matchesShortcut } from '@paltaio/ui';
 ```
 
 ## Examples
@@ -12,7 +12,7 @@ Define each shortcut once, as data, in a module of the app:
 
 ```ts
 // keys.ts
-import { defineHotkey } from '@palta/ui';
+import { defineHotkey } from '@paltaio/ui';
 
 export const stop = defineHotkey({ id: 'session.stop', keys: 'escape', label: 'Stop the run' });
 export const send = defineHotkey({ id: 'composer.send', keys: 'mod+enter', label: 'Send' });
@@ -23,7 +23,7 @@ A screen whose shortcuts work while focus is inside it. The handler returns `fal
 
 ```svelte
 <script lang="ts">
-	import { Button, hotkey, hotkeyScope, Kbd, Tooltip } from '@palta/ui';
+	import { Button, hotkey, hotkeyScope, Kbd, Tooltip } from '@paltaio/ui';
 	import { stop } from './keys.js';
 
 	const session = hotkeyScope();
@@ -49,7 +49,7 @@ A `hotkey()` called after `hotkeyScope()` in the same component binds in that sc
 
 ```svelte
 <script lang="ts">
-	import { hotkey } from '@palta/ui';
+	import { hotkey } from '@paltaio/ui';
 	import { devPanel } from './keys.js';
 
 	hotkey(devPanel, () => (panelOpen = !panelOpen));
@@ -88,7 +88,7 @@ A component that renders content of the app's, such as `children` or a snippet, 
 ```svelte
 <!-- Shortcuts.svelte -->
 <script lang="ts">
-	import { hotkey, hotkeyScope } from '@palta/ui';
+	import { hotkey, hotkeyScope } from '@paltaio/ui';
 
 	let { element, onClose }: { element: HTMLElement | null; onClose: () => void } = $props();
 
@@ -190,4 +190,4 @@ Each field is merged over the parent `Config`, `remap` by id. A remap that canno
 
 ## Two copies
 
-Two copies of `@palta/ui` on one page each listen on their own. A key fires in one of them at most, since the second skips a keydown the first prevented, but which one goes first follows the order their listeners were added, not the scopes. In development the second copy warns.
+Two copies of `@paltaio/ui` on one page each listen on their own. A key fires in one of them at most, since the second skips a keydown the first prevented, but which one goes first follows the order their listeners were added, not the scopes. In development the second copy warns.

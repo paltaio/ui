@@ -3,8 +3,8 @@
 `EditableText` is text that turns into a field where it stands, to edit it in place: a session or project name, a title, or a queued message. Its parts are `EditableText.Root`, `EditableText.Field`, `EditableText.Trigger`, and `EditableText.Cancel`.
 
 ```js
-import { Button, EditableText } from '@palta/ui';
-import { iconCheck, iconClose, iconEdit } from '@palta/ui/icons';
+import { Button, EditableText } from '@paltaio/ui';
+import { iconCheck, iconClose, iconEdit } from '@paltaio/ui/icons';
 ```
 
 ## Examples

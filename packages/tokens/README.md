@@ -1,25 +1,25 @@
-# @palta/tokens
+# @paltaio/tokens
 
 Design tokens: CSS custom properties, self-hosted fonts, every resolved value as JSON, and a pre-paint script.
 
-`@palta/ui` lists this package as a peer dependency, so an app that uses `@palta/ui` installs both.
+`@paltaio/ui` lists this package as a peer dependency, so an app that uses `@paltaio/ui` installs both.
 
-| Import                                | Contents                                                                                            |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `@palta/tokens/css/tokens.css`        | Every token as a `--palta-*` custom property in `@layer palta.tokens`                               |
-| `@palta/tokens/css/fonts/<font>.css`  | `@font-face` rules for one font context: `instrument` (default), `onest`, or `figtree`              |
-| `@palta/tokens/fonts/<family>/<file>` | WOFF2 files, latin and latin-ext subsets, and each family's `LICENSE` (SIL Open Font License 1.1)   |
-| `@palta/tokens/tokens.json`           | Resolved and CSS values for every combination of contexts, and each modifier's contexts and default |
-| `@palta/tokens/appearance`            | `applyAppearance`, `readAppearance`, `modifiers`, and the types of an appearance and `tokens.json`  |
-| `@palta/tokens/breakpoints`           | `breakpoints`: each breakpoint token as a CSS length, for media queries                             |
-| `@palta/tokens/motion`                | `durations` and `easings`: the motion tokens as numbers, for motion driven by script                |
-| `@palta/tokens/prepaint.js`           | `paltaPrepaint`, which applies a saved appearance before first paint                                |
+| Import                                  | Contents                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `@paltaio/tokens/css/tokens.css`        | Every token as a `--palta-*` custom property in `@layer palta.tokens`                               |
+| `@paltaio/tokens/css/fonts/<font>.css`  | `@font-face` rules for one font context: `instrument` (default), `onest`, or `figtree`              |
+| `@paltaio/tokens/fonts/<family>/<file>` | WOFF2 files, latin and latin-ext subsets, and each family's `LICENSE` (SIL Open Font License 1.1)   |
+| `@paltaio/tokens/tokens.json`           | Resolved and CSS values for every combination of contexts, and each modifier's contexts and default |
+| `@paltaio/tokens/appearance`            | `applyAppearance`, `readAppearance`, `modifiers`, and the types of an appearance and `tokens.json`  |
+| `@paltaio/tokens/breakpoints`           | `breakpoints`: each breakpoint token as a CSS length, for media queries                             |
+| `@paltaio/tokens/motion`                | `durations` and `easings`: the motion tokens as numbers, for motion driven by script                |
+| `@paltaio/tokens/prepaint.js`           | `paltaPrepaint`, which applies a saved appearance before first paint                                |
 
 ## CSS
 
 ```js
-import '@palta/tokens/css/tokens.css';
-import '@palta/tokens/css/fonts/instrument.css';
+import '@paltaio/tokens/css/tokens.css';
+import '@paltaio/tokens/css/fonts/instrument.css';
 ```
 
 The defaults apply on `:root`. The `data-theme`, `data-accent`, `data-density`, and `data-font` attributes switch a context for the element and its descendants:
@@ -56,14 +56,14 @@ Under `prefers-reduced-motion: reduce`, and on an element with a `data-rm` attri
 
 Each accent's pairs appear as `color.accent-for.dark` and `color.on-accent-for.dark`, and `color.accent-for.light` and `color.on-accent-for.light`: the accent color and the color drawn on it, for dark and light themes. Each accent also sets `color.focus-for.dark` and `color.focus-for.light`, the focus ring for dark and light themes.
 
-`TokensFile`, `Permutation`, and `TokenEntry` from `@palta/tokens/appearance` describe this file, and importing `@palta/tokens/tokens.json` in TypeScript gives a `TokensFile`.
+`TokensFile`, `Permutation`, and `TokenEntry` from `@paltaio/tokens/appearance` describe this file, and importing `@paltaio/tokens/tokens.json` in TypeScript gives a `TokensFile`.
 
 ## Breakpoints
 
-`@palta/tokens/breakpoints` exports the `breakpoint.*` tokens as CSS lengths, named by the rest of their path, for media queries built in script:
+`@paltaio/tokens/breakpoints` exports the `breakpoint.*` tokens as CSS lengths, named by the rest of their path, for media queries built in script:
 
 ```js
-import { breakpoints } from '@palta/tokens/breakpoints';
+import { breakpoints } from '@paltaio/tokens/breakpoints';
 
 const narrow = matchMedia(`(width < ${breakpoints.sidebar})`);
 ```
@@ -78,10 +78,10 @@ A breakpoint has the same value in every context.
 
 ## Motion
 
-`@palta/tokens/motion` exports the `duration.*` tokens in milliseconds as `durations`, and the `ease.*` tokens as the four numbers of a `cubic-bezier()` as `easings`, named by the rest of their path, for motion that script drives:
+`@paltaio/tokens/motion` exports the `duration.*` tokens in milliseconds as `durations`, and the `ease.*` tokens as the four numbers of a `cubic-bezier()` as `easings`, named by the rest of their path, for motion that script drives:
 
 ```js
-import { durations, easings } from '@palta/tokens/motion';
+import { durations, easings } from '@paltaio/tokens/motion';
 
 const [x1, y1, x2, y2] = easings.standard; // 0.2, 0, 0, 1
 const ms = durations.jump; // 400
@@ -103,10 +103,10 @@ An appearance is an object with a context for any modifier and a `reducedMotion`
 }
 ```
 
-`@palta/tokens/appearance` applies one to an element:
+`@paltaio/tokens/appearance` applies one to an element:
 
 ```js
-import { applyAppearance, readAppearance } from '@palta/tokens/appearance';
+import { applyAppearance, readAppearance } from '@paltaio/tokens/appearance';
 
 const appearance = applyAppearance(document.documentElement, readAppearance('myapp.appearance'), {
 	fontsHref: '/palta/css/fonts'
@@ -127,8 +127,8 @@ localStorage.setItem('myapp.appearance', JSON.stringify(appearance));
 Import each font stylesheet the app offers with `?url`. Vite emits the stylesheet and the font files it references, and the import is the stylesheet's URL:
 
 ```js
-import figtree from '@palta/tokens/css/fonts/figtree.css?url';
-import onest from '@palta/tokens/css/fonts/onest.css?url';
+import figtree from '@paltaio/tokens/css/fonts/figtree.css?url';
+import onest from '@paltaio/tokens/css/fonts/onest.css?url';
 
 applyAppearance(document.documentElement, readAppearance('myapp.appearance'), {
 	fontsHref: { onest, figtree }
@@ -143,7 +143,7 @@ A font without an entry gets no stylesheet, and the page uses its fallback famil
 
 ```html
 <script>
-	/* contents of @palta/tokens/prepaint.js */
+	/* contents of @paltaio/tokens/prepaint.js */
 	paltaPrepaint('myapp.appearance', '/palta/css/fonts');
 </script>
 ```

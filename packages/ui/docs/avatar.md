@@ -11,7 +11,7 @@ import {
 	CountDot,
 	DropdownMenu,
 	ListRow
-} from '@palta/ui';
+} from '@paltaio/ui';
 ```
 
 ## Examples

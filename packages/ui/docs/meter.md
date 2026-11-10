@@ -3,7 +3,7 @@
 `Meter` is a thin bar that shows a measurement in a known range, such as usage against a limit. `Progress` shows how far a task has got, or that it is running with no known end.
 
 ```js
-import { Meter, Progress } from '@palta/ui';
+import { Meter, Progress } from '@paltaio/ui';
 ```
 
 ```svelte

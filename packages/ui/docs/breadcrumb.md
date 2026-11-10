@@ -8,7 +8,7 @@ import {
 	type BreadcrumbEnd,
 	type BreadcrumbItem,
 	type BreadcrumbVariant
-} from '@palta/ui';
+} from '@paltaio/ui';
 ```
 
 ## Examples

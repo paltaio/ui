@@ -2,9 +2,9 @@
 	import '#lib/styles/base.css';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { applyAppearance, modifiers, readAppearance } from '@palta/tokens/appearance';
-	import prepaint from '@palta/tokens/prepaint.js?raw';
-	import tokensSheet from '@palta/tokens/css/tokens.css?url';
+	import { applyAppearance, modifiers, readAppearance } from '@paltaio/tokens/appearance';
+	import prepaint from '@paltaio/tokens/prepaint.js?raw';
+	import tokensSheet from '@paltaio/tokens/css/tokens.css?url';
 	import { Field, Sidebar } from '#lib';
 	import { setAppearance } from './appearance.js';
 	import { components, guides, href, type GalleryPage } from './pages.js';

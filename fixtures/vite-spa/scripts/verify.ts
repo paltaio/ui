@@ -1,4 +1,4 @@
-// Checks the output of `vite build` against the package contract of @palta/ui.
+// Checks the output of `vite build` against the package contract of @paltaio/ui.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,7 @@ if (!existsSync(assets)) {
 	process.exit(1);
 }
 
-const { iconKiosk, iconRefresh } = await import('@palta/ui/icons');
+const { iconKiosk, iconRefresh } = await import('@paltaio/ui/icons');
 
 const read = (extension: string) =>
 	readdirSync(assets)
@@ -71,19 +71,19 @@ function checkFonts(label: string, text: string, sheet: string) {
 	}
 }
 
-// The app imports `@palta/tokens/css/fonts/onest.css?url` and passes the URL to applyAppearance.
+// The app imports `@paltaio/tokens/css/fonts/onest.css?url` and passes the URL to applyAppearance.
 const onestUrl = js
 	.map((file) => /\/assets\/onest-[\w-]{8}\.css/.exec(file.text)?.[0])
 	.find((url) => url !== undefined);
 const onest = onestUrl && css.find((file) => file.name === basename(onestUrl));
 check(onest !== undefined, `JS links the emitted onest stylesheet: ${onestUrl ?? 'none'}`);
-if (onest) checkFonts(onest.name, onest.text, '@palta/tokens/css/fonts/onest.css');
+if (onest) checkFonts(onest.name, onest.text, '@paltaio/tokens/css/fonts/onest.css');
 
 const main = css.filter((file) => file !== onest);
 checkFonts(
 	main.map((file) => file.name).join(', '),
 	main.map((file) => file.text).join('\n'),
-	'@palta/tokens/css/fonts/instrument.css'
+	'@paltaio/tokens/css/fonts/instrument.css'
 );
 
 if (failed) process.exit(1);

@@ -166,7 +166,7 @@ export default defineConfig({
 			}
 		})
 	],
-	// The workspace links @palta/tokens to its source directory, outside node_modules.
+	// The workspace links @paltaio/tokens to its source directory, outside node_modules.
 	server: { fs: { allow: ['../tokens/dist'] } },
 	// The minifier lowers :dir(rtl) to a list of :lang() selectors for its default targets, which
 	// matches by language rather than by the dir attribute.

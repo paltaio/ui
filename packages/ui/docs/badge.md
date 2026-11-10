@@ -3,8 +3,8 @@
 `Badge` is a short label or count, or a link when `href` is set: a 20px chip with 4px corners. `StatusBadge` shows a state with its status glyph and its name.
 
 ```js
-import { Badge, StatusBadge } from '@palta/ui';
-import { iconExternal, iconGit } from '@palta/ui/icons';
+import { Badge, StatusBadge } from '@paltaio/ui';
+import { iconExternal, iconGit } from '@paltaio/ui/icons';
 ```
 
 ## Badge

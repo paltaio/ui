@@ -3,7 +3,7 @@
 `Switch` turns on or off a setting that takes effect at once, such as automatic updates or outbound network access. It is a native `<input type="checkbox" role="switch">` drawn as a track with a thumb that springs across.
 
 ```js
-import { Field, Switch } from '@palta/ui';
+import { Field, Switch } from '@paltaio/ui';
 ```
 
 ## Examples

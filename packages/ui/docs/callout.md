@@ -3,7 +3,7 @@
 `Callout` is a message in the flow of the page about the state of what the reader is looking at: an error they can act on, a limit, a changed setting, or a request. It has a tone, a title, a body, up to two actions and an optional dismiss button. It takes the full width of its container and stays until the app removes it.
 
 ```js
-import { Button, Callout } from '@palta/ui';
+import { Button, Callout } from '@paltaio/ui';
 ```
 
 ## Examples

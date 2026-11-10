@@ -1,5 +1,5 @@
 {
-	"name": "@palta/fixture-vite-spa",
+	"name": "@paltaio/fixture-vite-spa",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -8,8 +8,8 @@
 		"test": "vite build && bun scripts/verify.ts"
 	},
 	"dependencies": {
-		"@palta/tokens": "workspace:^",
-		"@palta/ui": "workspace:^",
+		"@paltaio/tokens": "workspace:^",
+		"@paltaio/ui": "workspace:^",
 		"svelte": "^5.57.2"
 	},
 	"devDependencies": {

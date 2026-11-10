@@ -1,11 +1,11 @@
 # Setup
 
-Install `@palta/ui` with its peers, import the base stylesheet once, and use the components in Svelte 5.
+Install `@paltaio/ui` with its peers, import the base stylesheet once, and use the components in Svelte 5.
 
 ## Install
 
 ```sh
-bun add @palta/ui @palta/tokens svelte
+bun add @paltaio/ui @paltaio/tokens svelte
 ```
 
 ## Styles
@@ -13,7 +13,7 @@ bun add @palta/ui @palta/tokens svelte
 Import `base.css` once, at the root of the app. It holds the tokens, the default fonts, a reset, and base element styles. Each component imports its own stylesheet.
 
 ```js
-import '@palta/ui/base.css';
+import '@paltaio/ui/base.css';
 ```
 
 `styles.css` loads `base.css` and the stylesheet of every component at once, for builds that do not process the CSS imports of the component modules. Its `@import` rules name package exports, and the font files are referenced with relative `url()`, so the bundler must resolve package exports in CSS `@import` and rebase `url()` to the imported file.
@@ -25,7 +25,7 @@ All palta styles sit in the cascade layers `palta.reset`, `palta.tokens`, `palta
 Tokens are `--palta-*` custom properties. The `data-theme`, `data-accent`, `data-density`, and `data-font` attributes switch a context for an element and its descendants; the defaults apply on `:root`. Themes are `carbon` (default) and `graphite`, both dark, and `paper`, light. Accents are `neutral` (default), `indigo`, `blue`, `violet`, and `amber`.
 
 ```js
-import { applyAppearance, readAppearance } from '@palta/tokens/appearance';
+import { applyAppearance, readAppearance } from '@paltaio/tokens/appearance';
 
 applyAppearance(document.documentElement, readAppearance('myapp.appearance'), {
 	fontsHref: '/palta/css/fonts'
@@ -34,7 +34,7 @@ applyAppearance(document.documentElement, readAppearance('myapp.appearance'), {
 
 On a theme or accent change `applyAppearance` adds the `palta-theme-swap` class to the root element for two frames, and `base.css` turns off transitions while it is there, so colors change at once.
 
-`@palta/tokens/tokens.json` holds every resolved token value for every combination of contexts.
+`@paltaio/tokens/tokens.json` holds every resolved token value for every combination of contexts.
 
 ## Config
 
@@ -42,7 +42,7 @@ On a theme or accent change `applyAppearance` adds the `palta-theme-swap` class 
 
 ```svelte
 <script>
-	import { Config } from '@palta/ui';
+	import { Config } from '@paltaio/ui';
 </script>
 
 <Config locale="es" messages={{ loading: 'Cargando' }}>
@@ -56,7 +56,7 @@ On a theme or accent change `applyAppearance` adds the `palta-theme-swap` class 
 - `class` takes a string, an array, or an object, as Svelte's `class` attribute does.
 - `ref` is bindable and holds the rendered element. `Icon` has no `ref`.
 - Attributes a component does not name go to its root element.
-- Icons come from `@palta/ui/icons` as `icon<Name>` exports.
+- Icons come from `@paltaio/ui/icons` as `icon<Name>` exports.
 
 ### Open state
 
@@ -66,7 +66,7 @@ To refuse or adjust a change, bind `open` to a getter and a setter. The componen
 
 ```svelte
 <script>
-	import { Collapsible } from '@palta/ui';
+	import { Collapsible } from '@paltaio/ui';
 
 	let open = $state(true);
 	let saved = $state(true);

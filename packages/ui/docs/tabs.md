@@ -3,8 +3,8 @@
 `Tabs` switches between panels in one place, such as the files, terminal, and events of a side panel, or the sections of a settings page. In its `segmented` look it also picks a range, such as Day, Week, or Month. Its parts are `Tabs.Root`, `Tabs.List`, `Tabs.Trigger`, and `Tabs.Content`.
 
 ```js
-import { Badge, Button, Icon, Tabs } from '@palta/ui';
-import { iconConsole, iconFiles, iconPlus } from '@palta/ui/icons';
+import { Badge, Button, Icon, Tabs } from '@paltaio/ui';
+import { iconConsole, iconFiles, iconPlus } from '@paltaio/ui/icons';
 ```
 
 ## Examples

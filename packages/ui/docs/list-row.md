@@ -13,8 +13,8 @@ import {
 	defineHotkey,
 	hotkey,
 	hotkeyScope
-} from '@palta/ui';
-import { iconMore } from '@palta/ui/icons';
+} from '@paltaio/ui';
+import { iconMore } from '@paltaio/ui/icons';
 ```
 
 ## Examples

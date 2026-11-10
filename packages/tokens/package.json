@@ -1,5 +1,5 @@
 {
-	"name": "@palta/tokens",
+	"name": "@paltaio/tokens",
 	"version": "0.0.1",
 	"description": "Design tokens as CSS custom properties, fonts and JSON",
 	"license": "MIT AND OFL-1.1",

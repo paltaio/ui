@@ -22,8 +22,8 @@
 <ComponentPage
 	name="Composer"
 	lines={[
-		"import { DropZone, FileTrigger, Label, LabelText, emptyValue } from '@palta/ui';",
-		"import { Composer } from '@palta/ui/composer';"
+		"import { DropZone, FileTrigger, Label, LabelText, emptyValue } from '@paltaio/ui';",
+		"import { Composer } from '@paltaio/ui/composer';"
 	]}
 >
 	<Example title="Composer" align="start">

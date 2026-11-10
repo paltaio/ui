@@ -20,7 +20,7 @@ in `docs/` and defaults to `name` in lower case.
 	}
 
 	let { name, imports = [name], lines, doc = name.toLowerCase(), children }: Props = $props();
-	const importLines = $derived(lines ?? [`import { ${imports.join(', ')} } from '@palta/ui';`]);
+	const importLines = $derived(lines ?? [`import { ${imports.join(', ')} } from '@paltaio/ui';`]);
 </script>
 
 <svelte:head>

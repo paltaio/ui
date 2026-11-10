@@ -3,8 +3,8 @@
 `CountBadge` and `CountDot` are hidden from screen readers, so the control or row they mark says the count in its own name: a button's `aria-label`, such as "Inbox, 4 unread", the `unread` of a `ListRow` or `ListRowContent`, or the `badge` of a `Sidebar.Button`. `CountBadge` shows a count such as "3" or "99+", and `CountDot` a dot, beside text or on the corner of an icon in a `CountAnchor`.
 
 ```js
-import { Button, CountAnchor, CountBadge, CountDot, Icon } from '@palta/ui';
-import { iconActivity, iconInbox } from '@palta/ui/icons';
+import { Button, CountAnchor, CountBadge, CountDot, Icon } from '@paltaio/ui';
+import { iconActivity, iconInbox } from '@paltaio/ui/icons';
 ```
 
 ## Examples

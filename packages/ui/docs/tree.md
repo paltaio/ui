@@ -3,8 +3,8 @@
 `Tree` is a hierarchy the user moves through with the keyboard and picks one row from, such as a file browser panel, a run and the runs it started, or settings sections. The app keeps the data, the selected row, and the open rows; the tree renders the rows it is given. Its parts are `Tree.Root` and `Tree.Item`.
 
 ```js
-import { Button, DropdownMenu, Icon, ListRowContent, StatusBadge, Time, Tree } from '@palta/ui';
-import { iconEntry, iconFiles, iconMore } from '@palta/ui/icons';
+import { Button, DropdownMenu, Icon, ListRowContent, StatusBadge, Time, Tree } from '@paltaio/ui';
+import { iconEntry, iconFiles, iconMore } from '@paltaio/ui/icons';
 ```
 
 ## Examples

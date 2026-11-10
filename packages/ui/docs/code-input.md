@@ -3,7 +3,7 @@
 `CodeInput` is a field for a short code that the user copies from somewhere else, such as a 6-digit verification code or a pairing code printed by a command. It is one transparent `<input>` over a slot per character; it takes the code with spaces, hyphens, or lower case, and shows it in upper case, in groups.
 
 ```js
-import { Button, CodeInput, Field } from '@palta/ui';
+import { Button, CodeInput, Field } from '@paltaio/ui';
 ```
 
 ## Examples

@@ -13,8 +13,8 @@ import {
 	StatusBadge,
 	Textarea,
 	ToolCall
-} from '@palta/ui';
-import { iconEdit, iconRefresh } from '@palta/ui/icons';
+} from '@paltaio/ui';
+import { iconEdit, iconRefresh } from '@paltaio/ui/icons';
 ```
 
 The app renders the content, usually a `Prose`, and the buttons, and decides when a message streams. The component owns the article and its name, the layout of the parts on the message's side, the bubble surface, the time's formatting, the streaming mark, and how the actions row shows.

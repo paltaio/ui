@@ -3,7 +3,7 @@
 `ScrollArea` is a scroll container with thin, rounded scrollbars drawn over its edge, for sidebars, message columns, and panels. Scrolling is the browser's own; the scrollbars show while the pointer is over the area or it scrolls.
 
 ```js
-import { ScrollArea } from '@palta/ui';
+import { ScrollArea } from '@paltaio/ui';
 ```
 
 ## Examples

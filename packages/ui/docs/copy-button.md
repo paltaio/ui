@@ -3,7 +3,7 @@
 `CopyButton` is an icon button that copies a value to the clipboard, for code, keys, IDs, and other values people paste elsewhere. For a moment after a click its icon shows whether the copy worked.
 
 ```js
-import { CodeBlock, CopyButton } from '@palta/ui';
+import { CodeBlock, CopyButton } from '@paltaio/ui';
 ```
 
 ## Examples

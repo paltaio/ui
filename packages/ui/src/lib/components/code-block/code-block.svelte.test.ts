@@ -1,4 +1,4 @@
-import { modifiers } from '@palta/tokens/appearance';
+import { modifiers } from '@paltaio/tokens/appearance';
 import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page } from 'vitest/browser';

@@ -12,7 +12,7 @@ import {
 	formatBytes,
 	formatDuration,
 	formatDurationLong
-} from '@palta/ui';
+} from '@paltaio/ui';
 ```
 
 ```svelte
@@ -81,7 +81,7 @@ export class Clock {
 <!-- +layout.svelte, with `now: Date.now()` from +layout.server.ts -->
 <script>
 	import { untrack } from 'svelte';
-	import { Config } from '@palta/ui';
+	import { Config } from '@paltaio/ui';
 	import { Clock } from './clock.svelte.js';
 
 	let { data, children } = $props();

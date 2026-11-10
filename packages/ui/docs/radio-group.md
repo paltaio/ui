@@ -3,7 +3,7 @@
 `RadioGroup` picks one of a few options that fit on screen together, such as an effort level or a backup schedule. Its parts are `RadioGroup.Root`, a group of native radios that share one `name`, and `RadioGroup.Item`, one `<input type="radio">` each.
 
 ```js
-import { Field, RadioGroup } from '@palta/ui';
+import { Field, RadioGroup } from '@paltaio/ui';
 ```
 
 ## Examples

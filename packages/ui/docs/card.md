@@ -14,7 +14,7 @@ import {
 	RadioGroup,
 	Select,
 	Switch
-} from '@palta/ui';
+} from '@paltaio/ui';
 ```
 
 ## Examples
