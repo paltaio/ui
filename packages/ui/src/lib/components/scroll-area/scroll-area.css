@@ -196,9 +196,15 @@
 		transition-delay: var(--palta-scroll-area-hide-delay);
 	}
 
+	/*
+	 * Only the opacity fades in, so visibility turns visible in the same style update. Chromium holds
+	 * a transition that starts beside a compositor animation at its start value until the compositor
+	 * reports the start, which can take several frames.
+	 */
 	.palta-scroll-area-scrollbar[data-state='visible'] {
 		visibility: visible;
 		opacity: 1;
+		transition-property: opacity;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-enter);
 		transition-delay: 0s;
@@ -274,11 +280,12 @@
 	 * thumb drag, or a keyboard focus ring. When the attribute appears the bar leaves as after any
 	 * scroll: the hide delay, then the fade. The pointer is `data-hovered`, from the bar's pointer
 	 * events, since WebKit keeps `:hover` on the bar after a thumb drag until the mouse moves again.
+	 * The bars come after the viewport, so these rules reach them from its focus ring through `~`.
+	 * While the root matches a :has(), Chromium restyles all of its content when a bar shows or hides.
 	 */
-	.palta-scroll-area[data-following]:not([data-dragging]):not(
-			:has(> .palta-scroll-area-viewport:focus-visible)
-		)
-		> .palta-scroll-area-scrollbar[data-orientation='vertical']:not([data-hovered]) {
+	.palta-scroll-area[data-following]:not([data-dragging])
+		> .palta-scroll-area-viewport:not(:focus-visible)
+		~ .palta-scroll-area-scrollbar[data-orientation='vertical']:not([data-hovered]) {
 		visibility: hidden;
 		opacity: 0;
 		transition-property: opacity, visibility;
@@ -288,12 +295,12 @@
 	}
 
 	/* A keyboard user's focus ring on the viewport shows the bar, wherever the pointer is. */
-	.palta-scroll-area[data-following]:is([data-overflow-y-start], [data-overflow-y-end]):has(
-			> .palta-scroll-area-viewport:focus-visible
-		)
-		> .palta-scroll-area-scrollbar[data-orientation='vertical'] {
+	.palta-scroll-area[data-following]:is([data-overflow-y-start], [data-overflow-y-end])
+		> .palta-scroll-area-viewport:focus-visible
+		~ .palta-scroll-area-scrollbar[data-orientation='vertical'] {
 		visibility: visible;
 		opacity: 1;
+		transition-property: opacity;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-enter);
 		transition-delay: 0s;
