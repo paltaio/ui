@@ -62,6 +62,38 @@
 	];
 
 	let defaultEffort: string | undefined = $state();
+
+	const storageTypes = [
+		{ value: 'ssd', label: 'SSD', description: 'Fast reads and writes for databases.' },
+		{ value: 'hdd', label: 'HDD', description: 'Large volumes at a lower price.' },
+		{ value: 'archive', label: 'Archive', description: 'Kept for years and restored within hours.' }
+	];
+	let storage = $state('ssd');
+
+	const sources = [
+		{ value: 'branch', label: 'Branch', description: 'Deploys every push to the branch.' },
+		{ value: 'tag', label: 'Tag', description: 'Deploys each new release tag.' }
+	];
+
+	const charts = [
+		{ value: 'line', label: 'Line', description: 'Change over time.' },
+		{ value: 'bar', label: 'Bar', description: 'Compare amounts across groups.' },
+		{ value: 'area', label: 'Area', description: 'Totals over time, stacked.' },
+		{ value: 'scatter', label: 'Scatter', description: 'How two measures relate.' },
+		{ value: 'pie', label: 'Pie', description: 'Parts of one whole.' }
+	];
+
+	const schedules = [
+		{ value: 'hourly', label: 'Hourly', description: 'Runs at the start of every hour.' },
+		{ value: 'daily', label: 'Daily', description: 'Runs once a day at midnight.' },
+		{ value: 'weekly', label: 'Weekly', description: 'Runs every Monday.' }
+	];
+
+	const logRetention = [
+		{ value: '30d', label: '30 days', description: 'Older logs are deleted.' },
+		{ value: 'forever', label: 'Until deleted', description: 'Logs stay until you delete them.' }
+	];
+	let retention: string | undefined = $state();
 </script>
 
 <ComponentPage name="RadioGroup" imports={['Field', 'RadioGroup']} doc="radio-group">
@@ -297,6 +329,80 @@
 			</RadioGroup.Root>
 		</div>
 	</Example>
+
+	<Example title="Cards">
+		<div class="cards">
+			<Field label="Storage">
+				{#snippet child({ props })}
+					<RadioGroup.Root {...props} variant="card" columns={3} bind:value={storage}>
+						{#each storageTypes as { value, label, description } (value)}
+							<RadioGroup.Item {value} {description}>{label}</RadioGroup.Item>
+						{/each}
+					</RadioGroup.Root>
+				{/snippet}
+			</Field>
+		</div>
+	</Example>
+
+	<Example title="Cards in two columns">
+		<div class="cards">
+			<Field label="Deploy from">
+				{#snippet child({ props })}
+					<RadioGroup.Root {...props} variant="card" columns={2} value="branch">
+						{#each sources as { value, label, description } (value)}
+							<RadioGroup.Item {value} {description}>{label}</RadioGroup.Item>
+						{/each}
+					</RadioGroup.Root>
+				{/snippet}
+			</Field>
+		</div>
+	</Example>
+
+	<Example title="Cards that wrap">
+		<div class="cards">
+			<Field label="Chart type">
+				{#snippet child({ props })}
+					<RadioGroup.Root {...props} variant="card" columns={3} value="line">
+						{#each charts as { value, label, description } (value)}
+							<RadioGroup.Item {value} {description}>{label}</RadioGroup.Item>
+						{/each}
+					</RadioGroup.Root>
+				{/snippet}
+			</Field>
+		</div>
+	</Example>
+
+	<Example title="Cards, disabled">
+		<div class="cards">
+			<Field label="Schedule">
+				{#snippet child({ props })}
+					<RadioGroup.Root {...props} variant="card" columns={3} value="daily" disabled>
+						{#each schedules as { value, label, description } (value)}
+							<RadioGroup.Item {value} {description}>{label}</RadioGroup.Item>
+						{/each}
+					</RadioGroup.Root>
+				{/snippet}
+			</Field>
+		</div>
+	</Example>
+
+	<Example title="Cards, invalid">
+		<div class="cards">
+			<Field
+				label="Keep logs for"
+				required
+				error={retention ? undefined : 'Pick how long to keep logs.'}
+			>
+				{#snippet child({ props })}
+					<RadioGroup.Root {...props} variant="card" columns={2} bind:value={retention}>
+						{#each logRetention as { value, label, description } (value)}
+							<RadioGroup.Item {value} {description}>{label}</RadioGroup.Item>
+						{/each}
+					</RadioGroup.Root>
+				{/snippet}
+			</Field>
+		</div>
+	</Example>
 </ComponentPage>
 
 <style>
@@ -326,6 +432,10 @@
 		grid-column: 2;
 		margin: 0;
 		color: var(--palta-color-content-tertiary);
+	}
+
+	.cards {
+		inline-size: min(100%, 40rem);
 	}
 
 	.row {

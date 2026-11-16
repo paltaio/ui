@@ -6,6 +6,15 @@
 import { Field, RadioGroup } from '@paltaio/ui';
 ```
 
+| To                                                             | Use                                     |
+| -------------------------------------------------------------- | --------------------------------------- |
+| Pick one of a few short options in one row                     | `RadioGroup` with `variant="segmented"` |
+| Pick one of a few options that each need a line of description | `RadioGroup` with `variant="card"`      |
+| Switch each of a few known options on and off                  | `ToggleGroup`                           |
+| Switch one setting or filter on and off                        | `Toggle`                                |
+| Pick one of many, or of a list from a server                   | `Select`                                |
+| Switch between panels                                          | `Tabs`                                  |
+
 ## Examples
 
 Render the group from a `Field` and spread `props` onto `RadioGroup.Root`, so the label names the group and the description and error are read with it. An item with children renders as a `<label>` around the radio and its text:
@@ -63,14 +72,6 @@ An item that cannot be picked:
 
 With `variant="segmented"` the items are segments of one track, the track of `Tabs` `segmented`, and the checked one is a filled key, the on look of `ToggleGroup`. It picks one of a few short options, such as an effort level or a layout, and it is still a radio group: the arrow keys check the item they reach, and it submits with its form.
 
-| To                                            | Use                                     |
-| --------------------------------------------- | --------------------------------------- |
-| Pick exactly one of a few options             | `RadioGroup` with `variant="segmented"` |
-| Switch each of a few known options on and off | `ToggleGroup`                           |
-| Switch one setting or filter on and off       | `Toggle`                                |
-| Pick one of many, or of a list from a server  | `Select`                                |
-| Switch between panels                         | `Tabs`                                  |
-
 ```svelte
 <RadioGroup.Root variant="segmented" size="sm" bind:value={effort} aria-label="Reasoning effort">
 	<RadioGroup.Item value="low">Low</RadioGroup.Item>
@@ -97,20 +98,77 @@ An `icon` goes before the label. Icon-only segments are named by their `aria-lab
 
 Every segment is as wide as the widest, and a width set on the root is shared equally. When the track is too narrow, labels end in an ellipsis; icons keep their size. The track never wraps or scrolls. Each segment is a `<label>` holding its radio, which covers the whole segment and takes every pointer event, so a click anywhere on it, and the hover that opens a `Tooltip`, is on the radio.
 
+## Cards
+
+With `variant="card"` each item is a card that holds its radio, its label and a line of `description` under the label. The cards are a grid of up to `columns` equal columns, 1, 2 or 3:
+
+```svelte
+<script>
+	let storage = $state('ssd');
+</script>
+
+<Field label="Storage">
+	{#snippet child({ props })}
+		<RadioGroup.Root {...props} variant="card" columns={3} bind:value={storage}>
+			<RadioGroup.Item value="ssd" description="Fast reads and writes for databases.">
+				SSD
+			</RadioGroup.Item>
+			<RadioGroup.Item value="hdd" description="Large volumes at a lower price.">
+				HDD
+			</RadioGroup.Item>
+			<RadioGroup.Item value="archive" description="Kept for years and restored within hours.">
+				Archive
+			</RadioGroup.Item>
+		</RadioGroup.Root>
+	{/snippet}
+</Field>
+```
+
+`Field` shows the `error` it is given; unset it once a card is picked, as below:
+
+```svelte
+<script>
+	let retention = $state();
+</script>
+
+<Field label="Keep logs for" required error={retention ? undefined : 'Pick how long to keep logs.'}>
+	{#snippet child({ props })}
+		<RadioGroup.Root {...props} variant="card" columns={2} bind:value={retention}>
+			<RadioGroup.Item value="30d" description="Older logs are deleted.">30 days</RadioGroup.Item>
+			<RadioGroup.Item value="forever" description="Logs stay until you delete them.">
+				Until deleted
+			</RadioGroup.Item>
+		</RadioGroup.Root>
+	{/snippet}
+</Field>
+```
+
+The root fills the width of its container, and the columns follow the group's own width: at least 30rem wide it has `columns` columns, and below that one, at any viewport width. In a box sized by its content, such as a popover, give the box a width. Cards in a row are as tall as the tallest, and more cards than columns wrap to the next row. Every arrow key moves to the next or previous card in page order, so Arrow Down goes to the next card, not the one below it.
+
+Each card is a `<label>`, so a click anywhere on it checks its radio. The radio is named by the label alone and described by the description. An `aria-label` or `aria-labelledby` on the item names the radio in place of the label, and an `aria-describedby` on it is read after the description. A card draws no `icon`, and `size` and `orientation` have no effect on cards.
+
+- A checked card has a filled radio, in `--palta-color-action` with a `--palta-color-on-action` dot as a checked `Checkbox`, an edge of `--palta-color-action` at 60%, and the fill `--palta-color-raised`. Checking moves nothing.
+- Hover, on a pointer that can hover, gives an enabled, unchecked card the edge `--palta-color-control-edge-hover` and the fill `--palta-color-control-fill-hover`; pressing one fills it with `--palta-color-state-selected`. A checked card does not change.
+- `aria-invalid="true"` on the root turns the ring of every unchecked radio to `--palta-color-status-danger`. The cards keep their edges and fills.
+- A disabled card keeps its place, with the edge `--palta-color-border-subtle`, disabled text and the not-allowed cursor. A disabled checked card keeps its fill, takes the edge `--palta-color-border-default`, and its radio is filled with `--palta-color-state-selected` and a disabled dot.
+- Focus from the keyboard draws the focus ring 2px outside the card, in `--palta-color-focus-danger` when the group is invalid. The radio draws none.
+- In forced colors the card edge is `CanvasText`, a checked card's edge is `Highlight` and 2px wide, and a disabled card's edge and text are `GrayText`.
+
 ## RadioGroup.Root
 
-| Prop            | Type                         | Default   | Notes                                                             |
-| --------------- | ---------------------------- | --------- | ----------------------------------------------------------------- |
-| `value`         | `string`                     |           | Bindable. The `value` of the checked item, or `undefined`         |
-| `onValueChange` | `(value: string) => void`    |           | Called when the user checks an item                               |
-| `name`          | `string`                     |           | The name the radios submit under. Generated when absent           |
-| `required`      | `boolean`                    | `false`   | Blocks the form submit while no item is checked                   |
-| `disabled`      | `boolean`                    | `false`   | Disables every item                                               |
-| `variant`       | `'radio' \| 'segmented'`     | `'radio'` | Round radios before their labels, or segments of a track          |
-| `size`          | `'sm' \| 'md'`               | `'md'`    | Segmented tracks 28px and 32px tall, the `Button` heights         |
-| `orientation`   | `'vertical' \| 'horizontal'` |           | A column, or a row. `horizontal` for `segmented`, else `vertical` |
-| `class`         | `ClassValue`                 |           |                                                                   |
-| `ref`           | `HTMLDivElement`             |           | Bindable                                                          |
+| Prop            | Type                               | Default   | Notes                                                                    |
+| --------------- | ---------------------------------- | --------- | ------------------------------------------------------------------------ |
+| `value`         | `string`                           |           | Bindable. The `value` of the checked item, or `undefined`                |
+| `onValueChange` | `(value: string) => void`          |           | Called when the user checks an item                                      |
+| `name`          | `string`                           |           | The name the radios submit under. Generated when absent                  |
+| `required`      | `boolean`                          | `false`   | Blocks the form submit while no item is checked                          |
+| `disabled`      | `boolean`                          | `false`   | Disables every item                                                      |
+| `variant`       | `'radio' \| 'segmented' \| 'card'` | `'radio'` | Round radios before their labels, segments of a track, or cards          |
+| `size`          | `'sm' \| 'md'`                     | `'md'`    | Segmented tracks 28px and 32px tall, the `Button` heights                |
+| `columns`       | `1 \| 2 \| 3`                      | `1`       | Cards only. The columns once the group is at least 30rem wide; one below |
+| `orientation`   | `'vertical' \| 'horizontal'`       |           | A column, or a row. `horizontal` for `segmented`, else `vertical`        |
+| `class`         | `ClassValue`                       |           |                                                                          |
+| `ref`           | `HTMLDivElement`                   |           | Bindable                                                                 |
 
 Renders a `<div role="radiogroup">` around the items. Other attributes, such as `id`, `aria-labelledby`, `aria-describedby`, and `aria-invalid` from a `Field`, or `aria-label` without one, go to it.
 
@@ -118,24 +176,27 @@ Renders a `<div role="radiogroup">` around the items. Other attributes, such as 
 
 ## RadioGroup.Item
 
-| Prop       | Type               | Default | Notes                                                               |
-| ---------- | ------------------ | ------- | ------------------------------------------------------------------- |
-| `value`    | `string`           |         | Required. The value the group takes when this item is checked       |
-| `disabled` | `boolean`          | `false` | Shown, but never checked by the user                                |
-| `icon`     | `IconData`         |         | Shown before the children                                           |
-| `children` | `Snippet`          |         | The label, after the radio                                          |
-| `class`    | `ClassValue`       |         | Goes to the `<label>` with `children`, and to the `<input>` without |
-| `ref`      | `HTMLInputElement` |         | Bindable. The `<input>`                                             |
+| Prop          | Type               | Default | Notes                                                                                                     |
+| ------------- | ------------------ | ------- | --------------------------------------------------------------------------------------------------------- |
+| `value`       | `string`           |         | Required. The value the group takes when this item is checked                                             |
+| `disabled`    | `boolean`          | `false` | Shown, but never checked by the user                                                                      |
+| `icon`        | `IconData`         |         | Shown before the children. Not drawn in a card                                                            |
+| `description` | `string`           |         | Cards only. The line under the label, the radio's description                                             |
+| `children`    | `Snippet`          |         | The label, after the radio                                                                                |
+| `class`       | `ClassValue`       |         | Goes to the `<label>` with `children`, in a segmented group, or in a card, and to the `<input>` otherwise |
+| `ref`         | `HTMLInputElement` |         | Bindable. The `<input>`                                                                                   |
 
 Renders an `<input type="radio">` with the group's `name`, `required`, and `disabled`. With `children` it sits in a `<label>` that holds them, so a click on the text checks it; without them, give it an `id` and point a `<label for>` at it. Other attributes, such as `id` and `aria-describedby`, go to the `<input>`.
 
 In a `segmented` group the item is always a `<label>`, with the children in a `<span class="palta-segment-label">`. With `icon` and no children it is square and needs an `aria-label`; in development, one without a name logs a warning.
 
+In a `card` group the item is always a `<label>` card; see Cards for how its radio is named and described.
+
 ## Behavior
 
 - A click on a radio or its label checks it.
 - Checking grows the dot from the center over `--palta-duration-quick`. Under reduced motion it shows at once.
-- Outside a segmented group, hover, on a pointer that can hover, turns the edge of an enabled, unchecked radio to `--palta-color-control-edge-hover`; a checked radio, and every radio of an invalid group, keeps its edge. Focus from the keyboard draws the focus ring of `Input`, and `aria-invalid="true"` on the root turns the edge of every radio to danger and its focus ring to `--palta-color-focus-danger`.
+- In a `radio` group, hover, on a pointer that can hover, turns the edge of an enabled, unchecked radio to `--palta-color-control-edge-hover`; a checked radio, and every radio of an invalid group, keeps its edge. Focus from the keyboard draws the focus ring of `Input`, and `aria-invalid="true"` on the root turns the edge of every radio to danger and its focus ring to `--palta-color-focus-danger`.
 - A segmented root with `aria-invalid="true"` draws the danger edge around its track, and keyboard focus draws the danger focus ring 2px inside the focused segment. Without `aria-invalid` a segment's ring is `--palta-color-focus`, also 2px inside it.
 - In forced colors a segmented track has a `CanvasText` edge, the checked segment is `Highlight` with `HighlightText`, a disabled segment is `GrayText`, and the focus ring is `CanvasText`, or `HighlightText` on the checked segment.
 - In a segmented group, the checked segment is a key raised over the track, in `--palta-color-raised` with `--palta-shadow-raised`, and takes primary text; they fade in over `--palta-duration-quick`, and hover, on a pointer that can hover, gives an unchecked segment a faint fill and primary text. Nothing slides between segments, and the text keeps its weight. A disabled segment keeps its place and its look, with disabled text.
@@ -179,7 +240,8 @@ The root has `role="radiogroup"` and `aria-required` with `required`. A `Field` 
 
 ## Styling hooks
 
-- Root: `data-slot="radio-group"`, `data-variant`, `data-size`, and `data-orientation`. The items are `--palta-space-2` apart, or `--palta-space-4` across a row, in `--palta-text-small`.
+- Root: `data-slot="radio-group"`, `data-variant`, `data-size`, `data-orientation`, and in a card group `data-columns`. The items are `--palta-space-2` apart, or `--palta-space-4` across a row, in `--palta-text-small`.
 - Item: `data-slot="radio-group-item"` on the `<label>`, and `data-slot="radio-group-radio"` on the `<input>`. A radio lines up with the first line of its label.
 - The radio is a round 16px box with the fill, edge, hover, and focus ring of `Input`. Checked, it has a 6px dot in `--palta-color-action` and a soft action edge.
+- Cards: the root holds a `<div class="palta-radio-cards" data-slot="radio-group-cards">`, the grid, with the cards `--palta-space-2` apart. Each card is a `<label class="palta-radio-card">` with `--palta-space-3` padding, holding the radio and a `<span class="palta-radio-card-text">` with the label, `<span class="palta-radio-card-label" data-slot="radio-group-item-label">` in `--palta-text-small` medium, and the description, `<span class="palta-radio-card-description" data-slot="radio-group-item-description">` in `--palta-text-caption` and `--palta-color-content-tertiary`. The root is a size container named `palta-radio-group`.
 - Segmented: the root also has the class `palta-segments`; each item's `<label>` has the class `palta-segment`, and `data-icon-only` when it has an icon and no children; and each radio has the class `palta-segment-input` in place of `palta-radio`. The checked look keys on `:checked`.

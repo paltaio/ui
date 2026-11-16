@@ -8,6 +8,8 @@ import { box, boxes, center, rect, sameBox, within } from './geometry.js';
 const group = (page: Page, name: string) => page.getByRole('radiogroup', { name, exact: true });
 const radio = (page: Page, section: string, name: string) =>
 	example(page, section).getByRole('radio', { name, exact: true });
+/** The label around a radio: its segment or its card. */
+const labelOf = (control: Locator) => control.locator('xpath=ancestor::label[1]');
 const checkedValue = (page: Page, name: string) =>
 	group(page, name).evaluate(
 		(node) => node.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.value ?? null
@@ -100,9 +102,8 @@ test.describe('touch', () => {
 });
 
 test.describe('segmented', () => {
-	const segmentOf = (control: Locator) => control.locator('xpath=ancestor::label[1]');
-	const iconOf = (control: Locator) => segmentOf(control).locator('[data-slot="icon"]');
-	const textOf = (control: Locator) => segmentOf(control).locator('.palta-segment-label');
+	const iconOf = (control: Locator) => labelOf(control).locator('[data-slot="icon"]');
+	const textOf = (control: Locator) => labelOf(control).locator('.palta-segment-label');
 	/** The radio under a point of the page, by its value, or what else is there. */
 	const hit = (page: Page, p: { x: number; y: number }) =>
 		page.evaluate(({ x, y }) => {
@@ -147,7 +148,7 @@ test.describe('segmented', () => {
 		expect(ring.visible).toBe(true);
 		expect(ring.style).not.toBe('none');
 		expect(ring.width).toBeGreaterThan(0);
-		expect(sameBox(await box(medium), await box(segmentOf(medium)))).toBe(true);
+		expect(sameBox(await box(medium), await box(labelOf(medium)))).toBe(true);
 	});
 
 	test('segments share the track width equally, wide and narrow, and checking moves nothing', async ({
@@ -218,7 +219,7 @@ test.describe('segmented', () => {
 	}) => {
 		await openForced(page, '/radio-group');
 		const low = radio(page, 'Segmented', 'Low');
-		const segment = segmentOf(low);
+		const segment = labelOf(low);
 		await segment.scrollIntoViewIfNeeded();
 		await expect(low).not.toBeChecked();
 		const off = await still(segment);
@@ -234,5 +235,190 @@ test.describe('segmented', () => {
 		const text = center(await box(textOf(high)));
 		await page.touchscreen.tap(text.x, text.y);
 		expect(await checkedValue(page, 'Reasoning effort')).toBe('high');
+	});
+});
+
+test.describe('card', () => {
+	/** The border box of each card of an example, in page order. */
+	const cards = (page: Page, section: string) =>
+		example(page, section)
+			.getByRole('radio')
+			.evaluateAll((nodes) =>
+				nodes.map((node) => {
+					const card = node.closest('label');
+					if (!card) throw new Error(`${(node as HTMLInputElement).value} is not inside a label`);
+					const r = card.getBoundingClientRect();
+					return { x: r.x, y: r.y, width: r.width, height: r.height };
+				})
+			);
+	/** The color of each side of an element's border, top first. */
+	const edge = (el: Locator) =>
+		el.evaluate((node) => {
+			const s = getComputedStyle(node);
+			return [s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor];
+		});
+	const fill = (el: Locator) => el.evaluate((node) => getComputedStyle(node).backgroundColor);
+	const outlined = (el: Locator) =>
+		el.evaluate((node) => {
+			const s = getComputedStyle(node);
+			return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
+		});
+
+	test('a click on the description or the empty padding of a card checks it', async ({ page }) => {
+		const cardsExample = example(page, 'Cards');
+		const ssd = labelOf(radio(page, 'Cards', 'SSD'));
+		await ssd.scrollIntoViewIfNeeded();
+
+		await cardsExample.getByText('Kept for years and restored within hours.').click();
+		expect(await checkedValue(page, 'Storage')).toBe('archive');
+
+		const b = await box(ssd);
+		const padding = { x: b.x + b.width - 4, y: b.y + b.height / 2 };
+		expect(
+			await ssd.evaluate((el, p) => document.elementFromPoint(p.x, p.y) === el, padding),
+			'the point is on the card itself'
+		).toBe(true);
+		await page.mouse.click(padding.x, padding.y);
+		expect(await checkedValue(page, 'Storage')).toBe('ssd');
+	});
+
+	test('at the gallery width the cards fill equal columns, as many as the group asks for, and five in three columns wrap to a second row at the start', async ({
+		page
+	}) => {
+		for (const [section, name, columns, count] of [
+			['Cards', 'Storage', 3, 3],
+			['Cards in two columns', 'Deploy from', 2, 2],
+			['Cards that wrap', 'Chart type', 3, 5]
+		] as const) {
+			const all = await cards(page, section);
+			expect(all, section).toHaveLength(count);
+			for (const [i, b] of all.entries()) {
+				const column = all[i % columns];
+				const row = all[i - (i % columns)];
+				const at = `${section}, card ${i + 1}`;
+				expect(Math.abs(b.x - column.x), `${at} column`).toBeLessThanOrEqual(0.5);
+				expect(Math.abs(b.y - row.y), `${at} row`).toBeLessThanOrEqual(0.5);
+				expect(Math.abs(b.height - row.height), `${at} height`).toBeLessThanOrEqual(0.5);
+				expect(Math.abs(b.width - all[0].width), `${at} width`).toBeLessThanOrEqual(1);
+			}
+			for (let i = 1; i < columns; i++) {
+				expect(all[i].x, `${section} columns in order`).toBeGreaterThan(
+					all[i - 1].x + all[i - 1].width
+				);
+			}
+			const holder = await rect(group(page, name));
+			const last = all[columns - 1];
+			expect(Math.abs(all[0].x - holder.x), `${section} starts at the group`).toBeLessThanOrEqual(
+				0.5
+			);
+			expect(
+				Math.abs(last.x + last.width - (holder.x + holder.width)),
+				`${section} ends at the group`
+			).toBeLessThanOrEqual(0.5);
+			if (count > columns) {
+				expect(all[columns].y, `${section} second row`).toBeGreaterThan(all[0].y + all[0].height);
+			}
+		}
+	});
+
+	test('at 390px wide every card group is one column', { tag: '@touch' }, async ({ page }) => {
+		for (const [section, count] of [
+			['Cards', 3],
+			['Cards in two columns', 2],
+			['Cards that wrap', 5],
+			['Cards, disabled', 3],
+			['Cards, invalid', 2]
+		] as const) {
+			const all = await cards(page, section);
+			expect(all, section).toHaveLength(count);
+			for (const [i, b] of all.entries()) {
+				expect(Math.abs(b.x - all[0].x), `${section}, card ${i + 1} x`).toBeLessThanOrEqual(0.5);
+				expect(
+					Math.abs(b.width - all[0].width),
+					`${section}, card ${i + 1} width`
+				).toBeLessThanOrEqual(0.5);
+				if (i > 0) {
+					expect(b.y, `${section}, card ${i + 1} below the one before`).toBeGreaterThanOrEqual(
+						all[i - 1].y + all[i - 1].height
+					);
+				}
+			}
+		}
+	});
+
+	test('hovering an unchecked card changes its edge and fill, and hovering the checked one changes neither', async ({
+		page
+	}) => {
+		const ssd = labelOf(radio(page, 'Cards', 'SSD'));
+		const hdd = labelOf(radio(page, 'Cards', 'HDD'));
+		await ssd.scrollIntoViewIfNeeded();
+		const lookOf = async (card: Locator, hovered: boolean) => {
+			const p = hovered ? center(await box(card)) : { x: 0, y: 0 };
+			await page.mouse.move(p.x, p.y);
+			await waitForAnimations(card);
+			return { edge: await edge(card), fill: await fill(card) };
+		};
+
+		const rest = await lookOf(hdd, false);
+		const hover = await lookOf(hdd, true);
+		expect(hover.edge, 'unchecked edge').not.toEqual(rest.edge);
+		expect(hover.fill, 'unchecked fill').not.toBe(rest.fill);
+		const checked = await lookOf(ssd, false);
+		expect(await lookOf(ssd, true), 'checked').toEqual(checked);
+	});
+
+	test('a pointer held down on an unchecked card changes its fill and moves nothing', async ({
+		page
+	}) => {
+		const card = labelOf(radio(page, 'Cards', 'HDD'));
+		const storage = group(page, 'Storage');
+		await card.scrollIntoViewIfNeeded();
+		const layout = async () => [await rect(storage), ...(await boxes(storage.locator('*')))];
+		const p = center(await box(card));
+		await page.mouse.move(p.x, p.y);
+		await waitForAnimations(card);
+		const hovered = await fill(card);
+		const before = await layout();
+
+		await page.mouse.down();
+		await waitForAnimations(card);
+		expect(await fill(card), 'fill while pressed').not.toBe(hovered);
+		expect(await layout(), 'layout while pressed').toEqual(before);
+	});
+
+	test('focus from the keyboard draws the ring on the card, 2px outside its edge, and none on the radio; a click draws none', async ({
+		page
+	}) => {
+		await radio(page, 'Segmented, right to left', 'Low').focus();
+		await page.keyboard.press('Tab');
+		const ssd = radio(page, 'Cards', 'SSD');
+		await expect(ssd).toBeFocused();
+		const card = labelOf(ssd);
+
+		await expectFieldRing(page, card, 'focus');
+		expect(await outlined(ssd), 'the radio draws a ring').toBe(false);
+
+		await example(page, 'Cards').getByText('HDD', { exact: true }).click();
+		expect(await checkedValue(page, 'Storage')).toBe('hdd');
+		const hdd = labelOf(radio(page, 'Cards', 'HDD'));
+		expect(await outlined(hdd), 'a click draws a ring').toBe(false);
+	});
+
+	test('in forced colors a checked card looks different from when it is not checked, and moves nothing', async ({
+		page
+	}) => {
+		await openForced(page, '/radio-group');
+		const hdd = radio(page, 'Cards', 'HDD');
+		const card = labelOf(hdd);
+		await card.scrollIntoViewIfNeeded();
+		await expect(hdd).not.toBeChecked();
+		const layout = async () => [await rect(card), ...(await boxes(card.locator('*')))];
+		const before = await layout();
+		const off = await still(card);
+
+		await hdd.click();
+		await expect(hdd).toBeChecked();
+		expect((await still(card)).equals(off), 'checked and not are the same pixels').toBe(false);
+		expect(await layout()).toEqual(before);
 	});
 });

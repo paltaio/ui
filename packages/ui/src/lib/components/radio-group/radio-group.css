@@ -22,8 +22,9 @@
 		cursor: pointer;
 	}
 
-	/* The radio, and an icon after it, line up with the first line of the label. */
-	.palta-radio-group-item > :is(.palta-radio, .palta-icon) {
+	/* The radio, and an icon after it, line up with the first line of the label, in a card too. */
+	.palta-radio-group-item > :is(.palta-radio, .palta-icon),
+	.palta-radio-card > .palta-radio {
 		margin-block-start: calc((var(--palta-leading-small) - var(--palta-icon-md)) / 2);
 	}
 
@@ -80,5 +81,163 @@
 
 	.palta-radio-group[data-variant='segmented'][data-orientation='vertical'] {
 		grid-auto-flow: row;
+	}
+
+	/*
+	 * Cards: the root is the size container and the element inside it the grid. Inline-size
+	 * containment sizes the root as if it were empty, so its width comes from `inline-size: 100%`.
+	 */
+	.palta-radio-group[data-variant='card'] {
+		display: block;
+		container: palta-radio-group / inline-size;
+		inline-size: 100%;
+	}
+
+	.palta-radio-cards {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--palta-space-2);
+	}
+
+	@container palta-radio-group (inline-size >= 30rem) {
+		.palta-radio-group[data-columns='2'] > .palta-radio-cards {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.palta-radio-group[data-columns='3'] > .palta-radio-cards {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	/*
+	 * The field box of input.css. The edge is one 1px border in --palta-input-edge, which hover and
+	 * checked set, weakest first; a disabled card sets border-color itself.
+	 */
+	.palta-radio-card {
+		--palta-input-edge: var(--palta-color-border-default);
+
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: start;
+		column-gap: var(--palta-space-2);
+		padding: var(--palta-space-3);
+		border: 1px solid var(--palta-input-edge);
+		border-radius: var(--palta-radius-md);
+		background-color: var(--palta-color-control-fill);
+		box-shadow: var(--palta-shadow-field);
+		cursor: pointer;
+		transition-property: border-color, background-color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-radio-card-text {
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.palta-radio-card-label {
+		color: var(--palta-color-content-primary);
+		font-weight: var(--palta-weight-medium);
+	}
+
+	.palta-radio-card-description {
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+	}
+
+	@media (hover: hover) {
+		.palta-radio-card:hover {
+			--palta-input-edge: var(--palta-color-control-edge-hover);
+
+			background-color: var(--palta-color-control-fill-hover);
+		}
+	}
+
+	.palta-radio-card:active {
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-radio-card:has(> .palta-radio:checked) {
+		--palta-input-edge: color-mix(in oklab, var(--palta-color-action) 60%, transparent);
+
+		background-color: var(--palta-color-raised);
+	}
+
+	.palta-radio-card > input.palta-radio:checked {
+		--palta-input-edge: var(--palta-color-action);
+
+		background-color: var(--palta-color-action);
+		color: var(--palta-color-on-action);
+	}
+
+	/* In an invalid group each unchecked radio has a danger ring. */
+	.palta-radio-group[aria-invalid='true'] .palta-radio-card > input.palta-radio:not(:checked) {
+		--palta-input-edge: var(--palta-color-status-danger);
+	}
+
+	.palta-radio-card:has(> .palta-radio:disabled) {
+		border-color: var(--palta-color-border-subtle);
+		background-color: var(--palta-color-control-fill);
+		box-shadow: none;
+		cursor: not-allowed;
+	}
+
+	.palta-radio-card:has(> .palta-radio:checked:disabled) {
+		border-color: var(--palta-color-border-default);
+		background-color: var(--palta-color-raised);
+	}
+
+	.palta-radio-card > input.palta-radio:checked:disabled {
+		background-color: var(--palta-color-state-selected);
+		color: var(--palta-color-content-disabled);
+	}
+
+	.palta-radio-card:has(> .palta-radio:disabled)
+		:is(.palta-radio-card-label, .palta-radio-card-description) {
+		color: var(--palta-color-content-disabled);
+	}
+
+	/* The card draws the focus ring of its radio, outside its own edge. */
+	.palta-radio-card > .palta-radio:focus-visible {
+		outline: none;
+	}
+
+	.palta-radio-card:has(> .palta-radio:focus-visible) {
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset);
+	}
+
+	.palta-radio-group[aria-invalid='true'] .palta-radio-card:has(> .palta-radio:focus-visible) {
+		outline-color: var(--palta-color-focus-danger);
+	}
+
+	/*
+	 * Forced colors: a checked card has a 2px Highlight edge and 1px less padding on each side, so
+	 * nothing inside it moves.
+	 */
+	@media (forced-colors: active) {
+		.palta-radio-card {
+			border-color: CanvasText;
+		}
+
+		.palta-radio-card:has(> .palta-radio:checked) {
+			padding: calc(var(--palta-space-3) - 1px);
+			border-width: 2px;
+			border-color: Highlight;
+		}
+
+		.palta-radio-card:has(> .palta-radio:disabled),
+		.palta-radio-card:has(> .palta-radio:checked:disabled) {
+			border-color: GrayText;
+		}
+
+		.palta-radio-card:has(> .palta-radio:disabled)
+			:is(.palta-radio-card-label, .palta-radio-card-description) {
+			color: GrayText;
+		}
 	}
 }

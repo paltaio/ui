@@ -3,7 +3,8 @@
 A `role="radiogroup"` element around `RadioGroup.Item`s, native radios that share one `name`. The
 arrow keys, Tab, and Space work as on any radio group. Spread a `Field`'s `props` onto it: the
 group takes the Field label as its name. A form reset puts back the first `value`. With
-`variant="segmented"` the items are segments of a track, the checked one raised.
+`variant="segmented"` the items are segments of a track, the checked one raised. With
+`variant="card"` each item is a card, in `columns` columns once the group is at least 30rem wide.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
@@ -29,6 +30,8 @@ group takes the Field label as its name. A form reset puts back the first `value
 		variant?: RadioGroupVariant;
 		/** The size of the segments. Defaults to `md`. */
 		size?: RadioGroupSize;
+		/** The columns of a `card` group once it is at least 30rem wide; one below. Defaults to 1. */
+		columns?: 1 | 2 | 3;
 		/** Defaults to `horizontal` for `segmented`, and `vertical` otherwise. */
 		orientation?: RadioGroupOrientation;
 		children?: Snippet;
@@ -44,6 +47,7 @@ group takes the Field label as its name. A form reset puts back the first `value
 		disabled = false,
 		variant = 'radio',
 		size = 'md',
+		columns = 1,
 		orientation: orientationProp,
 		children,
 		class: className,
@@ -163,6 +167,13 @@ group takes the Field label as its name. A form reset puts back the first `value
 	data-variant={variant}
 	data-size={size}
 	data-orientation={orientation}
+	data-columns={variant === 'card' ? columns : undefined}
 >
-	{@render children?.()}
+	{#if variant === 'card'}
+		<div class="palta-radio-cards" data-slot="radio-group-cards">
+			{@render children?.()}
+		</div>
+	{:else}
+		{@render children?.()}
+	{/if}
 </div>
