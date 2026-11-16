@@ -39,6 +39,7 @@
 @import '../components/message/message.css';
 @import '../components/message-scroller/message-scroller.css';
 @import '../components/meter/meter.css';
+@import '../components/nav-tabs/nav-tabs.css';
 @import '../components/page-header/page-header.css';
 @import '../components/pager/pager.css';
 @import '../components/popover/popover.css';
@@ -56,6 +57,7 @@
 @import '../components/spinner/spinner.css';
 @import '../components/switch/switch.css';
 @import '../components/table/table.css';
+@import '../components/tabs/tab.css';
 @import '../components/tabs/tabs.css';
 @import '../components/tag-input/tag-input.css';
 @import '../components/textarea/textarea.css';

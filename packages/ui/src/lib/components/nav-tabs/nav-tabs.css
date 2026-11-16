@@ -1,0 +1,69 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * The rule is the nav's bottom border, and the list runs 1px into it, so the current link's
+	 * line covers the rule under it when the link is on the row's last line.
+	 */
+	.palta-nav-tabs {
+		border-block-end: 1px solid var(--palta-color-border-default);
+		padding-inline: var(--palta-nav-tabs-inset, 0);
+	}
+
+	.palta-nav-tabs-list {
+		display: flex;
+		flex-wrap: wrap;
+		margin: 0;
+		margin-block-end: -1px;
+		padding: 0;
+		list-style: none;
+	}
+
+	.palta-nav-tabs-item {
+		display: flex;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+	}
+
+	/* The link also has the look of `palta-tab` and `palta-line-tab` (tabs/tab.css). */
+	.palta-nav-tabs-link {
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		text-decoration: none;
+		transition-property: color;
+	}
+
+	.palta-nav-tabs-label {
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.palta-nav-tabs-link[aria-current='page']::after {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		inset-block-end: 0;
+		block-size: var(--palta-line-tab-line);
+		background-color: var(--palta-color-accent);
+	}
+
+	/* Two classes, so it outranks the `md` height of `palta-tab` in either stylesheet order. */
+	@media (pointer: coarse) {
+		.palta-nav-tabs .palta-nav-tabs-link {
+			block-size: var(--palta-row-h);
+		}
+	}
+
+	@media (forced-colors: active) {
+		.palta-nav-tabs {
+			border-block-end-color: CanvasText;
+		}
+
+		/* The line is a fill, which forced colors drop, so it takes the system highlight. */
+		.palta-nav-tabs-link[aria-current='page']::after {
+			forced-color-adjust: none;
+			background-color: Highlight;
+		}
+	}
+}

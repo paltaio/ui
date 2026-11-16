@@ -180,42 +180,30 @@
 		background-color: var(--palta-color-well);
 	}
 
-	/* Triggers */
+	/*
+	 * Triggers. The default trigger also has the classes of tab.css: `palta-tab`, and in a line
+	 * list `palta-line-tab`.
+	 */
 
 	.palta-tabs-trigger {
-		position: relative;
-		display: inline-flex;
 		flex: none;
-		align-items: center;
 		justify-content: center;
 		gap: var(--palta-space-2);
 		margin: 0;
 		padding-block: 0;
 		border: 0;
-		border-radius: var(--palta-radius-md);
 		background: none;
-		color: var(--palta-color-content-secondary);
 		font-family: inherit;
-		font-weight: var(--palta-weight-medium);
-		white-space: nowrap;
 		cursor: pointer;
 		transition-property: color, background-color;
-		transition-duration: var(--palta-duration-hover);
-		transition-timing-function: var(--palta-ease-standard);
 	}
 
+	/* `md` is the size of `palta-tab`. */
 	.palta-tabs-list[data-size='sm'] .palta-tabs-trigger {
 		block-size: var(--palta-control-sm);
 		padding-inline: var(--palta-space-2);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
-	}
-
-	.palta-tabs-list[data-size='md'] .palta-tabs-trigger {
-		block-size: var(--palta-control-md);
-		padding-inline: var(--palta-space-3);
-		font-size: var(--palta-text-body);
-		line-height: var(--palta-leading-body);
 	}
 
 	/* Segments fill the track inside its padding, so the track is one control height. */
@@ -248,15 +236,7 @@
 		block-size: var(--palta-icon-md);
 	}
 
-	.palta-tabs-trigger[data-state='active'] {
-		color: var(--palta-color-content-primary);
-	}
-
 	@media (hover: hover) {
-		.palta-tabs-trigger:hover:not(:disabled) {
-			color: var(--palta-color-content-primary);
-		}
-
 		.palta-tabs-list[data-variant='line'][data-orientation='vertical']
 			.palta-tabs-trigger:hover:not(:disabled),
 		.palta-tabs-list[data-variant='segmented']
@@ -271,9 +251,8 @@
 	}
 
 	/*
-	 * A tab's ring is drawn inside its edge. A default line tab draws it instead on a box inside
-	 * it, which stops short of the tab's top and bottom by the line and a gap of its width, and of
-	 * the line at the start when vertical, so the ring is never on the line.
+	 * A tab's ring is drawn inside its edge. A default line tab draws it instead on the box of
+	 * `palta-line-tab`, which also stops short of the line at the start when vertical.
 	 */
 	.palta-tabs-list
 		[role='tab']:not(.palta-tabs-list[data-variant='line'] .palta-tabs-trigger):focus-visible {
@@ -281,29 +260,11 @@
 	}
 
 	.palta-tabs-list[data-variant='line'] .palta-tabs-trigger {
-		--palta-tabs-box-gap: calc(2 * var(--palta-tabs-line));
-	}
-
-	.palta-tabs-list[data-variant='line'] .palta-tabs-trigger::before {
-		content: '';
-		position: absolute;
-		inset-block: var(--palta-tabs-box-gap);
-		inset-inline: 0;
-		border-radius: var(--palta-radius-sm);
-		pointer-events: none;
+		--palta-line-tab-line: var(--palta-tabs-line);
 	}
 
 	.palta-tabs-list[data-variant='line'][data-orientation='vertical'] .palta-tabs-trigger::before {
-		inset-inline-start: var(--palta-tabs-box-gap);
-	}
-
-	.palta-tabs-list[data-variant='line'] .palta-tabs-trigger:focus-visible {
-		outline-style: none;
-	}
-
-	.palta-tabs-list[data-variant='line'] .palta-tabs-trigger:focus-visible::before {
-		outline: var(--palta-focus-width) solid var(--palta-color-focus);
-		outline-offset: var(--palta-focus-offset-inside);
+		inset-inline-start: calc(2 * var(--palta-line-tab-line));
 	}
 
 	/* Closable triggers */

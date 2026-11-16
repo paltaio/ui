@@ -158,13 +158,77 @@ A different timing for the indicator:
 </Tabs.List>
 ```
 
-The list draws no rule beside the tabs. Draw one on the element around it, such as a panel header:
+The list draws no rule beside the tabs. Draw one on the element around it, such as a panel header. The border sits under the tabs, so the selected tab's line ends just above the rule:
 
 ```css
 .panel-header {
-	box-shadow: inset 0 -1px 0 var(--palta-color-border-default);
+	border-block-end: 1px solid var(--palta-color-border-default);
 }
 ```
+
+## Selected tab in the URL hash
+
+The app can keep the selected tab in the URL hash, so a link, a reload or Back opens the same tab:
+
+```svelte
+<script>
+	import { Tabs } from '@paltaio/ui';
+
+	const tabs = [
+		{ value: 'overview', label: 'Overview' },
+		{ value: 'logs', label: 'Logs' },
+		{ value: 'settings', label: 'Settings' }
+	];
+	const aliases = { output: 'logs' };
+
+	const read = () => (typeof location === 'undefined' ? '' : location.hash.slice(1));
+	let hash = $state(read());
+
+	const has = (value) => tabs.some((tab) => tab.value === value);
+	const value = $derived(has(hash) ? hash : has(aliases[hash]) ? aliases[hash] : tabs[0].value);
+
+	function select(next) {
+		hash = next;
+		history.replaceState(history.state, '', '#' + next);
+	}
+</script>
+
+<svelte:window onhashchange={() => (hash = read())} />
+
+<Tabs.Root {value} onValueChange={select}>
+	<Tabs.List aria-label="Deployment">
+		{#each tabs as tab (tab.value)}
+			<Tabs.Trigger value={tab.value}>{tab.label}</Tabs.Trigger>
+		{/each}
+	</Tabs.List>
+	<Tabs.Content value="overview">...</Tabs.Content>
+	<Tabs.Content value="logs" keepMounted>...</Tabs.Content>
+	<Tabs.Content value="settings">...</Tabs.Content>
+</Tabs.Root>
+```
+
+- `hash` is read from `location.hash` when the component is created, so the first render already shows the tab it names. A page rendered on the server has no hash there, so its first render shows the tab for an empty hash until it hydrates.
+- `value` is derived: the hash when a tab has that value, else the tab an alias maps it to, else the first tab, so it is passed, not bound. The hash stays as it was, so `#output` stays in the URL while Logs shows. `value` comes from the tabs that exist, so when the selected tab goes away the first tab shows, and `onValueChange` is not called.
+- `select` adds no history entry and keeps the path, the query and the history state.
+- `<svelte:window onhashchange>` reads the hash again, so Back to an entry with a hash, or an in-page link the browser follows, such as one to `#logs`, selects its tab. `history.replaceState` fires no `hashchange`, so `select` sets `hash` itself. A router that handles in-page links itself does not see a hash written with `history.replaceState`, and may cancel a link to the hash it saw last.
+- Tab values are ids that need no escaping in a URL, such as `logs` or `access-tokens`.
+- A panel that must keep running while hidden, such as a live log, takes `keepMounted`.
+
+In SvelteKit, `select` writes the hash with `goto` from `$app/navigation`. The rest of the example stays as it is, `onhashchange` reader included:
+
+```svelte
+<script>
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+
+	function select(next) {
+		hash = next;
+		goto('#' + next, { replace: true, reset: false, state: page.state });
+	}
+</script>
+```
+
+The call replaces the current entry, keeps the path, the query and `page.state`, and with `reset: false` leaves scroll and focus where they are. In-page links keep selecting their tab, including one to the hash the page loaded with. It is a client navigation, so `beforeNavigate`, `onNavigate` and `afterNavigate` run with `type: 'goto'`, and no `load` runs, since only the hash changes.
 
 ## Tabs.Root
 

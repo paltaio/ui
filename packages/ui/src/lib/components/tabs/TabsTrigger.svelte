@@ -13,6 +13,7 @@ a `Button`, and put that element's attributes on it directly.
 	import Icon from '../icon/Icon.svelte';
 	import { getTabs, type TriggerHandle } from './tabs.svelte.js';
 	import type { TabsTriggerChildProps } from './types.js';
+	import './tab.css';
 	import './tabs.css';
 
 	interface Props extends Omit<
@@ -115,7 +116,12 @@ a `Button`, and put that element's attributes on it directly.
 		{...rest}
 		{...triggerProps}
 		{type}
-		class={['palta-tabs-trigger', className]}
+		class={[
+			'palta-tabs-trigger',
+			'palta-tab',
+			root.variant === 'line' && 'palta-line-tab',
+			className
+		]}
 		data-slot="tabs-trigger"
 	>
 		{#if closes}

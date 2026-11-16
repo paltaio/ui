@@ -16,8 +16,8 @@ const ringWidth = 2;
  * drawn 2px inside their edge. Every other ring stands `--palta-focus-offset` outside, and one
  * drawn inside fails, so an item missing from these lists shows up.
  * - items of a track or bar: ToggleGroup items and segmented radios (`.palta-segments`), tabs of
- *   every variant (`[role="tab"]` in a tab list, `child` tabs included), the Tabs bar's end
- *   buttons, buttons of a ButtonGroup, the button at the end of an Input;
+ *   every variant (`[role="tab"]` in a tab list, `child` tabs included), NavTabs links, the Tabs
+ *   bar's end buttons, buttons of a ButtonGroup, the button at the end of an Input;
  * - rows: Sidebar buttons and group triggers, ListRow targets, Tree items, Card link rows;
  * - cells: the day buttons of a calendar grid;
  * - header rows and buttons inside a box: Reasoning and ToolCall triggers, the Label menu button;
@@ -27,6 +27,7 @@ const flush = [
 	'.palta-segments > .palta-segment',
 	'.palta-segments .palta-segment-input',
 	'.palta-tabs-list [role="tab"]',
+	'.palta-nav-tabs-link',
 	'.palta-tabs-end .palta-button',
 	'.palta-button-group > .palta-button',
 	'.palta-input-end > .palta-button',

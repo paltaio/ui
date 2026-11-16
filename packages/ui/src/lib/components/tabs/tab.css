@@ -1,0 +1,57 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * The look of a tab, shared by the default Tabs trigger and the NavTabs link. `palta-line-tab`
+ * draws the focus ring on a box inside the tab that stops twice the line's width short of its top
+ * and bottom, so the ring is never on the line.
+ */
+@layer palta.components {
+	.palta-tab {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		block-size: var(--palta-control-md);
+		padding-inline: var(--palta-space-3);
+		border-radius: var(--palta-radius-md);
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		font-weight: var(--palta-weight-medium);
+		white-space: nowrap;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-tab:is([data-state='active'], [aria-current='page']):not(:disabled) {
+		color: var(--palta-color-content-primary);
+	}
+
+	@media (hover: hover) {
+		.palta-tab:hover:not(:disabled) {
+			color: var(--palta-color-content-primary);
+		}
+	}
+
+	.palta-line-tab {
+		/* The width of the line under or beside the current tab. */
+		--palta-line-tab-line: 2px;
+	}
+
+	.palta-line-tab::before {
+		content: '';
+		position: absolute;
+		inset-block: calc(2 * var(--palta-line-tab-line));
+		inset-inline: 0;
+		border-radius: var(--palta-radius-sm);
+		pointer-events: none;
+	}
+
+	.palta-line-tab:focus-visible {
+		outline-style: none;
+	}
+
+	.palta-line-tab:focus-visible::before {
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset-inside);
+	}
+}

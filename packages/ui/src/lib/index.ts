@@ -53,6 +53,8 @@ export type {
 	BreadcrumbItem,
 	BreadcrumbVariant
 } from './components/breadcrumb/types.js';
+export { default as NavTabs } from './components/nav-tabs/NavTabs.svelte';
+export type { NavTabsItem } from './components/nav-tabs/types.js';
 export { default as ListRow } from './components/list-row/ListRow.svelte';
 export { default as ListRowContent } from './components/list-row/ListRowContent.svelte';
 export { default as ListRowList } from './components/list-row/ListRowList.svelte';
