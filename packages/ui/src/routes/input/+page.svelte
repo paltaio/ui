@@ -130,6 +130,16 @@
 			</Field>
 		</div>
 	</Example>
+
+	<Example title="Web address">
+		<div class="column">
+			<Field label="Website">
+				{#snippet child({ props })}
+					<Input {...props} type="url" autocomplete="url" placeholder="https://example.com" />
+				{/snippet}
+			</Field>
+		</div>
+	</Example>
 </ComponentPage>
 
 <style>

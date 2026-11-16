@@ -15,7 +15,7 @@ content. `class` goes to the box; other attributes go to the `<input>`.
 		HTMLInputAttributes,
 		'type' | 'size' | 'value' | 'class' | 'children'
 	> {
-		type?: 'text' | 'email' | 'password' | 'search' | 'number';
+		type?: 'text' | 'email' | 'password' | 'search' | 'number' | 'url';
 		/** Defaults to `md`. The heights of the `Button` sizes. */
 		size?: 'sm' | 'md';
 		/** Bindable. A number or `null` for `type="number"`. */

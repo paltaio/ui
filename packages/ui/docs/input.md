@@ -105,15 +105,15 @@ A read-only value to copy, such as a key or an ID in a form: a mono font on the 
 </style>
 ```
 
-| Prop    | Type                                                      | Default  | Notes                                                   |
-| ------- | --------------------------------------------------------- | -------- | ------------------------------------------------------- |
-| `type`  | `'text' \| 'email' \| 'password' \| 'search' \| 'number'` | `'text'` |                                                         |
-| `size`  | `'sm' \| 'md'`                                            | `'md'`   | 28px and 32px tall, as `Button`                         |
-| `value` | `string \| number \| null`                                |          | Bindable. A number, or `null` when empty, for `number`  |
-| `icon`  | icon data                                                 |          | Shown before the text, hidden from assistive technology |
-| `end`   | `Snippet`                                                 |          | Shown after the text                                    |
-| `class` | `ClassValue`                                              |          | Goes to the box                                         |
-| `ref`   | `HTMLInputElement`                                        |          | Bindable. The `<input>`                                 |
+| Prop    | Type                                                               | Default  | Notes                                                   |
+| ------- | ------------------------------------------------------------------ | -------- | ------------------------------------------------------- |
+| `type`  | `'text' \| 'email' \| 'password' \| 'search' \| 'number' \| 'url'` | `'text'` |                                                         |
+| `size`  | `'sm' \| 'md'`                                                     | `'md'`   | 28px and 32px tall, as `Button`                         |
+| `value` | `string \| number \| null`                                         |          | Bindable. A number, or `null` when empty, for `number`  |
+| `icon`  | icon data                                                          |          | Shown before the text, hidden from assistive technology |
+| `end`   | `Snippet`                                                          |          | Shown after the text                                    |
+| `class` | `ClassValue`                                                       |          | Goes to the box                                         |
+| `ref`   | `HTMLInputElement`                                                 |          | Bindable. The `<input>`                                 |
 
 Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `required`, `aria-invalid`, and event handlers, go to the `<input>`.
 
@@ -127,6 +127,7 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 - `disabled` gives the field a flat `--palta-color-border-subtle` edge and text in `--palta-color-content-disabled`. `readonly` gives it a flat edge that hover and `aria-invalid` recolor, no fill, and the value in the secondary color.
 - `disabled` also dims a ghost `Button` or a `Kbd` in `end` to `--palta-color-content-disabled`, and disables nothing there: a button in `end` stays pressable until it gets `disabled` too.
 - `number` fields use tabular digits. The browser's own clear button in `search` fields is hidden; put a clear button in `end`.
+- `url` fields take an absolute URL, such as `https://example.com`, and trim spaces from the ends of the value. The browser rejects `example.com` when the form is submitted, and touch keyboards show their URL layout.
 - On a coarse pointer the text is 16px. On a fine pointer it follows the type scale: `--palta-text-small` at `sm` and `--palta-text-body` at `md`.
 - An autofilled field keeps the theme colors.
 
