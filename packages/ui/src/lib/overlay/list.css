@@ -46,6 +46,31 @@
 	}
 
 	/*
+	 * A panel placed with `glide` that moves to another side while open, or further over or off its
+	 * trigger, glides there from where it was. The placement sets the offset and alternates the two
+	 * names, so each move restarts it.
+	 */
+	.palta-list[data-glide='a'] {
+		animation: palta-list-glide-a var(--palta-duration-panel) var(--palta-ease-standard);
+	}
+
+	.palta-list[data-glide='b'] {
+		animation: palta-list-glide-b var(--palta-duration-panel) var(--palta-ease-standard);
+	}
+
+	@keyframes palta-list-glide-a {
+		from {
+			translate: var(--palta-floating-glide);
+		}
+	}
+
+	@keyframes palta-list-glide-b {
+		from {
+			translate: var(--palta-floating-glide);
+		}
+	}
+
+	/*
 	 * A closing panel shrinks back faster than it opened, and takes no presses. The end of the empty
 	 * animation, as long as the fade, takes it out of the DOM.
 	 */
@@ -60,6 +85,22 @@
 	}
 
 	@keyframes palta-list-exit {
+	}
+
+	/*
+	 * A glide keeps running while the panel closes, so closing does not cut it short and a reopen
+	 * during the exit does not start it again.
+	 */
+	.palta-list[data-state='closed'][data-glide='a'] {
+		animation:
+			palta-list-glide-a var(--palta-duration-panel) var(--palta-ease-standard),
+			palta-list-exit max(var(--palta-floating-duration, var(--palta-duration-fast)), 1ms);
+	}
+
+	.palta-list[data-state='closed'][data-glide='b'] {
+		animation:
+			palta-list-glide-b var(--palta-duration-panel) var(--palta-ease-standard),
+			palta-list-exit max(var(--palta-floating-duration, var(--palta-duration-fast)), 1ms);
 	}
 
 	/*

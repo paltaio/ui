@@ -1,0 +1,403 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-calendar {
+		--palta-calendar-cell: var(--palta-control-md);
+
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--palta-space-6);
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	@media (pointer: coarse) {
+		.palta-calendar {
+			--palta-calendar-cell: var(--palta-row-h);
+		}
+	}
+
+	.palta-calendar-month {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: var(--palta-space-2);
+	}
+
+	/* The month buttons sit at the ends, so the title stays centered over the grid with one or both. */
+	.palta-calendar-header {
+		display: grid;
+		grid-template-columns: var(--palta-control-sm) minmax(0, 1fr) var(--palta-control-sm);
+		align-items: center;
+	}
+
+	.palta-calendar-title {
+		grid-area: 1 / 2;
+		text-align: center;
+	}
+
+	/*
+	 * After the view moves, the months the view left fade out the other way while the new month's
+	 * cells and title come in from the side the month is on, a later month from the inline end and
+	 * an earlier one from the inline start. The new cells are new elements for each month, so the
+	 * animation runs once per move; the leaving copy goes when its animation ends, which a 0s
+	 * animation does not reliably fire in Chromium.
+	 */
+	.palta-calendar[data-turn='next'] {
+		--palta-calendar-turn: var(--palta-space-3);
+	}
+
+	.palta-calendar[data-turn='previous'],
+	.palta-calendar[data-turn='next']:dir(rtl) {
+		--palta-calendar-turn: calc(-1 * var(--palta-space-3));
+	}
+
+	.palta-calendar[data-turn='previous']:dir(rtl) {
+		--palta-calendar-turn: var(--palta-space-3);
+	}
+
+	/*
+	 * Both animations alternate, which changes nothing in their one iteration. Within a microsecond
+	 * after the end, WebKit samples an animation at the start of a second iteration, so for a frame
+	 * the new month would show its first keyframe (hidden) and the leaving copy its first (fully
+	 * shown). An alternate second iteration runs backwards and starts on the end keyframe.
+	 */
+	.palta-calendar[data-turn] [role='grid'] .palta-calendar-cell,
+	.palta-calendar[data-turn] .palta-calendar-title-text:not(.palta-calendar-leaving) {
+		animation: palta-calendar-turn var(--palta-duration-quick) var(--palta-ease-standard) alternate;
+	}
+
+	/*
+	 * The old month fades out evenly by the half; the new one comes in from 30%, while the old one
+	 * is under half shown, so they cross faintly and the grid is never empty.
+	 *
+	 * The custom property makes WebKit compute the turn's style on every frame. With only opacity and
+	 * translate, WebKit runs the turn on the compositor and leaves the element's style as its last
+	 * style change set it, the first keyframe; after a late frame at the end it can paint that style
+	 * for one frame, the new month hidden and the old one at full strength.
+	 */
+	@keyframes palta-calendar-turn {
+		from,
+		30% {
+			opacity: 0;
+			translate: var(--palta-calendar-turn) 0;
+			--palta-calendar-restyle: 0;
+		}
+
+		to {
+			--palta-calendar-restyle: 1;
+		}
+	}
+
+	.palta-calendar-leaving {
+		position: absolute;
+		pointer-events: none;
+		animation: palta-calendar-leave max(var(--palta-duration-quick), 1ms) linear forwards alternate;
+	}
+
+	/* At 0 ms the copy still lasts 1 ms and its first frame is fully opaque, so it is hidden. */
+	@media (prefers-reduced-motion: reduce) {
+		.palta-calendar-leaving {
+			visibility: hidden;
+		}
+	}
+
+	[data-rm] .palta-calendar-leaving {
+		visibility: hidden;
+	}
+
+	@keyframes palta-calendar-leave {
+		50%,
+		to {
+			opacity: 0;
+			translate: calc(-1 * var(--palta-calendar-turn)) 0;
+		}
+	}
+
+	/* Where the live grid's rows are: the last thing in its month. It has no weekday row. */
+	table.palta-calendar-leaving {
+		inset-block-end: 0;
+		inset-inline-start: 0;
+	}
+
+	/* Shared by the live title and its leaving copy. */
+	.palta-calendar-title-text {
+		display: inline-block;
+		font-weight: var(--palta-weight-medium);
+	}
+
+	/* Over the title, in the same cell of the header. */
+	span.palta-calendar-leaving {
+		position: static;
+		grid-area: 1 / 2;
+		text-align: center;
+	}
+
+	.palta-calendar-previous {
+		grid-column: 1;
+	}
+
+	.palta-calendar-next {
+		grid-column: 3;
+	}
+
+	/*
+	 * The chevron points right; each button's icon points the way it moves, in either text
+	 * direction.
+	 */
+	.palta-calendar-previous > .palta-icon,
+	.palta-calendar-next:dir(rtl) > .palta-icon {
+		scale: -1 1;
+	}
+
+	.palta-calendar-previous:dir(rtl) > .palta-icon {
+		scale: 1 1;
+	}
+
+	/*
+	 * The days of a week touch, so each week of a range reads as one band. A gap between weeks keeps
+	 * the lines of two weeks' bands from stacking.
+	 */
+	.palta-calendar-grid {
+		border-collapse: separate;
+		border-spacing: 0 var(--palta-space-1);
+		/* The spacing also runs above the first row and below the last; the margins take it back. */
+		margin-block: calc(-1 * var(--palta-space-1));
+	}
+
+	.palta-calendar-weekday {
+		inline-size: var(--palta-calendar-cell);
+		padding: 0;
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		font-weight: var(--palta-weight-regular);
+		text-align: center;
+	}
+
+	/* Every cell has clear lines along its top and bottom, so the band's lines move nothing. */
+	.palta-calendar-cell {
+		position: relative;
+		padding: 0;
+		border-block: 1px solid transparent;
+		text-align: center;
+		transition-property: background-color, border-color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	/*
+	 * The two halves of the cell, inline start and inline end, from its middle to its edges. They
+	 * stay clear until a state paints them, so they fade in and out with the band: a range's end
+	 * paints the half toward the other end, a preview its days' halves. Their lines are dashed
+	 * unless a range's end makes them solid, so a preview's lines stay dashed while they fade out.
+	 */
+	.palta-calendar-cell::before,
+	.palta-calendar-cell::after {
+		position: absolute;
+		inset-block: -1px;
+		border-block: 1px dashed transparent;
+		content: '';
+		transition-property: background-color, border-color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-calendar-cell::before {
+		inset-inline: 0 50%;
+	}
+
+	.palta-calendar-cell::after {
+		inset-inline: 50% 0;
+	}
+
+	/*
+	 * A day of another month is a day's size with or without its number, so a week of blank cells
+	 * keeps its row and every month has six.
+	 */
+	.palta-calendar-day,
+	.palta-calendar-outside {
+		position: relative;
+		display: grid;
+		place-items: center;
+		inline-size: var(--palta-calendar-cell);
+		block-size: var(--palta-calendar-cell);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Above the cell's halves. */
+	.palta-calendar-day {
+		z-index: 1;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: var(--palta-radius-md);
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+		transition-property: background-color, color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	@media (hover: hover) {
+		.palta-calendar-cell:not([data-selected]) > .palta-calendar-day:hover:not(:disabled) {
+			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	.palta-calendar-day:disabled {
+		color: var(--palta-color-content-disabled);
+		cursor: not-allowed;
+	}
+
+	.palta-calendar-outside {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-calendar-cell[data-today] > .palta-calendar-day {
+		font-weight: var(--palta-weight-strong);
+	}
+
+	.palta-calendar-cell[data-today] > .palta-calendar-day::after {
+		position: absolute;
+		inset-block-end: var(--palta-space-1);
+		inset-inline-start: calc(50% - 2px);
+		inline-size: 4px;
+		block-size: 4px;
+		border-radius: var(--palta-radius-full);
+		background-color: currentColor;
+		content: '';
+	}
+
+	.palta-calendar-cell[data-selected] > .palta-calendar-day {
+		background-color: var(--palta-color-action);
+		color: var(--palta-color-on-action);
+		font-weight: var(--palta-weight-strong);
+	}
+
+	/*
+	 * Between the ends of a range, the band; at each end, the half of it toward the other end. The
+	 * preview has the band's lines, dashed, with no fill, on the halves of its days. A range or
+	 * preview of one day has neither.
+	 */
+	.palta-calendar-cell[data-in-range] {
+		border-block-color: var(--palta-color-border-strong);
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-calendar-cell[data-range-start]:not([data-range-end])::after,
+	.palta-calendar-cell[data-range-end]:not([data-range-start])::before {
+		border-block-style: solid;
+		border-block-color: var(--palta-color-border-strong);
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-calendar-cell[data-preview]:not([data-preview-start], [data-preview-end])::before,
+	.palta-calendar-cell[data-preview]:not([data-preview-start], [data-preview-end])::after,
+	.palta-calendar-cell[data-preview-start]:not([data-preview-end])::after,
+	.palta-calendar-cell[data-preview-end]:not([data-preview-start])::before {
+		border-block-color: var(--palta-color-border-strong);
+	}
+
+	/* Flush in the grid, so the ring is drawn inside the day's edge. */
+	.palta-calendar-day:focus-visible {
+		outline-offset: var(--palta-focus-offset-inside);
+	}
+
+	.palta-calendar-cell[data-selected] > .palta-calendar-day:focus-visible {
+		outline-color: var(--palta-color-focus-on-fill);
+	}
+
+	/* Read by screen readers only. */
+	.palta-calendar-hint {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/*
+	 * Forced colors drop fills: the ends are Highlight with HighlightText, the band and the preview
+	 * keep their lines in Highlight, and today's dot is CanvasText, or HighlightText on a selected
+	 * day.
+	 */
+	@media (forced-colors: active) {
+		/*
+		 * Forced colors paint transparent borders, so the clear lines take the page color, and the
+		 * halves keep theirs clear.
+		 */
+		.palta-calendar-cell {
+			border-block-color: Canvas;
+		}
+
+		/* The band switches between system colors at once, with no colors between them. */
+		.palta-calendar-cell,
+		.palta-calendar-cell::before,
+		.palta-calendar-cell::after {
+			transition: none;
+		}
+
+		.palta-calendar-cell::before,
+		.palta-calendar-cell::after {
+			forced-color-adjust: none;
+		}
+
+		.palta-calendar-cell[data-preview]:not([data-preview-start], [data-preview-end]) {
+			forced-color-adjust: none;
+		}
+
+		.palta-calendar-cell[data-in-range],
+		.palta-calendar-cell[data-range-start]:not([data-range-end])::after,
+		.palta-calendar-cell[data-range-end]:not([data-range-start])::before,
+		.palta-calendar-cell[data-preview]:not([data-preview-start], [data-preview-end])::before,
+		.palta-calendar-cell[data-preview]:not([data-preview-start], [data-preview-end])::after,
+		.palta-calendar-cell[data-preview-start]:not([data-preview-end])::after,
+		.palta-calendar-cell[data-preview-end]:not([data-preview-start])::before {
+			forced-color-adjust: none;
+			border-block-color: Highlight;
+			background-color: transparent;
+		}
+
+		/*
+		 * Enabled band days and the enabled middle days of a preview inherit their cell's
+		 * `forced-color-adjust: none` and take CanvasText back; disabled ones are GrayText. The moving
+		 * end of a preview has no `none` and keeps the forced colors. The ends of a range keep the
+		 * Highlight fill of a selected day.
+		 */
+		.palta-calendar-cell:is([data-in-range], [data-preview]):not([data-selected])
+			> .palta-calendar-day:not(:disabled) {
+			background-color: transparent;
+			color: CanvasText;
+		}
+
+		.palta-calendar-cell[data-selected] > .palta-calendar-day {
+			forced-color-adjust: none;
+			background-color: Highlight;
+			color: HighlightText;
+		}
+
+		.palta-calendar-cell[data-selected] > .palta-calendar-day:focus-visible {
+			outline-color: HighlightText;
+		}
+
+		.palta-calendar-cell[data-today] > .palta-calendar-day::after {
+			forced-color-adjust: none;
+			background-color: CanvasText;
+		}
+
+		.palta-calendar-cell[data-today][data-selected] > .palta-calendar-day::after {
+			background-color: HighlightText;
+		}
+
+		.palta-calendar-day:disabled,
+		.palta-calendar-outside {
+			forced-color-adjust: none;
+			color: GrayText;
+		}
+	}
+}

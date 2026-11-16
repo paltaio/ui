@@ -1,5 +1,7 @@
 /** English text for every built-in string palta components render. */
 export const defaultMessages = {
+	/** Label of the button that applies a custom range of a date range picker. */
+	apply: 'Apply',
 	/** Name of the "+N" chip of an avatar group. `{count}` is N, already formatted. */
 	avatarMore: '{count} more',
 	breadcrumb: 'Breadcrumb',
@@ -11,6 +13,10 @@ export const defaultMessages = {
 	calloutSuccess: 'Success',
 	calloutWarning: 'Warning',
 	cancel: 'Cancel',
+	/** Name of the panel of a date picker. */
+	chooseDate: 'Choose a date',
+	/** Name of the panel of a date range picker. */
+	chooseRange: 'Choose a range',
 	/** `{tab}` is the tab's name. */
 	closeTab: 'Close {tab}',
 	/** Name of a code block that has no language. */
@@ -23,6 +29,8 @@ export const defaultMessages = {
 	copyFailed: 'Copy failed',
 	/** {count} is the largest count shown, already formatted. */
 	countOver: '{count}+',
+	/** Name of a selected day of a calendar. `{date}` is the full date. */
+	daySelected: '{date}, selected',
 	dismiss: 'Dismiss',
 	dropFiles: 'Drop files to attach',
 	/** How to edit text that a double click turns into a field. */
@@ -58,6 +66,7 @@ export const defaultMessages = {
 	/** `{label}` is the label's name: its description and text. */
 	labelUploading: '{label}, uploading',
 	loading: 'Loading',
+	nextMonth: 'Next month',
 	/** After the label of a field that may be left empty. */
 	optional: 'Optional',
 	panel: 'Panel',
@@ -65,8 +74,15 @@ export const defaultMessages = {
 	pastedImage: 'Pasted image',
 	/** `{size}` is the number. */
 	percent: '{size} percent',
+	/** The default placeholder of the trigger of a date picker. */
+	pickDate: 'Pick a date',
+	/** The default placeholder of the trigger of a date range picker. */
+	pickRange: 'Pick a range',
 	/** `{size}` is the number. */
 	pixels: '{size} pixels',
+	/** Name of the group of presets of a date picker or a date range picker. */
+	presets: 'Presets',
+	previousMonth: 'Previous month',
 	question: 'Question',
 	questionAnswered: 'Answered',
 	questionCanceled: 'Canceled',
@@ -96,6 +112,30 @@ export const defaultMessages = {
 	questionTypeOrUncheckOther: 'Type your answer, or uncheck Other',
 	/** Error of a single choice question whose Other is checked with an empty field. */
 	questionTypeOther: 'Type your answer, or pick another option',
+	/**
+	 * Label of the button in a date range picker's presets group that shows the calendar and the time
+	 * fields.
+	 */
+	rangeCustom: 'Custom',
+	/** Error of the To field of a range whose end comes before or at its start. */
+	rangeEndBeforeStart: 'Ends before it starts',
+	/** Label of the field of the start time of a range. */
+	rangeFrom: 'From',
+	/** A range open to now. `{start}` is its start, already formatted. */
+	rangeFromNow: '{start} - now',
+	/** Description of a range calendar while its start is picked and its end is not. */
+	rangePickEnd: 'Pick the other end of the range',
+	/**
+	 * Description of a range calendar while it has no start, or a full range: the next press starts
+	 * a new range.
+	 */
+	rangePickStart: 'Pick one end of the range',
+	/** Error of the From field of a range with no end day whose start is after now. */
+	rangeStartAfterNow: 'Starts after now',
+	/** Label of the field of the end time of a range. */
+	rangeTo: 'To',
+	/** A range with no start. `{end}` is the last minute or UTC hour it holds, already formatted. */
+	rangeUntil: 'Until {end}',
 	/** Label of a model's thinking that has no duration. */
 	reasoning: 'Reasoning',
 	/** `{name}` is the file name. */
@@ -134,6 +174,15 @@ export const defaultMessages = {
 	timeEmpty: 'Empty',
 	timeHour: 'Hour',
 	timeMinute: 'Minute',
+	/** Error of the From or To field of a date range picker that does not hold a full time. */
+	timeMissing: 'Enter a time',
+	/**
+	 * Error of the From or To field of a date range picker whose time a clock change skips on its
+	 * day.
+	 */
+	timeNotOnDay: 'This time does not exist on this day',
+	/** The time zone of the times of a date range picker. `{zone}` is its IANA name. */
+	timesIn: 'Times in {zone}',
 	toggleSidebar: 'Toggle sidebar',
 	toolCanceled: 'Canceled',
 	toolDenied: 'Denied',
@@ -156,7 +205,9 @@ export const defaultMessages = {
 	unreadCount: '{count} unread',
 	uploadFailed: 'Upload failed',
 	/** `{name}` is the file name. */
-	uploading: 'Uploading {name}'
+	uploading: 'Uploading {name}',
+	/** Label of the choice between the two instants of a time a clock change repeats. */
+	utcOffset: 'UTC offset'
 } as const satisfies Record<string, string>;
 
 export type Messages = { readonly [K in keyof typeof defaultMessages]: string };

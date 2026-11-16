@@ -10,7 +10,10 @@ export interface ResolvedConfig {
 	readonly dir: Direction;
 	readonly messages: Messages;
 	readonly hotkeys: ResolvedHotkeySettings;
-	/** Epoch milliseconds that relative times read against. */
+	/**
+	 * Epoch milliseconds, `NaN` for a `now` that is not a valid time, or `undefined` while no `Config`
+	 * sets it.
+	 */
 	readonly now: number | undefined;
 }
 
@@ -31,7 +34,12 @@ export interface ConfigProps {
 	messages?: Partial<Messages>;
 	/** Merged over the parent `Config`: `remap` by id, the others when set. */
 	hotkeys?: HotkeySettings;
-	/** The current time, which relative times read against. Inherits from the parent `Config`. */
+	/**
+	 * The current time. Relative times read against it, calendars and date pickers take today from
+	 * it, and `DateRangePicker` checks a custom range with no end day against it. Calendars and date
+	 * pickers read the clock with no `now`, or for a `now` whose day in the browser's time zone (UTC
+	 * on the server) is not in the years 0001 to 9999. Inherits from the parent `Config`.
+	 */
 	now?: Date | number;
 	children?: Snippet;
 }

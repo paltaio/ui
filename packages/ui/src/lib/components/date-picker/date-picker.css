@@ -1,0 +1,214 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-date-picker-trigger:not([data-disabled]) > .palta-date-picker-icon {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	/*
+	 * Lifts the popover's width cap to the available width. The panel takes its size from its body
+	 * in the same layout, except while Custom grows it (`data-growing`): then it is sized from
+	 * `fitPanel`'s measure of the body, and that size transitions beside the open and close
+	 * transitions. A size written from the body's ResizeObserver at other times would resize the
+	 * panel, which Popover's placement also observes, inside that observer's delivery. The panel
+	 * clips the body, which takes its new size at once, and never scrolls, so a control focused or
+	 * scrolled into view while it grows does not scroll it. The body scrolls past the viewport's
+	 * height less the 8px the placement keeps on each side, so the panel has no height cap of its
+	 * own.
+	 */
+	.palta-popover-content.palta-date-picker-content {
+		max-inline-size: var(--palta-floating-available-width, 100vw);
+		max-block-size: none;
+		padding: 0;
+		overflow: clip;
+	}
+
+	.palta-popover-content.palta-date-picker-content[data-growing] {
+		width: var(--palta-date-picker-width);
+		height: var(--palta-date-picker-height);
+	}
+
+	/* A growing panel's transitions, open or closing beside the list's faster fade. */
+	.palta-date-picker-content[data-growing]:not([data-state='closed']) {
+		transition-property: opacity, scale, width, height;
+		transition-duration:
+			var(--palta-floating-duration, var(--palta-duration-menu)),
+			var(--palta-floating-duration, var(--palta-duration-menu)), var(--palta-duration-panel),
+			var(--palta-duration-panel);
+		transition-timing-function:
+			var(--palta-floating-easing, var(--palta-ease-enter)),
+			var(--palta-floating-easing, var(--palta-ease-enter)), var(--palta-ease-standard),
+			var(--palta-ease-standard);
+	}
+
+	.palta-date-picker-content[data-growing][data-state='closed'] {
+		transition-property: opacity, scale, width, height;
+		transition-duration:
+			var(--palta-floating-duration, var(--palta-duration-fast)),
+			var(--palta-floating-duration, var(--palta-duration-fast)), var(--palta-duration-panel),
+			var(--palta-duration-panel);
+		transition-timing-function:
+			var(--palta-floating-easing, var(--palta-ease-standard)),
+			var(--palta-floating-easing, var(--palta-ease-standard)), var(--palta-ease-standard),
+			var(--palta-ease-standard);
+	}
+
+	/*
+	 * Ends a growth a little after the size transition, on the body, since the panel's own animations
+	 * are the list's. Its end turns the size transitions off; a 0s animation does not reliably fire
+	 * its events in Chromium.
+	 */
+	.palta-date-picker-content[data-growing] > .palta-date-picker-body {
+		animation: palta-date-picker-grow
+			max(calc(var(--palta-duration-panel) + var(--palta-duration-fast)), 1ms);
+	}
+
+	@keyframes palta-date-picker-grow {
+	}
+
+	/* Under reduced motion the panel takes its size from layout during a growth too. */
+	@media (prefers-reduced-motion: reduce) {
+		.palta-popover-content.palta-date-picker-content[data-growing] {
+			width: auto;
+			height: auto;
+		}
+	}
+
+	[data-rm] .palta-popover-content.palta-date-picker-content[data-growing] {
+		width: auto;
+		height: auto;
+	}
+
+	/*
+	 * As wide as its content, up to the available width, and as tall, up to the viewport less the
+	 * 8px the placement keeps on each side. It has the panel's padding, and keeps it when it scrolls a
+	 * focused control into view, so focus rings drawn outside its controls stay inside its box.
+	 */
+	.palta-date-picker-body {
+		display: grid;
+		flex: none;
+		align-items: start;
+		gap: var(--palta-space-4);
+		box-sizing: border-box;
+		inline-size: max-content;
+		max-inline-size: var(--palta-floating-available-width, 100vw);
+		max-block-size: calc(100dvh - 2 * var(--palta-space-2));
+		padding: var(--palta-space-4);
+		scroll-padding: var(--palta-space-4);
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		scrollbar-color: var(--palta-color-border-strong) var(--palta-color-surface-overlay);
+	}
+
+	/* Wide, the presets are a column at the start of the calendar; compact, a row above it. */
+	.palta-date-picker-content[data-layout='wide'] > .palta-date-picker-body {
+		grid-auto-flow: column;
+	}
+
+	.palta-date-picker-side,
+	.palta-date-picker-main {
+		display: flex;
+		flex-direction: column;
+		gap: var(--palta-space-3);
+		min-inline-size: 0;
+	}
+
+	.palta-date-picker-presets {
+		display: flex;
+		flex-direction: column;
+		gap: var(--palta-space-1);
+	}
+
+	.palta-date-picker-presets > .palta-button {
+		justify-content: flex-start;
+	}
+
+	.palta-date-picker-content[data-layout='compact'] .palta-date-picker-presets {
+		flex-flow: row wrap;
+	}
+
+	.palta-date-picker-zone {
+		margin: 0;
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		overflow-wrap: break-word;
+	}
+
+	/* Wide, the column is as wide as its widest preset label or the longest word of the zone line. */
+	.palta-date-picker-content[data-layout='wide'] .palta-date-picker-side {
+		inline-size: min-content;
+	}
+
+	.palta-date-picker-times {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+		gap: var(--palta-space-3);
+	}
+
+	.palta-date-picker-time {
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+	}
+
+	/*
+	 * The offset radios open and close their height as the row's one track goes between 0fr and
+	 * 1fr, and fade with it; the space above them is padding inside it, so a closed row is 0 high.
+	 * Radios that go stay on screen, inert and hidden from assistive technology, until it has closed.
+	 */
+	.palta-date-picker-offsets {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
+		overflow: clip;
+		transition-property: grid-template-rows, margin-block-end;
+		transition-duration: var(--palta-duration-quick);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-date-picker-offsets[data-state='closed'] {
+		grid-template-rows: minmax(0, 0fr);
+		margin-block-end: 0;
+	}
+
+	/*
+	 * Ends the close, which removes the radios. Only a row with radios to remove runs it, as in a
+	 * Field's error row. A 0s animation does not reliably fire its events in Chromium.
+	 */
+	.palta-date-picker-offsets[data-state='closed'][data-leaving] {
+		animation: palta-date-picker-close max(var(--palta-duration-quick), 1ms);
+	}
+
+	@keyframes palta-date-picker-close {
+	}
+
+	/*
+	 * The row reaches 1px past the column on the sides and, while open, the bottom, and the inner
+	 * element pads it back, so the clip keeps the track's 1px forced-colors outline and a closed
+	 * row takes no room. The inner element is a grid, so the radio group fills its width and no
+	 * line box sits above it.
+	 */
+	.palta-date-picker-offsets {
+		margin-inline: -1px;
+		margin-block-end: -1px;
+	}
+
+	.palta-date-picker-offsets-inner {
+		display: grid;
+		min-block-size: 0;
+		padding: var(--palta-space-2) 1px 1px;
+		transition: opacity var(--palta-duration-quick) var(--palta-ease-standard);
+	}
+
+	.palta-date-picker-offsets[data-state='closed'] > .palta-date-picker-offsets-inner {
+		opacity: 0;
+	}
+
+	.palta-date-picker-apply {
+		align-self: flex-end;
+	}
+}

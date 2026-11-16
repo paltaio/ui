@@ -1,6 +1,7 @@
 import {
 	autoUpdate,
 	computePosition,
+	detectOverflow,
 	flip,
 	getOverflowAncestors,
 	limitShift,
@@ -8,6 +9,7 @@ import {
 	platform,
 	shift,
 	size,
+	type Middleware,
 	type Placement,
 	type VirtualElement
 } from '@floating-ui/dom';
@@ -73,6 +75,51 @@ function origin(side: Side, align: Align, rtl: boolean) {
 	return `${side === 'right' ? '0' : '100%'} ${along}`;
 }
 
+/**
+ * The `fitContent` middleware (`PlaceOptions.fitContent`), before `flip`. Over the trigger it keeps
+ * the edge the node grows from: the top edge below the trigger, the bottom edge above it. `gap` is
+ * the distance from the trigger.
+ */
+function fitContent(node: HTMLElement, gap: number): Middleware {
+	return {
+		name: 'fitContent',
+		async fn(state) {
+			const [side, align] = split(state.placement);
+			if (side !== 'top' && side !== 'bottom') return {};
+			const { reference, floating } = state.rects;
+			const height = Math.max(
+				floating.height,
+				node.scrollHeight + node.offsetHeight - node.clientHeight
+			);
+			// The first and last y inside the viewport, less the padding.
+			const box = await detectOverflow(state, { padding: collisionPadding });
+			const top = state.y + box.top;
+			const bottom = state.y + floating.height - box.bottom;
+			const room = {
+				bottom: bottom - (reference.y + reference.height + gap),
+				top: reference.y - gap - top
+			};
+			const other = side === 'top' ? 'bottom' : 'top';
+			if (height <= room[side]) return {};
+			if (height <= room[other] || room[other] > room[side]) {
+				return { reset: { placement: align === 'center' ? other : `${other}-${align}` } };
+			}
+			const y =
+				side === 'bottom'
+					? Math.max(top, bottom - height)
+					: Math.min(bottom, top + height) - floating.height;
+			// How far over the trigger it moved.
+			return { y, data: { over: Math.abs(y - state.y) } };
+		}
+	};
+}
+
+/** The offset a running glide moves the node by now, in pixels: its computed `translate`. */
+function gliding(node: HTMLElement) {
+	const translate = getComputedStyle(node).translate;
+	return translate === 'none' ? [] : translate.split(' ').map((value) => parseFloat(value));
+}
+
 /** The trigger of each placed node, `null` for a point, and the update that places the node. */
 const placed: { trigger: HTMLElement | null; update(): void }[] = [];
 
@@ -109,6 +156,23 @@ export interface PlaceOptions {
 	 * viewport over the trigger. Defaults to `false`, which leaves it past the edge.
 	 */
 	overlap?: boolean;
+	/**
+	 * On the top and bottom sides, places the node by its full height, its scroll height plus its
+	 * borders, which the `max-block-size` of its last side and a running size transition do not
+	 * shorten: it moves to the opposite side when it does not fit on its own and fits there, or fits
+	 * on neither and the other side has more room; fitting on neither, with at least as much room on
+	 * its own side, it moves over the trigger as far as its height needs, up to the viewport's far
+	 * edge. It is placed again whenever one of its children changes size. Defaults to `false`,
+	 * where content capped to the room on its side stays there and scrolls.
+	 */
+	fitContent?: boolean;
+	/**
+	 * When an update after the first puts the node on another side, or `fitContent` moves it over
+	 * the trigger by another amount while the node has no `data-floating-follow`, it glides there
+	 * from where it was over `--palta-duration-panel` (`palta-list-glide-a` and `-b` in
+	 * `list.css`). Defaults to `false`, where it moves in one frame.
+	 */
+	glide?: boolean;
 	/** Called with the side and alignment the content ends up at after each update. */
 	onplace(side: Side, align: Align): void;
 }
@@ -145,6 +209,7 @@ export function place(
 	const rtl = dir === 'rtl';
 	const middleware = [
 		offset({ mainAxis: sideOffset, alignmentAxis: alignOffset }),
+		...(options.fitContent ? [fitContent(node, sideOffset)] : []),
 		flip({ padding: collisionPadding }),
 		// Kept beside the trigger; a point has no length the content could stay beside.
 		shift({
@@ -164,6 +229,8 @@ export function place(
 		})
 	];
 	let active = true;
+	/** Where the last update put the node, and how far `fitContent` moved it over the trigger. */
+	let last: { side: Side; over: number; x: number; y: number } | null = null;
 	const update = () => {
 		computePosition(reference, node, {
 			placement,
@@ -172,9 +239,23 @@ export function place(
 			platform: { ...platform, isRTL: () => rtl }
 		}).then((result) => {
 			if (!active) return;
+			const [placedSide, placedAlign] = split(result.placement);
+			const over: number = result.middlewareData.fitContent?.over ?? 0;
+			const overMoves =
+				Math.abs(last ? last.over - over : 0) >= 1 && !('floatingFollow' in node.dataset);
+			if (options.glide && last && (last.side !== placedSide || overMoves)) {
+				// From where it shows now, a glide still running included, to the new place; each move
+				// alternates the name, which restarts it.
+				const [dx = 0, dy = 0] = gliding(node);
+				node.style.setProperty(
+					'--palta-floating-glide',
+					`${last.x + dx - result.x}px ${last.y + dy - result.y}px`
+				);
+				node.dataset.glide = node.dataset.glide === 'a' ? 'b' : 'a';
+			}
+			last = { side: placedSide, over, x: result.x, y: result.y };
 			node.style.left = `${result.x}px`;
 			node.style.top = `${result.y}px`;
-			const [placedSide, placedAlign] = split(result.placement);
 			node.style.transformOrigin = origin(placedSide, placedAlign, rtl);
 			onplace(placedSide, placedAlign);
 			for (const other of placed) {
@@ -185,6 +266,23 @@ export function place(
 	const entry = { trigger, update };
 	placed.push(entry);
 	const stop = autoUpdate(reference, node, update, { ancestorScroll: false });
+	// Content placed by its full height is placed again when a child changes size: the node's own
+	// box, capped to the room it had, may not change with it.
+	let unwatch = () => {};
+	if (options.fitContent) {
+		const children = new ResizeObserver(update);
+		const watch = () => {
+			children.disconnect();
+			for (const child of node.children) children.observe(child);
+		};
+		const childList = new MutationObserver(watch);
+		watch();
+		childList.observe(node, { childList: true });
+		unwatch = () => {
+			children.disconnect();
+			childList.disconnect();
+		};
+	}
 	let frame = 0;
 	const scrolled = () => {
 		frame ||= requestAnimationFrame(() => {
@@ -206,6 +304,7 @@ export function place(
 		active = false;
 		placed.splice(placed.indexOf(entry), 1);
 		stop();
+		unwatch();
 		cancelAnimationFrame(frame);
 		for (const off of scrollers) off();
 	};

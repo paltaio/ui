@@ -17,6 +17,8 @@ export type {
 	HotkeyScopeOptions
 } from './keys/hotkeys.svelte.js';
 export * from './format/index.js';
+export { addDays } from './dates/days.js';
+export { endOfDay, today } from './dates/zones.js';
 export { Breakpoint } from './viewport/breakpoint.svelte.js';
 export type { BreakpointName, BreakpointWidth } from './viewport/breakpoint.svelte.js';
 export { default as Time } from './components/time/Time.svelte';
@@ -161,6 +163,17 @@ export type {
 	SelectSide,
 	SelectTriggerChildProps
 } from './components/select/types.js';
+export { default as Calendar } from './components/calendar/Calendar.svelte';
+export { default as RangeCalendar } from './components/calendar/RangeCalendar.svelte';
+export type { CalendarDay, DayRange } from './components/calendar/types.js';
+export { default as DatePicker } from './components/date-picker/DatePicker.svelte';
+export { default as DateRangePicker } from './components/date-picker/DateRangePicker.svelte';
+export type {
+	DatePickerValue,
+	DatePreset,
+	DateRangePickerValue,
+	DateRangeStep
+} from './components/date-picker/types.js';
 export * as Combobox from './components/combobox/index.js';
 export type {
 	ComboboxAlign,

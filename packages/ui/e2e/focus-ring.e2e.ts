@@ -19,6 +19,7 @@ const ringWidth = 2;
  *   every variant (`[role="tab"]` in a tab list, `child` tabs included), the Tabs bar's end
  *   buttons, buttons of a ButtonGroup, the button at the end of an Input;
  * - rows: Sidebar buttons and group triggers, ListRow targets, Tree items, Card link rows;
+ * - cells: the day buttons of a calendar grid;
  * - header rows and buttons inside a box: Reasoning and ToolCall triggers, the Label menu button;
  * - container rings: ScrollArea viewports, CodeBlock and Prose `pre` blocks, tab panels, Question.
  */
@@ -34,6 +35,7 @@ const flush = [
 	'.palta-list-row-target',
 	'.palta-tree-item',
 	'.palta-card-row[data-kind="link"]',
+	'.palta-calendar-day',
 	'.palta-reasoning-trigger',
 	'.palta-tool-call-trigger',
 	'.palta-label-more',

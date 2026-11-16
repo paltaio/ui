@@ -47,7 +47,7 @@ The date carries the year when it is not the year of `now` in the same time zone
 
 ## The current time
 
-The library has no clock. The app sets `now` on a `Config`, and every relative `Time` inside it reads against that value and changes when it does. Nested `Config`s inherit it.
+The app sets `now` on a `Config`, and every relative `Time` inside it reads against that value and changes when it does. Nested `Config`s inherit it. `Calendar`, `RangeCalendar` and the date pickers take today from the same `now`, and `DateRangePicker` checks a custom range with no end day against it; with no `Config` setting `now`, or with a `now` whose day in the browser's time zone (UTC on the server) is not in the years 0001 to 9999, they read the clock.
 
 A clock that starts at the server's time, so hydration matches the server's render, and moves every 15 seconds while anything reads it:
 

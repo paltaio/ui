@@ -88,6 +88,8 @@ dialog it is in, or `document.body`, placed next to the trigger and kept in view
 			align,
 			sideOffset,
 			dir: popover.dir,
+			fitContent: true,
+			glide: true,
 			onplace(placedSide, placedAlign) {
 				placed = { side: placedSide, align: placedAlign };
 			}

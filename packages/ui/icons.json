@@ -14,6 +14,7 @@
 	"binary": "ph:file",
 	"board": "ph:circuitry",
 	"bot": "ph:robot",
+	"calendar": "ph:calendar-blank",
 	"call": "ph:phone",
 	"cascade": "ph:cards",
 	"chart": "ph:chart-bar",
