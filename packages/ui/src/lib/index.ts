@@ -156,6 +156,8 @@ export type {
 export * as ToggleGroup from './components/toggle-group/index.js';
 export type { ToggleGroupSize } from './components/toggle-group/types.js';
 export { default as Toggle } from './components/toggle/Toggle.svelte';
+export * as HoverCard from './components/hover-card/index.js';
+export type { HoverCardTriggerChildProps, HoverCardWidth } from './components/hover-card/types.js';
 export * as Popover from './components/popover/index.js';
 export type {
 	PopoverAlign,

@@ -1,8 +1,8 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 /*
- * The floating panel behind DropdownMenu, Select, Combobox, and Popover, and the items of all but
- * Popover.
+ * The floating panel behind DropdownMenu, Select, Combobox, Popover, and HoverCard, and the items
+ * of the first three.
  */
 @layer palta.components {
 	.palta-list {

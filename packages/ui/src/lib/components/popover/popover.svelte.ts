@@ -1,9 +1,8 @@
 import { createContext } from 'svelte';
-import { on } from 'svelte/events';
 import type { Direction } from '../../config/context.js';
-import { isComposing } from '../../keys/composition.js';
-import { swallowClick } from '../../overlay/floating.svelte.js';
+import { listenDismiss, type CloseReason } from '../../overlay/dismiss.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
+import { tabEdges } from '../../overlay/tab-edges.js';
 import { tabbables } from '../../focus/tabbable.js';
 import { onTriggerClick } from '../../overlay/trigger.js';
 
@@ -12,12 +11,6 @@ export interface PopoverOptions {
 	setOpen(open: boolean): void;
 	readonly dir: Direction;
 }
-
-/**
- * `outside` is a press outside: focus goes where the press puts it. `focus` is focus moving out,
- * which stays where it went. Every other close moves focus to the trigger.
- */
-type CloseReason = 'outside' | 'focus' | 'other';
 
 /**
  * One popover: a non-modal dialog next to its trigger. Focus moves into the content when it opens,
@@ -57,6 +50,10 @@ export class PopoverState {
 		this.#options.setOpen(true);
 	}
 
+	/**
+	 * Closes the popover. A press outside blurs focus inside it, so it goes where the press puts it;
+	 * focus moving out stays where it went; every other close moves focus to the trigger.
+	 */
 	hide(reason: CloseReason = 'other') {
 		if (!this.open) return;
 		const active = document.activeElement;
@@ -102,20 +99,11 @@ export class PopoverState {
 		this.contentNode = node;
 		const off = [
 			this.layer.attach(node),
-			on(node, 'keydown', (event) => {
-				if (event.key !== 'Tab' || event.defaultPrevented || !this.open) return;
-				const trigger = this.triggerNode;
-				if (!trigger) return;
-				const list = tabbables(node);
-				const edge = event.shiftKey
-					? event.target === node || event.target === list[0]
-					: event.target === (list.at(-1) ?? node);
-				if (!edge) return;
-				// Shift+Tab stops on the trigger. Tab goes on from it: the browser moves focus from the
-				// element focused when the key's default action runs.
-				if (event.shiftKey) event.preventDefault();
-				trigger.focus();
-			})
+			tabEdges(
+				node,
+				() => this.triggerNode,
+				() => this.open
+			)
 		];
 		return () => {
 			for (const stop of off) stop();
@@ -131,39 +119,14 @@ export class PopoverState {
 	 * closes it, and so does Escape while no layer nested in it is open.
 	 */
 	listen() {
-		const off = [
-			on(
-				document,
-				'pointerdown',
-				(event) => {
-					const target = event.target;
-					if (!(target instanceof Node) || this.#inside(target)) return;
-					this.hide('outside');
-					// A press on the backdrop of the dialog the popover is in closes only the popover.
-					if (target instanceof HTMLDialogElement && target.contains(this.contentNode)) {
-						swallowClick();
-					}
-				},
-				{ capture: true }
-			),
-			on(document, 'focusin', (event) => {
-				if (event.target instanceof Node && !this.#inside(event.target)) this.hide('focus');
-			}),
-			// Escape is for the innermost open layer, which prevents the Escape it closes on. A nested
-			// layer that listens before this one has prevented it already; one that listens after, as a
-			// tooltip opened inside does, is still open here, so this layer is not innermost.
-			on(document, 'keydown', (event) => {
-				if (event.key !== 'Escape' || event.defaultPrevented || !this.layer.innermost) return;
-				// An Escape that cancels a composition in a field inside is for the input method.
-				if (isComposing(event)) return;
-				// Prevented, so a dialog around the popover stays open.
-				event.preventDefault();
-				this.hide();
-			})
-		];
-		return () => {
-			for (const stop of off) stop();
-		};
+		return listenDismiss({
+			inside: (node) => this.#inside(node),
+			layer: this.layer,
+			content: () => this.contentNode,
+			onOutside: () => this.hide('outside'),
+			onFocusOut: () => this.hide('focus'),
+			onEscape: () => this.hide()
+		});
 	}
 }
 

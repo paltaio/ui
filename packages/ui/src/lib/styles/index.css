@@ -30,6 +30,7 @@
 @import '../components/editable-text/editable-text.css';
 @import '../components/empty-state/empty-state.css';
 @import '../components/field/field.css';
+@import '../components/hover-card/hover-card.css';
 @import '../components/icon/icon.css';
 @import '../components/input/input.css';
 @import '../components/kbd/kbd.css';

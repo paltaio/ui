@@ -106,6 +106,7 @@ const entries: Record<PageId, Entry> = {
 	'/field': { label: 'Field', icon: iconTextbox },
 	'/format': { label: 'Format', icon: iconNumbers },
 	'/hotkeys': { label: 'Hotkeys', icon: iconSlash },
+	'/hover-card': { label: 'HoverCard', icon: iconStatusInfo },
 	'/icons': { label: 'Icons', icon: iconShapes },
 	'/input': { label: 'Input', icon: iconRename },
 	'/kbd': { label: 'Kbd', icon: iconKeyboard },

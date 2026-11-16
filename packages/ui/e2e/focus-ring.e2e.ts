@@ -91,7 +91,10 @@ interface Ring {
 }
 
 interface Stop {
-	/** The focused element, or null on the body, on an earlier stop or across `main`'s edge. */
+	/**
+	 * The focused element, or null on the body, on an earlier stop or across `main`'s edge. Focus
+	 * in an open hover card counts as inside `main` when its trigger is.
+	 */
 	focused: string | null;
 	rings: Ring[];
 }
@@ -167,11 +170,15 @@ const stop = (
 			};
 
 			const focused = document.activeElement;
+			const card = focused?.closest('[data-slot="hover-card-content"]');
+			const anchor = card
+				? document.querySelector(`[aria-controls="${CSS.escape(card.id)}"]`)
+				: focused;
 			if (
 				!focused ||
 				focused === document.body ||
 				seen.has(focused) ||
-				(focused.closest('main') !== null) !== inMain
+				(anchor?.closest('main') != null) !== inMain
 			) {
 				return { focused: null, rings: [] };
 			}

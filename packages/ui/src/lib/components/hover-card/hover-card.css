@@ -1,0 +1,64 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/* The panel, its animation, and reduced motion come from overlay/list.css. */
+@layer palta.components {
+	/* Doubled with .palta-list, so the card's padding wins whichever stylesheet loads last. */
+	.palta-list.palta-hover-card-content {
+		--palta-hover-card-width: calc(var(--palta-space-8) * 8);
+
+		inline-size: max-content;
+		max-inline-size: min(
+			var(--palta-hover-card-width),
+			var(--palta-floating-available-width, 100vw)
+		);
+		max-block-size: var(--palta-floating-available-height, 100vh);
+		padding: var(--palta-space-3);
+		overflow-wrap: anywhere;
+	}
+
+	.palta-hover-card-content[data-width='wide'] {
+		--palta-hover-card-width: calc(var(--palta-space-8) * 10);
+	}
+
+	/*
+	 * The term reads as the text around it, whose spacing, case and shadow a button does not
+	 * inherit. The indent stays 0, or a paragraph's indent would indent the term's own first line.
+	 */
+	.palta-hover-card-trigger {
+		border-radius: var(--palta-radius-sm);
+		letter-spacing: inherit;
+		word-spacing: inherit;
+		text-transform: inherit;
+		text-shadow: inherit;
+		cursor: help;
+	}
+
+	.palta-hover-card-trigger[data-underline] {
+		text-decoration-line: underline;
+		text-decoration-style: dotted;
+		text-decoration-thickness: 1px;
+		text-decoration-color: color-mix(in oklab, currentColor 60%, transparent);
+		text-underline-offset: 0.2em;
+		transition: text-decoration-color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	/* The style changes with the color, so the state does not rest on color alone. */
+	.palta-hover-card-trigger[data-underline][data-state='open'] {
+		text-decoration-style: solid;
+		text-decoration-color: var(--palta-color-accent);
+	}
+
+	@media (hover: hover) {
+		.palta-hover-card-trigger[data-underline]:hover {
+			text-decoration-style: solid;
+			text-decoration-color: var(--palta-color-accent);
+		}
+	}
+
+	/* Forced colors drop the shadow, so a border draws the card's edge. */
+	@media (forced-colors: active) {
+		.palta-hover-card-content {
+			border: 1px solid CanvasText;
+		}
+	}
+}
