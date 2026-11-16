@@ -31,19 +31,55 @@
 		color: var(--palta-color-content-tertiary);
 	}
 
+	/*
+	 * The error row opens and closes its height as its one track goes between 0fr and 1fr, and its
+	 * content fades with it; the space above the error is padding inside it, so a closed row is 0
+	 * high. A cleared error stays on screen in an aria-hidden copy until the row has closed.
+	 */
+	.palta-field-error-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
+		overflow: clip;
+		transition: grid-template-rows var(--palta-duration-quick) var(--palta-ease-standard);
+	}
+
+	.palta-field-error-row[data-state='closed'] {
+		grid-template-rows: minmax(0, 0fr);
+	}
+
+	/*
+	 * Ends the close, which removes the copy. Only a row with a copy runs it: Firefox holds an
+	 * animation in a subtree it does not render, such as a closed dialog, at its start, so on every
+	 * closed row it would never finish there. A 0s
+	 * animation does not reliably fire its events in Chromium.
+	 */
+	.palta-field-error-row[data-state='closed'][data-leaving] {
+		animation: palta-field-error-close max(var(--palta-duration-quick), 1ms);
+	}
+
+	@keyframes palta-field-error-close {
+	}
+
+	.palta-field-error-inner {
+		min-block-size: 0;
+		padding-block-start: var(--palta-space-2);
+		transition: opacity var(--palta-duration-quick) var(--palta-ease-standard);
+	}
+
+	.palta-field-error-row[data-state='closed'] > .palta-field-error-inner {
+		opacity: 0;
+	}
+
+	/* An error under a description reads as one block of help text with it. */
+	.palta-field-description + .palta-field-error-row > .palta-field-error-inner {
+		padding-block-start: var(--palta-space-1);
+	}
+
 	.palta-field-error {
 		display: flex;
 		gap: var(--palta-space-1);
 		color: var(--palta-color-status-danger);
-	}
-
-	.palta-field[data-invalid] > .palta-field-error {
-		margin-block-start: var(--palta-space-2);
-	}
-
-	/* An error under a description reads as one block of help text with it. */
-	.palta-field[data-invalid] > .palta-field-description + .palta-field-error {
-		margin-block-start: var(--palta-space-1);
 	}
 
 	.palta-field-error > .palta-icon {

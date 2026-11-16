@@ -49,6 +49,20 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 	const descriptionId = `${id}-description`;
 	const errorId = `${id}-error`;
 
+	/** The last error shown, which the closing row keeps on screen until it has closed. */
+	let lastError = '';
+	let leaving = $derived.by(() => {
+		if (error) lastError = error;
+		return error ? '' : lastError;
+	});
+
+	function closed(event: AnimationEvent) {
+		if (event.target === event.currentTarget && event.animationName === 'palta-field-error-close') {
+			lastError = '';
+			leaving = '';
+		}
+	}
+
 	const controlProps: FieldChildProps = $derived({
 		id: controlId,
 		'aria-labelledby': labelId,
@@ -78,11 +92,27 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 			{description}
 		</p>
 	{/if}
-	<!-- Always in the page, so screen readers announce an error added to it. -->
-	<p id={errorId} class="palta-field-error" data-slot="field-error" aria-live="polite">
-		{#if error}
-			<Icon icon={iconStatusDanger} />
-			{error}
-		{/if}
-	</p>
+	<div
+		class="palta-field-error-row"
+		data-slot="field-error-row"
+		data-state={error ? 'open' : 'closed'}
+		data-leaving={leaving ? '' : undefined}
+		onanimationend={closed}
+	>
+		<div class="palta-field-error-inner">
+			<!-- Always in the page, so screen readers announce an error added to it. -->
+			<p id={errorId} class="palta-field-error" data-slot="field-error" aria-live="polite">
+				{#if error}
+					<Icon icon={iconStatusDanger} />
+					{error}
+				{/if}
+			</p>
+			{#if leaving}
+				<p class="palta-field-error" data-slot="field-error-leaving" aria-hidden="true">
+					<Icon icon={iconStatusDanger} />
+					{leaving}
+				</p>
+			{/if}
+		</div>
+	</div>
 </div>

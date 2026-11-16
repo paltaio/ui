@@ -2,8 +2,9 @@ import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { computed } from '../style.test.utils.js';
+import { computed, lasting, near, settle } from '../style.test.utils.js';
 import FieldHarness from './FieldHarness.test.svelte';
+import { leaving, row } from './field.test.utils.js';
 
 const control = () => page.getByTestId('control');
 const label = () => page.getByTestId('field').element().querySelector('label')!;
@@ -125,6 +126,98 @@ test('a missing description or error leaves no space under the control', async (
 	await expect.poll(bottom).toBeGreaterThan(rect(input).bottom);
 	await rerender({ error: undefined });
 	await expect.poll(bottom).toBe(rect(input).bottom);
+});
+
+test('a cleared error stays only in a hidden copy, which nothing points at, until a new error replaces it', async () => {
+	const { rerender } = await render(FieldHarness, { error: 'Pick a window.' });
+	const field = page.getByTestId('field').element();
+	const region = error();
+
+	await rerender({ error: undefined });
+	const copy = leaving();
+	expect(copy?.textContent?.trim()).toBe('Pick a window.');
+	expect(copy?.closest('[aria-hidden="true"]')).not.toBeNull();
+	expect(error()).toBe(region);
+	expect(region.textContent?.trim()).toBe('');
+	expect(region.closest('[aria-hidden="true"]')).toBeNull();
+	expect([...field.querySelectorAll('[aria-live]')]).toEqual([region]);
+	expect([...row().querySelectorAll('[id]')]).toEqual([region]);
+
+	await rerender({ error: 'Use a later window.' });
+	expect(leaving()).toBeNull();
+	await expect.element(region).toHaveTextContent('Use a later window.');
+	expect(row().textContent).not.toContain('Pick a window.');
+});
+
+test('the copy of a cleared error goes when the row has closed, also under reduced motion', async () => {
+	for (const reducedMotion of [false, true]) {
+		const { rerender, unmount } = await render(FieldHarness, {
+			error: 'Pick a window.',
+			reducedMotion
+		});
+		await rerender({ error: undefined });
+		if (!reducedMotion) expect(leaving(), 'closing').not.toBeNull();
+		await settle(row());
+		await expect.poll(leaving, { message: `${reducedMotion}: closed` }).toBeNull();
+		await unmount();
+	}
+});
+
+test('a cleared error that has closed stays gone when the error turns from one empty value to another', async () => {
+	const { rerender } = await render(FieldHarness, { error: 'Pick a window.' });
+	await rerender({ error: '' });
+	await settle(row());
+	await expect.poll(leaving).toBeNull();
+
+	await rerender({ error: undefined });
+	expect(leaving()).toBeNull();
+	expect(row().hasAttribute('data-leaving')).toBe(false);
+});
+
+test('a Field mounted with an error is open in its first frame', async () => {
+	await render(FieldHarness, { error: 'Pick a window.' });
+	const node = row();
+
+	expect(lasting(node, { subtree: true })).toEqual([]);
+	expect(node.dataset.state).toBe('open');
+	near(rect(node).bottom, rect(error()).bottom, 'the row ends under the error line', 0.5);
+});
+
+test('the error row starts at the control with the space inside it, a space-2 or a space-1 under a description, and is 0 high closed', async () => {
+	const { rerender } = await render(FieldHarness, { error: 'Pick a window.' });
+	const field = page.getByTestId('field').element();
+	const input = control().element().closest('[data-slot="input"]')!;
+	const space = (step: number) =>
+		Number.parseFloat(computed('padding-top', `var(--palta-space-${step})`, field));
+
+	near(rect(row()).top, rect(input).bottom, 'the row under the control', 0.5);
+	near(rect(error()).top - rect(row()).top, space(2), 'the space in the row', 0.5);
+	await rerender({ description: 'Hosts restart once.' });
+	const description = page.getByText('Hosts restart once.').element();
+	near(rect(row()).top, rect(description).bottom, 'the row under the description', 0.5);
+	near(rect(error()).top - rect(row()).top, space(1), 'the space under a description', 0.5);
+	await rerender({ error: undefined });
+	await settle(row());
+	near(rect(row()).height, 0, 'the closed row', 0.5);
+	near(rect(field).bottom, rect(description).bottom, 'the Field under a closed row', 0.5);
+});
+
+test('in the checkbox and switch layouts the error row sits under the label, in its column', async () => {
+	for (const kind of ['checkbox', 'switch'] as const) {
+		const { unmount } = await render(FieldHarness, {
+			control: kind,
+			description: 'Hosts restart once.',
+			error: 'Pick a window.'
+		});
+		const [line, name] = [rect(row()), rect(label())];
+
+		near(line.left, name.left, `${kind}: the start of the label`, 0.5);
+		near(line.right, name.right, `${kind}: the end of the label`, 0.5);
+		expect(line.top, kind).toBeGreaterThanOrEqual(
+			rect(page.getByText('Hosts restart once.').element()).bottom
+		);
+		await unmount();
+	}
 });
 
 test('a palta-select is as tall as a medium Input, and its text is 16px on a coarse pointer', async (context) => {

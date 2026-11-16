@@ -149,8 +149,10 @@ Field shows the error you pass; when to check is up to the form. One pattern:
 
 The label sits above the control, with the description and the error under it. A checkbox or a switch sits before its label, lined up with its first line, with the description and the error under the label. A radio group sits under its label, like an `Input`.
 
+The error line opens and closes in `--palta-duration-quick`: when an error is set its height grows from 0 as it fades in, and when it is cleared the last error fades out as the height closes, and what sits under the field moves with it. It snaps under reduced motion. A new error that replaces a shown one takes its height at once.
+
 ## Styling hooks
 
-`data-slot="field"`, with `data-invalid` while there is an error, and `data-slot="field-label"`, `"field-description"`, and `"field-error"` on the parts.
+`data-slot="field"`, with `data-invalid` while there is an error, and `data-slot="field-label"`, `"field-description"`, and `"field-error"` on the parts. The error sits in `data-slot="field-error-row"`, with `data-state` `open` or `closed`; while the row closes it shows the cleared error in `data-slot="field-error-leaving"`, which is hidden from assistive technology.
 
 A `palta-select` box draws the native `<select>` in it as a medium `Input`, with a chevron, at 16px text on a coarse pointer, with the fill, edge, hover, focus ring, and `aria-invalid` and `disabled` looks of `Input`. `palta-checkbox` draws a native checkbox as a `Checkbox` draws it, with the same marks; `data-size="sm"` makes it the small one.
