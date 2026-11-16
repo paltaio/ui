@@ -140,6 +140,8 @@ export const defaultMessages = {
 	reasoning: 'Reasoning',
 	/** `{name}` is the file name. */
 	removeFile: 'Remove {name}',
+	/** Name of a chip's remove button. `{tag}` is the chip's text. */
+	removeTag: 'Remove {tag}',
 	/** `{item}` is the item's label, `{position}` its position from 1, `{count}` the item count. */
 	reorderCanceled: 'Move canceled. {item} is back at position {position} of {count}.',
 	/** `{item}` is the item's label, `{position}` its position from 1, `{count}` the item count. */
@@ -164,6 +166,10 @@ export const defaultMessages = {
 	sidebar: 'Sidebar',
 	/** The name of the list of suggestions for the text typed after a trigger character, such as `@`. */
 	suggestions: 'Suggestions',
+	/** Announced after a removal. `{tag}` is the chip's text. */
+	tagRemoved: 'Removed {tag}',
+	/** Announced after an add. `{tags}` is the text of each added chip, joined as a list. */
+	tagsAdded: 'Added {tags}',
 	/** Label of a model's thinking while it streams. */
 	thinking: 'Thinking',
 	/** `{duration}` is how long the thinking took, such as "12 seconds". */

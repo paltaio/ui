@@ -1,8 +1,8 @@
 <!--
 @component
-The list of items, with `role="listbox"` while an item shows. While open it renders at the end of
-`to`, the dialog it is in, or `document.body`, placed next to the field, at least as wide as it,
-and kept in view.
+The list of items, with `role="listbox"` while an item shows, multiselectable with `multiple`.
+While open it renders at the end of `to`, the dialog it is in, or `document.body`, placed next to
+the field, at least as wide as it (exactly as wide with `multiple`), and kept in view.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
@@ -76,7 +76,8 @@ and kept in view.
 	// The highlight is placed once the open list is in the DOM, and again after the typed text or
 	// the shown items change. The options are read from the DOM, in their order. The list scrolls to
 	// it once it has its size: at its first placement, or at once when it was placed before, as when
-	// it opens again during its exit.
+	// it opens again during its exit. With `multiple`, the list also keeps the highlight in view as
+	// the text a pick empties shows every item again.
 	$effect(() => {
 		if (!combobox.open || !combobox.contentNode) {
 			reveal = 'closed';
@@ -86,6 +87,7 @@ and kept in view.
 		void combobox.shown.size;
 		untrack(() => {
 			combobox.list.sync();
+			if (combobox.multiple) combobox.list.reveal();
 			if (reveal === 'closed') reveal = 'pending';
 			revealOnce();
 		});
@@ -131,6 +133,7 @@ and kept in view.
 		{@attach combobox.attachContent}
 		id={combobox.contentId}
 		role={listed ? 'listbox' : undefined}
+		aria-multiselectable={listed && combobox.multiple ? 'true' : undefined}
 		aria-labelledby={listed ? naming?.labelledBy : undefined}
 		aria-label={listed ? naming?.label : undefined}
 		dir={combobox.rootDir}
@@ -138,6 +141,7 @@ and kept in view.
 		class={['palta-list', 'palta-listbox', 'palta-combobox-content', className]}
 		data-slot="combobox-content"
 		data-size={combobox.inputSize()}
+		data-multiple={combobox.multiple ? '' : undefined}
 		data-state={combobox.open ? 'open' : 'closed'}
 		data-side={placed?.side ?? side}
 		data-align={placed?.align ?? align}

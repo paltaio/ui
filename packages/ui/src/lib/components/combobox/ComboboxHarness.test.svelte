@@ -122,7 +122,7 @@
 						<Combobox.Separator data-testid="separator" />
 						<Combobox.Group>
 							<Combobox.Label>Americas</Combobox.Label>
-							<Combobox.Item value="yul">Montreal</Combobox.Item>
+							<Combobox.Item value="yul" keywords={['Dorval']}>Montreal</Combobox.Item>
 							<Combobox.Item value="nyc">New York</Combobox.Item>
 							<Combobox.Item value="gru">São Paulo</Combobox.Item>
 						</Combobox.Group>

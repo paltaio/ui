@@ -1,6 +1,6 @@
 # Combobox
 
-`Combobox` picks one value from a list that the user narrows by typing into a text field. Its parts are `Combobox.Root`, `Combobox.Input`, `Combobox.Content`, `Combobox.Item`, `Combobox.Group`, `Combobox.Label`, `Combobox.Separator`, and `Combobox.Empty`.
+`Combobox` picks one value, or several with `multiple`, from a list that the user narrows by typing into a text field. Its parts are `Combobox.Root`, `Combobox.Input`, `Combobox.Content`, `Combobox.Item`, `Combobox.Group`, `Combobox.Label`, `Combobox.Separator`, and `Combobox.Empty`.
 
 ```js
 import { Button, Combobox, Field, Icon, Select, Spinner } from '@paltaio/ui';
@@ -25,6 +25,38 @@ Render the combobox from a `Field` and spread `props` onto `Combobox.Input`, so 
 				<Combobox.Item value="cw">Curaçao</Combobox.Item>
 				<Combobox.Item value="tr">Türkiye</Combobox.Item>
 				<Combobox.Empty>No country matches.</Combobox.Empty>
+			</Combobox.Content>
+		</Combobox.Root>
+	{/snippet}
+</Field>
+```
+
+Several values with `multiple`, shown as chips in the field in the order the user picked them. Each airport has its code in `detail` and in `keywords`, so typing `kef` finds Reykjavík:
+
+```svelte
+<script>
+	const airports = [
+		{ value: 'LIS', label: 'Lisbon' },
+		{ value: 'KEF', label: 'Reykjavík' },
+		{ value: 'ZRH', label: 'Zürich' }
+	];
+	let stops = $state([]);
+</script>
+
+<Field label="Stops" description="In travel order.">
+	{#snippet child({ props })}
+		<Combobox.Root multiple bind:value={stops} items={airports}>
+			<Combobox.Input {...props} placeholder="Add a stop" />
+			<Combobox.Content>
+				{#each airports as airport (airport.value)}
+					<Combobox.Item
+						value={airport.value}
+						label={airport.label}
+						detail={airport.value}
+						keywords={[airport.value]}
+					/>
+				{/each}
+				<Combobox.Empty>No airport matches.</Combobox.Empty>
 			</Combobox.Content>
 		</Combobox.Root>
 	{/snippet}
@@ -165,6 +197,7 @@ Renders a visually hidden status region after its children, and no other element
 
 | Prop                 | Type                                       | Default | Notes                                                                                                                                                       |
 | -------------------- | ------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `multiple`           | `boolean`                                  | `false` | Picks several values. Read once, when the root starts                                                                                                       |
 | `value`              | `string`                                   |         | Bindable. The `value` of the selected item; `''` or `undefined` while none is                                                                               |
 | `onValueChange`      | `(value: string) => void`                  |         | Called when the user chooses an item with another value, or leaves the field empty                                                                          |
 | `inputValue`         | `string`                                   |         | Bindable. The text in the field                                                                                                                             |
@@ -184,6 +217,17 @@ Renders a visually hidden status region after its children, and no other element
 
 Without `items`, a value set from the start shows as the value itself until its item first mounts, which happens when the list opens.
 
+With `multiple`, the props that differ are:
+
+| Prop                 | Type                           | Default | Notes                                                                                                                                                |
+| -------------------- | ------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`              | `string[]`                     |         | Bindable. The picked values, in the order the user picked them; `[]` or `undefined` while none is                                                    |
+| `onValueChange`      | `(value: string[]) => void`    |         | Called with a new array when the user picks or unpicks an item, or removes a chip; not when the user leaves the field                                |
+| `inputValue`         | `string`                       |         | Bindable. The typed text, `''` or `undefined` while there is none. It empties after a pick, on leaving the field, and on Escape with the list closed |
+| `onInputValueChange` | `(inputValue: string) => void` |         | Called when the user types, and when a pick, leaving the field, or Escape empties the text                                                           |
+
+`name` and `required` are not accepted. Each chip shows the label of its value from `items` (also before the list first opens and in server-rendered markup), else from its item once mounted, else the value itself. A `value` that holds a value more than once shows it once, and the next `onValueChange` gets the list without the repeats. The combobox never changes the array you pass.
+
 ## Combobox.Input
 
 | Prop          | Type                   | Default | Notes                                                                          |
@@ -202,6 +246,8 @@ Renders an `<input type="text" role="combobox">` in a box with the look of an `I
 
 With `name` or `required` on the root, or `required` on the input, it also renders a hidden `<input>` that the form reads.
 
+With `multiple` on the root the box is a `<div>` that shows a chip per value before the field, in value order, and grows a line at a time as the chips wrap; with one line it is as tall as a `Button` of its size. Each chip is a soft neutral `Badge` with the label, cut with an ellipsis when it is wider than the box, and a remove button. The chevron stays at the end of the first line. `placeholder` shows only while no value is picked, `required` sets only `aria-required="true"`, no form input renders, and `child` is ignored.
+
 ## Combobox.Content
 
 | Prop         | Type                                     | Default    | Notes                                                   |
@@ -214,24 +260,25 @@ With `name` or `required` on the root, or `required` on the input, it also rende
 | `to`         | `HTMLElement \| string`                  |            | Element, or selector, the content renders at the end of |
 | `ref`        | `HTMLDivElement`                         |            | Bindable                                                |
 
-Renders a `<div>` while the list is open or closing, with `role="listbox"` while an item shows. Without `to`, it renders at the end of the open `Dialog.Content` it is in, or else at the end of `document.body`. Content rendered into `document.body` takes the theme and font of the page; set `to` to an element inside a `data-theme` subtree to keep that subtree's. `start` and `end` follow the direction of the root.
+Renders a `<div>` while the list is open or closing, with `role="listbox"`, and `aria-multiselectable="true"` with `multiple`, while an item shows. Without `to`, it renders at the end of the open `Dialog.Content` it is in, or else at the end of `document.body`. Content rendered into `document.body` takes the theme and font of the page; set `to` to an element inside a `data-theme` subtree to keep that subtree's. `start` and `end` follow the direction of the root.
 
-The list stays 8px inside the viewport: it flips to the opposite side when its own side has no room and shifts along its side. It is at least as wide as the field, never wider or taller than the room it has, at most 20rem tall, and scrolls inside when its items do not fit.
+The list stays 8px inside the viewport: it flips to the opposite side when its own side has no room and shifts along its side. It is at least as wide as the field, and exactly as wide with `multiple`, never wider or taller than the room it has, at most 20rem tall, and scrolls inside when its items do not fit. With `multiple` it moves with the field's bottom edge as the chips take or give up a line.
 
 Without `duration` and `easing` the list opens over `--palta-duration-menu` with `--palta-ease-enter` and closes over `--palta-duration-fast` with `--palta-ease-standard`. Set, each applies to opening and closing. Closing content runs the empty `palta-list-exit` animation for as long as it closes, and leaves the DOM when it ends. An `animation` set on the content replaces it, and closed content then stays in the DOM: on `[data-state='closed']`, add `palta-list-exit` to your list with the closing duration, as in `animation: my-exit 150ms, palta-list-exit 150ms`.
 
 ## Combobox.Item
 
-| Prop       | Type             | Default | Notes                                                                                         |
-| ---------- | ---------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `value`    | `string`         |         | Required                                                                                      |
-| `label`    | `string`         |         | Shown in the field while selected, and matched by the filter. Defaults to the text of the row |
-| `detail`   | `string`         |         | Secondary text in a column at the end of the row, before the check                            |
-| `disabled` | `boolean`        | `false` | Shown, but skipped by the keys and never chosen                                               |
-| `children` | `Snippet`        |         | The row. Without it the row shows `label`                                                     |
-| `ref`      | `HTMLDivElement` |         | Bindable                                                                                      |
+| Prop       | Type             | Default | Notes                                                                                                                          |
+| ---------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `value`    | `string`         |         | Required                                                                                                                       |
+| `label`    | `string`         |         | Shown in the field, or on its chip with `multiple`, while selected, and matched by the filter. Defaults to the text of the row |
+| `detail`   | `string`         |         | Secondary text in a column at the end of the row, before the check                                                             |
+| `keywords` | `string[]`       |         | More text the filter matches, such as a code the label does not contain                                                        |
+| `disabled` | `boolean`        | `false` | Shown, but skipped by the keys and never chosen                                                                                |
+| `children` | `Snippet`        |         | The row. Without it the row shows `label`                                                                                      |
+| `ref`      | `HTMLDivElement` |         | Bindable                                                                                                                       |
 
-Renders a `<div role="option">` with `aria-selected`, and a check at the end while selected. Rows look like those of `Select`: every row keeps room for the check, so labels and details line up, and the detail is in the tertiary color with tabular digits. The detail is part of the name of the option but not of its `label`, so the filter does not match it. An item the filter leaves out stays in the DOM with `hidden`.
+Renders a `<div role="option">` with `aria-selected`, and a check at the end while selected, or with `multiple` while its value is picked. Rows look like those of `Select`: every row keeps room for the check, so labels and details line up, and the detail is in the tertiary color with tabular digits. The detail is part of the name of the option but not of its `label`, so the filter does not match it. An item the filter leaves out stays in the DOM with `hidden`.
 
 ## Combobox.Group, Combobox.Label, Combobox.Separator, and Combobox.Empty
 
@@ -258,11 +305,35 @@ Keys that confirm or cancel an input method composition are left to the input me
 
 The keys skip disabled items and items the filter hides. The list, and only the list, scrolls to the highlighted item. Enter with nothing highlighted keeps the list open.
 
+With `multiple`, the keys in the field that differ from the table above:
+
+| Key                                                    | Closed                                                | Open                                                                                                  |
+| ------------------------------------------------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Arrow Down                                             | Opens the list with the first item highlighted        | As above                                                                                              |
+| Arrow Up                                               | Opens the list with the last item highlighted         | As above                                                                                              |
+| Enter                                                  | As above                                              | Picks the highlighted item, or unpicks it when it is picked; the list stays open and the text empties |
+| Escape                                                 | Empties the text; with no text it is left to the page | As above                                                                                              |
+| Backspace, empty field                                 | Removes the last chip                                 | Removes the last chip; the list stays open                                                            |
+| Arrow Left (Arrow Right in right-to-left), empty field | Focuses the remove button of the last chip            | Closes the list and focuses the remove button of the last chip                                        |
+
+A held Enter picks or unpicks the item once. A held Backspace stops at the empty field and removes no chip. With text in the field, Backspace edits the text, and Arrow Left and Arrow Right move the caret. Arrow Left and Arrow Right with Alt, Ctrl, or Meta are left to the browser, in the field and on a remove button.
+
+On a chip's remove button:
+
+| Key                     | Does                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Enter, Space            | Removes the chip and focuses the field                                                                          |
+| Arrow Left, Arrow Right | Focuses the remove button of the chip before or after, or the field after the last chip; swapped right to left  |
+| Backspace               | Removes the chip and focuses the remove button of the chip before it, else of the chip after it, else the field |
+| Delete                  | Removes the chip and focuses the remove button of the chip after it, else the field                             |
+
+A held Backspace or Delete removes one chip. Tab and Shift+Tab move focus as on any button; the remove buttons are out of the tab order, so the field is the combobox's one Tab stop. Right to left is the root's `dir`, else the `Config` direction.
+
 ## Filtering
 
-By default an item shows when its `label` contains the text in the field, ignoring case and diacritics: typing `sao` finds São Paulo. While the field shows the label of the value, opening the list shows every item; the filter applies once the text changes.
+By default an item shows when its `label`, or one of its `keywords`, contains the text in the field, ignoring case and diacritics: typing `sao` finds São Paulo. While the field shows the label of the value, opening the list shows every item; the filter applies once the text changes.
 
-`filter` takes a function of the item, `{ value, label }`, and the text, and returns whether the item shows:
+`filter` takes a function of the item, `{ value, label, keywords }`, and the text, and returns whether the item shows. `keywords` is empty for an item without them:
 
 ```svelte
 <script>
@@ -276,19 +347,23 @@ With `filter={false}` the combobox shows every item it has, for a list you build
 
 ## Behavior
 
-- A press on the field or the chevron opens the list, and a second press closes it. Opened by a press, the list highlights the selected item, and nothing while none is selected.
-- The pointer over an item highlights it, so the keys go on from there. A click on an item chooses it and closes the list.
-- The field always ends up showing the label of the selected item, or nothing: leaving it, by Tab or a press outside, closes the list and puts the label back. Leaving it empty clears the value.
+- A press on the field or the chevron opens the list, and a second press closes it. Without `multiple`, opened by a press, the list highlights the selected item, and nothing while none is selected.
+- The pointer over an item highlights it, so the keys go on from there. Without `multiple`, a click on an item chooses it and closes the list.
+- Without `multiple`, the field always ends up showing the label of the selected item, or nothing: leaving it, by Tab or a press outside, closes the list and puts the label back. Leaving it empty clears the value.
 - A click on the `Field` label focuses the field without opening the list.
 - Inside a `Dialog` or a `Popover`, Escape closes the list and leaves the dialog or popover open, and a press on a dialog's backdrop closes only the list.
 - A disabled root never opens.
+- A dialog that opens with the combobox first in it focuses the field.
+- With `multiple`, a pick by Enter or a click toggles the item, keeps the list open, empties the text so every item shows again, and leaves the item highlighted and in view. A double click on an item picks it once. When a pick adds a line of chips, the list moves down with the field, and a second click at the same point picks nothing until the pointer moves. Opened by a press, the list highlights nothing and starts at its top.
+- A press on a remove button keeps focus in the field, and the open list and the typed text stay as they are; its click removes the chip. A press elsewhere on a chip opens and closes the list, as a press on the box does. While a mouse or pen is over the chips, a removed chip keeps its space and nothing else moves, so a second click in the same place removes nothing; the chips close up once the pointer leaves them. A disabled item cannot be picked or unpicked from the list, and its chip still removes. While disabled, the field, the chevron and every remove button are disabled, and the chips show in the disabled tone.
 - On a coarse pointer, items are as tall as `--palta-row-h`, and the field text is 16px.
 - Opening fades the list in and grows it a little out of the field's side; closing reverses it, faster. While closing the list takes no presses. Under reduced motion both are instant, also with `duration` set.
+- With `multiple`, a new chip fades in and settles into place while the typed text fades out where it showed. A removed chip fades out where it was while the chips after it and the field slide to their new places, and the box grows or shrinks to its new height over the same time, `--palta-duration-fast`. When the last chip goes, the placeholder fades in after it. Under reduced motion nothing fades or slides: chips, the typed text and the placeholder appear and go at once.
 - In Firefox, only the first blocked submit moves focus to the field; a second one leaves focus where it is.
 
 ## Forms
 
-With `name`, the value, not the label, submits with the form under that name, and `form.reset()` puts back the value the root had when it mounted, with its label in the field. With `required`, the browser blocks the submit while no item is selected and moves focus to the field; text typed without choosing an item is no value. Without `name` nothing submits, and `required` still blocks the submit.
+A multiple combobox submits nothing with a form; read its `value`. With `name`, the value, not the label, submits with the form under that name, and `form.reset()` puts back the value the root had when it mounted, with its label in the field. With `required`, the browser blocks the submit while no item is selected and moves focus to the field; text typed without choosing an item is no value. Without `name` nothing submits, and `required` still blocks the submit.
 
 ```svelte
 <form {onsubmit}>
@@ -316,10 +391,13 @@ The field has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `a
 
 Focus stays in the field while the list shows `Combobox.Empty`, so the root keeps a visually hidden `role="status"` region that announces it. Once typing pauses and the Empty that shows stops changing, while the list is open and the field has focus, the region takes the text of `Combobox.Empty`. It empties at once on each of those changes, and when the list closes or the field loses focus, so the same message is read again after more typing. The announcement is the Empty's own text, such as "No country matches." or "Searching"; the number of items is not announced.
 
+With `multiple`, the region also announces each pick and removal at once, with the `tagsAdded` and `tagRemoved` messages and the item's label, such as "Added Lisbon" and "Removed Lisbon". The region holds the newest message. Each message goes in a new text node, also the same one twice in a row. Typing empties it; the list closing and the field losing focus empty only the Empty text. The chips are a `<ul role="list">` after the field in the page, shown before it. Each remove button is named by the `removeTag` message, such as "Remove Lisbon". While there are chips, a hidden element holds their labels, joined as a list in the `Config` locale, and the field's `aria-describedby` names it first, before the ids you pass, such as a `Field`'s description and error.
+
 ## Styling hooks
 
-- Field: the box has `data-slot="combobox"` and `data-size`; the `<input>` has `data-slot="combobox-input"` and `data-state="open"` or `"closed"`; the chevron end has `data-slot="combobox-end"` and its button `data-slot="combobox-toggle"`. The form input has `data-slot="combobox-form-input"`; with `child`, it renders with your input in a `data-slot="combobox-control"` wrapper.
-- Content: `data-slot="combobox-content"`, `data-state`, `data-size` with the size of the field, and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, and stacks at `--palta-layer-popover`.
+- Field: the box has `data-slot="combobox"` and `data-size`, and `data-multiple` with `multiple`; the `<input>` has `data-slot="combobox-input"` and `data-state="open"` or `"closed"`; the chevron end has `data-slot="combobox-end"` and its button `data-slot="combobox-toggle"`. The form input has `data-slot="combobox-form-input"`; with `child`, it renders with your input in a `data-slot="combobox-control"` wrapper.
+- Chips: the `<ul>` has `data-slot="combobox-chips"`, each `<li>` `data-slot="combobox-chip"` around its `Badge`, with `data-leaving` while it fades out, and the label and the remove button inside have `data-slot="combobox-chip-text"` and `"combobox-chip-remove"`. The hidden labels have `data-slot="combobox-values-text"`.
+- Content: `data-slot="combobox-content"`, `data-state`, `data-size` with the size of the field, `data-multiple` with `multiple`, and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, and stacks at `--palta-layer-popover`.
 - Items: `data-slot="combobox-item"`, `data-value`, `data-state="checked"` or `"unchecked"`, `data-highlighted`, and `data-disabled`. The highlighted item is on `--palta-color-state-selected`. The text, detail, and check inside have `data-slot="combobox-item-text"`, `"combobox-item-detail"`, and `"combobox-item-indicator"`.
 - Group, label, separator, and empty row: `data-slot="combobox-group"`, `"combobox-label"`, `"combobox-separator"`, and `"combobox-empty"`.
 - Status region: `data-slot="combobox-status"`.

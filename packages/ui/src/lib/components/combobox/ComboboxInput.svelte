@@ -4,14 +4,18 @@ The text field, with `role="combobox"` and the look of an `Input`, that filters 
 the label of the selected item, with a chevron at the end that opens and closes the list. `class`
 goes to the box; other attributes go to the `<input>`. With a `child` snippet it renders nothing
 itself: spread the snippet's `props` onto an `<input>` of your own. With `name` or `required` on
-the root, or `required` on the input, it also renders the hidden input the form reads.
+the root, or `required` on the input, it also renders the hidden input the form reads. With
+`multiple` on the root the box shows a removable chip per value before the field, ignores `child`,
+and renders no form input.
 -->
 <script lang="ts">
+	import { DEV } from 'esm-env';
 	import type { Snippet } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import type { ClassValue, HTMLInputAttributes } from 'svelte/elements';
 	import { iconDown } from '../../icons/index.js';
 	import '../button/button.css';
+	import ChipList from '../chips/ChipList.svelte';
 	import Icon from '../icon/Icon.svelte';
 	import '../input/input.css';
 	import { getCombobox } from './combobox.svelte.js';
@@ -36,11 +40,16 @@ the root, or `required` on the input, it also renders the hidden input the form 
 		size?: 'sm' | 'md';
 		/** Defaults to an id of its own. A `Field` sets it. */
 		id?: string;
-		/** Blocks the form submit while no item is selected, as `required` on the root does. */
+		/**
+		 * Blocks the form submit while no item is selected, as `required` on the root does. With
+		 * `multiple` it only sets `aria-required`.
+		 */
 		required?: boolean;
+		/** Shown while the field is empty; with `multiple`, only while no value is picked. */
+		placeholder?: string;
 		/**
 		 * Renders the field onto an `<input>` of your own, without the box and the chevron. Other
-		 * attributes then go unused.
+		 * attributes then go unused. Ignored with `multiple`.
 		 */
 		child?: Snippet<[{ props: ComboboxInputChildProps }]>;
 		class?: ClassValue;
@@ -51,6 +60,7 @@ the root, or `required` on the input, it also renders the hidden input the form 
 		size = 'md',
 		id,
 		required = false,
+		placeholder,
 		child,
 		class: className,
 		ref = $bindable(null),
@@ -62,12 +72,21 @@ the root, or `required` on the input, it also renders the hidden input the form 
 	const attachmentKey = createAttachmentKey();
 	const isRequired = $derived(required || combobox.required);
 	const hasFormInput = $derived(combobox.name !== undefined || isRequired);
+	const ownInput = $derived(child !== undefined && !combobox.multiple);
+
+	if (DEV) {
+		$effect(() => {
+			if (child && combobox.multiple) {
+				console.warn('Combobox.Input: child is ignored with multiple on the root');
+			}
+		});
+	}
 
 	function attach(node: HTMLInputElement) {
 		ref = node;
 		const detach = combobox.attachInput(node);
 		// Without the box, presses on the field itself toggle the list.
-		const detachAnchor = child ? combobox.attachAnchor(node) : undefined;
+		const detachAnchor = ownInput ? combobox.attachAnchor(node) : undefined;
 		return () => {
 			detach();
 			detachAnchor?.();
@@ -114,7 +133,56 @@ the root, or `required` on the input, it also renders the hidden input the form 
 	/>
 {/snippet}
 
-{#if child}
+{#snippet end()}
+	<span class="palta-input-end" data-slot="combobox-end">
+		<!-- The field opens the list by keyboard; the chevron is only for the pointer. -->
+		<button
+			type="button"
+			tabindex="-1"
+			aria-hidden="true"
+			class="palta-button"
+			data-slot="combobox-toggle"
+			data-variant="ghost"
+			data-size={size}
+			data-icon-only=""
+			disabled={combobox.disabled}
+		>
+			<Icon icon={iconDown} />
+		</button>
+	</span>
+{/snippet}
+
+{#if combobox.multiple}
+	<div
+		{@attach combobox.attachAnchor}
+		class={['palta-input', 'palta-chip-field', 'palta-combobox', className]}
+		data-slot="combobox"
+		data-size={size}
+		data-multiple=""
+	>
+		<input
+			{...rest}
+			{...inputProps}
+			aria-describedby={combobox.chips.describedBy(combobox.valuesTextId, rest['aria-describedby'])}
+			placeholder={combobox.chips.items.length > 0 ? undefined : placeholder}
+			class="palta-input-control"
+			data-slot="combobox-input"
+		/>
+		<!-- After the field, so a dialog that opens focuses the field; the chips show first. -->
+		<ChipList
+			chips={combobox.chips}
+			disabled={combobox.disabled}
+			slots={{
+				list: 'combobox-chips',
+				chip: 'combobox-chip',
+				text: 'combobox-chip-text',
+				remove: 'combobox-chip-remove'
+			}}
+			labels={{ id: combobox.valuesTextId, slot: 'combobox-values-text' }}
+		/>
+		{@render end()}
+	</div>
+{:else if child}
 	{#if hasFormInput}
 		<span class="palta-combobox-control" data-slot="combobox-control">
 			{@render child({ props: inputProps })}
@@ -130,23 +198,14 @@ the root, or `required` on the input, it also renders the hidden input the form 
 		data-slot="combobox"
 		data-size={size}
 	>
-		<input {...rest} {...inputProps} class="palta-input-control" data-slot="combobox-input" />
-		<span class="palta-input-end" data-slot="combobox-end">
-			<!-- The field opens the list by keyboard; the chevron is only for the pointer. -->
-			<button
-				type="button"
-				tabindex="-1"
-				aria-hidden="true"
-				class="palta-button"
-				data-slot="combobox-toggle"
-				data-variant="ghost"
-				data-size={size}
-				data-icon-only=""
-				disabled={combobox.disabled}
-			>
-				<Icon icon={iconDown} />
-			</button>
-		</span>
+		<input
+			{...rest}
+			{...inputProps}
+			{placeholder}
+			class="palta-input-control"
+			data-slot="combobox-input"
+		/>
+		{@render end()}
 		{#if hasFormInput}
 			{@render formInput()}
 		{/if}

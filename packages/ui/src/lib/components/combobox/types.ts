@@ -4,9 +4,12 @@ import type { Align, Side } from '../../overlay/floating.svelte.js';
 export type ComboboxSide = Side;
 export type ComboboxAlign = Align;
 
-/** Whether the list shows an item for the text the user typed into the field. */
+/**
+ * Whether the list shows an item for the text the user typed into the field. `keywords` is empty
+ * when the item has none.
+ */
 export type ComboboxFilter = (
-	item: { value: string; label: string },
+	item: { value: string; label: string; keywords: readonly string[] },
 	inputValue: string
 ) => boolean;
 

@@ -164,10 +164,15 @@ export class ListCore {
 export class ListStatus {
 	text = $state('');
 	readonly #when: () => boolean;
+	readonly #onset: (() => void) | null;
 
-	/** `when` is checked as the delay ends: the text is set only while it holds. */
-	constructor(when: () => boolean) {
+	/**
+	 * `when` is checked as the delay ends: the text is set only while it holds. `onset` runs each
+	 * time the delay sets the text.
+	 */
+	constructor(when: () => boolean, onset?: () => void) {
 		this.#when = when;
+		this.#onset = onset ?? null;
 	}
 
 	/**
@@ -178,7 +183,9 @@ export class ListStatus {
 		this.text = '';
 		if (text === null) return () => {};
 		const timer = setTimeout(() => {
-			if (this.#when()) this.text = text;
+			if (!this.#when()) return;
+			this.text = text;
+			this.#onset?.();
 		}, delay);
 		return () => clearTimeout(timer);
 	}

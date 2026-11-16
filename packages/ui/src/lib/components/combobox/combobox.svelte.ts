@@ -2,7 +2,9 @@ import { createContext } from 'svelte';
 import { on } from 'svelte/events';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { Direction } from '../../config/context.js';
+import type { Messages } from '../../config/messages.js';
 import { isComposing } from '../../keys/composition.js';
+import { Chips, isRemoveButton, type Chip } from '../chips/chips.svelte.js';
 import { swallowClick } from '../../overlay/floating.svelte.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
 import { fold } from '../../overlay/list.js';
@@ -10,10 +12,16 @@ import { ListCore, optionSelector, type ListStart } from '../../overlay/list-cor
 import type { ComboboxFilter } from './types.js';
 
 export interface ComboboxOptions {
-	/** `''` while no item is selected. */
+	/** Whether the combobox holds several values. It does not change after the root starts. */
+	readonly multiple: boolean;
+	/** `''` while no item is selected, and always with `multiple`. */
 	readonly value: string;
 	/** Called when the user chooses an item with another value, or clears the field and leaves it. */
 	setValue(value: string): void;
+	/** The values picked, in pick order, each once. Empty without `multiple`. */
+	readonly values: readonly string[];
+	/** Called with `multiple` when the user picks, unpicks or removes a value. */
+	setValues(values: string[]): void;
 	/** The text in the field. Setting it does not call `onInputValueChange`. */
 	inputValue: string;
 	/** Sets the text in the field for the user, calling `onInputValueChange`. */
@@ -35,10 +43,16 @@ export interface ComboboxOptions {
 	readonly items: readonly { value: string; label: string }[] | undefined;
 	/** `undefined` for the default filter, `false` to show every item. */
 	readonly filter: ComboboxFilter | false | undefined;
+	readonly messages: Messages;
 }
 
-/** Shows an item when its label contains the text in the field, both folded. */
-const contains: ComboboxFilter = (item, inputValue) => fold(item.label).includes(fold(inputValue));
+/** Shows an item when its label or one of its keywords contains the text in the field, all folded. */
+const contains: ComboboxFilter = (item, inputValue) => {
+	const text = fold(inputValue);
+	return (
+		fold(item.label).includes(text) || item.keywords.some((keyword) => fold(keyword).includes(text))
+	);
+};
 
 /**
  * One combobox. Focus stays in the field while the list is open: the highlighted option is its
@@ -47,6 +61,10 @@ const contains: ComboboxFilter = (item, inputValue) => fold(item.label).includes
 export class ComboboxState {
 	readonly inputId: string;
 	readonly contentId: string;
+	/** The id of the element that holds the labels of the chips. */
+	readonly valuesTextId: string;
+	/** Whether the combobox holds several values, shown as chips in the field. */
+	readonly multiple: boolean;
 	readonly #options: ComboboxOptions;
 	/** The open list and every layer open from inside it. */
 	readonly layer: Layer;
@@ -60,6 +78,8 @@ export class ComboboxState {
 	contentNode: HTMLElement | null = $state(null);
 	/** The highlight of the open list, which the keys and the pointer move. */
 	readonly list: ListCore;
+	/** The chips of the values with `multiple`, each with the label of its value. */
+	readonly chips: Chips;
 	/** The label of each value whose item has mounted, kept after the list closes. */
 	readonly labels = new SvelteMap<string, string>();
 	/** The items the filter shows, while they are in the DOM. */
@@ -69,6 +89,11 @@ export class ComboboxState {
 	/** The text of the `Combobox.Empty` that shows, trimmed, or `null` while none does. */
 	emptyText: string | null = $state(null);
 	#emptyNode: HTMLElement | null = null;
+	/**
+	 * The announcement of the last pick or removal, a new object for each, until the user types or
+	 * the `Combobox.Empty` text is announced.
+	 */
+	message: { readonly text: string } | null = $state.raw(null);
 
 	/** Whether the user has typed since the field last showed the label of the value. */
 	#typed = $state(false);
@@ -81,11 +106,20 @@ export class ComboboxState {
 	#offPress: (() => void) | null = null;
 	/** The labels from `items`. */
 	readonly #itemLabels: Map<string, string>;
+	/**
+	 * The option the last click picked with `multiple`, and where that click was, until the pointer
+	 * moves, the wheel turns over the list, a key goes to the field, or the list closes.
+	 */
+	#clicked: { option: HTMLElement; x: number; y: number } | null = null;
+	/** The chips of the values, in value order. */
+	readonly #chipItems: readonly Chip[];
 
 	/** Call it during component init. */
 	constructor(id: string, options: ComboboxOptions) {
 		this.inputId = `${id}-input`;
 		this.contentId = `${id}-content`;
+		this.valuesTextId = `${id}-values`;
+		this.multiple = options.multiple;
 		this.#options = options;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- rebuilt when items change, never mutated
 		this.#itemLabels = $derived(new Map(options.items?.map((item) => [item.value, item.label])));
@@ -99,7 +133,20 @@ export class ComboboxState {
 			},
 			active: () => this.open,
 			enabled: (option) => this.#isEnabled(option),
-			choose: (option) => this.choose(option)
+			choose: (option, event) => this.choose(option, event)
+		});
+		this.#chipItems = $derived(
+			this.values.map((value) => ({
+				key: value,
+				label: this.labelOf(value) || value
+			}))
+		);
+		this.chips = new Chips({
+			items: () => this.#chipItems,
+			dir: () => this.dir,
+			box: () => this.anchorNode,
+			field: () => this.inputNode,
+			remove: (value) => this.#toggle(value)
 		});
 		// The field starts with the label of the value, or with the text given while there is none.
 		if (options.value) this.#settle(false);
@@ -107,6 +154,15 @@ export class ComboboxState {
 
 	get value() {
 		return this.#options.value;
+	}
+
+	get values() {
+		return this.#options.values;
+	}
+
+	/** Whether the item of the value shows as selected. */
+	selects(value: string) {
+		return this.multiple ? this.values.includes(value) : this.value === value;
 	}
 
 	get initial() {
@@ -173,10 +229,10 @@ export class ComboboxState {
 	}
 
 	/** Whether the filter shows the item. */
-	shows(value: string, label: string) {
+	shows(value: string, label: string, keywords: readonly string[]) {
 		const filter = this.#options.filter;
 		if (filter === false) return true;
-		return (filter ?? contains)({ value, label }, this.query);
+		return (filter ?? contains)({ value, label, keywords }, this.query);
 	}
 
 	/** Counts a shown item in the list and in its group while it is in the DOM. */
@@ -196,15 +252,65 @@ export class ComboboxState {
 	}
 
 	hide() {
+		this.#clicked = null;
 		this.#options.setOpen(false);
 	}
 
-	choose(option: HTMLElement) {
+	choose(option: HTMLElement, event?: Event) {
 		const value = option.dataset.value;
 		if (!this.#isEnabled(option) || value === undefined) return;
+		if (this.multiple) {
+			if (event instanceof MouseEvent && event.type === 'click') {
+				// A pick that wraps the chips moves the list under a pointer that stays put. A click at
+				// the same point on another option landed there because the list moved, not the pointer.
+				const last = this.#clicked;
+				// The second click of a double click leaves the option as the first one left it.
+				if (event.detail > 1) return;
+				if (
+					last &&
+					last.option !== option &&
+					last.x === event.clientX &&
+					last.y === event.clientY
+				) {
+					return;
+				}
+				this.#clicked = { option, x: event.clientX, y: event.clientY };
+			} else {
+				this.#clicked = null;
+			}
+			// The picked option stays highlighted while the cleared text shows every item again.
+			this.list.highlight(option);
+			// The typed text fades where it showed as the chip arrives or leaves.
+			this.chips.handover(this.#options.inputValue);
+			this.#toggle(value);
+			this.#clear();
+			return;
+		}
 		if (value !== this.value) this.#options.setValue(value);
 		this.hide();
 		this.#settle();
+	}
+
+	/** Picks the value, or unpicks it when it is picked, and announces which. */
+	#toggle(value: string) {
+		const values = this.values;
+		const picked = values.includes(value);
+		this.#options.setValues(
+			picked ? values.filter((other) => other !== value) : [...values, value]
+		);
+		const { tagRemoved, tagsAdded } = this.#options.messages;
+		const label = this.labelOf(value) || value;
+		this.message = {
+			text: picked
+				? tagRemoved.replace('{tag}', () => label)
+				: tagsAdded.replace('{tags}', () => label)
+		};
+	}
+
+	/** Empties the text in the field for the user. */
+	#clear() {
+		this.#typed = false;
+		if (this.#options.inputValue !== '') this.#options.setInputValue('');
 	}
 
 	/** Puts the label of the value back in the field, for the user unless `notify` is false. */
@@ -228,10 +334,14 @@ export class ComboboxState {
 
 	/**
 	 * Leaving the field closes the list and puts the label of the value back, or clears the value
-	 * when the field was left empty.
+	 * when the field was left empty. With `multiple` it empties the text and leaves the value.
 	 */
 	#leave() {
 		this.hide();
+		if (this.multiple) {
+			this.#clear();
+			return;
+		}
 		if (this.#edited && this.#options.inputValue === '' && this.value !== '') {
 			this.#options.setValue('');
 		}
@@ -252,6 +362,8 @@ export class ComboboxState {
 	}
 
 	#type(text: string) {
+		this.#clicked = null;
+		this.message = null;
 		this.#typed = true;
 		this.list.start('typed');
 		this.#options.setInputValue(text);
@@ -259,12 +371,15 @@ export class ComboboxState {
 	}
 
 	#keydown(event: KeyboardEvent) {
+		// A key may move the highlight and scroll the list, so the next click is the user's.
+		this.#clicked = null;
 		if (event.defaultPrevented || this.disabled || isComposing(event)) return;
 		const { key } = event;
 
 		if (key === 'Escape') {
 			if (this.open) this.hide();
-			else if (this.#edited) this.#settle();
+			else if (this.multiple && this.#options.inputValue !== '') this.#clear();
+			else if (!this.multiple && this.#edited) this.#settle();
 			else return;
 			// Prevented, so a dialog or popover around the combobox stays open.
 			event.preventDefault();
@@ -282,6 +397,14 @@ export class ComboboxState {
 			// Prevented, so the caret stays where it is.
 			event.preventDefault();
 			this.show(event.altKey ? 'none' : key === 'ArrowDown' ? 'first' : 'last');
+			return;
+		}
+
+		if (this.multiple && this.#options.inputValue === '' && this.chips.fieldKeydown(event)) return;
+
+		// A held Enter acts once: each repeat would toggle the option again.
+		if (this.multiple && this.open && key === 'Enter' && event.repeat) {
+			event.preventDefault();
 			return;
 		}
 
@@ -328,6 +451,11 @@ export class ComboboxState {
 				});
 			}),
 			on(node, 'click', (event) => {
+				// A click on a remove button removes its chip and leaves the list as it is.
+				if (isRemoveButton(event.target)) {
+					this.#unpress();
+					return;
+				}
 				// The second click of a double click leaves the list as the first one left it.
 				if (!this.#offPress || event.detail > 1) return;
 				this.#unpress();
@@ -370,7 +498,19 @@ export class ComboboxState {
 	/** Listeners for the open list. Presses in it keep focus in the field. */
 	attachContent = (node: HTMLElement) => {
 		this.contentNode = node;
-		const off = [this.layer.attach(node), this.list.attach(node)];
+		// Once the pointer moves or the wheel scrolls the list under it, a click at that point is the
+		// user's. A scroll the list makes itself, to keep an option in view, changes nothing.
+		const forget = () => (this.#clicked = null);
+		const off = [
+			this.layer.attach(node),
+			this.list.attach(node),
+			// A pointer event at the same point, which some engines send with no movement, keeps it.
+			on(node, 'pointermove', (event) => {
+				const last = this.#clicked;
+				if (last && (event.clientX !== last.x || event.clientY !== last.y)) forget();
+			}),
+			on(node, 'wheel', forget, { passive: true })
+		];
 		return () => {
 			for (const stop of off) stop();
 			if (this.contentNode === node) this.contentNode = null;

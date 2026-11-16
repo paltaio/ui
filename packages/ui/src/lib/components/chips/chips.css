@@ -1,0 +1,302 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@property --palta-chip-placeholder {
+	syntax: '<percentage>';
+	inherits: true;
+	initial-value: 100%;
+}
+
+/*
+ * An Input box that holds chips and a field, and wraps. The field comes first in the page and the
+ * chip list shows before it. While the chips fit on one line with the field's minimum width, the
+ * field follows them; past that the list takes the full width and the field a line of its own.
+ * With one line the box is as tall as a Button of its size: the chips sit at an even inset from
+ * its top and bottom edges, and at the same inset from its start edge. The input.css rules this
+ * overrides weigh more than one class and an attribute, so these name the box by both classes.
+ */
+@layer palta.components {
+	.palta-input.palta-chip-field[data-size] {
+		--palta-chip-height: var(--palta-space-5);
+		/* The gap around a chip's remove button. */
+		--palta-chip-remove-inset: 2px;
+		/* A Badge's inline padding, where a chip's text starts. */
+		--palta-chip-text-inset: 6px;
+		/* The space between a line of chips and the box's top and bottom edges. */
+		--palta-chip-inset: calc((var(--palta-chip-field-height) - 2px - var(--palta-chip-height)) / 2);
+
+		position: relative;
+		flex-wrap: wrap;
+		/* While the box changes height, its lines keep their places at the top. */
+		align-content: flex-start;
+		gap: var(--palta-space-1);
+		block-size: auto;
+		min-block-size: var(--palta-chip-field-height);
+		padding-block: var(--palta-chip-inset);
+		/* A new line shows as the box opens to it. */
+		overflow: clip;
+		/* A chip that leaves out of the flow paints under the chips that slide over its place. */
+		isolation: isolate;
+	}
+
+	/* How long the chips, the field and the box take to move to their new places. */
+	.palta-chip-field {
+		--palta-chips-move: var(--palta-duration-fast);
+	}
+
+	.palta-input.palta-chip-field[data-size='sm'] {
+		--palta-chip-field-height: var(--palta-control-sm);
+	}
+
+	.palta-input.palta-chip-field[data-size='md'] {
+		--palta-chip-field-height: var(--palta-control-md);
+	}
+
+	/* A chip that leaves out of the flow takes no space, so it does not count. */
+	.palta-input.palta-chip-field[data-size]:has(
+			> .palta-chips > .palta-chip:not([data-leaving='out'])
+		) {
+		padding-inline-start: var(--palta-chip-inset);
+	}
+
+	/* The field takes the rest of a line, or a line of its own once it has less than its minimum. */
+	.palta-chip-field > .palta-input-control {
+		flex: 1 1 4rem;
+		min-inline-size: 4rem;
+		block-size: var(--palta-chip-height);
+	}
+
+	/*
+	 * The placeholder shows only once no chip is in the page, and fades in. Engines do not all run
+	 * transitions on ::placeholder, so it reads a property of the field that does.
+	 */
+	.palta-chip-field > .palta-input-control {
+		transition: --palta-chip-placeholder var(--palta-duration-fast) var(--palta-ease-standard);
+	}
+
+	.palta-chip-field:has(> .palta-chips) > .palta-input-control {
+		--palta-chip-placeholder: 0%;
+	}
+
+	.palta-chip-field > .palta-input-control::placeholder {
+		color: color-mix(
+			in oklab,
+			var(--palta-color-content-tertiary) var(--palta-chip-placeholder, 100%),
+			transparent
+		);
+	}
+
+	/* The disabled color, weighted above the input.css rule it overrides. */
+	.palta-input.palta-chip-field:has(> .palta-input-control:disabled)
+		> .palta-input-control::placeholder {
+		color: color-mix(
+			in oklab,
+			var(--palta-color-content-disabled) var(--palta-chip-placeholder, 100%),
+			transparent
+		);
+	}
+
+	/* After chips the field's text starts where a chip's does, so on a line of its own it lines up. */
+	.palta-chip-field:has(> .palta-chips > .palta-chip:not([data-leaving='out']))
+		> .palta-input-control {
+		padding-inline-start: var(--palta-chip-text-inset);
+	}
+
+	.palta-chips {
+		display: flex;
+		order: -1;
+		flex: 0 1 auto;
+		flex-wrap: wrap;
+		gap: var(--palta-space-1);
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/*
+	 * A list that holds only chips leaving out of the flow takes no space and no gap, so the field
+	 * reaches its last place while they fade.
+	 */
+	.palta-chips:not(:has(> .palta-chip:not([data-leaving='out']))) {
+		display: contents;
+	}
+
+	/* A chip is at most the width of the box, and cuts a long text with an ellipsis. */
+	.palta-chip {
+		display: flex;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+	}
+
+	.palta-chip > .palta-badge {
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		padding-inline: var(--palta-chip-text-inset) var(--palta-chip-remove-inset);
+	}
+
+	.palta-chip-text {
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* Square at the chip's end, its corners concentric with the chip's. */
+	.palta-chip-remove {
+		display: grid;
+		flex: none;
+		place-items: center;
+		block-size: calc(var(--palta-chip-height) - 2 * var(--palta-chip-remove-inset));
+		aspect-ratio: 1;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: calc(var(--palta-radius-sm) - var(--palta-chip-remove-inset));
+		background-color: transparent;
+		color: var(--palta-color-content-tertiary);
+		cursor: pointer;
+		transition-property: background-color, color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	/*
+	 * An icon is 1em square. It keeps the button's inset free on each side, for the focus ring
+	 * inside its edge.
+	 */
+	.palta-chip-remove > .palta-icon {
+		font-size: calc(var(--palta-chip-height) - 4 * var(--palta-chip-remove-inset));
+	}
+
+	@media (hover: hover) {
+		.palta-chip-remove:enabled:hover {
+			background-color: var(--palta-color-state-hover);
+			color: var(--palta-color-content-primary);
+		}
+	}
+
+	/* The button sits flush in its chip, so its ring is drawn inside its edge. */
+	.palta-chip-remove:focus-visible {
+		outline-offset: var(--palta-focus-offset-inside);
+	}
+
+	.palta-chip-remove:disabled {
+		color: var(--palta-color-content-disabled);
+		cursor: not-allowed;
+	}
+
+	/* A chip added after the list first showed fades in and settles into its place. */
+	.palta-chip[data-entering] {
+		animation: palta-enter max(var(--palta-duration-quick), 1ms) var(--palta-ease-enter);
+	}
+
+	/*
+	 * A removed chip fades out where it showed: out of the flow at its last place, or in its place
+	 * while a pointer is over the chips. It stays faded until it goes.
+	 */
+	.palta-chip[data-leaving] {
+		animation: palta-chip-leave max(var(--palta-duration-fast), 1ms) var(--palta-ease-standard)
+			forwards;
+	}
+
+	.palta-chip[data-leaving='out'] {
+		position: absolute;
+		z-index: -1;
+	}
+
+	/*
+	 * Text that left the field stays where the field showed it, cut to the field's width and
+	 * scrolled as the field had it, and fades on the curve of a chip's arrival, so it and a new
+	 * chip cross-fade.
+	 */
+	.palta-chip-handover {
+		position: absolute;
+		z-index: -1;
+		display: flex;
+		align-items: center;
+		overflow: hidden;
+		white-space: pre;
+		pointer-events: none;
+		animation: palta-chip-handover max(var(--palta-duration-quick), 1ms) var(--palta-ease-enter)
+			forwards;
+	}
+
+	/* A field that had scrolled shows a part of the text the chip does not, so it fades sooner. */
+	.palta-chip-handover[data-scrolled] {
+		animation-duration: max(var(--palta-duration-fast), 1ms);
+	}
+
+	/* An empty box on the text's baseline, where a hint and a chip line up. */
+	.palta-chip-baseline {
+		display: inline-block;
+		inline-size: 0;
+		block-size: 0;
+	}
+
+	@keyframes palta-chip-handover {
+		to {
+			opacity: 0;
+		}
+	}
+
+	/* Under reduced motion chips appear and go at once, and the ends still fire. */
+	@media (prefers-reduced-motion: reduce) {
+		.palta-chip-field {
+			--palta-chips-move: 0ms;
+		}
+
+		.palta-chip[data-entering] {
+			animation: palta-enter-still 1ms;
+		}
+
+		.palta-chip[data-leaving],
+		.palta-chip-handover {
+			animation: palta-chip-gone 1ms forwards;
+		}
+	}
+
+	[data-rm] .palta-chip-field {
+		--palta-chips-move: 0ms;
+	}
+
+	[data-rm] .palta-chip[data-entering] {
+		animation: palta-enter-still 1ms;
+	}
+
+	[data-rm] .palta-chip[data-leaving],
+	[data-rm] .palta-chip-handover {
+		animation: palta-chip-gone 1ms forwards;
+	}
+
+	@keyframes palta-chip-leave {
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes palta-chip-gone {
+		from,
+		to {
+			opacity: 0;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.palta-chip-remove {
+			color: ButtonText;
+		}
+
+		.palta-chip-remove:disabled {
+			color: GrayText;
+		}
+	}
+
+	/* Forced colors drop the hover fill, so hover takes the system highlight. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-chip-remove:enabled:hover {
+			background-color: Highlight;
+			color: HighlightText;
+		}
+	}
+}

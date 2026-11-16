@@ -4,6 +4,7 @@
 	import { fold } from '#lib/overlay/list.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import MultipleExamples from './MultipleExamples.svelte';
 
 	const countries = [
 		{ value: 'ax', label: 'Åland Islands' },
@@ -375,6 +376,8 @@
 			{/each}
 		</div>
 	</Example>
+
+	<MultipleExamples {hosts} />
 </ComponentPage>
 
 <style>

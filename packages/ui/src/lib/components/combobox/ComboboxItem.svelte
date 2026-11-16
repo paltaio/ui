@@ -1,7 +1,8 @@
 <!--
 @component
-One choice of the combobox, with `role="option"` and a check at the end while selected. Renders
-`children` as the row, or `label` without them. Hidden while the filter leaves it out.
+One choice of the combobox, with `role="option"` and a check at the end while selected, or while
+picked with `multiple`. Renders `children` as the row, or `label` without them. Hidden while the
+filter leaves it out.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -12,10 +13,15 @@ One choice of the combobox, with `role="option"` and a check at the end while se
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'id' | 'role' | 'hidden'> {
 		value: string;
-		/** Shown in the field while selected, and matched by the filter. Defaults to the text of the row. */
+		/**
+		 * Shown in the field, or on its chip with `multiple`, while selected, and matched by the
+		 * filter. Defaults to the text of the row.
+		 */
 		label?: string;
 		/** Secondary text in a column at the end of the row, before the check. */
 		detail?: string;
+		/** More text the filter matches, such as a code that the label does not contain. */
+		keywords?: readonly string[];
 		/** Skipped by the keys and not chosen, but still shown. */
 		disabled?: boolean;
 		class?: ClassValue;
@@ -28,6 +34,7 @@ One choice of the combobox, with `role="option"` and a check at the end while se
 		value,
 		label,
 		detail,
+		keywords = [],
 		disabled = false,
 		class: className,
 		children,
@@ -38,11 +45,11 @@ One choice of the combobox, with `role="option"` and a check at the end while se
 	const uid = $props.id();
 	const combobox = getCombobox('Combobox.Item');
 	const group = getComboboxGroup();
-	const selected = $derived(combobox.value === value);
+	const selected = $derived(combobox.selects(value));
 	const highlighted = $derived(
 		combobox.list.highlighted !== null && combobox.list.highlighted === ref
 	);
-	const shown = $derived(combobox.shows(value, label ?? combobox.labelOf(value) ?? ''));
+	const shown = $derived(combobox.shows(value, label ?? combobox.labelOf(value) ?? '', keywords));
 
 	/** Gives the combobox the label of the value, for the field and the filter. */
 	function register(node: HTMLElement) {

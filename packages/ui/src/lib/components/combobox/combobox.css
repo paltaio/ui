@@ -49,6 +49,32 @@
 		padding-inline-start: var(--palta-space-3);
 	}
 
+	/*
+	 * Several values: the box, the chips and their motion come from chips.css. The end keeps room
+	 * for the chevron on every line. The selector outweighs the input.css rule that sets the end
+	 * padding of a box with an icon button at its end.
+	 */
+	.palta-input.palta-combobox[data-multiple][data-size]:has(
+			> .palta-input-end > .palta-button[data-icon-only]
+		) {
+		padding-inline-end: calc(
+			var(--palta-chip-field-height) - 2px - var(--palta-input-inset) + var(--palta-space-1)
+		);
+	}
+
+	/* The chevron keeps its one-line size and place, at the end of the first line. */
+	.palta-combobox[data-multiple] > .palta-input-end {
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline-end: var(--palta-input-inset);
+		block-size: calc(var(--palta-chip-field-height) - 2px);
+	}
+
+	/* The list is as wide as the box, so filtering never changes its width. */
+	.palta-listbox[data-multiple] {
+		inline-size: var(--palta-floating-trigger-width, auto);
+	}
+
 	/* Read by screen readers only. Out of flow, so it takes no space or gap where the root sits. */
 	.palta-combobox-status {
 		position: absolute;

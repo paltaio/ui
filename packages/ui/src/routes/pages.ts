@@ -128,6 +128,7 @@ const entries: Record<PageId, Entry> = {
 	'/switch': { label: 'Switch', icon: iconSettings },
 	'/table': { label: 'Table', icon: iconServer },
 	'/tabs': { label: 'Tabs', icon: iconTabs },
+	'/tag-input': { label: 'TagInput', icon: iconTag },
 	'/textarea': { label: 'Textarea', icon: iconText },
 	'/time-field': { label: 'TimeField', icon: iconClock },
 	'/toggle': { label: 'Toggle', icon: iconPin },

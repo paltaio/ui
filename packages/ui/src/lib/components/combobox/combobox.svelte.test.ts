@@ -10,6 +10,7 @@ import { at, frame, parkMouse, press, start, tab } from '../shared.test.utils.js
 import { settle, transitions } from '../style.test.utils.js';
 import ComboboxHarness from './ComboboxHarness.test.svelte';
 import ComboboxItem from './ComboboxItem.svelte';
+import type { ComboboxFilter } from './types.js';
 
 const field = () => page.getByRole('combobox', { name: 'Region' });
 const listbox = () => page.getByRole('listbox');
@@ -459,6 +460,31 @@ test('a custom filter decides which items show', async () => {
 	await userEvent.keyboard('n');
 	expect(shown()).toEqual(['New York']);
 	await highlighted('New York');
+});
+
+test("typing an item's keyword shows it, though its label does not match", async () => {
+	await render(ComboboxHarness);
+	await tab(field());
+
+	await userEvent.keyboard('dorv');
+	expect(shown()).toEqual(['Montreal']);
+	await highlighted('Montreal');
+});
+
+test("a custom filter receives each item's keywords, and an empty array for an item without them", async () => {
+	const filter = vi.fn<ComboboxFilter>((item, text) =>
+		item.keywords.some((keyword) => keyword.toLowerCase().startsWith(text))
+	);
+	await render(ComboboxHarness, { filter });
+	await tab(field());
+
+	await userEvent.keyboard('dorv');
+	expect(shown()).toEqual(['Montreal']);
+	expect(filter).toHaveBeenCalledWith(
+		{ value: 'yul', label: 'Montreal', keywords: ['Dorval'] },
+		'dorv'
+	);
+	expect(filter).toHaveBeenCalledWith({ value: 'nyc', label: 'New York', keywords: [] }, 'dorv');
 });
 
 test('with filter={false} the list shows what the consumer renders for the text, highlighting the first result', async () => {

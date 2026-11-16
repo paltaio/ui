@@ -14,6 +14,7 @@
 @import '../components/callout/callout.css';
 @import '../components/card/card.css';
 @import '../components/checkbox/checkbox.css';
+@import '../components/chips/chips.css';
 @import '../components/code-block/code-block.css';
 @import '../components/code-input/code-input.css';
 @import '../components/collapsible/collapsible.css';
@@ -55,6 +56,7 @@
 @import '../components/switch/switch.css';
 @import '../components/table/table.css';
 @import '../components/tabs/tabs.css';
+@import '../components/tag-input/tag-input.css';
 @import '../components/textarea/textarea.css';
 @import '../components/time-field/time-field.css';
 @import '../components/toggle/toggle.css';

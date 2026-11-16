@@ -78,6 +78,7 @@ export { default as CodeInput } from './components/code-input/CodeInput.svelte';
 export type { CodeInputCharset } from './components/code-input/types.js';
 export { default as TimeField } from './components/time-field/TimeField.svelte';
 export type { TimeFieldHourCycle } from './components/time-field/types.js';
+export { default as TagInput } from './components/tag-input/TagInput.svelte';
 export * as EditableText from './components/editable-text/index.js';
 export type {
 	EditableTextCancelChildProps,

@@ -23,6 +23,15 @@ export function slot(name: string) {
 	return node;
 }
 
+/** The first text node in `region` that holds text, as the node a status region reads out. */
+export function messageNode(region: Element) {
+	const walker = document.createTreeWalker(region, NodeFilter.SHOW_TEXT);
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		if (node.textContent?.trim()) return node;
+	}
+	return null;
+}
+
 /** The markup of an icon as the browser serializes it, to compare with a rendered `svg`. */
 export function markup(icon: IconData) {
 	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

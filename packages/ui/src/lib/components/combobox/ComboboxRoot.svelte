@@ -1,10 +1,12 @@
 <!--
 @component
 Holds the value, the text in the field, and the open state of one combobox and connects its
-`Combobox.Input`, `Combobox.Content`, and `Combobox.Item`s. Renders a visually hidden status
-region that announces the text of `Combobox.Empty`.
+`Combobox.Input`, `Combobox.Content`, and `Combobox.Item`s. With `multiple` it holds several values,
+which the field shows as chips. Renders a visually hidden status region that announces the text of
+`Combobox.Empty`, and each pick and removal of a value with `multiple`.
 -->
 <script lang="ts">
+	import { DEV } from 'esm-env';
 	import { untrack, type Snippet } from 'svelte';
 	import { getConfig, type Direction } from '../../config/context.js';
 	import { ListStatus } from '../../overlay/list-core.svelte.js';
@@ -12,20 +14,18 @@ region that announces the text of `Combobox.Empty`.
 	import type { ComboboxFilter } from './types.js';
 	import './combobox.css';
 
-	interface Props {
-		/** Bindable. The `value` of the selected item, or `''` or `undefined` while none is. */
-		value?: string;
-		/** Called when the user chooses an item with another value, or clears the field and leaves it. */
-		onValueChange?: (value: string) => void;
+	interface SharedProps {
 		/**
 		 * Bindable. The text in the field. It starts as the label of the value, takes the label again
 		 * when the user chooses or leaves the field or the value changes, and holds what the user
-		 * types or the parent writes in between.
+		 * types or the parent writes in between. With `multiple` it starts empty unless given, and
+		 * empties after a pick, on leaving the field, and on Escape with the list closed.
 		 */
 		inputValue?: string;
 		/**
 		 * Called when the user types, and when choosing, leaving the field, or Escape resets the field
-		 * to the label of the value, or to empty while there is no value.
+		 * to the label of the value, or to empty while there is no value. With `multiple`, when the
+		 * user types, and when a pick, leaving the field, or Escape empties the text.
 		 */
 		onInputValueChange?: (inputValue: string) => void;
 		/** Bindable. */
@@ -37,30 +37,54 @@ region that announces the text of `Combobox.Empty`.
 		onOpenChange?: (open: boolean) => void;
 		/**
 		 * Whether the list shows an item for the text typed. Defaults to showing the items whose
-		 * label contains it, ignoring case and diacritics. `false` shows every item, for a list the
-		 * consumer renders from `inputValue`, such as results from a server.
+		 * label or keywords contain it, ignoring case and diacritics. `false` shows every item, for a
+		 * list the consumer renders from `inputValue`, such as results from a server.
 		 */
 		filter?: ComboboxFilter | false;
-		/** Submits the value with the form under this name. A form reset puts back the first value. */
-		name?: string;
-		/** Blocks the form submit while no item is selected. */
-		required?: boolean;
 		/** Disables the field, which then never opens the list. */
 		disabled?: boolean;
 		/** Defaults to the `Config` direction. */
 		dir?: Direction;
 		/**
-		 * The label of each value. The field shows the label of the value from them before the list
-		 * first opens, and in server-rendered markup. Without them it shows the value until the item
-		 * of the value has mounted.
+		 * The label of each value. The field, or the chips with `multiple`, show the labels from them
+		 * before the list first opens, and in server-rendered markup. Without them a value shows as
+		 * itself until its item has mounted.
 		 */
 		items?: readonly { value: string; label: string }[];
 		children?: Snippet;
 	}
 
+	interface SingleProps extends SharedProps {
+		/** Picks one value. Read once, when the root starts. */
+		multiple?: false;
+		/** Bindable. The `value` of the selected item, or `''` or `undefined` while none is. */
+		value?: string;
+		/** Called when the user chooses an item with another value, or clears the field and leaves it. */
+		onValueChange?: (value: string) => void;
+		/** Submits the value with the form under this name. A form reset puts back the first value. */
+		name?: string;
+		/** Blocks the form submit while no item is selected. */
+		required?: boolean;
+	}
+
+	interface MultipleProps extends SharedProps {
+		/** Picks several values, shown as chips in the field. Read once, when the root starts. */
+		multiple: true;
+		/** Bindable. The values picked, in the order the user picked them. */
+		value?: string[];
+		/**
+		 * Called with a new array when the user picks or unpicks an item, or removes a chip. Not
+		 * called when the user leaves the field.
+		 */
+		onValueChange?: (value: string[]) => void;
+		name?: never;
+		required?: never;
+	}
+
+	type Props = SingleProps | MultipleProps;
+
 	let {
 		value = $bindable(),
-		onValueChange,
 		inputValue = $bindable(),
 		onInputValueChange,
 		open = $bindable(false),
@@ -71,19 +95,47 @@ region that announces the text of `Combobox.Empty`.
 		disabled = false,
 		dir,
 		items,
-		children
+		children,
+		// Kept together, so `multiple` tells which `onValueChange` it is.
+		...mode
 	}: Props = $props();
 
-	const initial = untrack(() => value ?? '');
+	const multiple = untrack(() => mode.multiple === true);
+	const initial = untrack(() => (typeof value === 'string' ? value : ''));
+	// The values with `multiple`, each once: the chips and every edit read this list, and it is not
+	// written back until the user's next edit.
+	const values = $derived(multiple && Array.isArray(value) ? [...new Set(value)] : []);
+
+	if (DEV) {
+		$effect(() => {
+			if ((mode.multiple === true) !== multiple) {
+				console.warn('Combobox.Root: multiple is read once, when the root starts');
+			}
+		});
+		$effect(() => {
+			if (multiple && Array.isArray(value) && values.length !== value.length) {
+				console.warn('Combobox.Root: value holds a value more than once; each shows once');
+			}
+		});
+	}
+
 	const uid = $props.id();
 	const config = getConfig();
 	const combobox = new ComboboxState(`palta-combobox-${uid}`, {
+		multiple,
 		get value() {
-			return value ?? '';
+			return typeof value === 'string' ? value : '';
 		},
 		setValue(next) {
 			value = next;
-			onValueChange?.(next);
+			if (!mode.multiple) mode.onValueChange?.(next);
+		},
+		get values() {
+			return values;
+		},
+		setValues(next) {
+			value = next;
+			if (mode.multiple) mode.onValueChange?.(next);
 		},
 		get inputValue() {
 			return inputValue ?? '';
@@ -128,6 +180,9 @@ region that announces the text of `Combobox.Empty`.
 		},
 		get filter() {
 			return filter;
+		},
+		get messages() {
+			return config.messages;
 		}
 	});
 	setCombobox(combobox);
@@ -150,7 +205,11 @@ region that announces the text of `Combobox.Empty`.
 	});
 
 	const status = new ListStatus(
-		() => combobox.inputNode !== null && document.activeElement === combobox.inputNode
+		() => combobox.inputNode !== null && document.activeElement === combobox.inputNode,
+		// The Empty text set after the delay is the newest message, and replaces a pick's.
+		() => {
+			combobox.message = null;
+		}
 	);
 
 	// The region empties at once on any change to the text typed or to the Empty that shows, and
@@ -163,4 +222,10 @@ region that announces the text of `Combobox.Empty`.
 </script>
 
 {@render children?.()}
-<span class="palta-combobox-status" data-slot="combobox-status" role="status">{status.text}</span>
+<span class="palta-combobox-status" data-slot="combobox-status" role="status">
+	{#if combobox.message}
+		{#key combobox.message}{combobox.message.text}{/key}
+	{:else}
+		{status.text}
+	{/if}
+</span>

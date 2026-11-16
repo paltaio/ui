@@ -1,0 +1,14 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/* The box, the chips, the field's size and their motion come from chips.css. */
+@layer palta.components {
+	/* Read by screen readers only. Out of flow, so it takes no space or gap in the box. */
+	.palta-tag-input-status {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}

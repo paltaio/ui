@@ -73,9 +73,15 @@ export async function record<T>(
 	return page.evaluate(() => (window as RecorderWindow).__rec!.frames as Frame<T>[]);
 }
 
-/** The values strictly between `low` and `high`, a pixel in from each: frames in mid-motion. */
-export const between = (values: number[], low: number, high: number) =>
-	values.filter((value) => value > low + 1 && value < high - 1);
+/**
+ * The values strictly between `a` and `b`, in either order, `margin` pixels in from each: frames
+ * in mid-motion.
+ */
+export function between(values: number[], a: number, b: number, margin = 1) {
+	const low = Math.min(a, b);
+	const high = Math.max(a, b);
+	return values.filter((value) => value > low + margin && value < high - margin);
+}
 
 /** Fails on a value more than half a pixel below the one before it, or below `from` for the first. */
 export function expectRising(values: number[], from = -Infinity) {
