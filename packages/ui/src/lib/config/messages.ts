@@ -128,6 +128,12 @@ export const defaultMessages = {
 	thinking: 'Thinking',
 	/** `{duration}` is how long the thinking took, such as "12 seconds". */
 	thoughtFor: 'Thought for {duration}',
+	/** The name of the day period segment of a time field. */
+	timeDayPeriod: 'AM/PM',
+	/** The value text of an empty segment of a time field. */
+	timeEmpty: 'Empty',
+	timeHour: 'Hour',
+	timeMinute: 'Minute',
 	toggleSidebar: 'Toggle sidebar',
 	toolCanceled: 'Canceled',
 	toolDenied: 'Denied',

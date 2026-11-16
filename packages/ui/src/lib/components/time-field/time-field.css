@@ -1,0 +1,114 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * The box is the Input box (input.css), as wide as its segments. The time span keeps the hour and
+ * the minute left to right in every direction; the day period sits in the row's direction.
+ */
+@layer palta.components {
+	.palta-time-field {
+		display: inline-flex;
+		inline-size: max-content;
+	}
+
+	.palta-time-field-group,
+	.palta-time-field-time {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.palta-time-field-time {
+		unicode-bidi: isolate;
+	}
+
+	.palta-time-field-literal {
+		white-space: pre;
+	}
+
+	.palta-time-field-segment {
+		position: relative;
+		padding-inline: calc(var(--palta-space-1) / 2);
+		border-radius: var(--palta-radius-sm);
+		outline: none;
+		caret-color: transparent;
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+		white-space: pre;
+		cursor: text;
+	}
+
+	/*
+	 * Two hidden lines of no height hold the segment as wide as the widest of its texts (two digits
+	 * of the locale and the dashes; both day period names), so a value that changes moves nothing
+	 * beside it.
+	 */
+	.palta-time-field-segment::before,
+	.palta-time-field-segment::after {
+		display: block;
+		block-size: 0;
+		overflow: hidden;
+		visibility: hidden;
+	}
+
+	.palta-time-field-segment::before {
+		content: attr(data-room-a);
+	}
+
+	.palta-time-field-segment::after {
+		content: attr(data-room-b);
+	}
+
+	.palta-time-field-segment[data-segment='dayPeriod'] {
+		text-align: center;
+	}
+
+	/*
+	 * An empty hour or minute hides its dashes and draws a bar across its room in its text color,
+	 * out of the flow.
+	 */
+	.palta-time-field-segment[data-placeholder]:not([data-segment='dayPeriod']) {
+		-webkit-text-fill-color: transparent;
+	}
+
+	.palta-time-field-segment[data-placeholder]:not([data-segment='dayPeriod'])::after {
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline: calc(var(--palta-space-1) / 2);
+		content: '';
+		border-block-start: 0.1em solid;
+		translate: 0 -50%;
+		visibility: visible;
+	}
+
+	/* The box draws the focus ring; the fill marks the segment that takes the keys. */
+	.palta-time-field-segment:focus {
+		background-color: var(--palta-color-state-selected);
+	}
+
+	.palta-time-field-segment[data-placeholder] {
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-time-field[data-disabled] .palta-time-field-segment {
+		color: var(--palta-color-content-disabled);
+		cursor: not-allowed;
+	}
+
+	@media (forced-colors: active) {
+		.palta-time-field[data-disabled],
+		.palta-time-field-segment[data-placeholder],
+		.palta-time-field[data-disabled] .palta-time-field-segment {
+			color: GrayText;
+		}
+
+		/* Forced colors would paint the dashes of an empty hour or minute over its bar. */
+		.palta-time-field-segment[data-placeholder]:not([data-segment='dayPeriod']) {
+			forced-color-adjust: none;
+		}
+
+		.palta-time-field-segment:focus {
+			forced-color-adjust: none;
+			background-color: Highlight;
+			color: HighlightText;
+		}
+	}
+}

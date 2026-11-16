@@ -74,6 +74,8 @@ export { default as Input } from './components/input/Input.svelte';
 export { default as Textarea } from './components/textarea/Textarea.svelte';
 export { default as CodeInput } from './components/code-input/CodeInput.svelte';
 export type { CodeInputCharset } from './components/code-input/types.js';
+export { default as TimeField } from './components/time-field/TimeField.svelte';
+export type { TimeFieldHourCycle } from './components/time-field/types.js';
 export * as EditableText from './components/editable-text/index.js';
 export type {
 	EditableTextCancelChildProps,

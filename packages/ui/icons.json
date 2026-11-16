@@ -22,6 +22,7 @@
 	"chevup": "ph:caret-up",
 	"chip": "ph:cpu",
 	"click": "ph:cursor-click",
+	"clock": "ph:clock",
 	"clone": "ph:copy-simple",
 	"close": "ph:x",
 	"comment": "ph:chat-centered-text",

@@ -221,7 +221,8 @@
 	.palta-switch-input:focus-visible,
 	.palta-select-trigger:focus-visible,
 	.palta-editable-text:has(> .palta-editable-text-input:focus-visible),
-	.palta-editable-text:has(> .palta-editable-text-preview:focus-visible) {
+	.palta-editable-text:has(> .palta-editable-text-preview:focus-visible),
+	.palta-time-field:focus-within {
 		outline: var(--palta-focus-width) solid var(--palta-color-focus);
 		outline-offset: var(--palta-focus-offset);
 	}
@@ -236,7 +237,8 @@
 	.palta-checkbox[aria-invalid='true'],
 	.palta-switch-input[aria-invalid='true'],
 	.palta-radio-group[aria-invalid='true'] .palta-radio,
-	.palta-radio-group.palta-segments[aria-invalid='true'] {
+	.palta-radio-group.palta-segments[aria-invalid='true'],
+	.palta-time-field[data-invalid] {
 		--palta-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent);
 	}
 
@@ -247,7 +249,8 @@
 	.palta-switch-input[aria-invalid='true']:focus-visible,
 	.palta-radio-group[aria-invalid='true'] .palta-radio:focus-visible,
 	.palta-radio-group.palta-segments[aria-invalid='true'] .palta-segment-input:focus-visible,
-	.palta-select-trigger[aria-invalid='true']:focus-visible {
+	.palta-select-trigger[aria-invalid='true']:focus-visible,
+	.palta-time-field[data-invalid]:focus-within {
 		outline-color: var(--palta-color-focus-danger);
 	}
 
@@ -264,7 +267,8 @@
 	.palta-checkbox:disabled,
 	.palta-radio:disabled,
 	.palta-switch-input:disabled,
-	.palta-editable-text:has(> .palta-editable-text-input:disabled) {
+	.palta-editable-text:has(> .palta-editable-text-input:disabled),
+	.palta-time-field[data-disabled] {
 		border-color: var(--palta-color-border-subtle);
 		background-color: var(--palta-color-control-fill);
 		box-shadow: none;
