@@ -9,7 +9,8 @@
 	/*
 	 * The parts are the grid's own items. With a trail the first line is the start, the trail, the
 	 * title in `inline` and the actions, and every line under it starts at the text edge. Without one
-	 * the start keeps its column beside the title and the description.
+	 * the start keeps its column beside the title, and beside the description when wide; narrow, the
+	 * parts are the items of a wrapping flex container instead.
 	 */
 	.palta-page-header-content {
 		display: grid;
@@ -286,8 +287,60 @@
 			vertical-align: -2px;
 		}
 
-		.palta-page-header-actions {
+		.palta-page-header[data-context] .palta-page-header-actions {
 			margin-inline-start: var(--palta-space-2);
+		}
+
+		/*
+		 * Without a trail the parts wrap: the actions share the title's line while the title keeps
+		 * 12rem beside them, and otherwise start a line of their own under it.
+		 */
+		.palta-page-header:not([data-context]) > .palta-page-header-content {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-start;
+			gap: var(--palta-space-2);
+		}
+
+		.palta-page-header:not([data-context]) .palta-page-header-start {
+			flex: none;
+			margin-inline-end: calc(var(--palta-space-3) - var(--palta-space-2));
+		}
+
+		/* At least 12rem, or the longest word or the status when wider, never wider than the content. */
+		.palta-page-header:not([data-context]) .palta-page-header-title-group {
+			flex: 1 1 12rem;
+			min-inline-size: auto;
+			max-inline-size: 100%;
+		}
+
+		.palta-page-header:not([data-context]) .palta-page-header-title {
+			overflow-wrap: break-word;
+		}
+
+		.palta-page-header:not([data-context]) .palta-page-header-actions {
+			flex: none;
+		}
+
+		/* With the description's margin, the description sits 8px under the actions. */
+		.palta-page-header[data-variant='inline']:not([data-context])
+			.palta-page-header-actions:not(:last-child) {
+			margin-block-end: var(--palta-space-2);
+		}
+
+		.palta-page-header[data-variant='stacked']:not([data-context])
+			.palta-page-header-actions:not(:last-child) {
+			margin-block-end: calc(var(--palta-space-2) - var(--palta-space-1));
+		}
+
+		/* A line of its own, its margin taking back the row gap above it. */
+		.palta-page-header:not([data-context]) .palta-page-header-description {
+			flex: 0 0 100%;
+			margin-block-start: calc(-1 * var(--palta-space-2));
+		}
+
+		.palta-page-header[data-variant='stacked']:not([data-context]) .palta-page-header-description {
+			margin-block-start: calc(var(--palta-space-1) - var(--palta-space-2));
 		}
 	}
 

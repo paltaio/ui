@@ -43,6 +43,16 @@ function lines(node: Element) {
 		(a, b) => a.top - b.top
 	);
 }
+/** A word of x's about `width` pixels wide in the font of `within`. */
+function word(width: number, within: Element) {
+	const probe = document.createElement('span');
+	probe.style.cssText = 'position: absolute; white-space: nowrap';
+	probe.textContent = 'x'.repeat(100);
+	within.append(probe);
+	const each = rect(probe).width / 100;
+	probe.remove();
+	return 'x'.repeat(Math.round(width / each));
+}
 /** The separator after the context trail's parent: the last one in the trail. */
 const endSeparator = () => {
 	const separators = slot('page-header-context').querySelectorAll(
@@ -293,7 +303,7 @@ test('narrow, the start, the trail and the action share the first line and the t
 	}
 });
 
-test('without a trail, the start keeps a column beside the title, whose lines and description start past it, in both variants and directions', async () => {
+test('narrow without a trail, the start keeps a column beside the title, whose lines start past it, and the description takes a line of its own from the text edge, in both variants and directions', async () => {
 	const { rerender } = await render(PageHeaderHarness, {
 		width: 390,
 		title: longTitle,
@@ -309,45 +319,178 @@ test('without a trail, the start keeps a column beside the title, whose lines an
 			const [first, second] = titleLines;
 
 			near(middle(rect(element('start'))), middle(first), `${what}: start`);
-			near(middle(rect(actionBoxes()[0])), middle(first), `${what}: action`);
+			const action = rect(actionBoxes()[0]);
+			near(middle(action), middle(first), `${what}: action`);
+			near(inlineEnd(action, dir), contentEnd(dir), `${what}: action's inline end`);
 			const column = dir === 'ltr' ? textEdge(dir) + 40 : textEdge(dir) - 40;
 			near(inlineStart(first, dir), column, `${what}: title's first line`);
 			near(inlineStart(second, dir), column, `${what}: title's second line`);
-			near(inlineStart(rect(slot('page-header-description')), dir), column, `${what}: description`);
+			const description = rect(slot('page-header-description'));
+			near(inlineStart(description, dir), textEdge(dir), `${what}: description's start`);
+			near(inlineEnd(description, dir), contentEnd(dir), `${what}: description's end`);
 		}
 	}
 });
 
-test('narrow, a title beside the actions and followed by a status leaves no line empty and a wrapped status starts at the edge, from 300px to 340px wide, in both variants', async () => {
+test('narrow without a trail, one action shares the title line, and without a description the header ends at the actions, in both variants and directions', async () => {
 	const { rerender } = await render(PageHeaderHarness, {
-		width: 300,
+		width: 390,
 		title: 'Members',
-		parts: ['status', 'actions'],
-		actionWidths: [72, 104]
+		parts: ['actions'],
+		actionWidths: [72]
 	});
-	let wrapped = 0;
 
 	for (const variant of ['inline', 'stacked'] as const) {
-		for (let width = 300; width <= 340; width++) {
-			await rerender({ variant, width });
+		for (const dir of ['ltr', 'rtl'] as const) {
+			await rerender({ variant, dir });
+			const what = `${variant} ${dir}`;
+
+			near(
+				middle(rect(actionBoxes()[0])),
+				middle(lines(slot('page-header-title'))[0]),
+				`${what}: action`
+			);
+			near(content().bottom, rect(slot('page-header-actions')).bottom, `${what}: content's end`);
+		}
+	}
+});
+
+test('narrow without a trail, actions that leave the title less than 12rem wrap under it from the text edge, 8px from the title and the description, in both variants and directions', async () => {
+	const { rerender } = await render(PageHeaderHarness, {
+		width: 390,
+		title: 'Members',
+		parts: ['actions', 'description'],
+		actionWidths: [72, 72, 72]
+	});
+
+	for (const variant of ['inline', 'stacked'] as const) {
+		for (const dir of ['ltr', 'rtl'] as const) {
+			await rerender({ variant, dir });
+			const what = `${variant} ${dir}`;
+			const actions = rect(slot('page-header-actions'));
+			const boxes = actionBoxes().map(rect);
+			const description = rect(slot('page-header-description'));
+
+			near(actions.top, rect(slot('page-header-title-group')).bottom + 8, `${what}: actions' top`);
+			near(inlineStart(boxes[0], dir), textEdge(dir), `${what}: first action's start`);
+			for (const [index, box] of boxes.entries()) {
+				near(box.top, boxes[0].top, `${what}: action ${index} on the first action's line`);
+			}
+			near(description.top, actions.bottom + 8, `${what}: description's top`);
+			near(inlineStart(description, dir), textEdge(dir), `${what}: description's start`);
+		}
+	}
+});
+
+test('narrow without a trail, actions wrapped under a title beside a start begin at the text edge, and the start stays on the title line, in both variants and directions', async () => {
+	const { rerender } = await render(PageHeaderHarness, {
+		width: 390,
+		title: 'Members',
+		parts: ['start', 'actions'],
+		actionWidths: [72, 72, 72]
+	});
+
+	for (const variant of ['inline', 'stacked'] as const) {
+		for (const dir of ['ltr', 'rtl'] as const) {
+			await rerender({ variant, dir });
+			const what = `${variant} ${dir}`;
+			const titleLine = lines(slot('page-header-title'))[0];
+
+			near(middle(rect(element('start'))), middle(titleLine), `${what}: start`);
+			near(
+				inlineStart(rect(actionBoxes()[0]), dir),
+				textEdge(dir),
+				`${what}: first action's start`
+			);
+		}
+	}
+});
+
+test('narrow without a trail, a word too wide to sit beside the action keeps one line and moves the action under it, in both variants', async () => {
+	const { rerender } = await render(PageHeaderHarness, {
+		width: 390,
+		parts: ['actions'],
+		actionWidths: [72]
+	});
+
+	for (const variant of ['inline', 'stacked'] as const) {
+		await rerender({ variant, title: 'Members' });
+		// Between the 278px left beside the action and the 358px content.
+		await rerender({ title: word(318, slot('page-header-title')) });
+		const group = rect(slot('page-header-title-group'));
+
+		expect(lines(slot('page-header-title')).length, `${variant}: title lines`).toBe(1);
+		expect(
+			rect(actionBoxes()[0]).top,
+			`${variant}: the action is under the title`
+		).toBeGreaterThanOrEqual(group.bottom - 0.5);
+	}
+});
+
+test('narrow without a trail, a title wider than the content breaks inside it, in both variants and directions', async () => {
+	const { rerender } = await render(PageHeaderHarness, {
+		width: 390,
+		title: 'x'.repeat(60),
+		parts: []
+	});
+
+	for (const variant of ['inline', 'stacked'] as const) {
+		for (const dir of ['ltr', 'rtl'] as const) {
+			await rerender({ variant, dir });
+			const end = contentEnd(dir);
+			for (const node of slot('page-header-content').querySelectorAll('*')) {
+				const box = rect(node);
+				const past = dir === 'ltr' ? box.right - end : end - box.left;
+				expect(past, `${variant} ${dir}: ${node.getAttribute('data-slot')}`).toBeLessThanOrEqual(
+					0.5
+				);
+			}
+		}
+	}
+});
+
+test('narrow with a trail, a one-word title about 260px wide followed by a status leaves no line empty and a wrapped status starts at the edge, from 280px to 400px wide in 8px steps and every width where the layout changes, in both variants', async () => {
+	const { rerender } = await render(PageHeaderHarness, {
+		width: 400,
+		parts: ['context', 'status']
+	});
+
+	for (const variant of ['inline', 'stacked'] as const) {
+		await rerender({ variant, width: 400, title: 'Members' });
+		const title = word(260, slot('page-header-title'));
+		let wrapped = 0;
+		let beside = 0;
+		const check = async (width: number) => {
+			await rerender({ width, title });
 			const what = `${variant} ${width}px`;
-			const title = slot('page-header-title');
-			const leading = Number.parseFloat(getComputedStyle(title).lineHeight);
-			const titleLines = lines(title);
+			const heading = slot('page-header-title');
+			const leading = Number.parseFloat(getComputedStyle(heading).lineHeight);
+			const titleLines = lines(heading);
 			const badge = rect(element('badge'));
 			const column = contentBox(slot('page-header-title-group'));
 
 			expect(
-				Math.round(rect(title).height / leading),
+				Math.round(rect(heading).height / leading),
 				`${what}: the title's box spans only its text's lines`
 			).toBe(titleLines.length);
-			if (badge.top >= titleLines[titleLines.length - 1].bottom - 1) {
+			const wraps = badge.top >= titleLines[titleLines.length - 1].bottom - 1;
+			if (wraps) {
 				wrapped++;
 				near(badge.left, column.left, `${what}: a status on its own line starts at the edge`);
+			} else beside++;
+			return `${titleLines.length} ${wraps}`;
+		};
+		let previous = await check(280);
+		for (let width = 288; width <= 400; width += 8) {
+			const layout = await check(width);
+			if (layout !== previous) {
+				for (let between = width - 7; between < width; between++) await check(between);
 			}
+			previous = layout;
 		}
+		expect(wrapped, `${variant}: widths where the status wraps`).toBeGreaterThan(0);
+		expect(beside, `${variant}: widths where the status follows the title`).toBeGreaterThan(0);
 	}
-	expect(wrapped, 'widths where the status wraps').toBeGreaterThan(0);
 });
 
 test('sticky keeps the header at the top of its scroller, filled with the canvas color, at z-index 2', async () => {

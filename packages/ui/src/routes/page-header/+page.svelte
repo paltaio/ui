@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import {
 		Breadcrumb,
 		Button,
@@ -9,7 +10,8 @@
 		Sidebar,
 		StatusBadge,
 		Table,
-		type BreadcrumbItem
+		type BreadcrumbItem,
+		type PageHeaderVariant
 	} from '#lib';
 	import { iconGit, iconHome, iconMore } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
@@ -26,6 +28,11 @@
 		{ name: 'build-01', region: 'eu-west', sessions: 4 },
 		{ name: 'build-02', region: 'eu-west', sessions: 2 },
 		{ name: 'runner-us-east', region: 'us-east', sessions: 7 }
+	];
+	const crowdedActions = [
+		{ label: 'Export' },
+		{ label: 'Import' },
+		{ label: 'Invite members', primary: true }
 	];
 	const rows = Array.from({ length: 60 }, (_, index) => `Step ${index + 1} finished`);
 </script>
@@ -57,8 +64,31 @@
 	</PageHeader>
 {/snippet}
 
+{#snippet crowded(
+	title: string,
+	buttons: { label: string; primary?: boolean }[],
+	options: { variant?: PageHeaderVariant; status?: Snippet; start?: Snippet } = {}
+)}
+	<PageHeader
+		{title}
+		heading={3}
+		{...options}
+		description="People who can open sessions in this workspace."
+	>
+		{#snippet actions()}
+			{#each buttons as button (button.label)}
+				<Button size="sm" variant={button.primary ? 'primary' : undefined}>{button.label}</Button>
+			{/each}
+		{/snippet}
+	</PageHeader>
+{/snippet}
+
+{#snippet trigger()}<Sidebar.Trigger />{/snippet}
+
+{#snippet running()}<StatusBadge status="progress">Running</StatusBadge>{/snippet}
+
 {#snippet session(title: string, sticky = false)}
-	<PageHeader {title} heading={3} variant="inline" {sticky}>
+	<PageHeader {title} heading={3} variant="inline" {sticky} status={running}>
 		{#snippet start()}<Sidebar.Trigger />{/snippet}
 		{#snippet context()}
 			<Breadcrumb
@@ -68,7 +98,6 @@
 				]}
 			/>
 		{/snippet}
-		{#snippet status()}<StatusBadge status="progress">Running</StatusBadge>{/snippet}
 		{#snippet description()}<Breadcrumb label="Lineage" items={lineage} />{/snippet}
 		{#snippet actions()}
 			<ButtonGroup size="sm" aria-label="Session">
@@ -184,6 +213,23 @@
 					{#each rows.slice(0, 6) as row (row)}<p class="row">{row}</p>{/each}
 				</Sidebar.Inset>
 			</Sidebar.Root>
+		</div>
+	</Example>
+
+	<Example title="Narrow without a trail">
+		<div class="frame phone">
+			{@render crowded('Members', [{ label: 'Invite', primary: true }])}
+			{@render crowded('Members', crowdedActions)}
+			{@render crowded(longTitle, [{ label: 'Stop' }], {
+				variant: 'inline',
+				status: running,
+				start: trigger
+			})}
+			{@render crowded(longTitle, crowdedActions, {
+				variant: 'inline',
+				status: running,
+				start: trigger
+			})}
 		</div>
 	</Example>
 </ComponentPage>
