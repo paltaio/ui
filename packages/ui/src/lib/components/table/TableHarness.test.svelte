@@ -29,6 +29,9 @@
 		bounded = false,
 		width,
 		actions = true,
+		enter = false,
+		panel,
+		reducedMotion = false,
 		theme
 	}: {
 		rows?: number;
@@ -47,6 +50,12 @@
 		width?: string;
 		/** Sets `actions` on the head and cells of the Actions column. */
 		actions?: boolean;
+		/** Sets `enter` on each body row as it is created. */
+		enter?: boolean;
+		/** Sets `--palta-duration-panel` around the table. */
+		panel?: string;
+		/** Sets `data-rm` around the table. */
+		reducedMotion?: boolean;
 		theme?: string;
 	} = $props();
 
@@ -97,7 +106,9 @@
 <div
 	data-testid="frame"
 	data-theme={theme}
+	data-rm={reducedMotion ? '' : undefined}
 	style:inline-size={width}
+	style:--palta-duration-panel={panel}
 	style:padding="var(--palta-space-4)"
 	style:background-color="var(--palta-color-surface-canvas)"
 >
@@ -131,7 +142,7 @@
 		</Table.Header>
 		<Table.Body>
 			{#each hosts as host (host.name)}
-				<Table.Row selected={picked.has(host.name)} data-testid={host.name}>
+				<Table.Row selected={picked.has(host.name)} {enter} data-testid={host.name}>
 					<Table.Cell>
 						<Checkbox
 							aria-label={`Select ${host.name}`}

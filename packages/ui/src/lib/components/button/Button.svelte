@@ -33,6 +33,12 @@ as an `Avatar`, sets its own size.
 		icon?: IconData | Snippet;
 		disabled?: boolean;
 		/**
+		 * While `disabled`, keeps the button in the tab order with `aria-disabled` in place of the
+		 * native `disabled`, so it keeps focus. Its clicks still bubble, with `defaultPrevented`
+		 * set; `onclick` is not called.
+		 */
+		focusableWhenDisabled?: boolean;
+		/**
 		 * Shows a spinner, sets `aria-busy`, adds `loadingLabel` to the description, and ignores
 		 * activation while keeping focus. A loading link drops its `href`.
 		 */
@@ -72,6 +78,7 @@ as an `Avatar`, sets its own size.
 		size: sizeProp,
 		icon,
 		disabled = false,
+		focusableWhenDisabled = false,
 		loading = false,
 		loadingLabel,
 		class: className,
@@ -91,6 +98,8 @@ as an `Avatar`, sets its own size.
 		[loading ? loadingId : undefined, describedBy].filter(Boolean).join(' ') || undefined
 	);
 	const inactiveLink = $derived(disabled || loading);
+	const ariaDisabled = $derived(disabled && focusableWhenDisabled);
+	const nativeDisabled = $derived(disabled && !focusableWhenDisabled);
 	const iconOnly = $derived(icon !== undefined && children === undefined);
 
 	if (DEV) {
@@ -140,7 +149,8 @@ as an `Avatar`, sets its own size.
 		data-disabled={disabled ? '' : undefined}
 		data-loading={loading ? '' : undefined}
 		{type}
-		{disabled}
+		disabled={nativeDisabled}
+		aria-disabled={ariaDisabled ? 'true' : undefined}
 		aria-busy={loading ? 'true' : undefined}
 		{...rest}
 		aria-describedby={description}
@@ -160,7 +170,7 @@ as an `Avatar`, sets its own size.
 		data-loading={loading ? '' : undefined}
 		role={inactiveLink ? 'link' : undefined}
 		aria-disabled={inactiveLink ? 'true' : undefined}
-		tabindex={disabled ? -1 : loading ? 0 : undefined}
+		tabindex={nativeDisabled ? -1 : inactiveLink ? 0 : undefined}
 		aria-busy={loading ? 'true' : undefined}
 		{...rest}
 		href={inactiveLink ? undefined : rest.href}

@@ -4,11 +4,13 @@ A data cell. Renders a `<td>`. Text stays on one line and ends in an ellipsis pa
 `max-inline-size`. With `actions` it holds the row's actions: the column fits its content, set at
 the end edge, and in `Table.Body` with a mouse or trackpad the content shows only while the
 pointer is over the row, a control in the row has keyboard focus, a control in the cell has
-focus, or a menu opened from the cell is open.
+focus, or a menu opened from the cell is open. In a row created with `enter`, the content sits in a
+`<div>` that clips it while the row grows.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLTdAttributes } from 'svelte/elements';
+	import { rowEnters } from './table.svelte.js';
 	import type { TableAlign } from './types.js';
 	import './table.css';
 
@@ -30,6 +32,8 @@ focus, or a menu opened from the cell is open.
 		ref = $bindable(null),
 		...rest
 	}: Props = $props();
+
+	const wrapped = rowEnters();
 </script>
 
 <td
@@ -40,5 +44,11 @@ focus, or a menu opened from the cell is open.
 	data-align={align}
 	data-actions={actions ? '' : undefined}
 >
-	{@render children?.()}
+	{#if wrapped}
+		<div class="palta-table-cell-content" data-slot="table-cell-content">
+			{@render children?.()}
+		</div>
+	{:else}
+		{@render children?.()}
+	{/if}
 </td>

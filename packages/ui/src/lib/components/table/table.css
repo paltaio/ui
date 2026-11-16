@@ -6,7 +6,6 @@
 	 * line with it.
 	 */
 	.palta-table {
-		--palta-table-row-h: 36px;
 		--palta-table-line: var(--palta-color-border-subtle);
 		--palta-table-to-end: to right;
 		/* The x offset of the ring on a row's start side, flipped right to left. */
@@ -27,8 +26,23 @@
 		--palta-table-start-x: -1px;
 	}
 
-	.palta-table[data-compact] {
+	/*
+	 * Row heights live on the container, so a class on the container can size it in rows.
+	 * `--palta-table-body-row-h` is the height of a body row for the current pointer type.
+	 */
+	.palta-table-container {
+		--palta-table-row-h: 36px;
+		--palta-table-body-row-h: var(--palta-table-row-h);
+	}
+
+	.palta-table-container[data-compact] {
 		--palta-table-row-h: var(--palta-control-md);
+	}
+
+	@media (pointer: coarse) {
+		.palta-table-container {
+			--palta-table-body-row-h: max(var(--palta-table-row-h), var(--palta-row-h));
+		}
 	}
 
 	.palta-table-caption {
@@ -47,10 +61,8 @@
 		block-size: var(--palta-control-md);
 	}
 
-	@media (pointer: coarse) {
-		.palta-table-body > .palta-table-row {
-			block-size: max(var(--palta-table-row-h), var(--palta-row-h));
-		}
+	.palta-table-body > .palta-table-row {
+		block-size: var(--palta-table-body-row-h);
 	}
 
 	.palta-table-head,
@@ -64,27 +76,113 @@
 		vertical-align: middle;
 	}
 
+	/*
+	 * The content of a cell in a row created with `enter` is inline, so the cell clips it and ends
+	 * it in an ellipsis as in any row. While the row grows it is a block that clips it.
+	 */
+	.palta-table-cell-content {
+		display: inline;
+	}
+
 	/* The clip would cut the focus ring of a control that fills the row. */
 	:is(.palta-table-head, .palta-table-cell):has(:focus-visible) {
 		overflow: visible;
 	}
 
 	/* On its own in a cell, a checkbox is a block, so the cell centers it in the row. */
-	:is(.palta-table-head, .palta-table-cell) > input.palta-checkbox:only-child {
+	:is(.palta-table-head, .palta-table-cell, .palta-table-cell-content)
+		> input.palta-checkbox:only-child {
 		display: block;
 	}
 
 	/* In the auto table layout a 1px width shrinks the column to its widest content. */
-	:is(.palta-table-head, .palta-table-cell):has(> input.palta-checkbox:only-child) {
+	:is(.palta-table-head, .palta-table-cell):has(
+		> input.palta-checkbox:only-child,
+		> .palta-table-cell-content > input.palta-checkbox:only-child
+	) {
 		inline-size: 1px;
 	}
 
-	:is(.palta-table-head, .palta-table-cell)[data-align='center'] > input.palta-checkbox:only-child {
+	:is(.palta-table-head, .palta-table-cell)[data-align='center'] > input.palta-checkbox:only-child,
+	.palta-table-cell[data-align='center']
+		> .palta-table-cell-content
+		> input.palta-checkbox:only-child {
 		margin-inline: auto;
 	}
 
-	:is(.palta-table-head, .palta-table-cell)[data-align='end'] > input.palta-checkbox:only-child {
+	:is(.palta-table-head, .palta-table-cell)[data-align='end'] > input.palta-checkbox:only-child,
+	.palta-table-cell[data-align='end']
+		> .palta-table-cell-content
+		> input.palta-checkbox:only-child {
 		margin-inline-start: auto;
+	}
+
+	/*
+	 * A row created with `enter` grows from no height to its own while its cells fade in and settle.
+	 * A row is never shorter than its cells' content, so the content's box grows on the same curve
+	 * and clips. The mark clears when the row's own animation ends; the 1ms floor keeps
+	 * `animationend` firing at 0 ms.
+	 */
+	.palta-table-body > .palta-table-row[data-entering] {
+		animation: palta-table-row-grow max(var(--palta-duration-panel), 1ms) var(--palta-ease-standard);
+	}
+
+	.palta-table-body > .palta-table-row[data-entering] > .palta-table-cell {
+		animation: palta-enter max(var(--palta-duration-quick), 1ms) var(--palta-ease-enter);
+	}
+
+	.palta-table-body
+		> .palta-table-row[data-entering]
+		> .palta-table-cell
+		> .palta-table-cell-content {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		animation: palta-table-cell-grow max(var(--palta-duration-panel), 1ms)
+			var(--palta-ease-standard);
+	}
+
+	/* Under reduced motion the row shows in full from its first frame, and the mark still clears. */
+	@media (prefers-reduced-motion: reduce) {
+		.palta-table-body > .palta-table-row[data-entering] {
+			animation: palta-enter-still 1ms;
+		}
+
+		.palta-table-body > .palta-table-row[data-entering] > .palta-table-cell,
+		.palta-table-body
+			> .palta-table-row[data-entering]
+			> .palta-table-cell
+			> .palta-table-cell-content {
+			animation: none;
+		}
+	}
+
+	[data-rm] .palta-table-body > .palta-table-row[data-entering] {
+		animation: palta-enter-still 1ms;
+	}
+
+	[data-rm] .palta-table-body > .palta-table-row[data-entering] > .palta-table-cell,
+	[data-rm]
+		.palta-table-body
+		> .palta-table-row[data-entering]
+		> .palta-table-cell
+		> .palta-table-cell-content {
+		animation: none;
+	}
+
+	@keyframes palta-table-row-grow {
+		from {
+			block-size: 0;
+		}
+	}
+
+	@keyframes palta-table-cell-grow {
+		from {
+			max-block-size: 0;
+		}
+		to {
+			max-block-size: var(--palta-table-body-row-h);
+		}
 	}
 
 	.palta-table-head {
@@ -231,8 +329,9 @@
 		border-end-end-radius: var(--palta-radius-md);
 	}
 
+	/* A row that grows in under a resting pointer takes no hover fill until it has grown. */
 	@media (hover: hover) {
-		.palta-table-body > .palta-table-row:where(:hover) > * {
+		.palta-table-body > .palta-table-row:where(:hover:not([data-entering])) > * {
 			background-color: var(--palta-color-state-hover);
 		}
 	}
@@ -422,9 +521,12 @@
 	@media (hover: hover) {
 		.palta-table[data-variant='plain']
 			> .palta-table-body
-			> .palta-table-row:is(:hover, :has(+ .palta-table-row:hover)),
+			> .palta-table-row:is(
+				:hover:not([data-entering]),
+				:has(+ .palta-table-row:hover:not([data-entering]))
+			),
 		.palta-table[data-variant='plain']
-			> .palta-table-body:has(> .palta-table-row:last-child:hover)
+			> .palta-table-body:has(> .palta-table-row:last-child:hover:not([data-entering]))
 			~ .palta-table-footer
 			> .palta-table-row:first-child {
 			--palta-table-line: transparent;
@@ -562,12 +664,12 @@
 	 * The content of an actions cell shows while the pointer is over the row, while a control in
 	 * the row has keyboard focus, while a control in the cell has focus, and while a menu opened
 	 * from the cell is open. A checkbox clicked with the pointer keeps focus, so focus anywhere in
-	 * the row would leave the actions showing after the pointer leaves. Without a fine pointer
-	 * they always show.
+	 * the row would leave the actions showing after the pointer leaves. A row that grows in under
+	 * the pointer shows them once it has grown. Without a fine pointer they always show.
 	 */
 	@media (hover: hover) and (pointer: fine) {
 		.palta-table-body
-			> .palta-table-row:not(:hover, :has(:focus-visible))
+			> .palta-table-row:not(:hover:not([data-entering]), :has(:focus-visible))
 			> .palta-table-cell[data-actions]:not(:has(:focus, [aria-expanded='true']))
 			> * {
 			opacity: 0;

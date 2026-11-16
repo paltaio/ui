@@ -1,6 +1,6 @@
 import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconEdit } from '../../icons/index.js';
@@ -66,6 +66,63 @@ test('a disabled button ignores clicks', async () => {
 	await expect.element(button).toHaveAttribute('data-disabled');
 	button.element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
 	expect(onclick).not.toHaveBeenCalled();
+});
+
+/** Records `defaultPrevented` of each click that bubbles up to the document until the test ends. */
+function documentClicks() {
+	const seen: boolean[] = [];
+	const listener = (event: MouseEvent) => seen.push(event.defaultPrevented);
+	document.addEventListener('click', listener);
+	onTestFinished(() => document.removeEventListener('click', listener));
+	return seen;
+}
+
+test('with focusableWhenDisabled a disabled button keeps focus and its tab stop, and drops a click or Enter', async () => {
+	const onclick = vi.fn();
+	const onsubmit = vi.fn();
+	const { rerender } = await render(ButtonForm, { focusableWhenDisabled: true, onclick, onsubmit });
+	const button = page.getByRole('button', { name: 'Send', exact: true });
+
+	await page.getByRole('textbox', { name: 'Name' }).click();
+	await userEvent.tab();
+	await expect.element(button).toHaveFocus();
+
+	await rerender({ disabled: true });
+	await expect.element(button).toHaveAttribute('aria-disabled', 'true');
+	await expect.element(button).toHaveAttribute('data-disabled');
+	expect(button.element().hasAttribute('disabled'), 'no native disabled').toBe(false);
+	await expect.element(button).toHaveFocus();
+
+	// Still a tab stop while disabled.
+	await page.getByRole('textbox', { name: 'Name' }).click();
+	await userEvent.tab();
+	await expect.element(button).toHaveFocus();
+
+	const clicks = documentClicks();
+	await userEvent.keyboard('{Enter}');
+	await button.click({ force: true });
+	expect(onclick).not.toHaveBeenCalled();
+	expect(onsubmit).not.toHaveBeenCalled();
+	expect(clicks, 'each click bubbles with its default prevented').toEqual([true, true]);
+});
+
+test('a disabled link with focusableWhenDisabled drops href and stays in the tab order', async () => {
+	const onclick = vi.fn();
+	await render(Button, {
+		href: '#moved',
+		disabled: true,
+		focusableWhenDisabled: true,
+		onclick,
+		children: text('Docs')
+	});
+	const link = page.getByRole('link', { name: 'Docs', exact: true });
+
+	await expect.element(link).not.toHaveAttribute('href');
+	await expect.element(link).toHaveAttribute('aria-disabled', 'true');
+	await expect.element(link).toHaveAttribute('tabindex', '0');
+	await link.click({ force: true });
+	expect(onclick).not.toHaveBeenCalled();
+	expect(location.hash).toBe('');
 });
 
 test('a disabled soft button has the edge of a disabled field, so their edges line up', async () => {

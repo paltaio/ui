@@ -296,7 +296,16 @@ The header fills with `--palta-table-surface`. A card table sets it to its own f
 
 Renders a `<table>` inside a `ScrollArea` that scrolls both ways and fades the edges with more content beyond them. Other attributes, such as `aria-label` and `id`, go to the `<table>`. The table fills the width of its container; a table wider than its container scrolls sideways inside it and never widens the page.
 
-The header row is as tall as `--palta-control-md`. Comfortable rows are 36px tall, and compact rows as tall as `--palta-control-md`. On a coarse pointer, body rows of either density are at least as tall as `--palta-row-h`.
+The header row is as tall as `--palta-control-md`. Comfortable rows are 36px tall, and compact rows as tall as `--palta-control-md`. On a coarse pointer, body rows of either density are at least as tall as `--palta-row-h`. The scroll container holds the height of a body row for the current pointer type as `--palta-table-body-row-h`, so a `containerClass` can size the container in rows, such as a list that keeps a full page's height:
+
+```css
+.page {
+	/* The header row, 20 body rows and the card's padding around them. */
+	min-block-size: calc(
+		var(--palta-control-md) + 20 * var(--palta-table-body-row-h) + 2 * var(--palta-space-1)
+	);
+}
+```
 
 ## Table.Head
 
@@ -316,9 +325,12 @@ Renders a `<th scope="col">` with the label in the caption size and the tertiary
 | Prop       | Type                  | Default | Notes                                                                |
 | ---------- | --------------------- | ------- | -------------------------------------------------------------------- |
 | `selected` | `boolean`             |         | Sets `aria-selected`. Leave it unset on rows that cannot be selected |
+| `enter`    | `boolean`             | `false` | Read when the row is created. The row grows in, see below            |
 | `ref`      | `HTMLTableRowElement` |         | Bindable                                                             |
 
 Renders a `<tr>`. In `Table.Body`, a row is a tile with 6px corners: it fills with `--palta-color-state-hover` under a hovering pointer, and while selected, hovered or not, with `--palta-color-state-selected`, a lit top edge and a `--palta-color-border-subtle` ring. Adjacent selected rows form one tile. In a plain table, the lines above and below a filled row drop out.
+
+A body row created with `enter` grows from no height to its own over `--palta-duration-panel` with `--palta-ease-standard`, while its cells fade in and settle down over `--palta-duration-quick` with `--palta-ease-enter`, so the content after the table moves down with it. Give it to the rows a "Show more" adds, not to the rows of the first load. Each cell of such a row holds its content in a `<div>`, which clips it while the row grows. Content taller than a body row reaches its full height only at the end. While it grows, the row takes no hover fill, and with a mouse or trackpad its actions show only as they do while the pointer is outside the row. Under reduced motion the row shows in full at once.
 
 ## Table.Cell
 
@@ -353,6 +365,7 @@ In forced colors a card's edge is drawn as an outline, the lines run the full wi
 ## Styling hooks
 
 - `data-slot` on each part: `table`, `table-caption`, `table-header`, `table-body`, `table-footer`, `table-row`, `table-head`, `table-cell`, `table-empty`, and `table-sort` on a sort button.
-- Table: `data-variant` with the variant in use, `data-compact` while `density="compact"`, and `data-sticky-header` while `stickyHeader` is set. The scroll container is a `ScrollArea` with the `palta-table-container` class and the same `data-variant` and `data-sticky-header`.
-- Heads and cells: `data-align`, and `data-actions` while `actions` is set. Heads: `aria-sort`. Rows: `aria-selected`.
+- Table: `data-variant` with the variant in use, `data-compact` while `density="compact"`, and `data-sticky-header` while `stickyHeader` is set. The scroll container is a `ScrollArea` with the `palta-table-container` class and the same `data-variant`, `data-compact` and `data-sticky-header`.
+- Heads and cells: `data-align`, and `data-actions` while `actions` is set. Heads: `aria-sort`. Rows: `aria-selected`, and `data-entering` while a row created with `enter` grows in. The content `<div>` of a cell in such a row: `data-slot="table-cell-content"` and the `palta-table-cell-content` class.
+- `--palta-table-body-row-h` on the scroll container: the height of a body row.
 - `--palta-table-surface` sets the fill of a sticky header: `--palta-color-surface-card` on a card table, `--palta-color-surface-panel` in a `Card.Root`, `--palta-color-surface-overlay` in a dialog or popover, and `--palta-color-surface-canvas` otherwise.

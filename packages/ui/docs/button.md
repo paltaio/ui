@@ -18,17 +18,18 @@ import { iconBack, iconDown, iconEdit, iconForward } from '@paltaio/ui/icons';
 <Button variant="primary" loading>Save</Button>
 ```
 
-| Prop           | Type                                         | Default     | Notes                                                        |
-| -------------- | -------------------------------------------- | ----------- | ------------------------------------------------------------ |
-| `variant`      | `'primary' \| 'soft' \| 'ghost' \| 'danger'` | `'soft'`    | Inside a `ButtonGroup`, the group's variant applies instead  |
-| `size`         | `'sm' \| 'md'`                               | `'md'`      | 28px and 32px tall. Inside a group, the group's size applies |
-| `icon`         | icon data or `Snippet`                       |             | Shown before the children                                    |
-| `disabled`     | `boolean`                                    | `false`     |                                                              |
-| `loading`      | `boolean`                                    | `false`     | See below                                                    |
-| `loadingLabel` | `string`                                     | `'Loading'` | Description while loading, from the `loading` message        |
-| `href`         | `string`                                     |             | Renders an `<a>`                                             |
-| `type`         | `'button' \| 'submit' \| 'reset'`            | `'button'`  |                                                              |
-| `ref`          | element                                      |             | Bindable                                                     |
+| Prop                    | Type                                         | Default     | Notes                                                        |
+| ----------------------- | -------------------------------------------- | ----------- | ------------------------------------------------------------ |
+| `variant`               | `'primary' \| 'soft' \| 'ghost' \| 'danger'` | `'soft'`    | Inside a `ButtonGroup`, the group's variant applies instead  |
+| `size`                  | `'sm' \| 'md'`                               | `'md'`      | 28px and 32px tall. Inside a group, the group's size applies |
+| `icon`                  | icon data or `Snippet`                       |             | Shown before the children                                    |
+| `disabled`              | `boolean`                                    | `false`     |                                                              |
+| `focusableWhenDisabled` | `boolean`                                    | `false`     | Keeps a disabled button in the tab order, see Disabled       |
+| `loading`               | `boolean`                                    | `false`     | See below                                                    |
+| `loadingLabel`          | `string`                                     | `'Loading'` | Description while loading, from the `loading` message        |
+| `href`                  | `string`                                     |             | Renders an `<a>`                                             |
+| `type`                  | `'button' \| 'submit' \| 'reset'`            | `'button'`  |                                                              |
+| `ref`                   | element                                      |             | Bindable                                                     |
 
 Variants: `primary` for the one main action of a view, `soft` for everything else, `ghost` for toolbars and dense rows, `danger` for destructive actions. A `danger` button, and a danger `ButtonGroup`, is filled with `--palta-color-tone-danger-solid` under the `--palta-color-sheen-*` sheen, with `--palta-color-tone-danger-on-solid` text and `--palta-shadow-solid`, as a primary one is. Under a hovering pointer and while pressed it is `--palta-color-tone-danger-solid-hover`, 12% toward the primary text color, as a primary button keeps its hover fill when pressed.
 
@@ -38,7 +39,11 @@ With `icon` and no children the button is square, and it needs `aria-label` or `
 
 ### Loading
 
-`loading` shows a spinner, sets `aria-busy`, adds `loadingLabel` to the accessible description, and ignores clicks and form submission while keeping focus. The spinner takes the place of the icon, or sits over the label when there is no icon, so the width stays the same. A loading or disabled link drops its `href`; a disabled link also leaves the tab order.
+`loading` shows a spinner, sets `aria-busy`, adds `loadingLabel` to the accessible description, and ignores clicks and form submission while keeping focus. The spinner takes the place of the icon, or sits over the label when there is no icon, so the width stays the same. A loading or disabled link drops its `href`; a disabled link also leaves the tab order unless `focusableWhenDisabled` is set.
+
+### Disabled
+
+A disabled `<button>` has the native `disabled` attribute and leaves the tab order. With `focusableWhenDisabled` it has `aria-disabled="true"` instead: it stays in the tab order and keeps focus when it turns disabled, as a paging button does on the last page. Its clicks still reach listeners on its ancestors, with `defaultPrevented` set, so an ancestor that acts on clicks checks `event.defaultPrevented`; the button's own `onclick` is not called and a form is not submitted. A disabled link with `focusableWhenDisabled` keeps `tabindex="0"`. In forced colors a disabled button's text is `GrayText`.
 
 ### Opening a menu or dialog
 

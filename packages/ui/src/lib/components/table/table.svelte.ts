@@ -10,6 +10,7 @@ export class TableState {
 const [getTable, setTable, hasTable] = createContext<TableState>();
 const [, setHeader, inHeader] = createContext<true>();
 const [getVariant, setVariant, hasVariant] = createContext<TableVariant>();
+const [getRowEnter, setRowEnter, hasRowEnter] = createContext<boolean>();
 
 export { setTable };
 
@@ -48,4 +49,18 @@ export function countColumn(span: number) {
 	if (!table || !inHeader()) return;
 	untrack(() => (table.columns += span));
 	onDestroy(() => (table.columns -= span));
+}
+
+/**
+ * Tells the cells of a row whether the row was created with `enter`. Call it during component
+ * initialization.
+ */
+export { setRowEnter };
+
+/**
+ * Whether the row around a cell was created with `enter`; `false` outside a row. Call it during
+ * component initialization.
+ */
+export function rowEnters(): boolean {
+	return hasRowEnter() ? getRowEnter() : false;
 }

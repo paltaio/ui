@@ -1,7 +1,19 @@
 <script lang="ts">
 	import Button from './Button.svelte';
 
-	let { loading = false, onsubmit }: { loading?: boolean; onsubmit: () => void } = $props();
+	let {
+		loading = false,
+		disabled = false,
+		focusableWhenDisabled = false,
+		onclick,
+		onsubmit
+	}: {
+		loading?: boolean;
+		disabled?: boolean;
+		focusableWhenDisabled?: boolean;
+		onclick?: () => void;
+		onsubmit: () => void;
+	} = $props();
 </script>
 
 <form
@@ -11,5 +23,5 @@
 	}}
 >
 	<label>Name <input name="name" /></label>
-	<Button type="submit" {loading}>Send</Button>
+	<Button type="submit" {loading} {disabled} {focusableWhenDisabled} {onclick}>Send</Button>
 </form>

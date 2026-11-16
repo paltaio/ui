@@ -27,7 +27,10 @@ card on its own surface, or plain inside a dialog, a sheet or a popover, unless 
 		 */
 		variant?: TableVariant;
 		class?: ClassValue;
-		/** Class of the scroll container. */
+		/**
+		 * Class of the scroll container. `--palta-table-body-row-h` there is the height of a body row,
+		 * for sizing the container in rows.
+		 */
 		containerClass?: ClassValue;
 		children?: Snippet;
 		ref?: HTMLTableElement | null;
@@ -56,6 +59,7 @@ card on its own surface, or plain inside a dialog, a sheet or a popover, unless 
 	orientation="both"
 	fade
 	class={['palta-table-container', containerClass]}
+	data-compact={flag(density === 'compact')}
 	data-sticky-header={flag(stickyHeader)}
 	data-variant={resolved}
 >

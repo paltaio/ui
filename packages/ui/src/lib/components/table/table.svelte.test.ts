@@ -2,8 +2,8 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { hoverStart, openContextMenu, targetEdge } from '../shared.test.utils.js';
-import { computed, near, rect, resolve } from '../style.test.utils.js';
+import { frame, frames, hoverStart, openContextMenu, targetEdge } from '../shared.test.utils.js';
+import { computed, finish, near, rect, resolve } from '../style.test.utils.js';
 import TableContextHarness from './TableContextHarness.test.svelte';
 import TableHarness, { long } from './TableHarness.test.svelte';
 import TableSurface from './TableSurface.test.svelte';
@@ -542,4 +542,186 @@ test('no line doubles the edge of an open context menu row: body lines, a select
 	expect(getComputedStyle(foot).borderTopColor).not.toBe(transparent);
 	await openContextMenu(firstCell('host-04'), 'Actions for host-04');
 	expect(getComputedStyle(foot).borderTopColor, 'footer line').toBe(transparent);
+});
+
+/** The height `--palta-table-body-row-h` gives a box inside the scroll container. */
+function bodyRowHeight() {
+	const probe = document.createElement('div');
+	probe.style.position = 'absolute';
+	probe.style.blockSize = 'var(--palta-table-body-row-h)';
+	container().append(probe);
+	const height = rect(probe).height;
+	probe.remove();
+	return height;
+}
+
+test('the scroll container declares the body row height: 36px, --palta-control-md when compact, and the coarse pointer height', async (context) => {
+	onTestFinished(async () => {
+		await commands.emulateTouch(false);
+	});
+	const { rerender } = await render(TableHarness);
+	expect(bodyRowHeight()).toBe(36);
+
+	await rerender({ density: 'compact' });
+	expect(bodyRowHeight()).toBe(px('var(--palta-control-md)'));
+
+	if (!(await commands.emulateTouch(true)))
+		context.skip('the engine cannot emulate a touch screen');
+	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+	for (const density of ['comfortable', 'compact'] as const) {
+		await rerender({ density });
+		expect(bodyRowHeight(), density).toBe(rect(row('host-01').element()).height);
+		expect(bodyRowHeight(), density).toBeGreaterThanOrEqual(px('var(--palta-row-h)'));
+	}
+});
+
+/** The cell content wrapper of a row created with `enter`. */
+const contentOf = (cell: Element) => {
+	const found = cell.firstElementChild;
+	if (found?.getAttribute('data-slot') !== 'table-cell-content')
+		throw new Error('the cell holds no content wrapper');
+	return found as HTMLElement;
+};
+
+/** Each cell's opacity times its content wrapper's, and their translations. */
+const looks = (tr: HTMLTableRowElement) =>
+	[...tr.cells].map((cell) => {
+		const wrapper = cell.firstElementChild;
+		const [own, inner] = [getComputedStyle(cell), wrapper && getComputedStyle(wrapper)];
+		return {
+			opacity: Number(own.opacity) * Number(inner?.opacity ?? 1),
+			translate: [own.translate, inner?.translate ?? 'none']
+		};
+	});
+
+test('a row created with enter is marked until its own height animation ends, and keeps its cell content after', async () => {
+	const { rerender } = await render(TableHarness, { rows: 2, enter: true, panel: '10s' });
+	await rerender({ rows: 3 });
+	const tr = row('host-03').element() as HTMLTableRowElement;
+	expect(tr.hasAttribute('data-entering'), 'marked from creation').toBe(true);
+	const checkbox = page.getByRole('checkbox', { name: 'Select host-03' }).element();
+	const wrapper = contentOf(tr.cells[1]);
+
+	// The animations inside the row end first; their animationend events bubble to the row.
+	finish(
+		tr.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect).target !== tr)
+	);
+	await frames(2);
+	expect(tr.hasAttribute('data-entering'), 'marked while its height grows').toBe(true);
+
+	finish(tr.getAnimations());
+	await expect
+		.poll(() => tr.hasAttribute('data-entering'), { message: 'the mark clears' })
+		.toBe(false);
+	expect(page.getByRole('checkbox', { name: 'Select host-03' }).element()).toBe(checkbox);
+	expect(contentOf(tr.cells[1]), 'the same wrapper for the life of the row').toBe(wrapper);
+});
+
+/**
+ * Fails unless the row is at its full 36px and its cells at full opacity and in place, as first
+ * rendered and in the first frame.
+ */
+async function expectInFullFromFirstFrame(tr: HTMLTableRowElement) {
+	const still = looks(tr).map(() => ({ opacity: 1, translate: ['none', 'none'] }));
+	expect(rect(tr).height, 'height as first rendered').toBe(36);
+	expect(looks(tr), 'as first rendered').toEqual(still);
+	await frame();
+	expect(rect(tr).height, 'height in the first frame').toBe(36);
+	expect(looks(tr), 'in the first frame').toEqual(still);
+}
+
+test('under reduced motion the mark of a row created with enter clears; with a data-rm ancestor the row shows at full height and opacity from its first frame', async () => {
+	onTestFinished(async () => {
+		await commands.emulateReducedMotion(false);
+	});
+	await commands.emulateReducedMotion(true);
+	let screen = await render(TableHarness, { rows: 2, enter: true });
+	await screen.rerender({ rows: 3 });
+	const reduced = row('host-03').element();
+	expect(reduced.hasAttribute('data-entering')).toBe(true);
+	await expect
+		.poll(() => reduced.hasAttribute('data-entering'), { message: 'the mark clears' })
+		.toBe(false);
+	await screen.unmount();
+	await commands.emulateReducedMotion(false);
+
+	// Without actions, so every cell shows its content.
+	screen = await render(TableHarness, {
+		rows: 2,
+		enter: true,
+		reducedMotion: true,
+		panel: '10s',
+		actions: false
+	});
+	await screen.rerender({ rows: 3 });
+	const tr = row('host-03').element() as HTMLTableRowElement;
+	expect(tr.hasAttribute('data-entering')).toBe(true);
+	await expectInFullFromFirstFrame(tr);
+	await expect
+		.poll(() => tr.hasAttribute('data-entering'), { message: 'the mark clears' })
+		.toBe(false);
+});
+
+test('under prefers-reduced-motion a row created with enter shows at full height and opacity from its first frame', async () => {
+	onTestFinished(async () => {
+		await commands.emulateReducedMotion(false);
+	});
+	await commands.emulateReducedMotion(true);
+	// Without actions, so every cell shows its content.
+	const { rerender } = await render(TableHarness, {
+		rows: 2,
+		enter: true,
+		panel: '10s',
+		actions: false
+	});
+	await rerender({ rows: 3 });
+	const tr = row('host-03').element() as HTMLTableRowElement;
+	expect(tr.hasAttribute('data-entering')).toBe(true);
+	await expectInFullFromFirstFrame(tr);
+});
+
+test('once a row created with enter has grown, its cells clip and end in an ellipsis as in any row, a lone checkbox keeps its place, and the actions stay hidden', async () => {
+	await render(TableHarness, { rows: 2, enter: true, longName: true });
+	const tr = row(long).element() as HTMLTableRowElement;
+	finish(table().element().getAnimations({ subtree: true }));
+	await expect
+		.poll(() => tr.hasAttribute('data-entering'), { message: 'the arrival ends' })
+		.toBe(false);
+	for (const cell of tr.cells) expect(cell.children).toHaveLength(1);
+
+	// The cell clips the name and ends it in an ellipsis at its max width, as in any row, and the
+	// wrapper clips nothing.
+	const cell = tr.cells[1];
+	const style = getComputedStyle(cell);
+	expect(rect(cell).width).toBeLessThanOrEqual(144);
+	expect(cell.scrollWidth).toBeGreaterThan(cell.clientWidth);
+	expect([style.overflowX, style.textOverflow, style.whiteSpace]).toEqual([
+		'hidden',
+		'ellipsis',
+		'nowrap'
+	]);
+	expect(getComputedStyle(contentOf(cell)).overflowX).toBe('visible');
+
+	// A checkbox alone in its cell sits in the middle of the row, in a column that fits it.
+	const checkbox = page.getByRole('checkbox', { name: `Select ${long}` }).element();
+	const box = rect(checkbox);
+	expect(getComputedStyle(checkbox).display).toBe('block');
+	const middle = rect(tr.cells[0]).top + tr.cells[0].clientHeight / 2;
+	expect(Math.abs(box.top + box.height / 2 - middle)).toBeLessThan(0.5);
+	expect(Math.abs(rect(tr.cells[0]).width - box.width - 24)).toBeLessThan(1);
+
+	// The actions show only while the pointer is over the row.
+	const trigger = page.getByRole('button', { name: `Actions for ${long}` }).element();
+	/** The opacity the trigger shows at: its own times that of each element up to its cell. */
+	const shownAt = () => {
+		let value = 1;
+		for (let el: Element | null = trigger; el && el !== tr; el = el.parentElement)
+			value *= Number(getComputedStyle(el).opacity);
+		return value;
+	};
+	await page.getByRole('textbox', { name: 'Start' }).hover();
+	(page.getByRole('textbox', { name: 'Start' }).element() as HTMLInputElement).focus();
+	expect(shownAt()).toBe(0);
+	await userEvent.hover(row(long));
+	expect(shownAt()).toBe(1);
 });

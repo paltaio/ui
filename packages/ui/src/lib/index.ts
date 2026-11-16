@@ -185,6 +185,8 @@ export type {
 	ComboboxInputChildProps,
 	ComboboxSide
 } from './components/combobox/types.js';
+export { default as Pager } from './components/pager/Pager.svelte';
+export type { PagerMode } from './components/pager/types.js';
 export * as Table from './components/table/index.js';
 export type {
 	TableAlign,

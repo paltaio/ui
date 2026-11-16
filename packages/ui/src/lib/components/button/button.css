@@ -185,4 +185,14 @@
 	.palta-button[data-loading] {
 		cursor: progress;
 	}
+
+	/*
+	 * Forced colors paint a natively disabled button GrayText; a button disabled with
+	 * `aria-disabled`, or a disabled link, takes the same.
+	 */
+	@media (forced-colors: active) {
+		.palta-button[data-disabled] {
+			color: GrayText;
+		}
+	}
 }

@@ -71,6 +71,12 @@ export const defaultMessages = {
 	notifications: 'Notifications',
 	/** After the label of a field that may be left empty. */
 	optional: 'Optional',
+	/** Text of the button that goes back to the first page of a list. */
+	pagerFirst: 'First page',
+	/** Text of the button that loads the next page of a list below the rows shown. */
+	pagerMore: 'Show more',
+	/** Text of the button that shows the next page of a list in place of the rows. */
+	pagerNext: 'Next page',
 	panel: 'Panel',
 	/** The name of a pasted image that comes without one, before its extension. */
 	pastedImage: 'Pasted image',
