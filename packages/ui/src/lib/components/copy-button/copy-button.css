@@ -1,12 +1,47 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 @layer palta.components {
-	.palta-copy-button[data-state='copied'] > .palta-icon {
+	.palta-copy-button[data-state='copied'] > .palta-icon,
+	.palta-copy-button-content[data-for='copied'] > .palta-icon {
 		color: var(--palta-color-status-success);
 	}
 
-	.palta-copy-button[data-state='failed'] > .palta-icon {
+	.palta-copy-button[data-state='failed'] > .palta-icon,
+	.palta-copy-button-content[data-for='failed'] > .palta-icon {
 		color: var(--palta-color-status-danger);
+	}
+
+	/*
+	 * With `showLabel` every state's content sits in one grid cell, so the button is as wide as the
+	 * widest one in every state. Hidden contents keep their size and leave the accessibility tree.
+	 */
+	.palta-copy-button > .palta-button-label {
+		display: inline-grid;
+	}
+
+	.palta-copy-button-content {
+		display: inline-flex;
+		grid-area: 1 / 1;
+		justify-self: center;
+		align-items: center;
+		gap: var(--palta-space-2);
+		visibility: hidden;
+	}
+
+	.palta-copy-button:not([data-state]) .palta-copy-button-content[data-for='idle'],
+	.palta-copy-button[data-state='copied'] .palta-copy-button-content[data-for='copied'],
+	.palta-copy-button[data-state='failed'] .palta-copy-button-content[data-for='failed'] {
+		visibility: visible;
+	}
+
+	.palta-copy-button[data-size='sm'] .palta-copy-button-content > .palta-icon {
+		inline-size: var(--palta-icon-sm);
+		block-size: var(--palta-icon-sm);
+	}
+
+	.palta-copy-button[data-size='md'] .palta-copy-button-content > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
 	}
 
 	/* Read by screen readers only. Out of flow, so it takes no space or gap beside the button. */

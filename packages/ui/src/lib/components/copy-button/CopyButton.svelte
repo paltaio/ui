@@ -1,13 +1,16 @@
 <!--
 @component
-An icon button that writes `value` to the clipboard. For about 1.5 seconds after a click the icon
-shows whether the copy worked, and a polite live region announces it.
+A button that writes `value` to the clipboard. It shows only an icon, or with `showLabel` the icon
+and `label` as text, and is then as wide as its widest text in every state. For about 1.5 seconds
+after a click the icon, and with `showLabel` the text, show whether the copy worked, and a polite
+live region announces it.
 -->
 <script lang="ts">
 	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
 	import { iconCheck, iconClone, iconStatusDanger } from '../../icons/index.js';
 	import Button from '../button/Button.svelte';
+	import Icon from '../icon/Icon.svelte';
 	import type { ButtonSize, ButtonVariant } from '../button/context.js';
 	import './copy-button.css';
 
@@ -17,11 +20,13 @@ shows whether the copy worked, and a polite live region announces it.
 	> {
 		/** The text to copy, or a function that returns it at click time. */
 		value: string | (() => string);
-		/** Accessible name. Defaults to the `copy` message. */
+		/** Accessible name, and the text at rest with `showLabel`. Defaults to the `copy` message. */
 		label?: string | undefined;
+		/** Shows `label` as text beside the icon. Defaults to `false`. */
+		showLabel?: boolean | undefined;
 		/** Defaults to `sm`. */
 		size?: ButtonSize | undefined;
-		/** Defaults to `ghost`. */
+		/** Defaults to `ghost`, or `soft` with `showLabel`. */
 		variant?: ButtonVariant | undefined;
 		disabled?: boolean | undefined;
 		/** Called with the copied text after the clipboard accepted it. */
@@ -35,8 +40,9 @@ shows whether the copy worked, and a polite live region announces it.
 	let {
 		value,
 		label,
+		showLabel = false,
 		size = 'sm',
-		variant = 'ghost',
+		variant,
 		onCopy,
 		onError,
 		class: className,
@@ -48,6 +54,7 @@ shows whether the copy worked, and a polite live region announces it.
 	const resultDuration = 1500;
 
 	const config = getConfig();
+	const name = $derived(label ?? config.messages.copy);
 	/** A new object per click, so a repeated result restarts the timer and the announcement. */
 	let result: { status: 'copied' | 'failed' } | null = $state(null);
 	let announcement = $state('');
@@ -86,6 +93,19 @@ shows whether the copy worked, and a polite live region announces it.
 	}
 </script>
 
+<!-- All three contents stay rendered; CSS shows the one that matches the button's data-state. -->
+{#snippet contents()}
+	<span class="palta-copy-button-content" data-slot="copy-button-content" data-for="idle"
+		><Icon icon={iconClone} />{name}</span
+	>
+	<span class="palta-copy-button-content" data-slot="copy-button-content" data-for="copied"
+		><Icon icon={iconCheck} />{config.messages.copied}</span
+	>
+	<span class="palta-copy-button-content" data-slot="copy-button-content" data-for="failed"
+		><Icon icon={iconStatusDanger} />{config.messages.copyFailed}</span
+	>
+{/snippet}
+
 <Button
 	bind:ref
 	{...rest}
@@ -93,14 +113,17 @@ shows whether the copy worked, and a polite live region announces it.
 	data-slot="copy-button"
 	data-state={result?.status}
 	{size}
-	{variant}
-	icon={result?.status === 'copied'
-		? iconCheck
-		: result?.status === 'failed'
-			? iconStatusDanger
-			: iconClone}
-	aria-label={label ?? config.messages.copy}
+	variant={variant ?? (showLabel ? 'soft' : 'ghost')}
+	icon={showLabel
+		? undefined
+		: result?.status === 'copied'
+			? iconCheck
+			: result?.status === 'failed'
+				? iconStatusDanger
+				: iconClone}
+	aria-label={name}
 	onclick={copy}
+	children={showLabel ? contents : undefined}
 />
 <span class="palta-copy-button-status" data-slot="copy-button-status" role="status"
 	>{announcement}</span

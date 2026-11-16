@@ -1,6 +1,6 @@
 import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import CopyButtonHarness from './CopyButtonHarness.test.svelte';
 
@@ -16,6 +16,38 @@ function stubClipboard(writeText?: (text: string) => Promise<void>) {
 	onTestFinished(() => {
 		delete (navigator as { clipboard?: unknown }).clipboard;
 	});
+}
+
+/** The content of a labeled button for one state: `idle`, `copied` or `failed`. */
+const contentFor = (el: Element, state: string) => {
+	const content = el.querySelector<HTMLElement>(
+		`[data-slot="copy-button-content"][data-for="${state}"]`
+	);
+	if (!content) throw new Error(`the button has no ${state} content`);
+	return content;
+};
+
+/** The states whose content a labeled button shows. */
+const shownContents = (el: Element) =>
+	[...el.querySelectorAll<HTMLElement>('[data-slot="copy-button-content"]')]
+		.filter((content) => getComputedStyle(content).visibility === 'visible')
+		.map((content) => content.dataset.for);
+
+/** The color a token resolves to beside `el`. */
+function tokenColor(el: Element, token: string) {
+	const probe = document.createElement('span');
+	probe.style.color = `var(${token})`;
+	el.after(probe);
+	const color = getComputedStyle(probe).color;
+	probe.remove();
+	return color;
+}
+
+/** A clipboard that accepts writes until `refuse` is set. */
+function stubSwitchingClipboard() {
+	const clipboard = { refuse: false };
+	stubClipboard(() => (clipboard.refuse ? Promise.reject(new Error('denied')) : Promise.resolve()));
+	return clipboard;
 }
 
 const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -209,4 +241,128 @@ test('every state has no axe violations in carbon and graphite', async () => {
 			await unmount();
 		}
 	}
+});
+
+test('with showLabel, the label is the visible text and the name', async () => {
+	await render(CopyButtonHarness, { showLabel: true, label: 'Copy command' });
+	const copy = page.getByRole('button', { name: 'Copy command', exact: true });
+
+	expect(contentFor(copy.element(), 'idle').textContent.trim()).toBe('Copy command');
+});
+
+test('with showLabel, the variant defaults to soft and an explicit variant wins', async () => {
+	const { rerender } = await render(CopyButtonHarness, { showLabel: true });
+	await expect.element(button()).toHaveAttribute('data-variant', 'soft');
+
+	await rerender({ showLabel: true, variant: 'ghost' });
+
+	await expect.element(button()).toHaveAttribute('data-variant', 'ghost');
+});
+
+test('with showLabel, each state shows one content with its own icon and its text from Config', async () => {
+	const clipboard = stubSwitchingClipboard();
+	await render(CopyButtonHarness, {
+		showLabel: true,
+		messages: { copy: 'Copiar', copied: 'Copiado', copyFailed: 'No se pudo copiar' }
+	});
+	fakeTimers();
+	const copy = page.getByRole('button', { name: 'Copiar', exact: true });
+	const el = copy.element();
+	const icons = new Set<string>();
+	const expectShown = async (state: string, text: string) => {
+		await expect.poll(() => shownContents(el)).toEqual([state]);
+		const content = contentFor(el, state);
+		expect(content.textContent.trim()).toBe(text);
+		icons.add(content.querySelector('svg')?.innerHTML ?? '');
+		const shownIcons = [...el.querySelectorAll('svg')].filter(
+			(svg) => getComputedStyle(svg).visibility === 'visible'
+		);
+		expect(shownIcons).toHaveLength(1);
+		await expect.element(copy).toHaveAccessibleName('Copiar');
+	};
+
+	await expectShown('idle', 'Copiar');
+	await copy.click();
+	await expectShown('copied', 'Copiado');
+	clipboard.refuse = true;
+	await copy.click();
+	await expectShown('failed', 'No se pudo copiar');
+	expect(icons.size).toBe(3);
+});
+
+test('with showLabel, the result icon takes the status color and the text keeps the button color', async () => {
+	const clipboard = stubSwitchingClipboard();
+	await render(CopyButtonHarness, { showLabel: true });
+	fakeTimers();
+	const el = button().element();
+	const color = (target: Element | null) => (target ? getComputedStyle(target).color : null);
+
+	await button().click();
+	await expect.element(button()).toHaveAttribute('data-state', 'copied');
+	const copied = contentFor(el, 'copied');
+	expect(color(copied.querySelector('svg'))).toBe(tokenColor(el, '--palta-color-status-success'));
+	expect(color(copied)).toBe(color(el));
+
+	clipboard.refuse = true;
+	await button().click();
+	await expect.element(button()).toHaveAttribute('data-state', 'failed');
+	const failed = contentFor(el, 'failed');
+	expect(color(failed.querySelector('svg'))).toBe(tokenColor(el, '--palta-color-status-danger'));
+	expect(color(failed)).toBe(color(el));
+});
+
+test('with showLabel, the label shows again when the result ends after 1.5 seconds', async () => {
+	stubClipboard(() => Promise.resolve());
+	await render(CopyButtonHarness, { showLabel: true });
+	fakeTimers();
+	const el = button().element();
+
+	await button().click();
+	await expect.poll(() => shownContents(el)).toEqual(['copied']);
+	vi.advanceTimersByTime(1500);
+	await expect.poll(() => shownContents(el)).toEqual(['idle']);
+});
+
+test('with showLabel, the button keeps its width in every state and centers what it shows', async () => {
+	const clipboard = stubSwitchingClipboard();
+	await render(CopyButtonHarness, { showLabel: true });
+	fakeTimers();
+	const el = button().element() as HTMLElement;
+	const measure = (state: string) => {
+		const label = el.querySelector('.palta-button-label');
+		if (!label) throw new Error('the button has no label');
+		const range = document.createRange();
+		range.selectNodeContents(contentFor(el, state));
+		const shown = range.getBoundingClientRect();
+		const cell = label.getBoundingClientRect();
+		// A press scales the button; the layout width and the offset divided by the scale ignore it.
+		const scale = el.getBoundingClientRect().width / el.offsetWidth;
+		return {
+			width: el.offsetWidth,
+			offset: (shown.left + shown.width / 2 - (cell.left + cell.width / 2)) / scale
+		};
+	};
+
+	const idle = measure('idle');
+	await button().click();
+	await expect.element(button()).toHaveAttribute('data-state', 'copied');
+	const copied = measure('copied');
+	clipboard.refuse = true;
+	await button().click();
+	await expect.element(button()).toHaveAttribute('data-state', 'failed');
+	const failed = measure('failed');
+
+	expect([copied.width, failed.width]).toEqual([idle.width, idle.width]);
+	for (const { offset } of [idle, copied, failed]) expect(offset).toBeCloseTo(0, 0);
+});
+
+test('with showLabel, Enter copies', async () => {
+	const writeText = vi.fn(() => Promise.resolve());
+	stubClipboard(writeText);
+	await render(CopyButtonHarness, { showLabel: true });
+	button().element().focus();
+
+	await userEvent.keyboard('{Enter}');
+
+	await expect.poll(() => writeText.mock.calls.length).toBe(1);
 });

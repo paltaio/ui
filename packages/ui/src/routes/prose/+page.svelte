@@ -18,7 +18,13 @@
 	const apiKey = 'key_V2xq8NcR4mT0bZ7aLp3sHd9Kf6Ye1Wu5';
 	const maskedKey = `${apiKey.slice(0, 4)}${'*'.repeat(12)}${apiKey.slice(-4)}`;
 
+	const hookUrl = 'https://hooks.example.com/t/7f3c9a12e4b8';
+	const installCommand = 'npm install example-package';
+	const sunkenKey = 'key_2b81f0c7d94e6a3591';
+
 	let message = $state('');
+	let labelMessage = $state('');
+	const blocked = () => (labelMessage = 'The browser blocked the clipboard.');
 </script>
 
 <ComponentPage name="Prose" imports={['CodeBlock', 'CopyButton', 'Prose']}>
@@ -178,6 +184,54 @@
 			<p class="status">{message}</p>
 		</div>
 	</Example>
+
+	<Example title="CopyButton with a visible label">
+		<div class="column">
+			<div class="value-row">
+				<code class="value">{hookUrl}</code>
+				<CopyButton
+					value={hookUrl}
+					showLabel
+					onCopy={() => (labelMessage = 'Copied the webhook URL.')}
+					onError={blocked}
+				/>
+			</div>
+			<div class="step">
+				<div class="step-body">
+					<p class="step-title">Install the package</p>
+					<code class="value">{installCommand}</code>
+				</div>
+				<CopyButton
+					value={installCommand}
+					showLabel
+					label="Copy command"
+					onCopy={() => (labelMessage = 'Copied the install command.')}
+					onError={blocked}
+				/>
+			</div>
+			<div class="sunken">
+				<code>{sunkenKey}</code>
+				<CopyButton
+					value={sunkenKey}
+					showLabel
+					variant="ghost"
+					onCopy={() => (labelMessage = 'Copied the key.')}
+					onError={blocked}
+				/>
+			</div>
+			<div class="value-row">
+				<code class="value">{hookUrl}</code>
+				<CopyButton
+					value={hookUrl}
+					showLabel
+					size="md"
+					onCopy={() => (labelMessage = 'Copied the webhook URL.')}
+					onError={blocked}
+				/>
+			</div>
+			<p class="status">{labelMessage}</p>
+		</div>
+	</Example>
 </ComponentPage>
 
 <style>
@@ -223,12 +277,63 @@
 		margin: 0;
 	}
 
-	dd code {
+	dd code,
+	:is(.value-row, .step, .sunken) code {
 		overflow-wrap: anywhere;
 		color: var(--palta-color-content-primary);
 		font-family: var(--palta-font-mono);
 		font-size: var(--palta-text-mono);
 		line-height: var(--palta-leading-mono);
+	}
+
+	.value-row,
+	.step,
+	.sunken {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--palta-space-2);
+	}
+
+	.step,
+	.sunken {
+		justify-content: space-between;
+	}
+
+	.step {
+		gap: var(--palta-space-2) var(--palta-space-4);
+	}
+
+	.step-body {
+		display: grid;
+		gap: var(--palta-space-1);
+		min-inline-size: 0;
+	}
+
+	.step-title {
+		margin: 0;
+		color: var(--palta-color-content-primary);
+	}
+
+	:is(.value-row, .step, .sunken) code {
+		min-inline-size: 0;
+	}
+
+	.value {
+		padding: calc((var(--palta-control-sm) - var(--palta-leading-mono)) / 2) var(--palta-space-2);
+		border-radius: var(--palta-radius-sm);
+		background-color: var(--palta-color-surface-base);
+		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
+	}
+
+	.sunken {
+		padding-block: var(--palta-space-1);
+		padding-inline: var(--palta-space-3) var(--palta-space-1);
+		border-radius: var(--palta-radius-lg);
+		background-color: var(--palta-color-surface-base);
+		box-shadow:
+			inset 0 0 0 1px var(--palta-color-border-subtle),
+			0 1px 0 var(--palta-color-edge-light);
 	}
 
 	.status {
