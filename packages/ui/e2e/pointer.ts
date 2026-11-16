@@ -13,6 +13,37 @@ export async function mouseThrough(page: Page, points: Point[], pace = 1) {
 	}
 }
 
+/**
+ * From now on, each pointerdown, pointermove and pointerup in the page reads a time stamp `step`
+ * milliseconds after the one before, so the speed of a gesture comes from its points, whenever
+ * its events land.
+ */
+export const paceTimeStamps = (page: Page, step: number) =>
+	page.evaluate((step) => {
+		const descriptor = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp');
+		const get = descriptor?.get;
+		if (!descriptor || !get) throw new Error('no timeStamp getter');
+		const stamps = new WeakMap<Event, number>();
+		let last: number | undefined;
+		for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+			addEventListener(
+				type,
+				(event) => {
+					const stamp: number = last === undefined ? get.call(event) : last + step;
+					stamps.set(event, stamp);
+					last = stamp;
+				},
+				{ capture: true }
+			);
+		}
+		Object.defineProperty(Event.prototype, 'timeStamp', {
+			...descriptor,
+			get(this: Event) {
+				return stamps.get(this) ?? get.call(this);
+			}
+		});
+	}, step);
+
 /** One finger on a touch screen, driven through the Chromium DevTools protocol. */
 export class Finger {
 	private at: Point = { x: 0, y: 0 };

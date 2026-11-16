@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { countChanges } from './dom.js';
 import { example, open } from './gallery.js';
 import { between, expectFalling, expectRising, record } from './motion.js';
+import { stepper } from '../src/lib/components/timeline.test.utils.js';
 import { tokenDuration } from './tokens.js';
 
 const network = (page: Page) =>
@@ -32,16 +33,26 @@ async function handleOf(target: Locator) {
  * height and the top of `below` when given, until the content has held still, and not animated,
  * for 10 frames. With `reverse`, clicks again on the first frame whose height is above
  * `reverse.above` or below `reverse.below`; `reversedAt` is the index of the first frame after
- * that click, and -1 without one.
+ * that click, and -1 without one. With `stepped`, the animations of the content run on a
+ * timeline of exact 60 Hz frames, one per sample (`stepper`), and the times are on it.
  */
 async function toggleAndSample(
 	trigger: Locator,
 	content: Locator,
-	{ below, reverse }: { below?: Locator; reverse?: { above: number } | { below: number } } = {}
+	{
+		below,
+		reverse,
+		stepped = false
+	}: { below?: Locator; reverse?: { above: number } | { below: number }; stepped?: boolean } = {}
 ) {
-	const parts = [await handleOf(content), below && (await handleOf(below)), reverse] as const;
+	const parts = [
+		await handleOf(content),
+		below && (await handleOf(below)),
+		reverse,
+		stepped ? stepper.toString() : null
+	] as const;
 	return trigger.evaluate(
-		(button, [content, below, reverse]) =>
+		(button, [content, below, reverse, stepperSrc]) =>
 			new Promise<{
 				heights: number[];
 				tops: number[];
@@ -57,7 +68,19 @@ async function toggleAndSample(
 				let still = 0;
 				const passed = (h: number) =>
 					reverse && ('above' in reverse ? h > reverse.above : h < reverse.below);
-				const sample = (time: number) => {
+				const step = stepperSrc
+					? (
+							new Function(`return (${stepperSrc})`)() as () => (
+								scope: Element,
+								advance?: boolean
+							) => number
+						)()
+					: null;
+				// A change to the content holds the animations it starts at once.
+				const held = new MutationObserver(() => step?.(content, false));
+				if (step) held.observe(content, { attributes: true, childList: true, subtree: true });
+				const sample = (frameTime: number) => {
+					const time = step ? step(content) : frameTime;
 					const h = content.getBoundingClientRect().height;
 					const last = heights.at(-1);
 					const animating = content.hasAttribute('data-animating');
@@ -72,6 +95,7 @@ async function toggleAndSample(
 						reversedAt = heights.length;
 					}
 					if (still >= 10 || heights.length >= 600) {
+						held.disconnect();
 						resolve({ heights, tops, times, animated, reversedAt });
 					} else requestAnimationFrame(sample);
 				};
@@ -134,7 +158,7 @@ test.describe('layout', () => {
 			const below = page.getByRole('heading', { name: 'Grouped list' });
 			const rest = await top(below);
 
-			const opening = await toggleAndSample(trigger, content, { below });
+			const opening = await toggleAndSample(trigger, content, { below, stepped: true });
 			expect(opening.animated).toBe(true);
 			const full = opening.heights.at(-1) ?? 0;
 			expect(full).toBeGreaterThan(20);
@@ -146,7 +170,7 @@ test.describe('layout', () => {
 			expectNoJump(opening, full, ms);
 			for (const t of settled(opening.tops)) expect(t).toBeCloseTo(rest + full, 0);
 
-			const closing = await toggleAndSample(trigger, content, { below });
+			const closing = await toggleAndSample(trigger, content, { below, stepped: true });
 			expect(closing.animated).toBe(true);
 			expectFalling(closing.heights, full);
 			expect(between(closing.heights, 0, full).length, 'frames between').toBeGreaterThan(2);

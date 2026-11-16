@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { pass } from './animation.js';
 import type { Point } from './geometry.js';
 import { mouseThrough } from './pointer.js';
+import { stepper } from '../src/lib/components/timeline.test.utils.js';
 
 export interface Frame<T> {
 	t: number;
@@ -12,6 +13,8 @@ interface Recorder {
 	frames: Frame<unknown>[];
 	stopAt: number;
 	done: boolean;
+	/** The time of the last recorded frame on the stepped timeline, or null on the page clock. */
+	stepped: number | null;
 }
 
 type RecorderWindow = Window & { __rec?: Recorder };
@@ -20,30 +23,51 @@ type RecorderWindow = Window & { __rec?: Recorder };
  * Measures `target` with `measure` on every animation frame while `act` runs, and for `settleMs`
  * after it. `measure` runs in the page, so it can only use its argument and browser globals.
  * `t` is milliseconds from the start of the recording to the start of the frame. Start the motion
- * in `act` with `click` or `press`.
+ * in `act` with `click` or `press`. With `stepped`, the animations on `target` and inside it run on
+ * a timeline of exact 60 Hz frames, one per recorded frame (`stepper`), and `t` and `settleMs`
+ * are on that timeline. A change to the DOM under `target` holds the animations it starts at once.
  */
 export async function record<T>(
 	target: Locator,
 	measure: (el: Element) => T,
 	act: () => Promise<unknown>,
-	settleMs: number
+	settleMs: number,
+	{ stepped = false } = {}
 ): Promise<Frame<T>[]> {
-	await target.evaluate((el, src) => {
-		const fn = new Function(`return (${src})`)() as (el: Element) => unknown;
-		const rec: Recorder = { frames: [], stopAt: Infinity, done: false };
-		(window as RecorderWindow).__rec = rec;
-		const start = performance.now();
-		const step = (now = performance.now()) => {
-			rec.frames.push({ t: now - start, value: fn(el) });
-			if (now < rec.stopAt) requestAnimationFrame(step);
-			else rec.done = true;
-		};
-		step();
-	}, measure.toString());
+	await target.evaluate(
+		(el, { src, stepperSrc }) => {
+			const fn = new Function(`return (${src})`)() as (el: Element) => unknown;
+			const step = stepperSrc
+				? (
+						new Function(`return (${stepperSrc})`)() as () => (
+							scope: Element,
+							advance?: boolean
+						) => number
+					)()
+				: null;
+			const held = new MutationObserver(() => step?.(el, false));
+			if (step) held.observe(el, { attributes: true, childList: true, subtree: true });
+			const rec: Recorder = { frames: [], stopAt: Infinity, done: false, stepped: null };
+			(window as RecorderWindow).__rec = rec;
+			const start = performance.now();
+			const frame = (now = performance.now()) => {
+				const t = step ? (rec.stepped = step(el)) : now - start;
+				rec.frames.push({ t, value: fn(el) });
+				if ((step ? t : now) < rec.stopAt) requestAnimationFrame(frame);
+				else {
+					held.disconnect();
+					rec.done = true;
+				}
+			};
+			frame();
+		},
+		{ src: measure.toString(), stepperSrc: stepped ? stepper.toString() : null }
+	);
 	await act();
 	const page = target.page();
 	await page.evaluate((ms) => {
-		(window as RecorderWindow).__rec!.stopAt = performance.now() + ms;
+		const rec = (window as RecorderWindow).__rec!;
+		rec.stopAt = (rec.stepped ?? performance.now()) + ms;
 	}, settleMs);
 	await page.waitForFunction(() => (window as RecorderWindow).__rec!.done);
 	return page.evaluate(() => (window as RecorderWindow).__rec!.frames as Frame<T>[]);

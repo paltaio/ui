@@ -116,7 +116,9 @@ test.describe('beside the page', () => {
 				[256, 48, 'collapsed'],
 				[48, 256, 'expanded']
 			] as const) {
-				const frames = await record(rootOf(scope), measure, () => click(trigger), panel * 2 + 100);
+				const frames = await record(rootOf(scope), measure, () => click(trigger), panel * 2 + 100, {
+					stepped: true
+				});
 				await expect(rootOf(scope)).toHaveAttribute('data-state', state);
 				await expect(trigger).toHaveAttribute('aria-expanded', String(state === 'expanded'));
 				const widths = frames.map((f) => f.value.width);

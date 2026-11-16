@@ -368,10 +368,16 @@ for (const { axis, props, next } of axes) {
 				const positions = [scrolled(node)];
 				const times = [performance.now()];
 				let sampling = true;
-				const sample = () => {
+				// Registered before the switch, this callback runs ahead of the slide's in every frame,
+				// so each read is the position the slide wrote in the frame before, at that frame's time.
+				let drawn: number | undefined;
+				const sample = (time: number) => {
 					if (!sampling) return;
-					positions.push(scrolled(node));
-					times.push(performance.now());
+					if (drawn !== undefined) {
+						positions.push(scrolled(node));
+						times.push(drawn);
+					}
+					drawn = time;
 					requestAnimationFrame(sample);
 				};
 				requestAnimationFrame(sample);

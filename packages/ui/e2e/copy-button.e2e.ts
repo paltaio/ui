@@ -15,6 +15,8 @@ test('a click copies the value and shows the result for 1.5 seconds', async ({ p
 	await spyOnClipboard(page);
 	await page.clock.install();
 	await open(page, '/prose');
+	// Paused, the page's timers and animation frames run only in runFor.
+	await page.clock.pauseAt(Date.now() + 60_000);
 	const button = values(page).getByRole('button', { name: 'Copy project ID' });
 	const status = statusOf(button);
 	await expect(status).toHaveText('');
@@ -27,12 +29,14 @@ test('a click copies the value and shows the result for 1.5 seconds', async ({ p
 		? ['copied', 'Copied', 'Copied the project ID.']
 		: ['failed', 'Copy failed', 'The browser blocked the clipboard.'];
 	await expect(button).toHaveAttribute('data-state', state);
-	await expect(status).toHaveText(announcement);
 	await expect(values(page).getByText(report)).toBeVisible();
 	await expect(button).toHaveAccessibleName('Copy project ID');
+	await page.clock.runFor(20);
+	await expect(status).toHaveText(announcement);
 
-	await page.clock.runFor(1_300);
+	await page.clock.runFor(1_280);
 	await expect(button).toHaveAttribute('data-state', state);
+	await expect(status).toHaveText(announcement);
 	await page.clock.runFor(400);
 	await expect(button).not.toHaveAttribute('data-state');
 	await expect(status).toHaveText('');

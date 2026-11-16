@@ -18,22 +18,34 @@ test('every header on the gallery page has no axe violations in every theme, and
 		expect(headers).not.toEqual([]);
 
 		// The gallery repeats its breadcrumb landmarks across examples, which fails landmark-unique
-		// on the whole page, so each header is checked on its own.
-		for (const header of headers) {
-			expect((await axe.run(header)).violations).toEqual([]);
-
-			// Contrast is measured on the title and description only. axe cannot measure it over the
-			// primary and danger gradients, so the Button tests cover buttons. The trail and status
-			// badge are measured by their own components' axe tests, and the icon-only start button
-			// has no text to measure.
-			const include = [
-				...header.querySelectorAll(
-					'[data-slot="page-header-title"], [data-slot="page-header-description"]'
-				)
-			];
-			const measured = await axe.run({ include }, { runOnly: ['color-contrast'] });
-			expect(measured.incomplete).toEqual([]);
+		// on the headers together, so that rule runs on each header on its own. It reads only roles
+		// and names, which the theme does not change.
+		if (theme === modifiers.theme.contexts[0]) {
+			for (const header of headers) {
+				const unique = await axe.run(header, { runOnly: ['landmark-unique'] });
+				expect(unique.violations).toEqual([]);
+			}
 		}
+		const results = await axe.run(
+			{ include: headers },
+			{ elementRef: true, rules: { 'landmark-unique': { enabled: false } } }
+		);
+		expect(results.violations).toEqual([]);
+
+		// axe has to measure the contrast of the title and description. It cannot measure it over the
+		// primary and danger gradients, so the Button tests cover buttons. The trail and status
+		// badge are measured by their own components' axe tests, and the icon-only start button
+		// has no text to measure.
+		const text = headers.flatMap((header) => [
+			...header.querySelectorAll(
+				'[data-slot="page-header-title"], [data-slot="page-header-description"]'
+			)
+		]);
+		const unmeasured = results.incomplete
+			.filter((rule) => rule.id === 'color-contrast')
+			.flatMap((rule) => rule.nodes.map((node) => node.element))
+			.filter((element) => element !== undefined && text.some((part) => part.contains(element)));
+		expect(unmeasured).toEqual([]);
 		await unmount();
 	}
 });

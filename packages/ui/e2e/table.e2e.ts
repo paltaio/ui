@@ -64,6 +64,9 @@ test.describe('layout', () => {
 		await expect(viewport).toHaveAttribute('tabindex', '0');
 
 		await viewport.focus();
+		// WebKit scrolls a focused element into view from a timer, and a key that scrolls before the
+		// timer fires cancels it.
+		await expect(viewport).toBeInViewport();
 		await page.keyboard.press('PageDown');
 		await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
 

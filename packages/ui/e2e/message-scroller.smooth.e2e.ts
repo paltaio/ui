@@ -17,9 +17,13 @@ import {
 } from '../src/lib/components/message-scroller/glide.test.utils.js';
 import { Finger } from './pointer.js';
 
+type SlowWindow = typeof window & { holdFrames: (hold: boolean) => void };
+
 /**
  * Slows the glide five times: event time stamps and animation-frame times run at a fifth of the
  * page clock, so the glide, timed from the press's time stamp to each frame's time, takes 2s.
+ * `holdFrames(true)` keeps the page's animation-frame callbacks, and with them the glide's steps,
+ * from running until `holdFrames(false)` queues them for the next frame.
  */
 const slowGlide = (page: Page) =>
 	page.addInitScript(() => {
@@ -35,7 +39,19 @@ const slowGlide = (page: Page) =>
 			}
 		});
 		const raf = window.requestAnimationFrame.bind(window);
-		window.requestAnimationFrame = (callback) => raf((time) => callback(slow(time)));
+		let held: FrameRequestCallback[] | null = null;
+		const request = (callback: FrameRequestCallback) =>
+			raf((time) => (held ? held.push(callback) : callback(slow(time))));
+		window.requestAnimationFrame = request;
+		(window as SlowWindow).holdFrames = (hold) => {
+			if (hold) {
+				held ??= [];
+				return;
+			}
+			const queued = held ?? [];
+			held = null;
+			for (const callback of queued) request(callback);
+		};
 	});
 
 interface Sample {
@@ -287,6 +303,11 @@ async function scrollUp(page: Page, t: Transcript, input: Input) {
 			return;
 		}
 		case 'selection': {
+			// At the first drag of a press Chromium hit-tests the press point again, and when the
+			// content under it has moved since the press, that drag and every later one only move a
+			// caret, and the selection never autoscrolls. The glide waits while the press and a first
+			// move along the line land.
+			await page.evaluate(() => (window as SlowWindow).holdFrames(true));
 			const text = await t.viewport.evaluate((el) => {
 				const top = el.getBoundingClientRect().top + el.clientTop;
 				const p = [...el.querySelectorAll('[data-message] p')].find((node) => {
@@ -299,6 +320,8 @@ async function scrollUp(page: Page, t: Transcript, input: Input) {
 			});
 			await page.mouse.move(text.x, text.y);
 			await page.mouse.down();
+			await page.mouse.move(text.x + 20, text.y);
+			await page.evaluate(() => (window as SlowWindow).holdFrames(false));
 			await page.mouse.move(text.x + 20, box.y - 20, { steps: 4 });
 			await pass(page, 500);
 			await page.mouse.up();

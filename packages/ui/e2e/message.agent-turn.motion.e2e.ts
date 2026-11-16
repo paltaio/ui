@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { example, open } from './gallery.js';
 import { modes, recordPainted, settle, withoutScrollAnchoring } from './message-scroller.js';
-import { between, click } from './motion.js';
+import { click } from './motion.js';
 
 /** Long enough for the reasoning stream on a loaded machine. */
 const step = { timeout: 10_000 };
@@ -30,15 +30,12 @@ interface TurnFrame {
 	jump: string | null;
 	/** The `data-slot` of each element marked as entering. */
 	entering: (string | null)[];
-	/** The question's height, null before it mounts. */
-	question: number | null;
 }
 
 /** For `recordPainted` on the transcript viewport. */
 const turnFrame = (el: Element): TurnFrame => {
 	const end = el.querySelector('[data-slot="message-scroller-end"]');
 	const top = el.getBoundingClientRect().top + el.clientTop;
-	const question = el.querySelector('[data-slot="question"]');
 	return {
 		fromEnd: end ? end.getBoundingClientRect().bottom - (top + el.clientHeight) : NaN,
 		jump:
@@ -46,8 +43,7 @@ const turnFrame = (el: Element): TurnFrame => {
 				.closest('[data-slot="message-scroller"]')
 				?.querySelector('[data-slot="message-scroller-jump"]')
 				?.getAttribute('data-state') ?? null,
-		entering: [...el.querySelectorAll('[data-entering]')].map((n) => n.getAttribute('data-slot')),
-		question: question ? question.getBoundingClientRect().height : null
+		entering: [...el.querySelectorAll('[data-entering]')].map((n) => n.getAttribute('data-slot'))
 	};
 };
 
@@ -70,15 +66,6 @@ async function questionArrived(t: AgentTurn) {
 	await expect(t.question).toBeVisible(step);
 	await expect(t.question).not.toHaveAttribute('data-entering');
 	await settle(t.viewport);
-}
-
-/** Fails unless the question's height took more than two values between `from` and `to`. */
-function expectGlide(values: TurnFrame[], from: number, to: number) {
-	const heights = values.map((v) => v.question).filter((h): h is number => h !== null);
-	expect(
-		between(heights, Math.min(from, to), Math.max(from, to)).length,
-		'frames with the question between its two heights'
-	).toBeGreaterThan(2);
 }
 
 const overflows = (t: AgentTurn) => t.viewport.evaluate((el) => el.scrollHeight > el.clientHeight);
@@ -118,8 +105,6 @@ test.describe('agent turn motion', () => {
 					const marked = new Set(values.flatMap((v) => v.entering));
 					expect(marked.has('message'), 'the assistant message entered').toBe(true);
 					expect(marked.has('question'), 'the question entered').toBe(true);
-					const heights = values.map((v) => v.question).filter((h): h is number => h !== null);
-					expectGlide(values, heights[0], heights.at(-1) ?? 0);
 				}
 			);
 
@@ -138,7 +123,6 @@ test.describe('agent turn motion', () => {
 					);
 					await settle(t.viewport);
 					await expect(t.root).toHaveAttribute('data-at-end');
-					const pending = await t.question.evaluate((el) => el.getBoundingClientRect().height);
 
 					const values = await recordPainted(
 						t.viewport,
@@ -151,7 +135,6 @@ test.describe('agent turn motion', () => {
 						},
 						100
 					);
-					const record = await t.question.evaluate((el) => el.getBoundingClientRect().height);
 					expect(
 						values.filter((v) => Math.abs(v.fromEnd) >= 1).map((v) => v.fromEnd),
 						'frames away from the end'
@@ -160,7 +143,6 @@ test.describe('agent turn motion', () => {
 						values.some((v) => v.entering.includes('tool-call')),
 						'the tool call entered'
 					).toBe(true);
-					expectGlide(values, pending, record);
 				}
 			);
 		});

@@ -6,7 +6,7 @@ import { open } from './gallery.js';
 import { center, line, visibleBox, type Box, type Point } from './geometry.js';
 import { expectInViewport, expectStill, inset, track, viewport, type Side } from './overlay.js';
 import { Drag, record, type Frame } from './motion.js';
-import { Finger, mouseThrough } from './pointer.js';
+import { Finger, mouseThrough, paceTimeStamps } from './pointer.js';
 import { pixels } from './tokens.js';
 
 /** Page buttons are found while a dialog makes the page inert. */
@@ -31,19 +31,28 @@ const focusPlace = (page: Page) =>
 		return `page: ${active.outerHTML.slice(0, 80)}`;
 	});
 
-/** The alpha the backdrop is drawn with: its color's alpha times its opacity. */
+/**
+ * The alpha the backdrop is drawn with: its color's alpha times its opacity. It is read in an
+ * animation frame: WebKit reports a transition finished before the frame that drops it, and
+ * until that frame the computed style keeps the value of the last one.
+ */
 const backdropAlpha = (dialog: Locator) =>
-	dialog.evaluate((el) => {
-		const style = getComputedStyle(el, '::backdrop');
-		const color = style.backgroundColor;
-		let alpha = 1;
-		const slash = color.match(/\/\s*([\d.]+)(%?)\s*\)$/);
-		const rgba = color.match(/^rgba\(([^)]+)\)$/);
-		if (color === 'transparent') alpha = 0;
-		else if (slash) alpha = parseFloat(slash[1]) / (slash[2] ? 100 : 1);
-		else if (rgba) alpha = parseFloat(rgba[1].split(',')[3]);
-		return alpha * Number(style.opacity);
-	});
+	dialog.evaluate(
+		(el) =>
+			new Promise<number>((resolve) =>
+				requestAnimationFrame(() => {
+					const style = getComputedStyle(el, '::backdrop');
+					const color = style.backgroundColor;
+					let alpha = 1;
+					const slash = color.match(/\/\s*([\d.]+)(%?)\s*\)$/);
+					const rgba = color.match(/^rgba\(([^)]+)\)$/);
+					if (color === 'transparent') alpha = 0;
+					else if (slash) alpha = parseFloat(slash[1]) / (slash[2] ? 100 : 1);
+					else if (rgba) alpha = parseFloat(rgba[1].split(',')[3]);
+					resolve(alpha * Number(style.opacity));
+				})
+			)
+	);
 
 /** The sheet comes back to where it rested; a spring can take a few frames. */
 async function backAtRest(dialog: Locator, rest: Box) {
@@ -860,6 +869,7 @@ test.describe('sheets', () => {
 	test('a quick flick of the right sheet toward its edge closes it', async ({ page }) => {
 		const { dialog, rest } = await openSheet(page, 'right');
 		const start = await grabPoint(dialog, 'right', rest);
+		await paceTimeStamps(page, 16);
 		await page.mouse.move(start.x, start.y);
 		await page.mouse.down();
 		await mouseThrough(page, line(start, toward('right', start, rest.width / 8 + 12), 3), 0);

@@ -211,21 +211,26 @@ test.describe('motion', () => {
 						t.viewport,
 						endFrame,
 						async () => {
-							// The press lands 3 frames into the app's smooth scroll to the top.
-							const running = await t.viewport.evaluate(async (el) => {
+							// The app scrolls smoothly halfway up, off the end, and 3 frames later starts a smooth
+							// scroll to the top in the task of the press, so that scroll runs at the press. A
+							// frame can come after the whole of the first one. Writes count from the press.
+							const left = await t.viewport.evaluate(async (el) => {
 								const frame = () => new Promise(requestAnimationFrame);
-								el.scrollTo({ top: 0, behavior: 'smooth' });
+								el.scrollTo({ top: el.scrollTop / 2, behavior: 'smooth' });
 								for (let i = 0; i < 3; i++) await frame();
+								el.scrollTo({ top: 0, behavior: 'smooth' });
 								const jump = el
 									.closest('[data-slot="message-scroller"]')
 									?.querySelector<HTMLElement>('[data-slot="message-scroller-jump"]');
-								const top = el.scrollTop;
-								(window as Window & { pressedAt?: number }).pressedAt = performance.now();
+								const left = el.scrollHeight - el.clientHeight - el.scrollTop;
+								const w = window as Window & { pressedAt?: number; viewportWrites?: number };
+								w.pressedAt = performance.now();
+								w.viewportWrites = 0;
 								jump?.click();
-								return top;
+								return left;
 							});
-							expect(running, 'the smooth scroll still runs at the press').toBeGreaterThan(0);
-							await frames(page, 60);
+							expect(left, 'the app scroll left the end before the press').toBeGreaterThan(1);
+							await frames(page, 35);
 						},
 						100
 					);
@@ -372,29 +377,39 @@ test.describe('motion', () => {
 	});
 });
 
+interface TraceEvent {
+	name: string;
+	ph: string;
+	args?: { elementCount?: number };
+}
+
 test(
-	'no long task while 150 chunks stream at the end',
+	'while 150 chunks stream at the end, no style pass covers a tenth of the transcript',
 	{ tag: '@motion' },
-	async ({ page, browserName }) => {
-		test.skip(browserName !== 'chromium', 'long tasks are reported in Chromium only');
+	async ({ page, browser, browserName }) => {
+		test.skip(browserName !== 'chromium', 'the trace is read in Chromium only');
 		test.setTimeout(60_000);
-		await page.addInitScript(() => {
-			const w = window as Window & { longTasks?: number[] };
-			const tasks: number[] = (w.longTasks = []);
-			new PerformanceObserver((list) => {
-				for (const entry of list.getEntries()) tasks.push(entry.duration);
-			}).observe({ type: 'longtask', buffered: false });
-		});
 		await open(page, '/message-scroller');
 		const t = transcript(page, 'large');
-		await page.evaluate(() =>
-			((window as Window & { longTasks?: number[] }).longTasks ?? []).splice(0)
-		);
+		const elements = await t.viewport.evaluate((el) => el.querySelectorAll('*').length);
+		await browser.startTracing(page, { categories: ['devtools.timeline'] });
 		await startStream(t);
 		await frames(page, 150);
 		await stopStream(t);
+		const { traceEvents } = JSON.parse((await browser.stopTracing()).toString()) as {
+			traceEvents: TraceEvent[];
+		};
+		// Each style pass in the page's renderer, with the number of elements it styled.
+		const styled = traceEvents
+			.filter((e) => e.ph === 'X' && e.name === 'UpdateLayoutTree')
+			.map((e) => e.args?.elementCount ?? 0);
 		expect(
-			await page.evaluate(() => (window as Window & { longTasks?: number[] }).longTasks)
+			styled.some((count) => count > 0),
+			'style passes that report how many elements they styled'
+		).toBe(true);
+		expect(
+			styled.filter((count) => count >= elements / 10),
+			'style passes over a tenth of the transcript'
 		).toEqual([]);
 	}
 );

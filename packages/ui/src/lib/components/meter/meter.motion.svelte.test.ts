@@ -3,6 +3,7 @@ import { commands, page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frame, frames, slot, wait } from '../shared.test.utils.js';
 import { computed, near, rect, settle, transitions } from '../style.test.utils.js';
+import { stepper } from '../timeline.test.utils.js';
 import MeterHarness from './MeterHarness.test.svelte';
 import ProgressHarness from './ProgressHarness.test.svelte';
 
@@ -110,17 +111,17 @@ test('a smooth meter fed a value every 200 ms moves at an even speed, with no pu
 	await frame();
 	const interval = 200;
 	const updates = 10;
-	// Updates and samples both run on rendered frames and their timeline times, so a late frame
-	// delays an update with the samples around it and a dropped frame shows as a gap.
+	// Updates, samples and the transitions all run on the stepped timeline, one 60 Hz frame per
+	// rendered frame.
+	const tick = stepper();
 	const samples = await new Promise<{ time: number; reach: number }[]>((resolve) => {
 		const out: { time: number; reach: number }[] = [];
-		let start: number | undefined;
 		let sent = 0;
-		const step = (time: number) => {
-			start ??= time;
-			out.push({ time: time - start, reach: reach() });
-			if (sent < updates && time - start >= sent * interval) component.set(++sent * 2);
-			if (time - start < updates * interval) requestAnimationFrame(step);
+		const step = () => {
+			const time = tick(root());
+			out.push({ time, reach: reach() });
+			if (sent < updates && time >= sent * interval) component.set(++sent * 2);
+			if (time < updates * interval) requestAnimationFrame(step);
 			else resolve(out);
 		};
 		requestAnimationFrame(step);
@@ -130,9 +131,6 @@ test('a smooth meter fed a value every 200 ms moves at an even speed, with no pu
 	const steady = samples.filter(
 		({ time }) => time >= 2 * interval && time <= (updates - 1) * interval
 	);
-	const gaps = steady.slice(1).map(({ time }, index) => time - steady[index].time);
-	expect(steady.length, 'rendered frames').toBeGreaterThanOrEqual(25);
-	expect(Math.max(...gaps), 'longest gap between frames, ms').toBeLessThanOrEqual(50);
 
 	// The speed over each span of at least 50 ms that starts at a frame.
 	const speeds: number[] = [];

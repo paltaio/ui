@@ -47,6 +47,7 @@ test('a question that arrives unfolds its body from no height to its full height
 	for (const animation of all) animation.pause();
 	const unfold = all.find((animation) => animation.animationName === 'palta-question-unfold');
 	if (!unfold) throw new Error('no unfold runs');
+	expect(unfold.effect?.getComputedTiming().duration).toBeCloseTo(ms('--palta-duration-panel'), 3);
 
 	seek([unfold], 0.5);
 	const halfway = height(body);
