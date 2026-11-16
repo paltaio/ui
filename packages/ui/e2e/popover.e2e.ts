@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stretchDurations, waitForStillPage } from './animation.js';
-import { open } from './gallery.js';
+import { example, open } from './gallery.js';
 import { visibleBox } from './geometry.js';
 import { click, expectTurnaround, press } from './motion.js';
 import {
@@ -56,7 +56,7 @@ test.describe('filter panel', () => {
 		await panel.getByRole('checkbox', { name: 'Stopped' }).click();
 		await panel.getByRole('button', { name: 'Apply' }).click();
 		await expect(panel).toHaveCount(0);
-		await expect(page.getByRole('status')).toHaveText('4 of 6 hosts');
+		await expect(example(page, 'Filter panel').getByRole('status')).toHaveText('4 of 6 hosts');
 		await expect(button(page, 'Filters')).toBeFocused();
 	});
 

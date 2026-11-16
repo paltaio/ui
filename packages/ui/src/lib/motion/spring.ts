@@ -5,6 +5,12 @@ export interface SpringShape {
 }
 
 /**
+ * The spring of a swipe's release, back into place or out past the edge. Critically damped, so
+ * from a start velocity up to its frequency it does not pass its goal.
+ */
+export const swipeSpring: SpringShape = { damping: 1, frequency: 9 };
+
+/**
  * Progress from 0 toward 1, and its rate, at time `t` of a spring that starts at 0 moving at
  * `velocity`. Time and velocity are per duration. A damping ratio of 1 or more is critical.
  */

@@ -1,13 +1,8 @@
 import { on } from 'svelte/events';
-import { seedVelocity, springEasing, type SpringShape } from '../../motion/spring.js';
+import { seedVelocity, springEasing, swipeSpring as shape } from '../../motion/spring.js';
 import { milliseconds } from '../../motion/time.js';
 import type { DialogSide } from './types.js';
 
-/**
- * The spring of the settle back and of the close. Critically damped, so from a start velocity up
- * to its frequency neither passes its goal.
- */
-const shape: SpringShape = { damping: 1, frequency: 9 };
 /** Pixels the pointer moves before a press counts as a drag rather than a tap or a scroll. */
 const slop = 8;
 /** Share of the sheet's size a drag passes for its release to close the sheet. */
@@ -250,6 +245,10 @@ export class SheetSwipe {
 		}
 		const control = target.closest(interactive);
 		if (control && node.contains(control)) return;
+		// A popover inside the sheet is in the top layer, not on its surface; the toasts swipe on
+		// their own.
+		const layer = target.closest('[popover], [data-slot="toaster"]');
+		if (layer && node.contains(layer)) return;
 		if (target instanceof HTMLElement && target.isContentEditable) return;
 		const text = onText(target, event.clientX, event.clientY);
 		if (text && event.pointerType === 'mouse') return;

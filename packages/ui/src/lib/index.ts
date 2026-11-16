@@ -61,6 +61,9 @@ export { default as EmptyState } from './components/empty-state/EmptyState.svelt
 export type { EmptyStateSize } from './components/empty-state/types.js';
 export { default as Callout } from './components/callout/Callout.svelte';
 export type { CalloutTone, CalloutVariant } from './components/callout/types.js';
+export { default as Toaster } from './components/toast/Toaster.svelte';
+export { toast, ToastQueue } from './components/toast/queue.svelte.js';
+export type { Toast, ToastKind, ToastOptions } from './components/toast/types.js';
 export { default as PageHeader } from './components/page-header/PageHeader.svelte';
 export type { PageHeaderVariant } from './components/page-header/types.js';
 export * as Card from './components/card/index.js';

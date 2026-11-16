@@ -5,7 +5,7 @@
 	import { applyAppearance, modifiers, readAppearance } from '@paltaio/tokens/appearance';
 	import prepaint from '@paltaio/tokens/prepaint.js?raw';
 	import tokensSheet from '@paltaio/tokens/css/tokens.css?url';
-	import { Field, Sidebar } from '#lib';
+	import { Field, Sidebar, Toaster } from '#lib';
 	import { setAppearance } from './appearance.js';
 	import { components, guides, href, type GalleryPage } from './pages.js';
 	import type { LayoutProps } from './$types.js';
@@ -148,6 +148,8 @@
 		</main>
 	</Sidebar.Inset>
 </Sidebar.Root>
+
+<Toaster />
 
 <style>
 	/* The gallery's pages start with no page header to line the brand row up with. */

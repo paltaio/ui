@@ -109,6 +109,25 @@ test('a drag that starts on a button or a field, or across the axis, does not mo
 	await expect.element(state()).toHaveTextContent('Open');
 });
 
+test('a drag from inside a shown popover in the sheet does not move the sheet', async () => {
+	await render(DialogHarness, { side: 'bottom', open: true });
+	await expect.element(content()).toBeVisible();
+	const rest = box();
+	const layer = document.createElement('div');
+	layer.popover = 'manual';
+	layer.textContent = 'Saved';
+	dialog().append(layer);
+	layer.showPopover();
+
+	const finger = pointer(layer);
+	finger.down();
+	await finger.move(0, 10);
+	await finger.move(0, 120);
+	expect(box()).toEqual(rest);
+	finger.up();
+	await expect.element(state()).toHaveTextContent('Open');
+});
+
 test('a drag inside a list that can scroll that way does not move the sheet', async () => {
 	await render(DialogHarness, { side: 'bottom', open: true, list: true });
 	await expect.element(content()).toBeVisible();

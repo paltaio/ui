@@ -113,7 +113,8 @@ test('reduced motion zeroes every duration, aliases included', () => {
 		'hover',
 		'menu',
 		'dialog',
-		'panel'
+		'panel',
+		'toast'
 	].map((name) => `--palta-duration-${name}: 0ms;`);
 	const media = css.indexOf('\t@media (prefers-reduced-motion: reduce) {\n\t\t:root {\n');
 	expect(media).toBeGreaterThan(css.indexOf('\t:root {\n'));

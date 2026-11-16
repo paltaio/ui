@@ -59,6 +59,7 @@
 @import '../components/tag-input/tag-input.css';
 @import '../components/textarea/textarea.css';
 @import '../components/time-field/time-field.css';
+@import '../components/toast/toast.css';
 @import '../components/toggle/toggle.css';
 @import '../components/toggle-group/segment.css';
 @import '../components/tool-call/tool-call.css';

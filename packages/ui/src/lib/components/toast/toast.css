@@ -1,0 +1,503 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	/*
+	 * The region sits at the bottom end corner. With the Popover API it is in the top layer, and
+	 * these rules also undo the browser's popover styles. It sets its own text styles, so a toast
+	 * looks the same in the page and inside a dialog, whose content sets them too.
+	 *
+	 * A stack taller than the viewport less `--palta-space-4` at each end scrolls inside the region.
+	 * The region reaches past the toasts by the bleed, as far as `--palta-shadow-popover` paints
+	 * around them (8px up, 44px down, 26px to the sides), so its scrollport clips no shadow; the
+	 * insets and size take the bleed back, so the toasts sit where they would without it. At the
+	 * start the bleed is the first row's gap, scrolled content, so no toast scrolls into the margin
+	 * above the stack.
+	 */
+	.palta-toaster {
+		/* Set to paused while the countdowns hold. */
+		--palta-toast-hold: running;
+		--palta-toast-bleed-end: var(--palta-space-12);
+		/* The space between a toast's edge and its close button: the focus ring keeps a band of fill. */
+		--palta-toast-inset: var(--palta-space-2);
+		/* The close button's corner nests in the toast's at the inset. */
+		--palta-toast-radius: calc(var(--palta-radius-md) + var(--palta-toast-inset));
+		--palta-toast-bleed-inline: var(--palta-space-8);
+		/* The time of a close, which a swipe reads to start its slide at the finger's speed. */
+		--palta-toast-exit-time: var(--palta-duration-slow);
+		/* Set to 1 by the folded-deck rule below. */
+		--palta-toast-folded-deck: 0;
+		/* The fades under reduced motion, where every duration token is 0ms. */
+		--palta-toast-fade-time: 200ms;
+		/* Room above a collapsed deck for the cards behind the front, an evicted one included. */
+		--palta-toast-deck-room: calc(3 * var(--palta-space-3) + var(--palta-space-2));
+		--palta-toast-text-hide: var(--palta-duration-quick);
+
+		position: fixed;
+		inset-block: auto calc(var(--palta-space-4) - var(--palta-toast-bleed-end));
+		inset-inline: auto calc(var(--palta-space-4) - var(--palta-toast-bleed-inline));
+		z-index: var(--palta-layer-toast);
+		box-sizing: border-box;
+		inline-size: calc(var(--palta-measure-toast) + 2 * var(--palta-toast-bleed-inline));
+		block-size: auto;
+		max-block-size: calc(100% - 2 * var(--palta-space-4) + var(--palta-toast-bleed-end));
+		margin: 0;
+		padding-block: 0 var(--palta-toast-bleed-end);
+		padding-inline: var(--palta-toast-bleed-inline);
+		scroll-padding-block: var(--palta-space-2) var(--palta-toast-bleed-end);
+		overflow-x: hidden;
+		overflow-y: auto;
+		overflow-anchor: none;
+		/* Tab glides the stack to the close button it focuses. */
+		scroll-behavior: smooth;
+		overscroll-behavior: contain;
+		scrollbar-width: none;
+		border: 0;
+		background: none;
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		font-weight: var(--palta-weight-regular);
+		letter-spacing: normal;
+		text-align: start;
+		white-space: normal;
+		/* The list takes the presses, so the region covers nothing of the page. */
+		pointer-events: none;
+		transition: padding-block-start var(--palta-duration-toast) var(--palta-ease-standard);
+	}
+
+	/*
+	 * Firefox makes a region that scrolls a tab stop. Its ring goes around the toasts, from the
+	 * oldest one's top: on the region it would follow the bleed, mostly off the screen, and from the
+	 * list's top, which holds the first row's gap, it would leave the scrollport.
+	 */
+	.palta-toaster:focus-visible {
+		outline: none;
+	}
+
+	.palta-toaster:focus-visible > .palta-toast-list::after {
+		content: '';
+		position: absolute;
+		inset: var(--palta-space-2) 0 0;
+		border-radius: var(--palta-toast-radius);
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset);
+		pointer-events: none;
+	}
+
+	@media not all and (min-width: 600px) {
+		.palta-toaster {
+			inset-inline: calc(var(--palta-space-4) - var(--palta-toast-bleed-inline));
+			inline-size: auto;
+		}
+	}
+
+	.palta-toaster:focus-within,
+	.palta-toaster[data-swiping] {
+		--palta-toast-hold: paused;
+	}
+
+	.palta-toast-list {
+		position: relative;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		pointer-events: auto;
+	}
+
+	/* A touch leaves the hover on what it tapped, so only a pointer that hovers holds them. */
+	@media (hover: hover) {
+		.palta-toast-list:hover {
+			--palta-toast-hold: paused;
+		}
+	}
+
+	/*
+	 * Each toast is a row: the `li` a grid of one track, which its arrival opens from `0fr`, holding
+	 * the frame, a grid of one track, which its close shuts to `0fr`, and inside it the fold, which
+	 * the deck shuts. Nested tracks multiply, so a close during the arrival starts from wherever the
+	 * arrival is, and every toast that stays moves as the rows around it change height. The gap is
+	 * inside the row, above the toast, so it opens and closes with it. The toast hangs from the row's
+	 * top edge: one arriving at the bottom rises from below the stack, and one closing slides under
+	 * the next row, which paints over it.
+	 *
+	 * The animations are `!important` in this layer, so an app's reset that shortens every animation
+	 * does not end the countdown in the first frame. Each `animationend` moves the toast on: the
+	 * arrival announces it, the countdown closes it, and the collapse takes it out.
+	 */
+	.palta-toast {
+		--palta-toast-arrival: palta-toast-open max(var(--palta-duration-toast), 1ms)
+			var(--palta-ease-standard);
+		--palta-toast-leave-time: var(--palta-duration-slow);
+		--palta-toast-collapse: palta-toast-collapse max(var(--palta-toast-leave-time), 1ms)
+			var(--palta-ease-standard) forwards;
+		--palta-toast-fade: palta-toast-fade-out max(var(--palta-toast-leave-time), 1ms)
+			var(--palta-ease-exit) forwards;
+		--palta-toast-slide: none;
+		--palta-toast-still-rows: minmax(0, 1fr);
+
+		position: relative;
+		z-index: 0;
+		display: grid;
+		grid-template-rows: minmax(0, 1fr);
+		/*
+		 * Only the toast's box takes presses. The rest of the row, the gap above it included, passes
+		 * them to the list, so the gaps count as over the list, and a card behind the front shows
+		 * through the front row's gap.
+		 */
+		pointer-events: none;
+		animation: var(--palta-toast-arrival) !important;
+	}
+
+	/*
+	 * A toast that leaves as a newer one arrives, or as the next one takes its place at the front of
+	 * the deck, leaves over the arrival's time and curve, so the stack moves once.
+	 */
+	.palta-toast:is([data-evicted], [data-front-close]) {
+		--palta-toast-leave-time: var(--palta-duration-toast);
+	}
+
+	.palta-toast[data-evicted] {
+		--palta-toast-still-rows: minmax(0, 0fr);
+	}
+
+	/* The slide of a swipe goes on toward the end edge at the speed the finger let go. */
+	.palta-toast[data-swipe='out'] {
+		--palta-toast-slide: palta-toast-slide-out max(var(--palta-toast-exit-time), 1ms)
+			var(--palta-toast-swipe-easing, var(--palta-ease-standard)) forwards;
+	}
+
+	/*
+	 * Under reduced motion nothing moves: rows open and close at once, and the toast fades in and
+	 * out. The arrival's empty animation lasts as long as the fade, so it ends after it.
+	 */
+	@media (prefers-reduced-motion: reduce) {
+		.palta-toaster {
+			scroll-behavior: auto;
+		}
+
+		.palta-toast {
+			--palta-toast-arrival: palta-toast-open-still var(--palta-toast-fade-time);
+			--palta-toast-collapse: palta-toast-collapse-still var(--palta-toast-fade-time) forwards;
+			--palta-toast-fade: palta-toast-fade-out var(--palta-toast-fade-time)
+				var(--palta-ease-standard) forwards;
+		}
+	}
+
+	[data-rm] .palta-toaster {
+		scroll-behavior: auto;
+	}
+
+	[data-rm] .palta-toast {
+		--palta-toast-arrival: palta-toast-open-still var(--palta-toast-fade-time);
+		--palta-toast-collapse: palta-toast-collapse-still var(--palta-toast-fade-time) forwards;
+		--palta-toast-fade: palta-toast-fade-out var(--palta-toast-fade-time) var(--palta-ease-standard)
+			forwards;
+	}
+
+	/* An arrival that ended runs no more, so a move into or out of a dialog does not replay it. */
+	.palta-toast[data-arrived] {
+		--palta-toast-arrival: none;
+	}
+
+	/* Closed before it ever showed: the row stays shut, and the exit still takes it out. */
+	.palta-toast[data-unseen] {
+		--palta-toast-arrival: none;
+		visibility: hidden;
+		grid-template-rows: minmax(0, 0fr);
+	}
+
+	/* Only the countdown pauses. A warning has none. */
+	.palta-toast[data-kind='success'] {
+		animation:
+			var(--palta-toast-arrival),
+			palta-toast-countdown var(--palta-toast-duration) linear !important;
+		animation-play-state: running, var(--palta-toast-hold) !important;
+	}
+
+	.palta-toast[data-state='closed'] {
+		animation: var(--palta-toast-arrival) !important;
+	}
+
+	/*
+	 * Every track is `minmax(0, ...)`: WebKit keeps a plain `1fr` track at its old height when the
+	 * toast in it gets shorter, such as when the viewport widens and the text wraps less.
+	 */
+	.palta-toast-frame,
+	.palta-toast-fold {
+		display: grid;
+		grid-template-rows: minmax(0, 1fr);
+		min-block-size: 0;
+	}
+
+	.palta-toast[data-state='closed'] > .palta-toast-frame {
+		pointer-events: none;
+		animation:
+			var(--palta-toast-collapse), var(--palta-toast-fade), var(--palta-toast-slide) !important;
+	}
+
+	/*
+	 * The deck. A card behind the front one (a depth of 1 or more) has its fold shut, so it hangs
+	 * from the front row's top, and moves up and shrinks by its depth, its text hidden. Its clip
+	 * keeps a card taller than the front from showing below it, and leaves the shadow above and at
+	 * the sides, and a swipe beside it.
+	 */
+	.palta-toast-fold {
+		transition: grid-template-rows var(--palta-duration-toast) var(--palta-ease-standard);
+	}
+
+	.palta-toast-body {
+		--palta-toast-clip-out: calc(-1 * var(--palta-toast-bleed-end));
+		--palta-toast-peek: calc(var(--palta-control-sm) + 2 * var(--palta-toast-inset));
+
+		min-block-size: 0;
+		transform-origin: top center;
+		clip-path: inset(var(--palta-toast-clip-out) -100vw round var(--palta-toast-radius));
+		/* The clip opens first, so a card that unfolds shows its text uncut as it fades in. */
+		transition:
+			transform var(--palta-duration-toast) var(--palta-ease-standard),
+			clip-path var(--palta-duration-fast) var(--palta-ease-enter);
+	}
+
+	.palta-toast-content > * {
+		transition: opacity var(--palta-duration-toast) var(--palta-ease-standard);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-toaster {
+			--palta-toast-text-hide: var(--palta-toast-fade-time);
+		}
+
+		.palta-toast-content > * {
+			transition-duration: var(--palta-toast-fade-time);
+		}
+	}
+
+	[data-rm] .palta-toaster {
+		--palta-toast-text-hide: var(--palta-toast-fade-time);
+	}
+
+	[data-rm] .palta-toast-content > * {
+		transition-duration: var(--palta-toast-fade-time);
+	}
+
+	/*
+	 * The deck is folded unless the pointer is over the list or keyboard focus is in the region; a
+	 * mouse click focuses a close button without `:focus-visible`, so the deck still folds when the
+	 * pointer leaves. This is the one place that decides it: script reads
+	 * `--palta-toast-folded-deck`. A folded deck does not scroll: a card behind the front can hang
+	 * below it, which would make the region scroll and, in Firefox, a tab stop. A card behind mixes
+	 * its fill toward the base surface, more at each depth.
+	 */
+	.palta-toaster:not(:focus-visible, :has(:focus-visible), :has(.palta-toast-list:hover)) {
+		--palta-toast-folded-deck: 1;
+
+		padding-block-start: var(--palta-toast-deck-room);
+		overflow-y: hidden;
+
+		& .palta-toast[data-folded] > .palta-toast-frame > .palta-toast-fold {
+			grid-template-rows: minmax(0, 0fr);
+		}
+
+		& .palta-toast:not([data-depth='0']) .palta-toast-body {
+			transform: translateY(calc(-1 * var(--palta-toast-depth) * var(--palta-space-3)))
+				scale(calc(1 - var(--palta-toast-depth) * 0.05));
+			clip-path: inset(
+				var(--palta-toast-clip-out) -100vw calc(100% - var(--palta-toast-peek)) -100vw round
+					var(--palta-toast-radius)
+			);
+			transition:
+				transform var(--palta-duration-toast) var(--palta-ease-standard),
+				clip-path var(--palta-duration-toast) var(--palta-ease-standard);
+		}
+
+		& .palta-toast:not([data-depth='0']) .palta-toast-content {
+			background-color: color-mix(
+				in oklab,
+				var(--palta-color-surface-overlay),
+				var(--palta-color-surface-base) min(100%, calc(var(--palta-toast-depth) * 35%))
+			);
+		}
+
+		& .palta-toast:not([data-depth='0']) .palta-toast-content > * {
+			opacity: 0;
+			pointer-events: none;
+			/* The text goes before the clip shuts over it. */
+			transition-duration: var(--palta-toast-text-hide);
+		}
+	}
+
+	/*
+	 * Icon, text and the close button in one row. The close button sits at the inset from the top and
+	 * end edges, so its corner nests in the toast's, and the first line of text centers on it. A
+	 * swipe moves it through `--palta-toast-swipe`, and it transitions back when one lets go.
+	 */
+	.palta-toast-content {
+		--palta-toast-line: calc((var(--palta-control-sm) - var(--palta-leading-body)) / 2);
+
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: start;
+		margin-block-start: var(--palta-space-2);
+		padding: var(--palta-toast-inset);
+		/* The icon starts as far from the start edge as the close glyph ends from the end. */
+		padding-inline-start: calc(
+			var(--palta-toast-inset) + (var(--palta-control-sm) - var(--palta-icon-sm)) / 2
+		);
+		border-radius: var(--palta-toast-radius);
+		background-color: var(--palta-color-surface-overlay);
+		box-shadow: var(--palta-shadow-popover);
+		translate: var(--palta-toast-swipe, 0px) 0;
+		touch-action: pan-y;
+		pointer-events: auto;
+		transition:
+			translate var(--palta-duration-moderate) var(--palta-ease-standard),
+			background-color var(--palta-duration-toast) var(--palta-ease-standard);
+		animation: palta-toast-fade-in max(var(--palta-duration-toast), 1ms) var(--palta-ease-standard) !important;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-toast-content {
+			animation: palta-toast-fade-in var(--palta-toast-fade-time) var(--palta-ease-standard) !important;
+		}
+	}
+
+	[data-rm] .palta-toast-content {
+		animation: palta-toast-fade-in var(--palta-toast-fade-time) var(--palta-ease-standard) !important;
+	}
+
+	.palta-toast:is([data-arrived], [data-unseen]) .palta-toast-content {
+		animation: none !important;
+	}
+
+	.palta-toast[data-swipe] .palta-toast-content {
+		transition: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+
+	@keyframes palta-toast-open {
+		from {
+			grid-template-rows: minmax(0, 0fr);
+		}
+	}
+
+	@keyframes palta-toast-open-still {
+	}
+
+	@keyframes palta-toast-countdown {
+	}
+
+	@keyframes palta-toast-fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes palta-toast-collapse {
+		to {
+			grid-template-rows: minmax(0, 0fr);
+		}
+	}
+
+	/* An evicted row holds shut from its first frame, so the stack changes once. */
+	@keyframes palta-toast-collapse-still {
+		from,
+		to {
+			grid-template-rows: var(--palta-toast-still-rows);
+		}
+	}
+
+	@keyframes palta-toast-fade-out {
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes palta-toast-slide-out {
+		to {
+			translate: calc(var(--palta-toast-swipe-to, 1) * (100% + var(--palta-space-4))) 0;
+		}
+	}
+
+	@keyframes palta-toast-status {
+	}
+
+	/* As tall as the first line, so the icon centers on it. */
+	.palta-toast-icon {
+		display: flex;
+		align-items: center;
+		block-size: var(--palta-leading-body);
+		margin-block-start: var(--palta-toast-line);
+		margin-inline-end: var(--palta-space-2);
+		color: var(--palta-color-status-success);
+	}
+
+	.palta-toast[data-kind='warning'] .palta-toast-icon {
+		color: var(--palta-color-status-warning);
+	}
+
+	.palta-toast-icon > .palta-icon {
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+	}
+
+	.palta-toast-text {
+		min-inline-size: 0;
+		padding-block: var(--palta-toast-line);
+		overflow-wrap: anywhere;
+	}
+
+	.palta-toast-title {
+		font-weight: var(--palta-weight-medium);
+	}
+
+	.palta-toast-description {
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.palta-toast-close {
+		margin-inline-start: var(--palta-space-1);
+	}
+
+	.palta-toast-kind,
+	.palta-toaster-status {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/*
+	 * Each move makes a new status element; the end of this animation on it announces the toasts
+	 * that arrived before the move.
+	 */
+	.palta-toaster-status {
+		animation: palta-toast-status 1ms !important;
+	}
+
+	/* A finger gets a 40px target, the look unchanged. */
+	@media (pointer: coarse) {
+		.palta-toast-close::after {
+			content: '';
+			position: absolute;
+			inset: min(0px, calc((var(--palta-control-sm) - 40px) / 2));
+		}
+	}
+
+	/* Forced colors drop the shadow, so an outline draws the edge. */
+	@media (forced-colors: active) {
+		.palta-toast-content {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		.palta-toast-icon,
+		.palta-toast[data-kind='warning'] .palta-toast-icon {
+			color: CanvasText;
+		}
+	}
+}

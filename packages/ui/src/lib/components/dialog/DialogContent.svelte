@@ -7,10 +7,11 @@ the theme, font, and direction of its ancestors.
 -->
 <script lang="ts">
 	import { DEV } from 'esm-env';
-	import { untrack, type Snippet } from 'svelte';
+	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLDialogAttributes } from 'svelte/elements';
 	import { on } from 'svelte/events';
 	import { setOverlayHost } from '../../overlay/host.js';
+	import { openModal } from '../../overlay/modal.js';
 	import { lockScroll } from '../../overlay/scroll-lock.js';
 	import { tabbables } from '../../focus/tabbable.js';
 	import { setTableVariant } from '../table/table.svelte.js';
@@ -87,6 +88,10 @@ the theme, font, and direction of its ancestors.
 	let opener: HTMLElement | null = null;
 	/** The element inside that had focus when the dialog started closing. */
 	let held: HTMLElement | null = null;
+	/** Takes the dialog out of the list of open modal dialogs. */
+	let leave: (() => void) | null = null;
+	// Unmounting while open or closing takes the dialog out of the list too.
+	onDestroy(() => leave?.());
 
 	const sheet = new SheetSwipe({
 		get side() {
@@ -104,6 +109,7 @@ the theme, font, and direction of its ancestors.
 		const active = document.activeElement;
 		opener = active instanceof HTMLElement && active !== document.body ? active : null;
 		node.showModal();
+		leave = openModal(node);
 	}
 
 	/**
@@ -114,6 +120,8 @@ the theme, font, and direction of its ancestors.
 		phase = 'closed';
 		node.inert = false;
 		held = null;
+		leave?.();
+		leave = null;
 		const event = new Event('closeautofocus', { cancelable: true });
 		onCloseAutoFocus?.(event);
 		if (event.defaultPrevented) return;
@@ -125,6 +133,9 @@ the theme, font, and direction of its ancestors.
 	/** Ends the exit: the dialog leaves the top layer, and the page takes input again. */
 	function exited(node: HTMLDialogElement) {
 		if (phase !== 'closing') return;
+		// Out of the list while it still renders, so what moves out of it keeps its animations.
+		leave?.();
+		leave = null;
 		node.close();
 		closed(node);
 	}

@@ -183,9 +183,14 @@ Renders a `<button type="button">` that closes the dialog. A click handler on it
 - The page does not scroll while a dialog is open. A page scrollbar that takes up space is hidden, and the root gets padding of the same width on that side, so the page content does not move and the backdrop and a sheet reach the edge of the viewport. Elements of the page with `position: fixed` are not padded: one that spans to that edge grows into the scrollbar's space until the dialog closes. A root with `scrollbar-gutter: stable` keeps its gutter and gets no padding.
 - Opening fades the dialog in with a small lift and scale, and a sheet slides in from its edge; the backdrop fades in. Closing plays the reverse, and the dialog stays modal until the animations end, taking no clicks or keys meanwhile. Closing while it opens, or opening while it closes, turns the animations around from where they are. Under reduced motion both are instant, also with `duration` set. A browser without `@starting-style` shows the dialog at rest at once, and still animates the close.
 - A sheet follows a drag toward its edge with a touch, pen, or mouse, and the backdrop fades as it goes. Dragged the other way, it gives a few pixels at most. Released past a quarter of its size, or flicked toward the edge, it closes; otherwise it springs back. Both continue from where the sheet is, at the pointer's speed. A close by swipe returns focus and calls `onOpenChange` like any other close. The click that follows the release of a drag does not reach the element under the pointer.
-- A drag starts anywhere on the sheet except on a control (a button, link, field, editable text, or element with a role such as `tab` or `option`), on text with a mouse, which selects it, and inside a list that can still scroll that way: there the pointer scrolls the list, and once the list is at its top, a drag down moves the sheet. A press that first moves across the axis does not drag. A second pointer or a cancelled pointer ends the drag, and the sheet goes back.
+- A drag starts anywhere on the sheet except:
+  - on a control: a button, link, field, editable text, or element with a role such as `tab` or `option`;
+  - inside a popover element in the sheet, or inside the toasts of a `Toaster`;
+  - on text with a mouse, which selects it;
+  - inside a list that can still scroll that way: there the pointer scrolls the list, and once the list is at its top, a drag down moves the sheet.
+- A press that first moves across the axis does not drag. A second pointer or a cancelled pointer ends the drag, and the sheet goes back.
 - `start` and `end` sheets swipe toward their edge in the text direction. `interactOutsideBehavior` and `escapeKeydownBehavior` do not change swiping; `swipe={false}` turns it off. Under reduced motion the sheet still follows the pointer, and a release closes it or puts it back at once.
-- Tooltips inside the dialog render inside it, so they show above the backdrop.
+- Tooltips inside the dialog render inside it, so they show above the backdrop. While the dialog is the topmost open one, the toasts of a `Toaster` render at its end, above it.
 
 ## Accessibility
 

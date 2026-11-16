@@ -67,6 +67,8 @@ export const defaultMessages = {
 	labelUploading: '{label}, uploading',
 	loading: 'Loading',
 	nextMonth: 'Next month',
+	/** Name of the region that holds the toasts. */
+	notifications: 'Notifications',
 	/** After the label of a field that may be left empty. */
 	optional: 'Optional',
 	panel: 'Panel',
@@ -189,6 +191,10 @@ export const defaultMessages = {
 	timeNotOnDay: 'This time does not exist on this day',
 	/** The time zone of the times of a date range picker. `{zone}` is its IANA name. */
 	timesIn: 'Times in {zone}',
+	/** The kind of a toast, which screen readers read before its title. */
+	toastSuccess: 'Success',
+	/** The kind of a toast, which screen readers read before its title. */
+	toastWarning: 'Warning',
 	toggleSidebar: 'Toggle sidebar',
 	toolCanceled: 'Canceled',
 	toolDenied: 'Denied',

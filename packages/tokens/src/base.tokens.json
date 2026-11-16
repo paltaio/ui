@@ -89,6 +89,10 @@
 		"sidebar-collapsed": {
 			"$description": "Width of a sidebar collapsed to its icons.",
 			"$value": { "value": 48, "unit": "px" }
+		},
+		"toast": {
+			"$description": "Width of a toast on screens wide enough for it.",
+			"$value": { "value": 320, "unit": "px" }
 		}
 	},
 	"breakpoint": {
@@ -157,7 +161,11 @@
 		"hover": { "$value": "{duration.fast}" },
 		"menu": { "$value": "{duration.quick}" },
 		"dialog": { "$value": "{duration.moderate}" },
-		"panel": { "$value": "{duration.moderate}" }
+		"panel": { "$value": "{duration.moderate}" },
+		"toast": {
+			"$value": "{duration.jump}",
+			"$description": "A toast stack moving: a toast rising from the screen edge with the toasts above it, a deck of toasts fanning out or folding, and a toast leaving as another takes its place."
+		}
 	},
 	"ease": {
 		"$type": "cubicBezier",
