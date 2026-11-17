@@ -23,7 +23,8 @@ card on its own surface, or plain inside a dialog, a sheet or a popover, unless 
 		stickyHeader?: boolean;
 		/**
 		 * `card` gives the table its own surface; `plain` lays it on the surface around it. Defaults
-		 * to `plain` inside `Dialog.Content` and `Popover.Content`, and `card` everywhere else.
+		 * to `plain` inside `Dialog.Content`, `Popover.Content` and a surface `Card.Root`, and `card`
+		 * everywhere else.
 		 */
 		variant?: TableVariant;
 		class?: ClassValue;
@@ -50,7 +51,7 @@ card on its own surface, or plain inside a dialog, a sheet or a popover, unless 
 	setTable(new TableState());
 
 	const surfaceVariant = findTableVariant();
-	const resolved = $derived(variant ?? surfaceVariant ?? 'card');
+	const resolved = $derived(variant ?? surfaceVariant() ?? 'card');
 
 	const flag = (on: boolean) => (on ? '' : undefined);
 </script>

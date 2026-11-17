@@ -12,7 +12,10 @@
 	} from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import FlatCards from './FlatCards.svelte';
 	import SettingsPage from './SettingsPage.svelte';
+	import SettingsRows from './SettingsRows.svelte';
+	import VariantPage from './VariantPage.svelte';
 
 	const daemons = [
 		{
@@ -188,8 +191,43 @@
 			<div class="rtl" dir="rtl">
 				{@render form()}
 				{@render states()}
+				<div class="flat-column">
+					<Card.Root variant="flat">
+						<Card.Header>
+							<Card.Title level={3}>Runs</Card.Title>
+							<Card.Description>
+								Time limit, retries and what happens to failed runs.
+							</Card.Description>
+						</Card.Header>
+						<Card.Section padding="none"><SettingsRows group="runs" /></Card.Section>
+					</Card.Root>
+				</div>
 			</div>
 		</Config>
+	</Example>
+
+	<Example title="Flat beside surface" align="start">
+		<div class="compare">
+			<div class="variant">
+				<p class="caption">Flat</p>
+				<VariantPage variant="flat" />
+			</div>
+			<div class="variant">
+				<p class="caption">Surface</p>
+				<VariantPage variant="surface" />
+			</div>
+		</div>
+	</Example>
+
+	<Example title="Flat" align="start">
+		<FlatCards />
+	</Example>
+
+	<Example title="Flat, narrow" align="start">
+		<div class="narrow flat-narrow">
+			<VariantPage variant="flat" />
+			<FlatCards landmark={false} />
+		</div>
 	</Example>
 </ComponentPage>
 
@@ -209,5 +247,39 @@
 	.narrow {
 		inline-size: 320px;
 		max-inline-size: 100%;
+	}
+
+	/* Flat cards stand 32px apart. */
+	.flat-narrow {
+		gap: var(--palta-space-8);
+	}
+
+	/* A flat card's rows reach 8px past its text, into this padding. */
+	.flat-column {
+		padding-inline: var(--palta-space-4);
+	}
+
+	/* Side by side in the gallery's column, one under the other on a phone. */
+	.compare {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+		align-items: start;
+		gap: var(--palta-space-8);
+		inline-size: 100%;
+	}
+
+	.variant {
+		display: flex;
+		flex-direction: column;
+		gap: var(--palta-space-3);
+		min-inline-size: 0;
+	}
+
+	.caption {
+		margin: 0;
+		padding-inline: var(--palta-space-4);
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
 	}
 </style>

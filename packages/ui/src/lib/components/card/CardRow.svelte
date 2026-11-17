@@ -1,10 +1,11 @@
 <!--
 @component
-One setting in a `Card.Section` with `padding="none"`: a title, an optional description, and one
-of four kinds at the end. `href` makes the row a link that shows `value` and a chevron. `control`
-renders a labelable control, which the title labels; `group` a group of controls, which the title
-names; `action` a button, which keeps its own name. The description describes the control. A
-link row is named by its text: the title, the description and the value.
+One setting in a `Card.Section` with `padding="none"`, in a card of either variant: a title, an
+optional description, and one of four kinds at the end. `href` makes the row a link that shows
+`value` and a chevron. `control` renders a labelable control, which the title labels; `group` a
+group of controls, which the title names; `action` a button, which keeps its own name. The
+description describes the control. A link row is named by its text: the title, the description
+and the value.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

@@ -3,13 +3,24 @@
 - `parts`: three cards. `form-card` holds a header, an `md`, a `none` and a `list` section and a
   footer, with a "Daemons" link row in the `none` section; `heading-card` a header with an "Add
   key" action and a `none` section; the third an `md` section alone. Each part has a test id.
-- `rows`: one card, `card`, of `width` with a `none` section of `rows`, each with its id as test id.
+- `rows`: one card, `card`, of `width` and `variant` with a `none` section of `rows`, each with its
+  id as test id, under a header, `header`, titled `heading` when it is given.
 - `stacking`: in a positioned box, a `z-index: 1` box, `outside`, placed before a card and over
   the top of a `z-index: 1` block, `block`, that fills the card's `none` section.
 - `sticky`: a 240px scroller, `scroller`, holding a card whose `none` section starts with a
   sticky bar, `bar`, over 800px of content.
 - `header`: a card of `width` whose header holds a title of one 60-character word and an `sm`
   icon button, "Actions for the card", in `actions`.
+- `actions`: a card, `card`, of `width` and `variant` whose header, `header`, holds the title
+  "Webhooks", `description` when it is given, and two `sm` buttons in `actions`; then an `md`
+  section, `section`.
+- `flat-parts`: a 480px flat card, `card`, with a header, `header` (title and description), an `md`
+  section, `first`, holding a 40px box, `box`, a second `md` section, `second`, and a footer,
+  `footer`, holding an `sm` button, `save`; then a surface card, `surface-card`, with a title.
+- `list`: a 480px card of `variant`, `card`, with a header, `header`, and a `list` section holding a
+  `ListRowList` of two link `ListRow`s, `first-row` and `second-row`.
+- `table`: a card of `variant` with a `none` section holding a `Table` without `variant`, "Webhooks";
+  with `inDialog` the card is in an open `Dialog`.
 -->
 <script module lang="ts">
 	export interface Row {
@@ -34,18 +45,39 @@
 	import * as RadioGroup from '../radio-group/index.js';
 	import * as Select from '../select/index.js';
 	import Switch from '../switch/Switch.svelte';
+	import * as Dialog from '../dialog/index.js';
+	import ListRow from '../list-row/ListRow.svelte';
+	import ListRowList from '../list-row/ListRowList.svelte';
+	import * as Table from '../table/index.js';
 	import * as Card from './index.js';
 
 	let {
 		view,
 		rows = [],
 		width = '320px',
-		dir = 'ltr'
+		dir = 'ltr',
+		variant,
+		heading,
+		description,
+		inDialog = false
 	}: {
-		view: 'parts' | 'rows' | 'stacking' | 'sticky' | 'header';
+		view:
+			| 'parts'
+			| 'rows'
+			| 'stacking'
+			| 'sticky'
+			| 'header'
+			| 'actions'
+			| 'flat-parts'
+			| 'list'
+			| 'table';
 		rows?: Row[];
 		width?: string;
 		dir?: Direction;
+		variant?: 'surface' | 'flat';
+		heading?: string;
+		description?: string;
+		inDialog?: boolean;
 	} = $props();
 
 	const models = [
@@ -150,7 +182,12 @@
 			</div>
 		{:else if view === 'rows'}
 			<div style:inline-size={width}>
-				<Card.Root data-testid="card">
+				<Card.Root {variant} data-testid="card">
+					{#if heading}
+						<Card.Header data-testid="header">
+							<Card.Title level={3}>{heading}</Card.Title>
+						</Card.Header>
+					{/if}
 					<Card.Section padding="none">
 						{#each rows as entry (entry.id)}
 							{@render row(entry)}
@@ -197,6 +234,87 @@
 					</Card.Section>
 				</Card.Root>
 			</div>
+		{:else if view === 'actions'}
+			<div style:inline-size={width}>
+				<Card.Root {variant} data-testid="card">
+					<Card.Header data-testid="header">
+						<Card.Title level={3}>Webhooks</Card.Title>
+						{#if description}
+							<Card.Description>{description}</Card.Description>
+						{/if}
+						{#snippet actions()}
+							<Button size="sm" aria-label="Test every webhook">Test</Button>
+							<Button size="sm" aria-label="Add a webhook">Add</Button>
+						{/snippet}
+					</Card.Header>
+					<Card.Section data-testid="section">Calls sent when a run ends.</Card.Section>
+				</Card.Root>
+			</div>
+		{:else if view === 'flat-parts'}
+			<div style:display="grid" style:gap="var(--palta-space-4)" style:inline-size="480px">
+				<Card.Root variant="flat" data-testid="card">
+					<Card.Header data-testid="header">
+						<Card.Title level={3}>Profile</Card.Title>
+						<Card.Description>Shown on runs you start.</Card.Description>
+					</Card.Header>
+					<Card.Section data-testid="first">
+						<div data-testid="box" style:block-size="40px"></div>
+					</Card.Section>
+					<Card.Section data-testid="second">Up to 32 characters.</Card.Section>
+					<Card.Footer data-testid="footer">
+						<Button size="sm" variant="primary" data-testid="save">Save</Button>
+					</Card.Footer>
+				</Card.Root>
+				<Card.Root data-testid="surface-card">
+					<Card.Header>
+						<Card.Title level={3}>Profile</Card.Title>
+					</Card.Header>
+				</Card.Root>
+			</div>
+		{:else if view === 'list'}
+			<div style:inline-size="480px">
+				<Card.Root {variant} data-testid="card">
+					<Card.Header data-testid="header">
+						<Card.Title level={3}>Workers</Card.Title>
+					</Card.Header>
+					<Card.Section padding="list">
+						<ListRowList label="Workers">
+							<ListRow href="#worker-1" title="worker-eu-west-1" data-testid="first-row" />
+							<ListRow href="#worker-2" title="worker-eu-west-2" data-testid="second-row" />
+						</ListRowList>
+					</Card.Section>
+				</Card.Root>
+			</div>
+		{:else if view === 'table'}
+			{#snippet card()}
+				<Card.Root {variant}>
+					<Card.Section padding="none">
+						<Table.Root aria-label="Webhooks">
+							<Table.Header>
+								<Table.Row>
+									<Table.Head>Name</Table.Head>
+								</Table.Row>
+							</Table.Header>
+							<Table.Body>
+								<Table.Row>
+									<Table.Cell>Build finished</Table.Cell>
+								</Table.Row>
+							</Table.Body>
+						</Table.Root>
+					</Card.Section>
+				</Card.Root>
+			{/snippet}
+			{#if inDialog}
+				<Dialog.Root open>
+					<Dialog.Trigger>Webhooks</Dialog.Trigger>
+					<Dialog.Content>
+						<Dialog.Title>Webhooks</Dialog.Title>
+						{@render card()}
+					</Dialog.Content>
+				</Dialog.Root>
+			{:else}
+				{@render card()}
+			{/if}
 		{:else}
 			<div style:inline-size={width}>
 				<Card.Root data-testid="card">

@@ -61,7 +61,7 @@ dialog it is in, or `document.body`, placed next to the trigger and kept in view
 
 	const popover = getPopover('Popover.Content');
 	setLayer(popover.layer);
-	setTableVariant('plain');
+	setTableVariant(() => 'plain');
 	const host = getOverlayHost();
 
 	let placed: { side: PopoverSide; align: PopoverAlign } | null = $state(null);

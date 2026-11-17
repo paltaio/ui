@@ -1,3 +1,6 @@
+/** `surface` draws a raised surface; `flat` a heading and space, with no surface. */
+export type CardVariant = 'surface' | 'flat';
+
 /** `md` is the card's inset, `list` a 4px inset for a `ListRowList`, `none` no inset. */
 export type CardSectionPadding = 'md' | 'list' | 'none';
 

@@ -74,7 +74,8 @@ export type {
 	CardRowControlProps,
 	CardRowGroupProps,
 	CardSectionPadding,
-	CardTitleLevel
+	CardTitleLevel,
+	CardVariant
 } from './components/card/types.js';
 export { default as Kbd } from './components/kbd/Kbd.svelte';
 export { default as Input } from './components/input/Input.svelte';

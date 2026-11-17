@@ -20,6 +20,9 @@ const fill = (node: Element) => getComputedStyle(node).backgroundColor;
 const middle = (box: DOMRect) => box.top + box.height / 2;
 const center = (box: DOMRect) => [box.left + box.width / 2, box.top + box.height / 2] as const;
 const daemons = () => page.getByRole('link', { name: /^Daemons/ });
+/** The variant of the "Webhooks" table. */
+const tableVariant = () =>
+	(page.getByRole('table', { name: 'Webhooks' }).element() as HTMLElement).dataset.variant;
 
 const daemonsRow: Row = {
 	id: 'daemons',
@@ -444,4 +447,177 @@ test('every row after the first has a rule at its top in the rule color, 16px in
 	expect(style(second, 'border-block-start-color', '::before')).toBe(
 		resolve('var(--palta-color-border-rule)', second)
 	);
+});
+
+test('a card is a surface unless flat, and a flat card has no fill, drop, clip or edge', async () => {
+	const surface = await render(CardHarness, { view: 'rows', rows: [askRow] });
+	expect(element('card').dataset.variant).toBe('surface');
+	await surface.unmount();
+
+	await render(CardHarness, { view: 'rows', rows: [askRow], variant: 'flat' });
+	const root = element('card');
+	expect(root.dataset.variant).toBe('flat');
+	expect(fill(root)).toBe('rgba(0, 0, 0, 0)');
+	expect(style(root, 'box-shadow')).toBe('none');
+	expect(style(root, 'overflow')).toBe('visible');
+	expect(style(root, 'content', '::after')).toBe('none');
+});
+
+test('a flat card puts 24px between its parts, with no inset and no rules, and keeps the title tier', async () => {
+	await render(CardHarness, { view: 'flat-parts' });
+	const card = rect(element('card'));
+	const [first, second, footer] = ['first', 'second', 'footer'].map((id) => rect(element(id)));
+	const title = part('card', 'card-title');
+	const surfaceTitle = part('surface-card', 'card-title');
+	const tier = (node: Element) =>
+		['font-size', 'line-height', 'font-weight'].map((property) => style(node, property));
+
+	near(rect(title).left, card.left, 'title start', 0.5);
+	near(rect(element('box')).top, rect(element('header')).bottom + 24, 'box top', 0.5);
+	near(second.top, first.bottom + 24, 'second section top', 0.5);
+	near(footer.top, second.bottom + 24, 'footer top', 0.5);
+	expect(style(element('second'), 'border-block-start-width')).toBe('0px');
+	expect(style(element('footer'), 'border-block-start-width')).toBe('0px');
+	near(rect(element('save')).right, card.right, 'button end', 0.5);
+	near(card.bottom, footer.bottom, 'card bottom', 0.5);
+	expect(tier(title)).toEqual(tier(surfaceTitle));
+});
+
+test('in a 320px flat card a long description wraps', async () => {
+	await render(CardHarness, {
+		view: 'actions',
+		variant: 'flat',
+		description:
+			'Calls sent when a run ends. Each call carries the run, its status and its files, is signed with the secret below, and is retried three times over an hour before it is marked failed.'
+	});
+	const description = part('card', 'card-description');
+	const range = document.createRange();
+	range.selectNodeContents(description);
+	const lineTops = new Set(
+		[...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.top))
+	);
+
+	expect(lineTops.size).toBeGreaterThan(1);
+	expect(description.scrollWidth).toBeLessThanOrEqual(description.clientWidth);
+});
+
+test('in a flat header just wide enough for the text column, the gap and the actions, the actions center on the title line', async () => {
+	const props = { view: 'actions', variant: 'flat' } as const;
+	const { rerender } = await render(CardHarness, props);
+	const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+	const fit = 16 * rem + 12 + rect(part('header', 'card-header-actions')).width;
+
+	await rerender({ ...props, width: `${fit}px` });
+	await expect.poll(() => rect(element('header')).width).toBeCloseTo(fit, 1);
+	// The title is one line, so its box is its first line box.
+	const title = rect(part('header', 'card-title'));
+	const actions = rect(part('header', 'card-header-actions'));
+
+	near(title.top, rect(element('header')).top, 'title top', 0.5);
+	near(actions.top + actions.height / 2, title.top + title.height / 2, 'actions middle', 0.5);
+});
+
+test('actions wrapped under the text start 12px under it and end a flat header, and a surface header 16px under them', async () => {
+	const props = { view: 'actions', variant: 'flat', width: '280px' } as const;
+	const flat = await render(CardHarness, props);
+	const actions = () => rect(part('header', 'card-header-actions'));
+	const header = () => rect(element('header'));
+
+	near(actions().top, rect(part('header', 'card-header-text')).bottom + 12, 'actions top', 0.5);
+	near(actions().bottom, header().bottom, 'flat header bottom', 0.5);
+	near(rect(element('section')).top, header().bottom + 24, 'section top', 0.5);
+
+	await flat.unmount();
+
+	await render(CardHarness, { ...props, variant: 'surface' });
+	near(header().bottom, actions().bottom + 16, 'surface header bottom', 0.5);
+});
+
+test('rows in a flat card line their text up with the heading and their ends with the card, reaching 8px past both sides', async () => {
+	const select: Row = {
+		id: 'model',
+		kind: 'select',
+		title: 'Default model',
+		description: 'Used when a kit does not name one.'
+	};
+	await render(CardHarness, {
+		view: 'rows',
+		width: '480px',
+		variant: 'flat',
+		heading: 'Server',
+		rows: [daemonsRow, askRow, select]
+	});
+	const card = rect(element('card'));
+	const second = element('ask');
+	const inset = (property: string) => parseFloat(style(second, property, '::before'));
+	const radius = computed(
+		'border-start-start-radius',
+		'var(--palta-radius-md)',
+		element('daemons')
+	);
+
+	near(
+		rect(part('daemons', 'card-row-title')).left,
+		rect(part('header', 'card-title')).left,
+		'row title start',
+		0.5
+	);
+	near(rect(part('ask', 'switch')).right, card.right, 'switch end', 0.5);
+	near(rect(element('daemons')).left, card.left - 8, 'row start', 0.5);
+	near(
+		rect(second).left + inset('inset-inline-start'),
+		rect(part('ask', 'card-row-title')).left,
+		'rule start',
+		0.5
+	);
+	near(rect(second).right - inset('inset-inline-end'), card.right, 'rule end', 0.5);
+	near(
+		contentBox(element('daemons')).top,
+		rect(element('header')).bottom + 24,
+		'first row content top',
+		0.5
+	);
+	near(rect(element('model')).bottom, card.bottom + 10, 'last row bottom', 0.5);
+	expect(
+		[
+			'border-start-start-radius',
+			'border-start-end-radius',
+			'border-end-start-radius',
+			'border-end-end-radius'
+		].map((property) => style(element('daemons'), property))
+	).toEqual([radius, radius, radius, radius]);
+});
+
+test('in a flat card a list section puts its rows text on the heading start, 24px under the header, and ends the card at the last row text', async () => {
+	await render(CardHarness, { view: 'list', variant: 'flat' });
+	const first = rect(part('first-row', 'list-row-title'));
+
+	near(first.left, rect(part('header', 'card-title')).left, 'row title start', 0.5);
+	near(first.top, rect(element('header')).bottom + 24, 'first row title top', 0.5);
+	near(
+		rect(element('card')).bottom,
+		rect(part('second-row', 'list-row-title')).bottom,
+		'card bottom',
+		0.5
+	);
+});
+
+test('a table in a flat card keeps its own variant, or the plain one of a dialog around the card', async () => {
+	const flat = await render(CardHarness, { view: 'table', variant: 'flat' });
+	expect(tableVariant()).toBe('card');
+	await flat.unmount();
+
+	await render(CardHarness, { view: 'table', variant: 'flat', inDialog: true });
+	await expect.poll(tableVariant).toBe('plain');
+});
+
+test('a table follows its card when the variant changes after mount: plain on a surface, its own on flat', async () => {
+	const { rerender } = await render(CardHarness, { view: 'table', variant: 'surface' });
+	expect(tableVariant()).toBe('plain');
+
+	await rerender({ view: 'table', variant: 'flat' });
+	await expect.poll(tableVariant).toBe('card');
+
+	await rerender({ view: 'table', variant: 'surface' });
+	await expect.poll(tableVariant).toBe('plain');
 });

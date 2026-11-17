@@ -1,23 +1,27 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 @layer palta.components {
-	/*
-	 * The drop is the root's shadow. The edge is an overlay inside the box, over full-bleed content
-	 * up to z-index 1; `isolation` keeps that z-index inside the card.
-	 */
+	/* `isolation` keeps the edge's and a focused link row's z-index inside the card. */
 	.palta-card {
-		--palta-table-surface: var(--palta-color-surface-panel);
-
 		position: relative;
 		isolation: isolate;
-		overflow: clip;
 		container: palta-card / inline-size;
+	}
+
+	/*
+	 * The drop is the root's shadow. The edge is an overlay inside the box, over full-bleed content
+	 * up to z-index 1.
+	 */
+	.palta-card[data-variant='surface'] {
+		--palta-table-surface: var(--palta-color-surface-panel);
+
+		overflow: clip;
 		border-radius: var(--palta-radius-lg);
 		background-color: var(--palta-color-surface-panel);
 		box-shadow: var(--palta-shadow-card-drop);
 	}
 
-	.palta-card::after {
+	.palta-card[data-variant='surface']::after {
 		content: '';
 		position: absolute;
 		inset: 0;
@@ -27,16 +31,24 @@
 		pointer-events: none;
 	}
 
-	.palta-card > .palta-card-section + .palta-card-section,
-	.palta-card > * + .palta-card-footer {
+	.palta-card[data-variant='surface'] > .palta-card-section + .palta-card-section,
+	.palta-card[data-variant='surface'] > * + .palta-card-footer {
 		border-block-start: 1px solid var(--palta-color-border-subtle);
 	}
 
+	/*
+	 * The actions rise 3px, so beside the text they center on the title's first line. Rows are 3px
+	 * further apart than columns, so under the text the actions start 12px under it and end the header.
+	 */
 	.palta-card-header {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: flex-start;
-		gap: var(--palta-space-3);
+		gap: calc(var(--palta-space-3) + (var(--palta-control-sm) - var(--palta-leading-heading)) / 2)
+			var(--palta-space-3);
+	}
+
+	.palta-card[data-variant='surface'] > .palta-card-header {
 		padding: var(--palta-space-4);
 	}
 
@@ -48,12 +60,11 @@
 		min-inline-size: 0;
 	}
 
-	/* Centered on the title's line. */
 	.palta-card-header-actions {
 		display: flex;
 		flex: none;
 		gap: var(--palta-space-2);
-		margin-block: calc((var(--palta-leading-heading) - var(--palta-control-sm)) / 2);
+		margin-block-start: calc((var(--palta-leading-heading) - var(--palta-control-sm)) / 2);
 	}
 
 	.palta-card-title {
@@ -76,16 +87,18 @@
 		line-height: var(--palta-leading-small);
 	}
 
-	.palta-card-section[data-padding='md'] {
+	.palta-card[data-variant='surface'] > .palta-card-section[data-padding='md'] {
 		padding: var(--palta-space-4);
 	}
 
 	/* The header runs into the section under it. */
-	.palta-card > .palta-card-header + .palta-card-section[data-padding='md'] {
+	.palta-card[data-variant='surface']
+		> .palta-card-header
+		+ .palta-card-section[data-padding='md'] {
 		padding-block-start: 0;
 	}
 
-	.palta-card-section[data-padding='list'] {
+	.palta-card[data-variant='surface'] > .palta-card-section[data-padding='list'] {
 		padding: var(--palta-space-1);
 	}
 
@@ -95,11 +108,14 @@
 		align-items: center;
 		justify-content: flex-end;
 		gap: var(--palta-space-2);
-		padding-block: var(--palta-space-3);
-		padding-inline: var(--palta-space-4);
 		color: var(--palta-color-content-tertiary);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
+	}
+
+	.palta-card[data-variant='surface'] > .palta-card-footer {
+		padding-block: var(--palta-space-3);
+		padding-inline: var(--palta-space-4);
 	}
 
 	/*
@@ -245,12 +261,16 @@
 	}
 
 	/* The first and last rows take the card's corners. */
-	.palta-card > .palta-card-section:first-child > .palta-card-row:first-child {
+	.palta-card[data-variant='surface']
+		> .palta-card-section:first-child
+		> .palta-card-row:first-child {
 		border-start-start-radius: var(--palta-radius-lg);
 		border-start-end-radius: var(--palta-radius-lg);
 	}
 
-	.palta-card > .palta-card-section:last-child > .palta-card-row:last-child {
+	.palta-card[data-variant='surface']
+		> .palta-card-section:last-child
+		> .palta-card-row:last-child {
 		border-end-start-radius: var(--palta-radius-lg);
 		border-end-end-radius: var(--palta-radius-lg);
 	}
@@ -282,9 +302,54 @@
 		opacity: 0;
 	}
 
+	/*
+	 * A flat card is a heading and space: its parts 24px apart, with no inset and no rules. Rows keep
+	 * an 8px inset and reach 8px past the card on both sides, so their text starts on the heading's
+	 * edge and a link row's fill and ring have room around it. The first and last rows' block padding
+	 * sits outside the section, so the first row's text starts 24px under the part above.
+	 */
+	.palta-card[data-variant='flat'] {
+		display: flex;
+		flex-direction: column;
+		gap: var(--palta-space-6);
+	}
+
+	/*
+	 * A default-size ListRow's text starts on the heading's edge, its first title 24px under the part
+	 * above, and its last row's text ends on the card's bottom.
+	 */
+	.palta-card[data-variant='flat'] > .palta-card-section[data-padding='list'] {
+		margin-block: calc((var(--palta-leading-body) - var(--palta-row-h)) / 2);
+		margin-inline: calc(-1 * var(--palta-space-3));
+	}
+
+	.palta-card[data-variant='flat'] > .palta-card-section > .palta-card-row {
+		margin-inline: calc(-1 * var(--palta-space-2));
+		padding-inline: var(--palta-space-2);
+	}
+
+	.palta-card[data-variant='flat']
+		> .palta-card-section
+		> .palta-card-row
+		+ .palta-card-row::before {
+		inset-inline: var(--palta-space-2);
+	}
+
+	.palta-card[data-variant='flat'] > .palta-card-section > .palta-card-row[data-kind='link'] {
+		border-radius: var(--palta-radius-md);
+	}
+
+	.palta-card[data-variant='flat'] > .palta-card-section > .palta-card-row:first-child {
+		margin-block-start: calc(var(--palta-space-1) * -2.5);
+	}
+
+	.palta-card[data-variant='flat'] > .palta-card-section > .palta-card-row:last-child {
+		margin-block-end: calc(var(--palta-space-1) * -2.5);
+	}
+
 	/* Box shadows drop out in forced colors, so the edge becomes a border. */
 	@media (forced-colors: active) {
-		.palta-card::after {
+		.palta-card[data-variant='surface']::after {
 			border: 1px solid CanvasText;
 		}
 	}

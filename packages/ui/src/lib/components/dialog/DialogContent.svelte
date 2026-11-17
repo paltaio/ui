@@ -77,7 +77,7 @@ the theme, font, and direction of its ancestors.
 
 	const root = getDialogRoot('Dialog.Content');
 	setOverlayHost(() => ref);
-	setTableVariant('plain');
+	setTableVariant(() => 'plain');
 
 	type Phase = 'open' | 'closing' | 'closed';
 
