@@ -166,6 +166,56 @@ The list draws no rule beside the tabs. Draw one on the element around it, such 
 }
 ```
 
+## Counts and dots
+
+A tab can show how many items its panel holds, or a dot when something in it is new:
+
+```svelte
+<Tabs.Root bind:value={tab}>
+	<Tabs.List aria-label="Run history">
+		<Tabs.Trigger value="runs" count={runs.length}>Runs</Tabs.Trigger>
+		<Tabs.Trigger value="queue" count={queued} markLabel={`${queued} waiting`}>Queue</Tabs.Trigger>
+		<Tabs.Trigger value="logs" dot={logsNew}>Logs</Tabs.Trigger>
+	</Tabs.List>
+	...
+</Tabs.Root>
+```
+
+- The count follows the label in the `Config` locale's digits, with tabular figures. Above `max`, 99 by default, it shows "99+".
+- The count is part of the tab's name, after the label: "Runs, 12". The name holds the real number, so a tab showing "99+" is read "Runs, 1,204". `markLabel` replaces the number in the name when the number alone does not say what it counts: "Queue, 3 waiting". A dot is read as the `tabDot` message, "New", or as `markLabel`. A change to the count is not announced; announce what matters in a status region of your own.
+- A count under 1, not finite or `undefined` shows nothing and adds nothing to the name. While a count loads, pass `undefined`: the tab widens once when it arrives.
+- A count wins over a dot, so `count={unread} dot={changed}` shows one of them.
+- Clear a dot or change a count in `onValueChange`, in the same update as the selection, so the indicator slides to the tab at its new size. A size change that lands while the indicator slides moves it to the tab at once.
+- A disabled tab keeps its count, in the disabled color, and never shows its dot.
+- The count is `--palta-color-content-tertiary` on an idle `line` or `segmented` tab, and `--palta-color-content-secondary` on an idle `glide` tab, the selected tab and a hovered one. It sits 8px after the label and never changes the tab's height. In a vertical list counts line up at the end of the column.
+- On a closable tab the count sits between the label and the close mark, and a long label is cut before the count is.
+
+A trigger rendered from `child` also gets `countMark`, set while a count or a dot shows. Render it inside your element, after the label:
+
+```svelte
+<Tabs.Trigger value="runs" count={runs.length}>
+	{#snippet child({ props, countMark })}
+		<Button {...props} variant="ghost">Runs{@render countMark?.()}</Button>
+	{/snippet}
+</Tabs.Trigger>
+```
+
+A tab whose panel has nothing to show is kept, left out or disabled, by the reason:
+
+- Kept, with no count: the panel can hold items and holds none now, such as a Failed tab of a run with no failures. Pass `count={0}`, or leave it out, and say so in the panel. The row keeps its shape as the data changes, and a link to the tab keeps working.
+
+  ```svelte
+  <Tabs.Trigger value="failed" count={failed.length}>Failed</Tabs.Trigger>
+  ...
+  <Tabs.Content value="failed">
+  	{#if failed.length === 0}<p>No failed runs.</p>{/if}
+  </Tabs.Content>
+  ```
+
+- Left out: the tab cannot apply to what the page shows, such as Artifacts for a run that finished with none. Leave out its `Tabs.Trigger` and `Tabs.Content`, and when it was the selected tab, select another in the same update; while `value` names no tab, the indicator hides.
+
+- Disabled: the panel holds something the reader may not open now, for a permission or a prerequisite, such as Metrics before a monitoring agent is installed. Say why where the reader can find it, such as in the first panel. The arrow keys skip a disabled tab, and its text is exempt from contrast rules, so keep it for these cases, not for a panel with no items.
+
 ## Selected tab in the URL hash
 
 The app can keep the selected tab in the URL hash, so a link, a reload or Back opens the same tab:
@@ -260,15 +310,19 @@ A horizontal `line` or `glide` list renders in a bar that fills the width of its
 
 ## Tabs.Trigger
 
-| Prop       | Type                              | Default | Notes                                                                                           |
-| ---------- | --------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `value`    | `string`                          |         | Required. The `value` of the panel it selects                                                   |
-| `disabled` | `boolean`                         | `false` | Skipped by the arrow keys and not selected by a click                                           |
-| `closable` | `boolean`                         | `false` | Shows a close mark; Delete, Backspace, the mark and the middle button ask `onClose` to close it |
-| `child`    | `Snippet<[{ props, closeMark }]>` |         | Renders your own element; spread `props` onto it. Other attributes go unused                    |
-| `ref`      | `HTMLElement`                     |         | Bindable. The trigger element, with or without `child`                                          |
+| Prop        | Type                                         | Default | Notes                                                                                           |
+| ----------- | -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `value`     | `string`                                     |         | Required. The `value` of the panel it selects                                                   |
+| `disabled`  | `boolean`                                    | `false` | Skipped by the arrow keys and not selected by a click                                           |
+| `closable`  | `boolean`                                    | `false` | Shows a close mark; Delete, Backspace, the mark and the middle button ask `onClose` to close it |
+| `count`     | `number`                                     |         | Items in the panel, shown after the label. Nothing below 1                                      |
+| `max`       | `number`                                     | `99`    | The largest count shown; above it the tab shows "99+"                                           |
+| `dot`       | `boolean`                                    | `false` | A dot after the label. Ignored while a count shows, and on a disabled tab                       |
+| `markLabel` | `string`                                     |         | Read after the label in place of the number or "New", such as "3 waiting"                       |
+| `child`     | `Snippet<[{ props, countMark, closeMark }]>` |         | Renders your own element; spread `props` onto it. Other attributes go unused                    |
+| `ref`       | `HTMLElement`                                |         | Bindable. The trigger element, with or without `child`                                          |
 
-`props` holds `id`, `role`, `aria-selected`, `aria-controls`, `tabindex`, `disabled`, `data-state`, `data-disabled`, `data-closable`, `aria-keyshortcuts`, `aria-actions`, and an attachment that adds the click, key, mouse and pointer listeners. Your element keeps its own event handlers. Spread `props` onto a `<button>`, or a component that renders one, so Enter and Space work. `closeMark` is the close mark while the tab is closable, and `undefined` otherwise.
+`props` holds `id`, `role`, `aria-selected`, `aria-controls`, `tabindex`, `disabled`, `data-state`, `data-disabled`, `data-closable`, `aria-keyshortcuts`, `aria-actions`, and an attachment that adds the click, key, mouse and pointer listeners. Your element keeps its own event handlers. Spread `props` onto a `<button>`, or a component that renders one, so Enter and Space work. `countMark` is the count or the dot with the words for the tab's name while one shows, and `undefined` otherwise. `closeMark` is the close mark while the tab is closable, and `undefined` otherwise.
 
 `closable` works only with `onClose` on the root, and has no effect on a disabled tab or in a `segmented` list. In development, `closable` without `onClose` on the root, or in a `segmented` list, warns once. A closable default trigger's label is one line, cut with an ellipsis once the trigger reaches `--palta-tabs-trigger-max`, 192px by default; its name keeps the whole text. An element from `child` gets no maximum width or ellipsis; the app styles its own label.
 
@@ -299,7 +353,7 @@ Attributes it does not name go to the panel `<div>`, except `id`, `role`, `tabin
 - Pressing another tab in `glide` reaches the pill a few pixels toward it. Releasing on the tab selects it; Escape, or a release elsewhere, takes the pill back. The keys select without the reach, and the tab that takes focus slides to the middle.
 - The timing of `glide` follows `--palta-duration-moderate`. `duration` replaces it and scales the pill and the slide alike, and the curves keep their shape. Under reduced motion the pill and the row move at once, and a press does not reach.
 - A `glide` track shows no scrollbar. Touch and a trackpad still scroll it, as does the wheel in a vertical list and Shift with the wheel in a horizontal one.
-- When the list or a tab changes size, from a resized container, a font that loads, or a label that changes, the indicator moves to the tab at once; in `glide`, a slide under way goes on to the tab's new place. Under reduced motion it always moves at once. It is out of the flow, so it moves no tab and no panel, and the first render shows it in place.
+- When the list or a tab changes size, from a resized container, a font that loads, or a label or a count that changes, the indicator moves to the tab at once; in `glide`, a slide under way goes on to the tab's new place. Under reduced motion it always moves at once. It is out of the flow, so it moves no tab and no panel, and the first render shows it in place.
 - Delete or Backspace on a focused closable tab asks to close it. With Alt, Control, or Meta held, the keys are left to the browser.
 - A click or a tap on a tab's close mark asks to close it, without selecting the tab or moving focus.
 - The middle button pressed and released on a closable tab asks to close it; pressed on one tab and released elsewhere, it closes nothing. A closable tab cancels the middle button's autoscroll and paste.
@@ -314,7 +368,7 @@ Attributes it does not name go to the panel `<div>`, except `id`, `role`, `tabin
 
 The parts follow the WAI-ARIA Tabs pattern. The list has `role="tablist"`, and `aria-orientation="vertical"` when vertical; give it an `aria-label` that names what the tabs switch. Each trigger has `role="tab"`, `aria-selected`, and `aria-controls` pointing at its panel while the panel is in the DOM. Each panel has `role="tabpanel"` and `aria-labelledby` pointing at its tab, which names it. The ids come from the root and the encoded `value`, so a value may hold spaces.
 
-A badge or a mark in a trigger is part of the tab's name. Give a count hidden text that says what it counts, such as "3 events", and give a status dot hidden text that names the state, since its color alone says nothing to a screen reader.
+A count or a dot from `count` or `dot` is hidden from assistive technology and read through hidden text after the label (Counts and dots). Any other badge or mark you put in a trigger is part of the tab's name: give a count hidden text that says what it counts, such as "3 events", and give a status dot hidden text that names the state, since its color alone says nothing to a screen reader.
 
 Disabled tabs have the `disabled` attribute. They stay in the list for screen readers, which announce them as unavailable.
 
@@ -322,9 +376,9 @@ Tab text is `--palta-color-content-secondary`, and the primary text color when s
 
 Keyboard focus draws the focus ring 2px inside the edge of a `segmented` or `glide` tab, and of a Button in `end`. In a `line` list the ring is drawn 2px inside a box on the tab's `::before`, which stops 4px short of the tab's top and bottom, clear of the line; in a vertical `line` list the box also stops 4px short of the line at the start. The tab's layout does not change. A tab rendered from `child` draws the ring 2px inside its own edge, in every variant. A focused panel has the ring 2px inside its edge.
 
-In forced colors a segmented list and a `glide` track have a `CanvasText` edge, the selected tab in either is `Highlight` with `HighlightText`, a disabled selected tab is `GrayText`, the line under or beside a selected `line` tab is `Highlight`, and the focus ring is `CanvasText`, or `HighlightText` on a selected segmented or `glide` tab. A close mark takes the tab's text color, and the mark under the pointer has a 1px edge.
+In forced colors a segmented list and a `glide` track have a `CanvasText` edge, the selected tab in either is `Highlight` with `HighlightText`, a disabled selected tab is `GrayText`, the line under or beside a selected `line` tab is `Highlight`, and the focus ring is `CanvasText`, or `HighlightText` on a selected segmented or `glide` tab. A count, a dot and a close mark take the tab's text color, and the close mark under the pointer has a 1px edge.
 
-A tab's children are presentational, so the close mark is hidden from assistive technology and takes no focus. A closable tab has `aria-keyshortcuts="Delete"`. While the selected tab is closable, a visually hidden button after the tab list closes it. Tab skips it; screen readers reach it by swiping and in browse mode. Its name is the `closeTab` message, "Close {tab}", with the selected tab's name in place of `{tab}`. The selected tab's `aria-actions` names it, which screen readers that support the attribute announce on the tab.
+A tab's children are presentational, so the close mark is hidden from assistive technology and takes no focus. A closable tab has `aria-keyshortcuts="Delete"`. While the selected tab is closable, a visually hidden button after the tab list closes it. Tab skips it; screen readers reach it by swiping and in browse mode. Its name is the `closeTab` message, "Close {tab}", with the selected tab's label in place of `{tab}`, without its count or dot. A trigger from `child` gives its whole name. The selected tab's `aria-actions` names it, which screen readers that support the attribute announce on the tab.
 
 The close mark is `--palta-color-content-tertiary`, at least 3:1 on every surface, on the `glide` track and on its pill. Its target reaches the tab's end edge and is at least 24px either way.
 
@@ -334,7 +388,8 @@ The close mark is `--palta-color-content-tertiary`, at least 3:1 on every surfac
 - List: `data-slot="tabs-list"`, `data-variant`, `data-size`, `data-orientation`.
 - Indicator: `data-slot="tabs-indicator"`, and `data-instant` before its first placement and from a jump to its tab without sliding, as on a resize, until the selected tab changes.
 - Bar, around a horizontal `line` or `glide` list: `data-slot="tabs-bar"`, the list's `data-variant`, and `data-end` while `end` is set; the end content: `data-slot="tabs-end"`.
-- Trigger: `data-state` (`active` or `inactive`), `data-disabled`, `data-closable`; the default `<button>` has `data-slot="tabs-trigger"`; in a `line` list it draws the focus ring on its `::before`. A closable default trigger holds its children in `data-slot="tabs-label"`, then the mark, `data-slot="tabs-close"`.
+- Trigger: `data-state` (`active` or `inactive`), `data-disabled`, `data-closable`; the default `<button>` has `data-slot="tabs-trigger"`; in a `line` list it draws the focus ring on its `::before`. A closable default trigger holds its children in `data-slot="tabs-label"`, then the count or dot, then the mark, `data-slot="tabs-close"`.
+- Count or dot: `data-slot="tabs-mark"` with `data-mark` (`count` or `dot`), holding a `CountBadge` or a `CountDot`, and after it the hidden words, `data-slot="tabs-mark-text"`.
 - Close button for screen readers: `data-slot="tabs-close-button"`.
 - `--palta-tabs-trigger-max` on the root: the widest a closable default trigger grows.
 - Content: `data-slot="tabs-content"`, `data-state`. A `display` set on a panel does not show it while another tab is selected.

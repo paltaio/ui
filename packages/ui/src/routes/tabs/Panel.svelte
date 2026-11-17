@@ -9,13 +9,15 @@ lays out the tab list and any buttons in one row over a divider.
 	interface Props {
 		/** Narrows the box and fits its height to the content. */
 		narrow?: boolean;
+		/** Fills the width it is given and fits its height to the content. */
+		fill?: boolean;
 		children: Snippet;
 	}
 
-	let { narrow = false, children }: Props = $props();
+	let { narrow = false, fill = false, children }: Props = $props();
 </script>
 
-<div class={['panel', narrow && 'narrow']}>
+<div class={['panel', narrow && 'narrow', fill && 'fill']}>
 	{@render children()}
 </div>
 
@@ -31,6 +33,11 @@ lays out the tab list and any buttons in one row over a divider.
 
 	.panel.narrow {
 		inline-size: min(100%, calc(var(--palta-space-12) * 6));
+		block-size: auto;
+	}
+
+	.panel.fill {
+		inline-size: 100%;
 		block-size: auto;
 	}
 

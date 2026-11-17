@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { frames } from './animation.js';
-import { openForced, still } from './forced-colors.js';
+import { frames, waitForStillPage } from './animation.js';
+import { openForced, probe, still } from './forced-colors.js';
 import { example, open } from './gallery.js';
 import { boxes, center, rect, sameBox, within, type Box, type Point } from './geometry.js';
 import { click, outerScroll, press, record, type Frame } from './motion.js';
@@ -10,6 +10,12 @@ import { pixels, tokenColor, tokenDuration } from './tokens.js';
 const tablist = (page: Page, name: string) => page.getByRole('tablist', { name, exact: true });
 const tab = (list: Locator, name: string) => list.getByRole('tab', { name, exact: true });
 const indicatorOf = (list: Locator) => list.locator('[data-slot="tabs-indicator"]');
+/** The tab whose name starts with `label`, as a tab with a count or a dot is named. */
+const labeled = (list: Locator, label: string) =>
+	list.getByRole('tab', { name: new RegExp(`^${label}\\b`) });
+/** The count or the dot after the label of a tab. */
+const countMarkOf = (target: Locator, part: 'count-badge' | 'count-dot') =>
+	target.locator(`[data-slot="tabs-mark"] [data-slot="${part}"]`);
 const viewportOf = (list: Locator) =>
 	list.locator('xpath=ancestor::*[@data-slot="scroll-area-viewport"][1]');
 
@@ -456,6 +462,64 @@ test.describe('forced colors', () => {
 				`${list}: selected and not are the same pixels`
 			).toBe(false);
 		}
+	});
+
+	test('a count on a selected segmented tab and a dot on a selected glide tab are HighlightText', async ({
+		page
+	}) => {
+		await openForced(page, '/tabs');
+		const region = example(page, 'Counts');
+		const highlightText = (await probe(page, 'forced-color-adjust: none; color: HighlightText'))
+			.color;
+
+		const issues = region.getByRole('tablist', { name: 'Issues', exact: true });
+		const openIssues = labeled(issues, 'Open');
+		await openIssues.click();
+		await expect(openIssues).toHaveAttribute('aria-selected', 'true');
+		const count = countMarkOf(openIssues, 'count-badge');
+		await expect(count).toBeVisible();
+		// The selected tab's color transitions; the colors are read once it rests.
+		await waitForStillPage(page);
+		expect(await count.evaluate((el) => getComputedStyle(el).color)).toBe(highlightText);
+
+		const glide = region.getByRole('tablist', { name: 'Run history, glide', exact: true });
+		const logs = labeled(glide, 'Logs');
+		await logs.click();
+		await expect(logs).toHaveAttribute('aria-selected', 'true');
+		await region.getByRole('button', { name: 'New output', exact: true }).click();
+		const dot = countMarkOf(logs, 'count-dot');
+		await expect(dot).toBeVisible();
+		await waitForStillPage(page);
+		expect(await dot.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(highlightText);
+	});
+
+	test('a dot on a line tab, idle or selected, in a column and on an idle glide tab is ButtonText', async ({
+		page
+	}) => {
+		await openForced(page, '/tabs');
+		const buttonText = (await probe(page, 'forced-color-adjust: none; color: ButtonText')).color;
+		const region = example(page, 'Counts');
+		const dotOf = (list: Locator, name: string) => countMarkOf(labeled(list, name), 'count-dot');
+		const line = region.getByRole('tablist', { name: 'Run history', exact: true }).first();
+		const glide = region.getByRole('tablist', { name: 'Run history, glide', exact: true });
+		const column = tablist(page, 'People');
+		/** The dot's fill once nothing on the page moves and the pointer is off the tabs. */
+		const fill = async (dot: Locator) => {
+			await expect(dot).toBeVisible();
+			await page.mouse.move(0, 0);
+			await waitForStillPage(page);
+			return dot.evaluate((el) => getComputedStyle(el).backgroundColor);
+		};
+
+		expect(await fill(dotOf(line, 'Logs')), 'idle line tab').toBe(buttonText);
+		expect(await fill(dotOf(glide, 'Logs')), 'idle glide tab').toBe(buttonText);
+		expect(await fill(dotOf(column, 'Requests')), 'idle tab in a column').toBe(buttonText);
+
+		const logs = labeled(line, 'Logs');
+		await logs.click();
+		await expect(logs).toHaveAttribute('aria-selected', 'true');
+		await region.getByRole('button', { name: 'New output', exact: true }).click();
+		expect(await fill(dotOf(line, 'Logs')), 'selected line tab').toBe(buttonText);
 	});
 });
 

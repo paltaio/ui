@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { NavTabs, PageHeader, type NavTabsItem } from '#lib';
+	import { Button, NavTabs, PageHeader, Switch, type NavTabsItem } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 
@@ -26,6 +26,26 @@
 
 	let peoplePage = $state('#members');
 	let projectPage = $state('#logs');
+	const worker = $state({ page: '#overview', runs: 12, logsNew: true, webhooks: true });
+
+	const workerItems: NavTabsItem[] = $derived([
+		{ href: '#overview', label: 'Overview' },
+		{ href: '#runs', label: 'Runs', count: worker.runs },
+		{ href: '#sessions', label: 'Sessions', count: 3, markLabel: '3 open' },
+		{ href: '#logs', label: 'Logs', dot: worker.logsNew },
+		{ href: '#deliveries', label: 'Deliveries', count: 0 },
+		...(worker.webhooks ? [{ href: '#webhooks', label: 'Webhooks', count: 1204 }] : [])
+	]);
+
+	function showWorker(href: string) {
+		worker.page = href;
+		if (href === '#logs') worker.logsNew = false;
+	}
+
+	function setWebhooks(on: boolean) {
+		worker.webhooks = on;
+		if (!on && worker.page === '#webhooks') worker.page = '#overview';
+	}
 
 	/**
 	 * Stands in for an app's router: a plain primary click on a link in the row shows its page in
@@ -70,6 +90,24 @@
 			/>
 		</div>
 	</Example>
+
+	<Example title="Counts">
+		<div class="column">
+			<NavTabs
+				label="Worker"
+				items={workerItems}
+				current={worker.page}
+				onclick={route(showWorker)}
+			/>
+			<div class="options">
+				<Button size="sm" onclick={() => (worker.runs += 1)}>New run</Button>
+				<label class="option">
+					<Switch size="sm" checked={worker.webhooks} onCheckedChange={setWebhooks} />
+					Sends webhooks
+				</label>
+			</div>
+		</div>
+	</Example>
 </ComponentPage>
 
 <style>
@@ -93,6 +131,22 @@
 	.summary {
 		margin: 0;
 		padding-inline: var(--palta-page-header-inset, var(--palta-space-5));
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.options {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--palta-space-3);
+	}
+
+	.option {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--palta-space-2);
 		color: var(--palta-color-content-secondary);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);

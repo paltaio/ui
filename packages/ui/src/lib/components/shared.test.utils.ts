@@ -16,6 +16,16 @@ export async function press(locator: Locator, x = 0.5, y = 0.5) {
 	await commands.mouse({ button: 'up' });
 }
 
+/** Text with the characters a regular expression gives a meaning escaped, to match as it is. */
+export const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The name of a tab or link labeled `label` that reads `words` after it. The words are a box apart
+ * from the label, so an engine may put a space before their comma.
+ */
+export const named = (label: string, words: string) =>
+	new RegExp(`^${literal(label)} ?, ${literal(words)}$`);
+
 /** The element of a part, by its `data-slot`, inside the page. */
 export function slot(name: string) {
 	const node = document.querySelector<HTMLElement>(`[data-slot="${name}"]`);

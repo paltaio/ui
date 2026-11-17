@@ -3,6 +3,9 @@
 	import { iconDownload } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import ClosableCountsExample from './ClosableCountsExample.svelte';
+	import CountsExample from './CountsExample.svelte';
+	import EmptyTabsExample from './EmptyTabsExample.svelte';
 	import GlideExample from './GlideExample.svelte';
 	import Panel from './Panel.svelte';
 	import PanelExample from './PanelExample.svelte';
@@ -11,6 +14,7 @@
 
 	let range = $state('week');
 	let host = $state('web-01');
+	let people = $state('members');
 
 	const ranges = [
 		{ value: 'day', label: 'Day', deployments: 4, failed: 0 },
@@ -127,6 +131,48 @@
 			<GlideExample />
 		</Example>
 
+		<Example title="Counts">
+			<CountsExample />
+		</Example>
+
+		<Example title="Counts in a column">
+			<Tabs.Root bind:value={people} orientation="vertical" class="people">
+				<Tabs.List size="sm" aria-label="People">
+					<Tabs.Trigger value="members" count={24}>Members</Tabs.Trigger>
+					<Tabs.Trigger value="owners" count={1}>Owners</Tabs.Trigger>
+					<Tabs.Trigger value="invitations" count={3}>Invitations</Tabs.Trigger>
+					<Tabs.Trigger value="requests" dot>Requests</Tabs.Trigger>
+					<Tabs.Trigger value="service" count={2} disabled>Service accounts</Tabs.Trigger>
+					<Tabs.Trigger value="removed" count={0}>Removed</Tabs.Trigger>
+				</Tabs.List>
+				<Tabs.Content value="members">
+					<p class="summary">
+						People who can open this workspace. Service accounts are listed for admins only.
+					</p>
+				</Tabs.Content>
+				<Tabs.Content value="owners">
+					<p class="summary">People who can delete this workspace.</p>
+				</Tabs.Content>
+				<Tabs.Content value="invitations">
+					<p class="summary">Invitations sent and not accepted yet.</p>
+				</Tabs.Content>
+				<Tabs.Content value="requests">
+					<p class="summary">People who asked to join.</p>
+				</Tabs.Content>
+				<Tabs.Content value="removed">
+					<p class="summary">No one was removed.</p>
+				</Tabs.Content>
+			</Tabs.Root>
+		</Example>
+
+		<Example title="Counts on closable tabs">
+			<ClosableCountsExample />
+		</Example>
+
+		<Example title="Empty tabs">
+			<EmptyTabsExample />
+		</Example>
+
 		<Example title="Terminals">
 			<TerminalsExample />
 		</Example>
@@ -151,6 +197,11 @@
 	}
 
 	.row {
+		inline-size: 100%;
+	}
+
+	.examples :global(.people) {
+		gap: var(--palta-space-3);
 		inline-size: 100%;
 	}
 

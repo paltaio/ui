@@ -6,6 +6,7 @@ tab order. The row wraps when it runs out of room. Renders nothing without items
 -->
 <script lang="ts">
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import TabMark from '../tabs/TabMark.svelte';
 	import type { NavTabsItem } from './types.js';
 	import '../tabs/tab.css';
 	import './nav-tabs.css';
@@ -41,7 +42,14 @@ tab order. The row wraps when it runs out of room. Renders nothing without items
 						href={item.href}
 						aria-current={item.href === current ? 'page' : undefined}
 					>
-						<span class="palta-nav-tabs-label" data-slot="nav-tabs-label">{item.label}</span>
+						<span class="palta-nav-tabs-label" data-slot="nav-tabs-label">{item.label}</span
+						><TabMark
+							count={item.count}
+							max={item.max}
+							dot={item.dot}
+							label={item.markLabel}
+							prefix="nav-tabs"
+						/>
 					</a>
 				</li>
 			{/each}

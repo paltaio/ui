@@ -6,6 +6,13 @@
 	import type { ButtonVariant } from '../button/context.js';
 	import type { TabsActivation, TabsOrientation, TabsVariant } from './types.js';
 
+	interface TabMarks {
+		count?: number;
+		max?: number;
+		dot?: boolean;
+		markLabel?: string;
+	}
+
 	let {
 		value = $bindable('files'),
 		onValueChange,
@@ -36,7 +43,12 @@
 		choose,
 		moveFocus = false,
 		unhandled = false,
-		closeTab
+		closeTab,
+		tabDot,
+		marks,
+		labels,
+		locale,
+		surface
 	}: {
 		value?: string;
 		onValueChange?: (value: string) => void;
@@ -91,6 +103,16 @@
 		unhandled?: boolean;
 		/** The `closeTab` message. */
 		closeTab?: string;
+		/** The `tabDot` message. */
+		tabDot?: string;
+		/** The count, dot and their words of each tab, by value. */
+		marks?: Record<string, TabMarks>;
+		/** Labels that replace those of the tabs with these values. */
+		labels?: Record<string, string>;
+		/** The `Config` locale. */
+		locale?: string;
+		/** The fill behind the tabs, such as a surface token. */
+		surface?: string;
 	} = $props();
 
 	let count = 0;
@@ -154,8 +176,9 @@
 	{dir}
 	style:inline-size={width ?? (many ? 'calc(var(--palta-space-12) * 5)' : undefined)}
 	style:--palta-text-body={textSize}
+	style:background-color={surface}
 >
-	<Config messages={closeTab === undefined ? undefined : { closeTab }}>
+	<Config {locale} messages={{ closeTab, tabDot }}>
 		<Tabs.Root
 			bind:value
 			{onValueChange}
@@ -175,9 +198,9 @@
 			>
 				{#each tabs as tab (tab.value)}
 					{#if button && tab.value === 'terminal'}
-						<Tabs.Trigger value={tab.value}>
-							{#snippet child({ props })}
-								<Button {...props} variant="ghost">{tab.label}</Button>
+						<Tabs.Trigger value={tab.value} {...marks?.[tab.value]}>
+							{#snippet child({ props, countMark })}
+								<Button {...props} variant="ghost">{tab.label}{@render countMark?.()}</Button>
 							{/snippet}
 						</Tabs.Trigger>
 					{:else}
@@ -186,8 +209,9 @@
 							disabled={tab.value === disabled}
 							closable={tab.closable}
 							class={stretch ? 'stretch' : undefined}
+							{...marks?.[tab.value]}
 						>
-							{tab.label}
+							{labels?.[tab.value] ?? tab.label}
 						</Tabs.Trigger>
 					{/if}
 				{/each}

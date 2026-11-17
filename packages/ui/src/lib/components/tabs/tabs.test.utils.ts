@@ -1,7 +1,11 @@
 import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { literal } from '../shared.test.utils.js';
 
-export const tab = (name: string) => page.getByRole('tab', { name });
+/** A tab by its label, alone or followed by the words of a count or a dot. */
+export const tab = (name: string) =>
+	page.getByRole('tab', { name: new RegExp(`^${literal(name)}(?: ?,.*)?$`) });
+
 export const list = () => page.getByRole('tablist');
 export const state = () => page.getByTestId('state');
 
@@ -49,5 +53,22 @@ export function offset(name: string, line: boolean) {
 export const expectUnder = (name: string) => expect.poll(() => offset(name, true)).toBeLessThan(1);
 export const expectOn = (name: string) => expect.poll(() => offset(name, false)).toBeLessThan(1);
 
+/**
+ * Waits for the glide pill's edges, which the list writes as pixels from its start, to rest on the
+ * tab. The pill is one element as long as the track, so its box says nothing of where it is.
+ */
+export async function expectPillOn(name: string) {
+	const node = tab(name).element() as HTMLElement;
+	const edges = () =>
+		['start', 'end'].map((edge) =>
+			parseFloat(getComputedStyle(indicator()).getPropertyValue(`--palta-tabs-pill-${edge}`))
+		);
+	await expect.poll(edges).toEqual([node.offsetLeft, node.offsetLeft + node.offsetWidth]);
+}
+
 /** The transitions running on the indicator. */
 export const transitions = () => indicator().getAnimations() as CSSTransition[];
+
+/** The count or dot after a tab's label, or null while it shows neither. */
+export const tabMark = (name: string) =>
+	tab(name).element().querySelector<HTMLElement>('[data-slot="tabs-mark"]');

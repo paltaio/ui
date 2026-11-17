@@ -3,11 +3,14 @@ import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { frame } from '../shared.test.utils.js';
-import { resolve } from '../style.test.utils.js';
+import { defaultMessages } from '../../config/messages.js';
+import { formatCount } from '../../format/count.js';
+import { frame, named, parkMouse } from '../shared.test.utils.js';
+import { near, resolve } from '../style.test.utils.js';
 import {
 	closeButton,
 	expectOn,
+	expectPillOn,
 	expectUnder,
 	indicator,
 	list,
@@ -17,6 +20,7 @@ import {
 	state,
 	tab,
 	tabIn,
+	tabMark,
 	transitions
 } from './tabs.test.utils.js';
 import TabsHarness from './TabsHarness.test.svelte';
@@ -391,25 +395,237 @@ test('unmounting disconnects every observer it started', async () => {
 	expect(new Set(stopped.mock.contexts)).toEqual(new Set(mutations.mock.contexts));
 });
 
-test('both variants have no axe violations, contrast included, in every theme', async () => {
-	for (const theme of modifiers.theme.contexts) {
-		for (const variant of ['line', 'segmented'] as const) {
-			const { container, unmount } = await render(TabsHarness, {
-				theme,
-				variant,
-				disabled: 'event log'
-			});
-			if (variant === 'line') await expectUnder('Files');
-			else await expectOn('Files');
-			expect((await axe.run(container)).violations).toEqual([]);
-			for (const node of page.getByRole('tab').elements()) {
-				const contrast = await axe.run(node, { runOnly: ['color-contrast'] });
-				expect(contrast.violations).toEqual([]);
-				expect(contrast.incomplete).toEqual([]);
+test('every variant with counts on selected, idle and disabled tabs has no axe violations, contrast included, in every theme, on the base and the overlay surface', async () => {
+	// The selected tab and the idle one hold counts, and the disabled one keeps its count.
+	const marks = { files: { count: 12 }, terminal: { count: 4 }, 'event log': { count: 3 } };
+	for (const surface of [undefined, 'var(--palta-color-surface-overlay)']) {
+		for (const theme of modifiers.theme.contexts) {
+			for (const variant of ['line', 'segmented', 'glide'] as const) {
+				const { container, unmount } = await render(TabsHarness, {
+					theme,
+					variant,
+					surface,
+					marks,
+					disabled: 'event log'
+				});
+				if (variant === 'line') await expectUnder('Files');
+				else if (variant === 'segmented') await expectOn('Files');
+				// axe reads the pill under every glide tab once its edges rest on Files.
+				else await expectPillOn('Files');
+				await expect
+					.element(tab('Files'))
+					.toHaveAccessibleName(named('Files', formatCount(12, 'en')));
+				// A pointer left over a tab would give its count the hover color.
+				await parkMouse();
+				const what = `${surface ?? 'base'} ${theme} ${variant}`;
+				expect((await axe.run(container)).violations, what).toEqual([]);
+				for (const node of page.getByRole('tab').elements()) {
+					const contrast = await axe.run(node, { runOnly: ['color-contrast'] });
+					expect(contrast.violations, what).toEqual([]);
+					expect(contrast.incomplete, what).toEqual([]);
+				}
+				await unmount();
 			}
-			await unmount();
 		}
 	}
+});
+
+test('a count or a dot is read after the label: the real number in the locale digits, the mark label, or the tabDot message', async () => {
+	const over = (max: number, locale: string) =>
+		defaultMessages.countOver.replace('{count}', formatCount(max, locale));
+	// `shown` is the text the count shows, or null for a dot.
+	const cases = [
+		{ mark: { count: 12 }, shown: formatCount(12, 'en'), words: formatCount(12, 'en') },
+		{ mark: { count: 1204 }, shown: over(99, 'en'), words: formatCount(1204, 'en') },
+		{
+			mark: { count: 1500, max: 9999 },
+			locale: 'de',
+			shown: formatCount(1500, 'de'),
+			words: formatCount(1500, 'de')
+		},
+		{ mark: { count: 3, markLabel: '3 waiting' }, shown: formatCount(3, 'en'), words: '3 waiting' },
+		{ mark: { dot: true }, shown: null, words: 'Neu' }
+	];
+
+	for (const { mark, locale, shown, words } of cases) {
+		const what = JSON.stringify(mark);
+		const { unmount } = await render(TabsHarness, {
+			locale,
+			tabDot: 'Neu',
+			marks: { files: mark }
+		});
+		await expect.element(tab('Files')).toHaveAccessibleName(named('Files', words));
+		const node = tabMark('Files');
+		const count = node?.querySelector('[data-slot="count-badge"]');
+		const dot = node?.querySelector('[data-slot="count-dot"]');
+		expect(count?.textContent ?? null, what).toBe(shown);
+		expect(dot != null, what).toBe(shown === null);
+		await unmount();
+	}
+});
+
+test('a count under 1, not finite or unset shows no mark and adds nothing to the name, with or without a mark label', async () => {
+	const { rerender } = await render(TabsHarness, { marks: { files: { count: 1 } } });
+	await expect.element(tab('Files')).toHaveAccessibleName(named('Files', formatCount(1, 'en')));
+
+	for (const count of [0, 0.5, NaN, undefined]) {
+		for (const markLabel of [undefined, 'none waiting']) {
+			const what = `count ${count}, label ${markLabel}`;
+			await rerender({ marks: { files: { count, markLabel } } });
+			await expect.element(tab('Files')).toHaveAccessibleName('Files');
+			expect(tabMark('Files'), what).toBeNull();
+			const words = tab('Files').element().querySelector('[data-slot="tabs-mark-text"]');
+			expect(words, what).toBeNull();
+		}
+	}
+});
+
+test('a tab shows one mark: a count over a dot, and on a disabled tab its count but never its dot', async () => {
+	const { rerender } = await render(TabsHarness, {
+		disabled: 'terminal',
+		marks: { files: { count: 3, dot: true }, terminal: { dot: true } }
+	});
+	/** The marks a tab shows, as the slots of the count and the dot. */
+	const shown = (name: string) =>
+		[
+			...tab(name).element().querySelectorAll('[data-slot="count-badge"], [data-slot="count-dot"]')
+		].map((node) => node.getAttribute('data-slot'));
+
+	await expect.element(tab('Files')).toHaveAccessibleName(named('Files', formatCount(3, 'en')));
+	expect(shown('Files')).toEqual(['count-badge']);
+	await expect.element(tab('Terminal')).toHaveAccessibleName('Terminal');
+	expect(shown('Terminal')).toEqual([]);
+
+	await rerender({ marks: { files: { count: 0, dot: true }, terminal: { count: 3 } } });
+	await expect.element(tab('Files')).toHaveAccessibleName(named('Files', defaultMessages.tabDot));
+	expect(shown('Files')).toEqual(['count-dot']);
+	await expect
+		.element(tab('Terminal'))
+		.toHaveAccessibleName(named('Terminal', formatCount(3, 'en')));
+	expect(shown('Terminal')).toEqual(['count-badge']);
+});
+
+test('a count or a dot keeps every tab at its height in every variant, size and orientation, and sits inside its tab on its middle', async () => {
+	const states = [{ count: 5 }, { count: 140 }, { dot: true }, {}];
+	const names = ['Files', 'Terminal', 'Event log'];
+	const heights = () =>
+		page
+			.getByRole('tab')
+			.elements()
+			.map((node) => rect(node).height);
+
+	for (const variant of ['line', 'segmented', 'glide'] as const) {
+		for (const size of ['sm', 'md'] as const) {
+			for (const orientation of ['horizontal', 'vertical'] as const) {
+				const screen = await render(TabsHarness, { variant, size, orientation });
+				const bare = heights();
+				for (const state of states) {
+					const what = `${variant} ${size} ${orientation} ${JSON.stringify(state)}`;
+					await screen.rerender({
+						marks: { files: state, terminal: state, 'event log': state }
+					});
+					expect(heights(), what).toEqual(bare);
+					if (!('count' in state || 'dot' in state)) continue;
+					for (const name of names) {
+						const trigger = rect(tab(name).element());
+						const middle = trigger.top + trigger.height / 2;
+						const node = tabMark(name);
+						expect(node, `${what} ${name}`).not.toBeNull();
+						for (const part of [node!, node!.firstElementChild!]) {
+							const box = rect(part);
+							const label = `${what} ${name} ${part.getAttribute('data-slot')}`;
+							expect(box.height, label).toBeGreaterThan(0);
+							expect(box.left, label).toBeGreaterThanOrEqual(trigger.left - 0.5);
+							expect(box.right, label).toBeLessThanOrEqual(trigger.right + 0.5);
+							expect(box.top, label).toBeGreaterThanOrEqual(trigger.top - 0.5);
+							expect(box.bottom, label).toBeLessThanOrEqual(trigger.bottom + 0.5);
+							near(box.top + box.height / 2, middle, label, 0.5);
+						}
+					}
+				}
+				await screen.unmount();
+			}
+		}
+	}
+});
+
+test('counts with the same number of figures are as wide as each other', async () => {
+	const { rerender } = await render(TabsHarness, { marks: { files: { count: 11 } } });
+	const width = () => {
+		const count = tabMark('Files')?.querySelector('[data-slot="count-badge"]');
+		expect(count).toBeTruthy();
+		return rect(count!).width;
+	};
+	const ones = width();
+	await rerender({ marks: { files: { count: 88 } } });
+	await expect.element(tab('Files')).toHaveAccessibleName(named('Files', formatCount(88, 'en')));
+	expect(width()).toBeCloseTo(ones, 2);
+});
+
+test('hovering an idle segmented tab turns its count to the secondary color', async () => {
+	await render(TabsHarness, { variant: 'segmented', marks: { terminal: { count: 4 } } });
+	const count = tabMark('Terminal')?.querySelector('[data-slot="count-badge"]');
+	expect(count).toBeTruthy();
+
+	await tab('Terminal').hover();
+	await expect
+		.poll(() => getComputedStyle(count!).color)
+		.toBe(resolve('var(--palta-color-content-secondary)', count!));
+});
+
+test('a closable tab cut at its widest shows its whole count after the cut label, clear of the close target', async () => {
+	const long = 'Deploy log for web-01 in eu-west, region';
+	await render(TabsHarness, {
+		variant: 'glide',
+		size: 'sm',
+		terminals: 2,
+		end: false,
+		value: 'terminal-2',
+		labels: { 'terminal-2': long },
+		marks: { 'terminal-2': { count: 12 } }
+	});
+	const trigger = tab(long).element();
+	const label = trigger.querySelector<HTMLElement>('[data-slot="tabs-label"]');
+	expect(label).toBeTruthy();
+	await expect.poll(() => label!.scrollWidth).toBeGreaterThan(label!.clientWidth);
+
+	const node = tabMark(long);
+	expect(node).toBeTruthy();
+	const count = node!.querySelector<HTMLElement>('[data-slot="count-badge"]');
+	expect(count?.textContent).toBe(formatCount(12, 'en'));
+	for (const part of [node!, count!]) {
+		expect(part.scrollWidth, part.dataset.slot).toBe(part.clientWidth);
+	}
+	const box = rect(node!);
+	const outer = rect(trigger);
+	expect(box.left).toBeGreaterThanOrEqual(outer.left - 0.5);
+	expect(box.right).toBeLessThanOrEqual(outer.right + 0.5);
+
+	// 1px inside the end of the count, in left-to-right text.
+	const hit = document.elementFromPoint(box.right - 1, box.top + box.height / 2);
+	expect(node!.contains(hit), hit?.getAttribute('data-slot') ?? String(hit)).toBe(true);
+});
+
+test('the screen reader close button of a tab that shows a dot names the tab by its label alone', async () => {
+	await render(TabsHarness, {
+		terminals: 3,
+		value: 'terminal-2',
+		marks: { 'terminal-2': { dot: true } }
+	});
+	await expect
+		.element(tab('Terminal 2'))
+		.toHaveAccessibleName(named('Terminal 2', defaultMessages.tabDot));
+	await expect.poll(closeButton).not.toBeNull();
+	await expect
+		.element(page.elementLocator(closeButton()!))
+		.toHaveAccessibleName(defaultMessages.closeTab.replace('{tab}', 'Terminal 2'));
+});
+
+test('a trigger rendered through child that places countMark is named with its count', async () => {
+	await render(TabsHarness, { button: true, marks: { terminal: { count: 12 } } });
+	await expect
+		.element(tab('Terminal'))
+		.toHaveAccessibleName(named('Terminal', formatCount(12, 'en')));
 });
 
 test('Delete and Backspace request the close of a focused closable tab, and leave other tabs and modified keys to the browser', async () => {

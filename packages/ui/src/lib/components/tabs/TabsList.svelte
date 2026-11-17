@@ -206,7 +206,7 @@ horizontal `line` or `glide` list sits in a bar that also holds its `end` conten
 			tabindex="-1"
 			aria-labelledby={[
 				closeName.before && `${root.closeButtonId}-before`,
-				closeName.joins && root.triggerId(root.value),
+				closeName.joins && root.selectedNameId,
 				closeName.after && `${root.closeButtonId}-after`
 			]
 				.filter(Boolean)

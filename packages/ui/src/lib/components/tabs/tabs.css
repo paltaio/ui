@@ -288,6 +288,28 @@
 		vertical-align: middle;
 	}
 
+	/*
+	 * Between the label and the close mark the count or dot keeps the gap of a plain tab on each
+	 * side, so the close mark's target stays clear of it.
+	 */
+	.palta-tabs-list .palta-tabs-trigger[data-closable] > .palta-tab-mark {
+		margin-inline: var(--palta-space-1);
+	}
+
+	/* Counts line up at the column's end. */
+	.palta-tabs-list[data-orientation='vertical'] [role='tab'] > .palta-tab-mark {
+		margin-inline-start: auto;
+	}
+
+	/*
+	 * The glide pill is one element as long as the track, cut to the selected tab, and a contrast
+	 * checker takes it for the background of every tab, so an idle count there takes the label's
+	 * tier.
+	 */
+	.palta-tabs-list[data-variant='glide'] [role='tab']:not(:disabled) {
+		--palta-tab-mark-color: var(--palta-color-content-secondary);
+	}
+
 	/* A gap of one space above, below and after the mark, at any trigger height. */
 	.palta-tabs-close {
 		position: relative;
@@ -498,6 +520,13 @@
 			forced-color-adjust: none;
 			background-color: Highlight;
 			color: HighlightText;
+		}
+
+		.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])
+			.palta-tabs-trigger[data-state='active']
+			.palta-tab-mark
+			> .palta-count-dot {
+			background-color: HighlightText;
 		}
 
 		.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])

@@ -54,4 +54,56 @@
 		outline: var(--palta-focus-width) solid var(--palta-color-focus);
 		outline-offset: var(--palta-focus-offset-inside);
 	}
+
+	/*
+	 * The count or dot after the label, one tier below it. The tab sets the tier, which an idle tab
+	 * leaves at tertiary.
+	 */
+	.palta-tab-mark {
+		display: inline-flex;
+		align-items: center;
+		color: var(--palta-tab-mark-color, var(--palta-color-content-tertiary));
+	}
+
+	.palta-tab-mark > .palta-count-badge {
+		color: inherit;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:is(.palta-tab, [role='tab']):is([data-state='active'], [aria-current='page']):not(:disabled) {
+		--palta-tab-mark-color: var(--palta-color-content-secondary);
+	}
+
+	@media (hover: hover) {
+		:is(.palta-tab, [role='tab']):hover:not(:disabled) {
+			--palta-tab-mark-color: var(--palta-color-content-secondary);
+		}
+	}
+
+	:is(.palta-tab, [role='tab']):disabled {
+		--palta-tab-mark-color: var(--palta-color-content-disabled);
+	}
+
+	.palta-tab-hidden {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/*
+	 * The count is text in the tab's forced color, HighlightText where a selected tab opts out of
+	 * forced colors. The dot opts out too (CountDot), so it takes the system color of the tab's text.
+	 */
+	@media (forced-colors: active) {
+		.palta-tab-mark {
+			color: inherit;
+		}
+
+		.palta-tab-mark > .palta-count-dot {
+			background-color: ButtonText;
+		}
+	}
 }

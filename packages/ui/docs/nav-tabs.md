@@ -51,6 +51,28 @@ The app decides which page is current and passes its `href` as `current`; the ro
 
 To start the first label on the `PageHeader` title's text edge, the example puts both in a block with `container-type: inline-size` that fills its column, and sets `--palta-nav-tabs-inset` on the row to the header's side padding less the links' `--palta-space-3`, switching where the header does, at 32rem. Set `--palta-page-header-inset` on an element around both, not on the header.
 
+## Counts and dots
+
+A link can show how many items its page holds, or a dot when something there is new:
+
+```ts
+const sections: NavTabsItem[] = [
+	{ href: '/workers/web-01', label: 'Overview' },
+	{ href: '/workers/web-01/runs', label: 'Runs', count: runs },
+	{ href: '/workers/web-01/sessions', label: 'Sessions', count: open, markLabel: `${open} open` },
+	{ href: '/workers/web-01/logs', label: 'Logs', dot: logsNew }
+];
+```
+
+The fields work as the props of the same names on a `Tabs` trigger (`Tabs`, Counts and dots): the digits, "99+", the words in the link's name, nothing below 1, and a count over a dot. On a link the count turns `--palta-color-content-secondary` while the link is current, and a label too long for the row is cut before the count is.
+
+A page with nothing to show for the object:
+
+- Kept, with no count: the page can list items and lists none now, such as Deliveries before a webhook has sent one. Leave `count` out or pass 0, and let the page show its empty state. The row keeps its shape as the data changes, and links to the page keep working.
+- Left out: the page cannot apply to the object, such as Webhooks for a resource that sends none. Leave its item out of `items`, and never the current page's.
+
+The row has no disabled links.
+
 ## Props
 
 Renders a `<nav>`, which gets the attributes it does not name. With no items it renders nothing.
@@ -64,10 +86,14 @@ Renders a `<nav>`, which gets the attributes it does not name. With no items it 
 
 `NavTabsItem`:
 
-| Field   | Type     | Notes                                                     |
-| ------- | -------- | --------------------------------------------------------- |
-| `href`  | `string` | Required. Where the link goes. Unique in the row; its key |
-| `label` | `string` | Required. The link's text                                 |
+| Field       | Type      | Notes                                                                     |
+| ----------- | --------- | ------------------------------------------------------------------------- |
+| `href`      | `string`  | Required. Where the link goes. Unique in the row; its key                 |
+| `label`     | `string`  | Required. The link's text                                                 |
+| `count`     | `number`  | Items on the page, shown after the label. Nothing below 1                 |
+| `max`       | `number`  | The largest count shown, 99 by default; above it the link shows "99+"     |
+| `dot`       | `boolean` | A dot after the label. Ignored while a count shows                        |
+| `markLabel` | `string`  | Read after the label in place of the number or "New", such as "3 waiting" |
 
 ## Behavior
 
@@ -88,11 +114,11 @@ Keyboard focus draws the focus ring 2px inside the link, 4px short of its top an
 
 Link text is `--palta-color-content-secondary`, and `--palta-color-content-primary` on the current link. The line is `--palta-color-accent` and the rule `--palta-color-border-default`.
 
-In forced colors the rule is `CanvasText`, the line `Highlight`, link text the system link color, and the focus ring `CanvasText`.
+In forced colors the rule is `CanvasText`, the line `Highlight`, link text, counts and dots the system link color, and the focus ring `CanvasText`.
 
 ## Styling hooks
 
 - Root: `data-slot="nav-tabs"`; its bottom border is the rule. List: `data-slot="nav-tabs-list"`. Item: `data-slot="nav-tabs-item"`.
 - Link: `data-slot="nav-tabs-link"`, and `aria-current="page"` on the current one. It draws the line on its `::after` and the focus ring on its `::before`.
-- Label, inside the link: `data-slot="nav-tabs-label"`.
+- Label, inside the link: `data-slot="nav-tabs-label"`. After it, a count or a dot, `data-slot="nav-tabs-mark"` with `data-mark` (`count` or `dot`), and its hidden words, `data-slot="nav-tabs-mark-text"`.
 - `--palta-nav-tabs-inset`: the root's side padding, 0 when unset. The rule still runs the full width.

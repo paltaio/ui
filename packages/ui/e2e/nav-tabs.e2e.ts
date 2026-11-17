@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openForced } from './forced-colors.js';
+import { waitForStillPage } from './animation.js';
+import { openForced, probe } from './forced-colors.js';
 import { example, open, pageFits } from './gallery.js';
 import { boxes, center, rect, within } from './geometry.js';
 import { colorAt } from './paint.js';
@@ -85,5 +86,18 @@ test.describe('forced colors', () => {
 		const teams = center(await rect(link(nav, 'Teams'))).x;
 		expect(near(await under(members), line), 'the line under Members').toBe(true);
 		expect(near(await under(teams), canvasText), 'the rule under Teams').toBe(true);
+	});
+
+	test('the dot on a link is LinkText', async ({ page }) => {
+		await openForced(page, '/nav-tabs');
+		const linkText = (await probe(page, 'forced-color-adjust: none; color: LinkText')).color;
+		const nav = example(page, 'Counts').getByRole('navigation', { name: 'Worker', exact: true });
+		const dot = nav
+			.getByRole('link', { name: /^Logs\b/ })
+			.locator('[data-slot="nav-tabs-mark"] [data-slot="count-dot"]');
+		await expect(dot).toBeVisible();
+		await page.mouse.move(0, 0);
+		await waitForStillPage(page);
+		expect(await dot.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(linkText);
 	});
 });

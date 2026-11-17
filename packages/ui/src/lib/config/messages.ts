@@ -174,6 +174,8 @@ export const defaultMessages = {
 	sidebar: 'Sidebar',
 	/** The name of the list of suggestions for the text typed after a trigger character, such as `@`. */
 	suggestions: 'Suggestions',
+	/** Read after a tab's name while it shows a dot. */
+	tabDot: 'New',
 	/** Announced after a removal. `{tag}` is the chip's text. */
 	tagRemoved: 'Removed {tag}',
 	/** Announced after an add. `{tags}` is the text of each added chip, joined as a list. */

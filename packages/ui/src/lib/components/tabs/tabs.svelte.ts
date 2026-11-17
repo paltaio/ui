@@ -18,6 +18,8 @@ export interface TriggerHandle {
 	readonly disabled: boolean;
 	/** Whether the tab is closable: `closable`, with `onClose` on the root, outside `segmented`, enabled. */
 	readonly closable: boolean;
+	/** The id of the label of a closable default trigger, which names it without its count or dot. */
+	readonly labelId: string | undefined;
 }
 
 /**
@@ -126,6 +128,15 @@ export class TabsState {
 	readonly selectedCloses = $derived.by(() => {
 		const node = this.selectedTrigger;
 		return node !== null && this.#triggers.get(node)?.closable === true;
+	});
+
+	/**
+	 * The id that names the selected tab in the close button's name: its label on a closable default
+	 * trigger, so a count or a dot is left out, and the trigger itself otherwise.
+	 */
+	readonly selectedNameId = $derived.by(() => {
+		const node = this.selectedTrigger;
+		return (node && this.#triggers.get(node)?.labelId) ?? this.triggerId(this.value);
 	});
 
 	// An encoded value holds no whitespace, which would split an id reference in two.

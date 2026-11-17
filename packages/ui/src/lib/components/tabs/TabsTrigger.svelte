@@ -11,6 +11,7 @@ a `Button`, and put that element's attributes on it directly.
 	import type { ClassValue, HTMLButtonAttributes } from 'svelte/elements';
 	import { iconClose } from '../../icons/index.js';
 	import Icon from '../icon/Icon.svelte';
+	import TabMark, { markKind } from './TabMark.svelte';
 	import { getTabs, type TriggerHandle } from './tabs.svelte.js';
 	import type { TabsTriggerChildProps } from './types.js';
 	import './tab.css';
@@ -30,11 +31,31 @@ a `Button`, and put that element's attributes on it directly.
 		 * `segmented` list.
 		 */
 		closable?: boolean;
+		/** Items in the tab's panel, after the label: "12", or "99+" above `max`. Nothing below 1. */
+		count?: number;
+		/** The largest count shown. Default 99. */
+		max?: number;
+		/**
+		 * A dot after the label, for something new in the panel. Ignored while a count shows, and on a
+		 * disabled tab.
+		 */
+		dot?: boolean;
+		/** Read after the label in place of the number or "New", such as "3 waiting". */
+		markLabel?: string;
 		/**
 		 * Renders the trigger onto an element of your own. Other attributes then go unused. Render
-		 * `closeMark`, set while the tab is closable, inside that element.
+		 * `countMark`, set while a count or a dot shows, after the label inside that element, and
+		 * `closeMark`, set while the tab is closable, after it.
 		 */
-		child?: Snippet<[{ props: TabsTriggerChildProps; closeMark: Snippet | undefined }]>;
+		child?: Snippet<
+			[
+				{
+					props: TabsTriggerChildProps;
+					countMark: Snippet | undefined;
+					closeMark: Snippet | undefined;
+				}
+			]
+		>;
 		children?: Snippet;
 		class?: ClassValue;
 		ref?: HTMLElement | null;
@@ -44,6 +65,10 @@ a `Button`, and put that element's attributes on it directly.
 		value,
 		disabled = false,
 		closable = false,
+		count,
+		max,
+		dot = false,
+		markLabel,
 		child,
 		children,
 		class: className,
@@ -55,6 +80,7 @@ a `Button`, and put that element's attributes on it directly.
 	const root = getTabs('Tabs.Trigger');
 	const attachmentKey = createAttachmentKey();
 	const closes = $derived(closable && root.closes && root.variant !== 'segmented' && !disabled);
+	const marked = $derived(markKind(count, dot, disabled) !== null);
 	const handle: TriggerHandle = {
 		get value() {
 			return value;
@@ -64,6 +90,9 @@ a `Button`, and put that element's attributes on it directly.
 		},
 		get closable() {
 			return closes;
+		},
+		get labelId() {
+			return closes && !child ? `${root.triggerId(value)}-label` : undefined;
 		}
 	};
 
@@ -103,6 +132,10 @@ a `Button`, and put that element's attributes on it directly.
 	});
 </script>
 
+{#snippet countMark()}
+	<TabMark {count} {max} {dot} {disabled} label={markLabel} prefix="tabs" />
+{/snippet}
+
 {#snippet mark()}
 	<span class="palta-tabs-close" data-slot="tabs-close" aria-hidden="true">
 		<Icon icon={iconClose} />
@@ -110,7 +143,11 @@ a `Button`, and put that element's attributes on it directly.
 {/snippet}
 
 {#if child}
-	{@render child({ props: triggerProps, closeMark: closes ? mark : undefined })}
+	{@render child({
+		props: triggerProps,
+		countMark: marked ? countMark : undefined,
+		closeMark: closes ? mark : undefined
+	})}
 {:else}
 	<button
 		{...rest}
@@ -125,10 +162,11 @@ a `Button`, and put that element's attributes on it directly.
 		data-slot="tabs-trigger"
 	>
 		{#if closes}
-			<span class="palta-tabs-label" data-slot="tabs-label">{@render children?.()}</span>
-			{@render mark()}
+			<span class="palta-tabs-label" data-slot="tabs-label" id={handle.labelId}
+				>{@render children?.()}</span
+			>{@render countMark()}{@render mark()}
 		{:else}
-			{@render children?.()}
+			{@render children?.()}{@render countMark()}
 		{/if}
 	</button>
 {/if}

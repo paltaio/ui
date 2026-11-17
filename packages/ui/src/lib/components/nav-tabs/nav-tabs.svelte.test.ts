@@ -2,8 +2,10 @@ import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { NavTabsItem } from '#lib';
+import { defaultMessages } from '../../config/messages.js';
+import { formatCount } from '../../format/count.js';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { parkMouse, tab } from '../shared.test.utils.js';
+import { named, parkMouse, tab } from '../shared.test.utils.js';
 import { near, rect, resolve } from '../style.test.utils.js';
 import NavTabsHarness from './NavTabsHarness.test.svelte';
 
@@ -27,6 +29,24 @@ const longItems: NavTabsItem[] = [
 	{ href: '/reports', label: longLabel },
 	{ href: '/files', label: 'Files' }
 ];
+
+const counted: NavTabsItem[] = [
+	{ href: '#overview', label: 'Overview' },
+	{ href: '#runs', label: 'Runs', count: 12 },
+	{ href: '#sessions', label: 'Sessions', count: 3, markLabel: '3 open' },
+	{ href: '#logs', label: 'Logs', dot: true },
+	{ href: '#webhooks', label: 'Webhooks', count: 1204 }
+];
+
+/** The link to `href` in the row. */
+function linkTo(href: string) {
+	const a = root().querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
+	if (!a) throw new Error(`no link to ${href}`);
+	return a;
+}
+
+/** The count or dot after a link's label, or null while it shows neither. */
+const markOf = (a: Element) => a.querySelector<HTMLElement>('[data-slot="nav-tabs-mark"]');
 
 /** The elements that carry `aria-current`, as `tag value text`. */
 const marked = () =>
@@ -268,4 +288,85 @@ test('axe finds nothing in every theme, contrast included, with a current link a
 		],
 		{ contrast: true }
 	);
+});
+
+test('a count or a dot is read after the label: the real number, or the mark label', async () => {
+	await render(NavTabsHarness, { items: counted, current: '#runs' });
+	const over = defaultMessages.countOver.replace('{count}', formatCount(99, 'en'));
+	// The text the count shows, or null for a dot; undefined for no mark.
+	const cases = [
+		['#overview', 'Overview', undefined],
+		['#runs', named('Runs', formatCount(12, 'en')), formatCount(12, 'en')],
+		['#sessions', named('Sessions', '3 open'), formatCount(3, 'en')],
+		['#logs', named('Logs', defaultMessages.tabDot), null],
+		['#webhooks', named('Webhooks', formatCount(1204, 'en')), over]
+	] as const;
+
+	for (const [href, name, shown] of cases) {
+		const a = linkTo(href);
+		await expect.element(page.elementLocator(a)).toHaveAccessibleName(name);
+		const mark = markOf(a);
+		expect(mark === null, href).toBe(shown === undefined);
+		if (shown === undefined) continue;
+		const count = mark?.querySelector('[data-slot="count-badge"]');
+		expect(count?.textContent ?? null, href).toBe(shown);
+		expect(mark?.querySelector('[data-slot="count-dot"]') != null, href).toBe(shown === null);
+	}
+});
+
+test('links with a count or a dot stay 32px tall, with the mark inside the link on its middle', async () => {
+	await render(NavTabsHarness, { items: counted, current: '#runs' });
+
+	for (const a of linkElements()) {
+		const box = rect(a);
+		const href = a.getAttribute('href') ?? '';
+		near(box.height, 32, `${href} height`, 0.5);
+		const mark = markOf(a);
+		if (href === '#overview') continue;
+		expect(mark, href).not.toBeNull();
+		const inner = rect(mark!);
+		expect(inner.height, href).toBeGreaterThan(0);
+		expect(inner.left, href).toBeGreaterThanOrEqual(box.left - 0.5);
+		expect(inner.right, href).toBeLessThanOrEqual(box.right + 0.5);
+		expect(inner.top, href).toBeGreaterThanOrEqual(box.top - 0.5);
+		expect(inner.bottom, href).toBeLessThanOrEqual(box.bottom + 0.5);
+		near(inner.top + inner.height / 2, box.top + box.height / 2, `${href} middle`, 0.5);
+	}
+});
+
+test('in a 240px row a long label is cut and its count shows whole inside the link, on the label line', async () => {
+	const long = 'Deploy log for web-01 in eu-west, region';
+	await render(NavTabsHarness, {
+		width: '240px',
+		items: [{ href: '#log', label: long, count: 12 }],
+		current: '#log'
+	});
+	const a = linkTo('#log');
+	const [label] = parts('nav-tabs-label', a);
+	expect(label.scrollWidth, 'the label is cut').toBeGreaterThan(label.clientWidth);
+
+	const mark = markOf(a);
+	expect(mark).not.toBeNull();
+	const count = mark!.querySelector<HTMLElement>('[data-slot="count-badge"]');
+	expect(count?.textContent).toBe(formatCount(12, 'en'));
+	for (const part of [mark!, count!]) {
+		expect(part.scrollWidth, part.dataset.slot).toBe(part.clientWidth);
+	}
+	const box = rect(a);
+	const inner = rect(mark!);
+	const line = rect(label);
+	expect(inner.left, 'after the label').toBeGreaterThanOrEqual(line.right - 0.5);
+	expect(inner.right, 'inside the link').toBeLessThanOrEqual(box.right + 0.5);
+	expect(inner.top, 'on the label line').toBeLessThan(line.bottom);
+	expect(inner.bottom, 'on the label line').toBeGreaterThan(line.top);
+});
+
+test('axe finds nothing in every theme, contrast included, with counts and dots on idle and current links', async () => {
+	await expectNoAxe(NavTabsHarness, [{ items: counted, current: '#runs' }], {
+		contrast: true,
+		prepare: () => {
+			expect(markOf(linkTo('#runs')), 'the current link shows its count').not.toBeNull();
+			expect(markOf(linkTo('#webhooks')), 'an idle link shows its count').not.toBeNull();
+		}
+	});
 });
