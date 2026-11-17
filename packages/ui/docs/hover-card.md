@@ -1,6 +1,6 @@
 # HoverCard
 
-`HoverCard` explains a term or a value next to it: a word in running text, a value in a table cell, a column header, a status badge. The term is a button that reads as part of the text around it. A mouse resting on it, keyboard focus on it, or a press opens a card below it, which can hold plain text or rich content with links. The card is a non-modal dialog. Its parts are `HoverCard.Root`, `HoverCard.Trigger`, and `HoverCard.Content`.
+`HoverCard` explains a term or a value next to it: a word in running text, a value in a table cell, a column header, a status badge, a page title. The term is a button that reads as part of the text around it. A mouse resting on it, keyboard focus on it, or a press opens a card below it, which can hold plain text or rich content with links. The card is a non-modal dialog. Its parts are `HoverCard.Root`, `HoverCard.Trigger`, and `HoverCard.Content`.
 
 ```js
 import { HoverCard, Prose, StatusBadge } from '@paltaio/ui';
@@ -66,6 +66,79 @@ Max copies: <HoverCard.Root>
 		No limit is set. Copies are kept until they expire.
 	</HoverCard.Content>
 </HoverCard.Root>
+```
+
+## Help beside a title
+
+A help button beside a page title or a column heading is a `HoverCard` whose trigger is a ghost `sm` icon `Button`, rendered through the trigger's `child` snippet. Name the button after its subject, such as "About runs", and the card after the subject itself. Keep the text to about 40 words, with at most one link to more:
+
+```svelte
+<script lang="ts">
+	import { Button, HoverCard, PageHeader, Prose } from '@paltaio/ui';
+	import { iconQuestion } from '@paltaio/ui/icons';
+</script>
+
+<PageHeader title="Runs">
+	{#snippet help()}
+		<HoverCard.Root>
+			<HoverCard.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="ghost"
+						size="sm"
+						icon={iconQuestion}
+						aria-label="About runs"
+					/>
+				{/snippet}
+			</HoverCard.Trigger>
+			<HoverCard.Content aria-label="Runs">
+				<Prose size="small">
+					<p>
+						A run is one execution of a pipeline. Its log, requests and artifacts stay for 30 days.
+					</p>
+					<p><a href="/docs/runs">Read more</a></p>
+				</Prose>
+			</HoverCard.Content>
+		</HoverCard.Root>
+	{/snippet}
+</PageHeader>
+```
+
+The button keeps Button's look and focus ring, and shows Button's open fill while the card is open. Focusing the button reads the card's text after its name.
+
+Beside a column heading, put the text and the button in an element that lines them up, with a gap that keeps the button's focus ring off the text:
+
+```svelte
+<Table.Head>
+	<span class="head">
+		Scope
+		<HoverCard.Root>
+			<HoverCard.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="ghost"
+						size="sm"
+						icon={iconQuestion}
+						aria-label="About scope"
+					/>
+				{/snippet}
+			</HoverCard.Trigger>
+			<HoverCard.Content aria-label="Scope">
+				The projects a key can reach, and whether it can change them or only read.
+			</HoverCard.Content>
+		</HoverCard.Root>
+	</span>
+</Table.Head>
+
+<style>
+	.head {
+		display: inline-flex;
+		align-items: center;
+		gap: calc(var(--palta-focus-width) + var(--palta-focus-offset));
+	}
+</style>
 ```
 
 ## HoverCard.Root

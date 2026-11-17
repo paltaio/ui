@@ -1,6 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { allowClipboard, settledWrite, spyOnClipboard } from './clipboard.js';
 import { example, open } from './gallery.js';
-import { visibleBox } from './geometry.js';
+import { center, visibleBox } from './geometry.js';
+
+const runId = '7f3c9a12e4b84d1f';
+const objectPage = (page: Page) => example(page, 'Object page');
+const runsHelp = (page: Page) => page.getByRole('dialog', { name: 'Runs' });
 
 test.describe('on a touch screen', { tag: '@touch' }, () => {
 	test('a tap 19px above the middle of a lineage crumb, inside its hit area, follows the link', async ({
@@ -24,5 +29,44 @@ test.describe('on a touch screen', { tag: '@touch' }, () => {
 		expect(hit, 'the point is inside the link').toBe(href);
 		await page.touchscreen.tap(point.x, point.y);
 		await expect(page).toHaveURL(url);
+	});
+
+	test('a tap on the help button beside a title shows the help text, and a tap outside closes it', async ({
+		page
+	}) => {
+		await open(page, '/page-header');
+		const region = objectPage(page);
+		const help = region.getByRole('button', { name: 'About runs', exact: true });
+
+		await help.scrollIntoViewIfNeeded();
+		await help.tap();
+		await expect(runsHelp(page)).toBeVisible();
+		await expect(runsHelp(page)).toContainText('A run is one execution of a pipeline.');
+		await region.getByRole('heading', { name: 'Object page', exact: true }).tap();
+		await expect(runsHelp(page)).toHaveCount(0);
+	});
+
+	test('a tap at the middle of the copy button in the caption copies the run ID', async ({
+		page,
+		context,
+		browserName
+	}) => {
+		await allowClipboard(context, browserName);
+		await spyOnClipboard(page);
+		await open(page, '/page-header');
+		const copy = objectPage(page).getByRole('button', { name: 'Copy run ID', exact: true });
+		await copy.scrollIntoViewIfNeeded();
+		const point = center(await visibleBox(copy));
+		const hit = await page.evaluate(
+			({ x, y }) =>
+				document.elementFromPoint(x, y)?.closest('button')?.getAttribute('aria-label') ?? null,
+			point
+		);
+		expect(hit, 'the middle of the button is the button').toBe('Copy run ID');
+
+		await page.touchscreen.tap(point.x, point.y);
+		const write = await settledWrite(page);
+		expect(write.text).toBe(runId);
+		await expect(copy).toHaveAttribute('data-state', write.ok ? 'copied' : 'failed');
 	});
 });

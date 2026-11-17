@@ -23,33 +23,14 @@ import { NavTabs, type NavTabsItem } from '@paltaio/ui';
 	const current = $derived(sections.find(({ href }) => within(page.url.pathname, href))?.href);
 </script>
 
-<div class="people">
-	<PageHeader title="People" description="Who can open this workspace and what they can do." />
-	<NavTabs label="People" items={sections} {current} />
-</div>
-
-<style>
-	.people {
-		container-type: inline-size;
-	}
-
-	.people > :global(.palta-nav-tabs) {
-		--palta-nav-tabs-inset: calc(
-			var(--palta-page-header-inset, var(--palta-space-5)) - var(--palta-space-3)
-		);
-	}
-
-	@container (inline-size < 32rem) {
-		.people > :global(.palta-nav-tabs) {
-			--palta-nav-tabs-inset: calc(var(--palta-space-4) - var(--palta-space-3));
-		}
-	}
-</style>
+<PageHeader title="People" description="Who can open this workspace and what they can do.">
+	{#snippet tabs()}<NavTabs label="People" items={sections} {current} />{/snippet}
+</PageHeader>
 ```
 
 The app decides which page is current and passes its `href` as `current`; the row never reads the URL. Here a section is current on its own path and on every path below it, so `/people/members/41` marks Members and `/people/teams-archive` marks none.
 
-To start the first label on the `PageHeader` title's text edge, the example puts both in a block with `container-type: inline-size` that fills its column, and sets `--palta-nav-tabs-inset` on the row to the header's side padding less the links' `--palta-space-3`, switching where the header does, at 32rem. Set `--palta-page-header-inset` on an element around both, not on the header.
+In `PageHeader`'s `tabs` the row spans the header and starts its first label on the title's text edge. A row placed after a header needs that inset set by hand: put both in a block with `container-type: inline-size` and set `--palta-nav-tabs-inset` on the row to `calc(var(--palta-page-header-inset, var(--palta-space-5)) - var(--palta-space-3))`, and to `calc(var(--palta-space-4) - var(--palta-space-3))` under 32rem, where the header switches.
 
 ## Counts and dots
 

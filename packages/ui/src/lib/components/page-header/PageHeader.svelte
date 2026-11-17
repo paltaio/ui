@@ -1,9 +1,10 @@
 <!--
 @component
 The top of a page or a view: the start, the trail and the actions on the first line, the title
-with its status on that line (`inline`) or under it (`stacked`), then a description. The title is
-an `h1` unless `heading` sets another level. A `Breadcrumb` in `context` ends at its parent. Under
-32rem of width the title wraps in full, under the first line when there is a trail.
+with its help, status and caption on that line (`inline`) or under it (`stacked`), then a one-line
+summary, a tab row and a description. The title is an `h1` unless `heading` sets another level. A
+`Breadcrumb` in `context` ends at its parent. Under 32rem of width the title wraps in full, under
+the first line when there is a trail, where the actions take a row of their own under the title.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -23,11 +24,19 @@ an `h1` unless `heading` sets another level. A `Breadcrumb` in `context` ends at
 		start?: Snippet;
 		/** On the first line: a `Breadcrumb` of two or more items, or a back link. */
 		context?: Snippet;
-		/** After the title: a `StatusBadge`. */
+		/** After the title: a help button. */
+		help?: Snippet;
+		/** After the title and its help: a `StatusBadge`. */
 		status?: Snippet;
+		/** After the status: a short identifier and a `CopyButton` that copies it. */
+		caption?: Snippet;
 		/** At the end of the first line, primary action last. */
 		actions?: Snippet;
-		/** Under the title: a line of text, or a `Breadcrumb`. */
+		/** Under the title: a `StatusBadge` and a sentence. Takes one line, also while empty. */
+		summary?: Snippet;
+		/** Under the title and the summary: a `NavTabs`. */
+		tabs?: Snippet;
+		/** Under the title, or under the tab row with `tabs`: a line of text, or a `Breadcrumb`. */
 		description?: string | Snippet;
 		/** Sticks to the top of its scroller, with a fill. */
 		sticky?: boolean;
@@ -41,15 +50,27 @@ an `h1` unless `heading` sets another level. A `Breadcrumb` in `context` ends at
 		variant = 'stacked',
 		start,
 		context,
+		help,
 		status,
+		caption,
 		actions,
+		summary,
+		tabs,
 		description,
 		sticky = false,
 		class: className,
 		ref = $bindable(null),
 		...rest
 	}: Props = $props();
+
+	const space = ' ';
 </script>
+
+{#snippet spaceBefore(part: 'help' | 'status' | 'caption')}<span
+		class="palta-page-header-space"
+		data-slot="page-header-space"
+		data-for={part}>{space}</span
+	>{/snippet}
 
 <div
 	bind:this={ref}
@@ -58,6 +79,7 @@ an `h1` unless `heading` sets another level. A `Breadcrumb` in `context` ends at
 	data-slot="page-header"
 	data-variant={variant}
 	data-context={context ? '' : undefined}
+	data-tabs={tabs ? '' : undefined}
 	data-sticky={sticky ? '' : undefined}
 >
 	<div class="palta-page-header-content" data-slot="page-header-content">
@@ -78,16 +100,30 @@ an `h1` unless `heading` sets another level. A `Breadcrumb` in `context` ends at
 				data-slot="page-header-title"
 			>
 				{#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
-			</svelte:element>
-			{#if status}
+			</svelte:element>{#if help}{@render spaceBefore('help')}
+				<div class="palta-page-header-help" data-slot="page-header-help">
+					{@render help()}
+				</div>{/if}{#if status}{@render spaceBefore('status')}
 				<div class="palta-page-header-status" data-slot="page-header-status">
 					{@render status()}
-				</div>
-			{/if}
+				</div>{/if}{#if caption}{@render spaceBefore('caption')}
+				<div class="palta-page-header-caption" data-slot="page-header-caption">
+					{@render caption()}
+				</div>{/if}
 		</div>
 		{#if actions}
 			<div class="palta-page-header-actions" data-slot="page-header-actions">
 				{@render actions()}
+			</div>
+		{/if}
+		{#if summary}
+			<div class="palta-page-header-summary" data-slot="page-header-summary">
+				{@render summary()}
+			</div>
+		{/if}
+		{#if tabs}
+			<div class="palta-page-header-tabs" data-slot="page-header-tabs">
+				{@render tabs()}
 			</div>
 		{/if}
 		{#if description}

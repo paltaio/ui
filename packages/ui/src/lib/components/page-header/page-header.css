@@ -9,8 +9,9 @@
 	/*
 	 * The parts are the grid's own items. With a trail the first line is the start, the trail, the
 	 * title in `inline` and the actions, and every line under it starts at the text edge. Without one
-	 * the start keeps its column beside the title, and beside the description when wide; narrow, the
-	 * parts are the items of a wrapping flex container instead.
+	 * the start keeps its column beside the title, and beside the summary and the description when
+	 * wide; narrow, the parts are the items of a wrapping flex container instead. The rows under the
+	 * title are the summary, the tab row and the description, in that order.
 	 */
 	.palta-page-header-content {
 		display: grid;
@@ -87,6 +88,35 @@
 		flex: none;
 	}
 
+	/* One title line tall, so a 28px button in them overflows the line and never makes it taller. */
+	.palta-page-header-help,
+	.palta-page-header-caption {
+		display: flex;
+		flex: none;
+		align-items: center;
+		white-space: nowrap;
+	}
+
+	.palta-page-header[data-variant='stacked']
+		:is(.palta-page-header-help, .palta-page-header-caption) {
+		block-size: var(--palta-leading-title);
+	}
+
+	.palta-page-header[data-variant='inline']
+		:is(.palta-page-header-help, .palta-page-header-caption) {
+		block-size: var(--palta-leading-heading);
+	}
+
+	/* The copy button's focus ring clears the ID. */
+	.palta-page-header-caption {
+		gap: calc(var(--palta-focus-width) + var(--palta-focus-offset));
+		color: var(--palta-color-content-secondary);
+		font-family: var(--palta-font-mono);
+		font-size: var(--palta-text-mono);
+		line-height: var(--palta-leading-mono);
+		letter-spacing: normal;
+	}
+
 	.palta-page-header-actions {
 		grid-area: actions;
 		justify-content: flex-end;
@@ -117,22 +147,79 @@
 		line-height: var(--palta-leading-body);
 	}
 
+	/*
+	 * Exactly one line, kept while the summary renders nothing, with a long sentence cut. Its
+	 * padding, taken back by its margins, lets a link's focus ring show whole past the clip.
+	 */
+	.palta-page-header-summary {
+		grid-area: summary;
+		min-inline-size: 0;
+		block-size: calc(var(--palta-leading-body) + 2 * var(--palta-space-1));
+		margin-block: 0 calc(-1 * var(--palta-space-1));
+		margin-inline: calc(-1 * var(--palta-space-1));
+		padding: var(--palta-space-1);
+		overflow: hidden;
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	/* Right under the first line, which holds the title. */
+	.palta-page-header[data-variant='inline'] .palta-page-header-summary {
+		margin-block-start: calc(-1 * var(--palta-space-1));
+	}
+
+	/*
+	 * The row reaches past the content's side padding, so its rule runs to the header's edges, and
+	 * its inset puts the first label's text on the text edge.
+	 */
+	.palta-page-header-tabs {
+		--palta-nav-tabs-inset: calc(var(--palta-page-header-padding-inline) - var(--palta-space-3));
+
+		grid-area: tabs;
+		min-inline-size: 0;
+		margin-block-start: var(--palta-space-2);
+		margin-inline: calc(-1 * var(--palta-page-header-padding-inline));
+	}
+
+	/* `[data-tabs]` outranks the variants' description margins, which come later in the file. */
+	.palta-page-header[data-tabs] .palta-page-header-tabs + .palta-page-header-description {
+		margin-block-start: var(--palta-space-3);
+	}
+
 	@container palta-page-header (inline-size >= 32rem) {
 		.palta-page-header-content {
+			--palta-page-header-padding-inline: var(--palta-page-header-inset, var(--palta-space-5));
+
 			grid-template-columns: auto minmax(min(18rem, 100%), 1fr) auto;
 			grid-template-areas:
 				'start title actions'
+				'. summary summary'
+				'tabs tabs tabs'
 				'. description description';
 			padding-block: var(--palta-space-4);
-			padding-inline: var(--palta-page-header-inset, var(--palta-space-5));
+			padding-inline: var(--palta-page-header-padding-inline);
 		}
 
-		/* The actions' further lines run down beside the description. */
+		/* The actions' further lines run down beside the summary and the description. */
 		.palta-page-header[data-variant='inline'] > .palta-page-header-content {
-			grid-template-rows: auto 1fr;
+			grid-template-rows: auto auto 1fr;
 			grid-template-areas:
 				'start title actions'
+				'. summary actions'
 				'. description actions';
+		}
+
+		/* With tabs, beside the summary only, so the tab row and the description span the header. */
+		.palta-page-header[data-variant='inline'][data-tabs] > .palta-page-header-content {
+			grid-template-rows: auto 1fr auto auto;
+			grid-template-areas:
+				'start title actions'
+				'. summary actions'
+				'tabs tabs tabs'
+				'. description description';
 		}
 
 		/*
@@ -145,9 +232,21 @@
 				minmax(calc(var(--palta-space-8) + 2 * var(--palta-space-1) + var(--palta-space-3)), auto)
 				minmax(min(18rem, 100%), 1fr)
 				auto;
+			grid-template-rows: auto auto 1fr;
 			grid-template-areas:
 				'start context title actions'
+				'summary summary summary actions'
 				'description description description actions';
+		}
+
+		.palta-page-header[data-variant='inline'][data-context][data-tabs]
+			> .palta-page-header-content {
+			grid-template-rows: auto 1fr auto auto;
+			grid-template-areas:
+				'start context title actions'
+				'summary summary summary actions'
+				'tabs tabs tabs tabs'
+				'description description description description';
 		}
 
 		.palta-page-header[data-variant='stacked'][data-context] > .palta-page-header-content {
@@ -155,6 +254,8 @@
 			grid-template-areas:
 				'start context actions'
 				'title title title'
+				'summary summary summary'
+				'tabs tabs tabs'
 				'description description description';
 		}
 
@@ -210,6 +311,26 @@
 			min-block-size: var(--palta-leading-title);
 		}
 
+		/*
+		 * The gaps before the parts after the title, the same as the narrow spaces: the help button's
+		 * focus ring clears the title. The copy button's icon ends the caption.
+		 */
+		.palta-page-header-space {
+			display: none;
+		}
+
+		.palta-page-header-help {
+			margin-inline-start: calc(var(--palta-focus-width) + var(--palta-focus-offset));
+		}
+
+		.palta-page-header-caption {
+			margin-inline-start: var(--palta-space-3);
+		}
+
+		.palta-page-header-caption > .palta-button[data-icon-only][data-size='sm'] {
+			margin-inline-end: calc((var(--palta-icon-sm) - var(--palta-control-sm)) / 2);
+		}
+
 		.palta-page-header-actions {
 			margin-inline-start: var(--palta-space-4);
 		}
@@ -222,23 +343,32 @@
 		.palta-page-header[data-variant='inline'] .palta-page-header-description {
 			margin-block-start: -2px;
 		}
+
+		.palta-page-header[data-variant='inline']
+			.palta-page-header-summary
+			+ .palta-page-header-description {
+			margin-block-start: 0;
+		}
 	}
 
 	@container palta-page-header (inline-size < 32rem) {
 		.palta-page-header-content {
-			grid-template-columns: auto minmax(0, 1fr) auto;
-			grid-template-areas:
-				'start title actions'
-				'. description description';
+			--palta-page-header-padding-inline: var(--palta-space-4);
+
 			padding-block: var(--palta-space-2) var(--palta-space-3);
-			padding-inline: var(--palta-space-4);
+			padding-inline: var(--palta-page-header-padding-inline);
 		}
 
+		/* The start and the trail share the first line; the actions take a row under the title. */
 		.palta-page-header[data-context] > .palta-page-header-content {
+			grid-template-columns: auto minmax(0, 1fr);
 			grid-template-areas:
-				'start context actions'
-				'title title title'
-				'description description description';
+				'start context'
+				'title title'
+				'actions actions'
+				'summary summary'
+				'tabs tabs'
+				'description description';
 		}
 
 		.palta-page-header[data-variant='stacked'] > .palta-page-header-content {
@@ -255,17 +385,50 @@
 			--palta-breadcrumb-crumb-size: var(--palta-leading-small);
 		}
 
-		/* The status follows the title's last word, so a long title keeps the full width. */
+		/*
+		 * Help, the status and the caption follow the title's last word, so a long title keeps the
+		 * full width. The group has the title's type, so every line is one title line tall.
+		 */
 		.palta-page-header-title-group {
 			display: block;
+			font-family: var(--palta-font-display);
+		}
+
+		/*
+		 * The space before a part has no glyph width and no height; its word spacing is the part's
+		 * gap, as wide as the wide layout's margin. A line break removes it, so a part that wraps
+		 * starts at the text edge and no line holds only a space.
+		 */
+		.palta-page-header-space {
+			font-size: 0;
+			line-height: 0;
+			letter-spacing: 0;
+		}
+
+		.palta-page-header-space[data-for='help'] {
+			word-spacing: calc(var(--palta-focus-width) + var(--palta-focus-offset));
+		}
+
+		.palta-page-header-space[data-for='status'] {
+			word-spacing: var(--palta-space-2);
+		}
+
+		.palta-page-header-space[data-for='caption'] {
+			word-spacing: var(--palta-space-3);
 		}
 
 		.palta-page-header[data-variant='inline'] .palta-page-header-title-group {
 			padding-block: calc((var(--palta-control-md) - var(--palta-leading-heading)) / 2);
+			font-size: var(--palta-text-heading);
+			line-height: var(--palta-leading-heading);
+			letter-spacing: var(--palta-tracking-heading);
 		}
 
 		.palta-page-header[data-variant='stacked'] .palta-page-header-title-group {
 			padding-block: calc((var(--palta-control-md) - var(--palta-leading-title)) / 2);
+			font-size: var(--palta-text-title);
+			line-height: var(--palta-leading-title);
+			letter-spacing: var(--palta-tracking-title);
 		}
 
 		.palta-page-header-title {
@@ -273,13 +436,16 @@
 			overflow-wrap: anywhere;
 		}
 
-		/*
-		 * A space, widened to about an en, separates the title from a status after it. A line break
-		 * removes it, so a status that wraps starts at the text edge and no line holds only the space.
-		 */
-		.palta-page-header-title:not(:last-child)::after {
-			content: ' ';
-			word-spacing: 0.25em;
+		.palta-page-header-help,
+		.palta-page-header-status {
+			font-family: var(--palta-font-sans);
+			letter-spacing: normal;
+		}
+
+		.palta-page-header-help,
+		.palta-page-header-caption {
+			display: inline-flex;
+			vertical-align: top;
 		}
 
 		.palta-page-header-status {
@@ -288,7 +454,17 @@
 		}
 
 		.palta-page-header[data-context] .palta-page-header-actions {
-			margin-inline-start: var(--palta-space-2);
+			flex-wrap: wrap;
+			justify-content: flex-start;
+			margin-block-start: var(--palta-space-2);
+		}
+
+		.palta-page-header[data-context] .palta-page-header-actions + .palta-page-header-summary {
+			margin-block-start: var(--palta-space-1);
+		}
+
+		.palta-page-header[data-context] .palta-page-header-actions + .palta-page-header-description {
+			margin-block-start: var(--palta-space-2);
 		}
 
 		/*
@@ -322,7 +498,7 @@
 			flex: none;
 		}
 
-		/* With the description's margin, the description sits 8px under the actions. */
+		/* A description after the actions sits 8px under them; a summary or a tab row takes it back. */
 		.palta-page-header[data-variant='inline']:not([data-context])
 			.palta-page-header-actions:not(:last-child) {
 			margin-block-end: var(--palta-space-2);
@@ -342,6 +518,63 @@
 		.palta-page-header[data-variant='stacked']:not([data-context]) .palta-page-header-description {
 			margin-block-start: calc(var(--palta-space-1) - var(--palta-space-2));
 		}
+
+		/*
+		 * The summary and the tab row take lines of their own, each margin taking back the row gap.
+		 * Right after the actions they also take back the actions' bottom margin, so actions beside
+		 * a one-line title move neither.
+		 */
+		.palta-page-header:not([data-context]) .palta-page-header-summary {
+			flex: 0 0 calc(100% + 2 * var(--palta-space-1));
+		}
+
+		.palta-page-header[data-variant='stacked']:not([data-context]) .palta-page-header-summary {
+			margin-block-start: calc(-1 * var(--palta-space-2));
+		}
+
+		.palta-page-header[data-variant='inline']:not([data-context]) .palta-page-header-summary {
+			margin-block-start: calc(-1 * var(--palta-space-2) - var(--palta-space-1));
+		}
+
+		.palta-page-header[data-variant='stacked']:not([data-context])
+			.palta-page-header-actions
+			+ .palta-page-header-summary {
+			margin-block-start: calc(-1 * var(--palta-space-2) - var(--palta-space-1));
+		}
+
+		.palta-page-header[data-variant='inline']:not([data-context])
+			.palta-page-header-actions
+			+ .palta-page-header-summary {
+			margin-block-start: calc(-2 * var(--palta-space-2) - var(--palta-space-1));
+		}
+
+		.palta-page-header:not([data-context]) .palta-page-header-tabs {
+			flex: 0 0 calc(100% + 2 * var(--palta-space-4));
+			margin-block-start: 0;
+		}
+
+		.palta-page-header[data-variant='stacked']:not([data-context])
+			.palta-page-header-actions
+			+ .palta-page-header-tabs {
+			margin-block-start: calc(var(--palta-space-1) - var(--palta-space-2));
+		}
+
+		.palta-page-header[data-variant='inline']:not([data-context])
+			.palta-page-header-actions
+			+ .palta-page-header-tabs {
+			margin-block-start: calc(-1 * var(--palta-space-2));
+		}
+
+		.palta-page-header:not([data-context])
+			.palta-page-header-tabs
+			+ .palta-page-header-description {
+			margin-block-start: calc(var(--palta-space-3) - var(--palta-space-2));
+		}
+	}
+
+	/* The tab row's rule is the header's bottom edge. */
+	.palta-page-header[data-tabs] > .palta-page-header-content {
+		padding-block-end: 0;
 	}
 
 	/* Rows scrolling under a sticky header stay hidden behind its fill. */

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Button, Checkbox, Dialog, HoverCard, Prose, StatusBadge, Table } from '#lib';
+	import { Button, Checkbox, Dialog, HoverCard, PageHeader, Prose, StatusBadge, Table } from '#lib';
+	import { iconQuestion } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 
@@ -44,6 +45,12 @@
 		'web-01, 2026-11-06 02:00'
 	];
 
+	const keys = [
+		{ name: 'deploy-bot', scope: 'Two projects', expires: 'In 6 days' },
+		{ name: 'ci-reader', scope: 'Read only', expires: 'Never' },
+		{ name: 'backup-sync', scope: 'All projects', expires: 'In 90 days' }
+	];
+
 	const grace =
 		'A deleted backup is kept for 7 days before its copies are removed for good. During that time it does not run, does not count toward the storage limit, and its owner or an admin can restore it from the list of deleted backups, with its schedule and settings as they were. After the 7 days the copies go in the next nightly cleanup, and from then on the backup cannot be restored. Its name stays taken until then.';
 </script>
@@ -51,7 +58,16 @@
 <ComponentPage
 	name="HoverCard"
 	doc="hover-card"
-	imports={['Button', 'Checkbox', 'Dialog', 'HoverCard', 'Prose', 'StatusBadge', 'Table']}
+	imports={[
+		'Button',
+		'Checkbox',
+		'Dialog',
+		'HoverCard',
+		'PageHeader',
+		'Prose',
+		'StatusBadge',
+		'Table'
+	]}
 >
 	<Example title="Terms in text">
 		<p class="text" data-testid="terms-text">
@@ -254,6 +270,81 @@
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
+
+	<Example title="Help beside a title">
+		<div class="frame">
+			<PageHeader title="Runs" heading={3}>
+				{#snippet help()}
+					<HoverCard.Root>
+						<HoverCard.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="ghost"
+									size="sm"
+									icon={iconQuestion}
+									aria-label="About runs"
+								/>
+							{/snippet}
+						</HoverCard.Trigger>
+						<HoverCard.Content aria-label="Runs">
+							<Prose size="small">
+								<p>
+									A run is one execution of a pipeline. Its log, requests and artifacts stay for 30
+									days.
+								</p>
+								<p><a href="#runs-help">Read more</a></p>
+							</Prose>
+						</HoverCard.Content>
+					</HoverCard.Root>
+				{/snippet}
+			</PageHeader>
+		</div>
+	</Example>
+
+	<Example title="Help beside a column heading">
+		<div class="table">
+			<Table.Root>
+				<Table.Caption>API keys</Table.Caption>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>Name</Table.Head>
+						<Table.Head>
+							<span class="head">
+								Scope
+								<HoverCard.Root>
+									<HoverCard.Trigger>
+										{#snippet child({ props })}
+											<Button
+												{...props}
+												variant="ghost"
+												size="sm"
+												icon={iconQuestion}
+												aria-label="About scope"
+											/>
+										{/snippet}
+									</HoverCard.Trigger>
+									<HoverCard.Content aria-label="Scope">
+										The projects a key can reach, and whether it can change them or only read.
+									</HoverCard.Content>
+								</HoverCard.Root>
+							</span>
+						</Table.Head>
+						<Table.Head>Expires</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each keys as key (key.name)}
+						<Table.Row>
+							<Table.Cell>{key.name}</Table.Cell>
+							<Table.Cell>{key.scope}</Table.Cell>
+							<Table.Cell>{key.expires}</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</div>
+	</Example>
 </ComponentPage>
 
 <style>
@@ -306,5 +397,19 @@
 	.actions {
 		display: flex;
 		justify-content: flex-end;
+	}
+
+	.frame {
+		inline-size: 100%;
+		border-radius: var(--palta-radius-lg);
+		background-color: var(--palta-color-surface-canvas);
+		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+	}
+
+	/* The gap keeps the button's focus ring off the heading's text. */
+	.head {
+		display: inline-flex;
+		align-items: center;
+		gap: calc(var(--palta-focus-width) + var(--palta-focus-offset));
 	}
 </style>
