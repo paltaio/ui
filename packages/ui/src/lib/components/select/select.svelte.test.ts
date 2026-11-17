@@ -5,7 +5,7 @@ import { commands, page, server, userEvent, type Locator } from 'vitest/browser'
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { at, focus, frame, parkMouse, press, start, tab } from '../shared.test.utils.js';
-import { fieldRing, outline, transitions } from '../style.test.utils.js';
+import { fieldRing, outline, settle, transitions } from '../style.test.utils.js';
 import SelectHarness from './SelectHarness.test.svelte';
 import SelectItem from './SelectItem.svelte';
 import { content, highlighted, listbox, option, trigger, value } from './select.test.utils.js';
@@ -105,6 +105,17 @@ test('the trigger has aria-haspopup="listbox", and while open takes the look of 
 	await userEvent.keyboard('{Escape}');
 	await expect.element(content()).not.toBeInTheDocument();
 	expect(await look(node)).toEqual(closed);
+});
+
+test('a held press on the trigger keeps its size', async () => {
+	await render(SelectHarness);
+	onTestFinished(() => commands.mouse({ button: 'up' }));
+	const node = trigger().element();
+
+	await commands.mouse({ to: at(trigger()), button: 'down' });
+	await expect.element(listbox()).toBeVisible();
+	await settle(node);
+	expect(getComputedStyle(node).scale).toBe('none');
 });
 
 test('every trigger has the focus ring of the field next to it', async () => {

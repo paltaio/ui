@@ -118,7 +118,8 @@
 		}
 	}
 
-	.palta-button:active:not([data-disabled], [data-loading]) {
+	/* Select and DatePicker triggers keep their size when pressed. */
+	.palta-button:active:not([data-disabled], [data-loading], .palta-select-trigger) {
 		scale: 0.985;
 	}
 
