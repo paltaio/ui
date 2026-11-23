@@ -156,7 +156,7 @@ The scrollbars are empty elements with no role, so assistive technology skips th
 
 ## Styling hooks
 
-- Root: `data-slot="scroll-area"`, `data-orientation`, `data-fade` when `fade` is set, `data-reveal` when `reveal` is set, `data-dragging` while a thumb drags.
+- Root: `data-slot="scroll-area"` (a `data-slot` passed to `ScrollArea` replaces it), `data-orientation`, `data-fade` when `fade` is set, `data-reveal` when `reveal` is set, `data-dragging` while a thumb drags.
 - Root: set `data-following` on it to keep the vertical scrollbar hidden while the content scrolls on its own, as a transcript does while it follows a reply. The scrollbar then shows only while a mouse is on it or in its reveal strip, while its thumb drags, and while the viewport has a keyboard focus ring. When the attribute appears, a shown scrollbar stays for `scrollHideDelay`, then fades out. `ScrollArea` never sets it itself.
 - Root: `data-overflow-x-start`, `data-overflow-x-end`, `data-overflow-y-start`, and `data-overflow-y-end`, each present while that edge has more content beyond it. `x-start` is the inline start, the right edge in right-to-left text. They are set without `fade` too, for an app's own edge styles, such as a shadow.
 - Viewport: `data-slot="scroll-area-viewport"`. Content wrapper: `data-slot="scroll-area-content"`.

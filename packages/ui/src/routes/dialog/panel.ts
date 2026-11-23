@@ -1,4 +1,4 @@
-/** Rows of the tabbed panel in the bottom sheet example, long enough to scroll. */
+/** Rows of the deploy examples, long enough to scroll. */
 
 export const files = [
 	{ path: 'src/routes/+layout.svelte', size: '2.1 kB' },
@@ -11,7 +11,15 @@ export const files = [
 	{ path: 'src/lib/api/hosts.ts', size: '1.6 kB' },
 	{ path: 'src/lib/format/bytes.ts', size: '0.8 kB' },
 	{ path: 'src/lib/state/session.svelte.ts', size: '1.2 kB' },
+	{ path: 'src/lib/state/hosts.svelte.ts', size: '2.2 kB' },
+	{ path: 'src/lib/components/HostRow.svelte', size: '3.1 kB' },
+	{ path: 'src/lib/components/SnapshotList.svelte', size: '4.4 kB' },
+	{ path: 'src/lib/components/BackupStatus.svelte', size: '1.8 kB' },
 	{ path: 'src/hooks.server.ts', size: '1.1 kB' },
+	{ path: 'src/app.html', size: '0.4 kB' },
+	{ path: 'static/favicon.svg', size: '0.7 kB' },
+	{ path: 'deploy/web.timer', size: '0.3 kB' },
+	{ path: 'deploy/rollback.sh', size: '1.3 kB' },
 	{ path: 'deploy/web.service', size: '0.6 kB' },
 	{ path: 'deploy/health.sh', size: '0.9 kB' },
 	{ path: 'package.json', size: '1.4 kB' }

@@ -17,6 +17,8 @@ export const defaultMessages = {
 	chooseDate: 'Choose a date',
 	/** Name of the panel of a date range picker. */
 	chooseRange: 'Choose a range',
+	/** Name of the close button of a dialog. */
+	close: 'Close',
 	/** `{tab}` is the tab's name. */
 	closeTab: 'Close {tab}',
 	/** Name of a code block that has no language. */

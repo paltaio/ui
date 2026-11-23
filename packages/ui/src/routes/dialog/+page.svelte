@@ -1,19 +1,8 @@
 <script lang="ts">
-	import {
-		Button,
-		Dialog,
-		Field,
-		Icon,
-		Input,
-		Kbd,
-		ScrollArea,
-		Tooltip,
-		type DialogSide
-	} from '#lib';
+	import { Button, Dialog, Field, Icon, Input, type DialogSide } from '#lib';
 	import {
 		iconActivity,
 		iconBackup,
-		iconClose,
 		iconHome,
 		iconMembers,
 		iconServer,
@@ -22,7 +11,12 @@
 	} from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import DeploySheets from './DeploySheets.svelte';
 	import DetailsSheet from './DetailsSheet.svelte';
+	import EditGroupDialog from './EditGroupDialog.svelte';
+	import ImportHostsDialog from './ImportHostsDialog.svelte';
+	import NativeSelect from './NativeSelect.svelte';
+	import './rows.css';
 
 	const sides: DialogSide[] = ['top', 'right', 'bottom', 'left'];
 	const navigation = [
@@ -71,41 +65,8 @@
 
 	let settingsOpen = $state(false);
 	let addOpen = $state(false);
+	const uid = $props.id();
 </script>
-
-{#snippet header(title: string, description?: string)}
-	<div class="heading">
-		<Dialog.Title>{title}</Dialog.Title>
-		{#if description}
-			<Dialog.Description>{description}</Dialog.Description>
-		{/if}
-	</div>
-{/snippet}
-
-<!-- Last in the content, so focus starts on the first field; it shows in the top corner. -->
-{#snippet corner()}
-	<div class="corner">
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props: tooltip })}
-					<Dialog.Close>
-						{#snippet child({ props })}
-							<Button
-								{...tooltip}
-								{...props}
-								variant="ghost"
-								size="sm"
-								icon={iconClose}
-								aria-label="Close"
-							/>
-						{/snippet}
-					</Dialog.Close>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content>Close <Kbd>Esc</Kbd></Tooltip.Content>
-		</Tooltip.Root>
-	</div>
-{/snippet}
 
 {#snippet cancel(label: string)}
 	<Dialog.Close>
@@ -123,42 +84,45 @@
 					<Button {...props} icon={iconSettings}>Group settings</Button>
 				{/snippet}
 			</Dialog.Trigger>
-			<Dialog.Content>
-				{@render header('Group settings', 'Applies to the 6 hosts in the group.')}
-				<form
-					class="form"
-					onsubmit={(event) => {
-						event.preventDefault();
-						settingsOpen = false;
-					}}
-				>
-					<Field label="Name" required>
-						{#snippet child({ props })}
-							<Input {...props} name="name" value="web" />
-						{/snippet}
-					</Field>
-					<Field label="Update window">
-						{#snippet child({ props })}
-							<span class="palta-select">
-								<select {...props} name="window">
-									<option>Sunday 02:00 to 04:00</option>
-									<option>Saturday 22:00 to 24:00</option>
-									<option>Any night</option>
-								</select>
-							</span>
-						{/snippet}
-					</Field>
-					<Field label="Roll back a host that fails its health checks">
-						{#snippet child({ props })}
-							<input {...props} type="checkbox" class="palta-checkbox" name="rollback" checked />
-						{/snippet}
-					</Field>
-					<div class="actions">
-						{@render cancel('Cancel')}
-						<Button type="submit" variant="primary">Save</Button>
-					</div>
-				</form>
-				{@render corner()}
+			<Dialog.Content closeButton>
+				<Dialog.Header>
+					<Dialog.Title>Group settings</Dialog.Title>
+					<Dialog.Description>Applies to the 6 hosts in the group.</Dialog.Description>
+				</Dialog.Header>
+				<Dialog.Body>
+					<form
+						id="{uid}-settings"
+						class="form"
+						onsubmit={(event) => {
+							event.preventDefault();
+							settingsOpen = false;
+						}}
+					>
+						<Field label="Name" required>
+							{#snippet child({ props })}
+								<Input {...props} name="name" value="web" />
+							{/snippet}
+						</Field>
+						<Field label="Update window">
+							{#snippet child({ props })}
+								<NativeSelect
+									{props}
+									name="window"
+									options={['Sunday 02:00 to 04:00', 'Saturday 22:00 to 24:00', 'Any night']}
+								/>
+							{/snippet}
+						</Field>
+						<Field label="Roll back a host that fails its health checks">
+							{#snippet child({ props })}
+								<input {...props} type="checkbox" class="palta-checkbox" name="rollback" checked />
+							{/snippet}
+						</Field>
+					</form>
+				</Dialog.Body>
+				<Dialog.Footer>
+					{@render cancel('Cancel')}
+					<Button type="submit" form="{uid}-settings" variant="primary">Save</Button>
+				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
@@ -170,20 +134,21 @@
 					<Button {...props}>Update policy</Button>
 				{/snippet}
 			</Dialog.Trigger>
-			<Dialog.Content class="policy">
-				{@render header('Update policy')}
-				<ScrollArea class="scroll" label="Policy">
+			<Dialog.Content height="fixed" closeButton>
+				<Dialog.Header>
+					<Dialog.Title>Update policy</Dialog.Title>
+				</Dialog.Header>
+				<Dialog.Body label="Policy">
 					<div class="prose">
 						{#each policy as { title, text } (title)}
 							<h3>{title}</h3>
 							<p>{text}</p>
 						{/each}
 					</div>
-				</ScrollArea>
-				<div class="actions">
+				</Dialog.Body>
+				<Dialog.Footer>
 					{@render cancel('Done')}
-				</div>
-				{@render corner()}
+				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
@@ -196,8 +161,8 @@
 						<Button {...props}>{side[0].toUpperCase() + side.slice(1)}</Button>
 					{/snippet}
 				</Dialog.Trigger>
-				<Dialog.Content {side} handle>
-					{@render header('Navigation')}
+				<Dialog.Content {side} handle closeButton>
+					<Dialog.Title>Navigation</Dialog.Title>
 					<nav aria-label="Sections" class={{ row: side === 'top' || side === 'bottom' }}>
 						<ul class="nav">
 							{#each navigation as { icon, label } (label)}
@@ -213,14 +178,25 @@
 							{/each}
 						</ul>
 					</nav>
-					{@render corner()}
 				</Dialog.Content>
 			</Dialog.Root>
 		{/each}
 	</Example>
 
 	<Example title="Bottom sheet with tabs">
-		<DetailsSheet {header} {corner} />
+		<DetailsSheet />
+	</Example>
+
+	<Example title="Form with header and footer">
+		<EditGroupDialog />
+	</Example>
+
+	<Example title="Tabs with a fixed height">
+		<ImportHostsDialog />
+	</Example>
+
+	<Example title="Sheets with header and footer">
+		<DeploySheets />
 	</Example>
 
 	<Example title="Nested">
@@ -230,53 +206,62 @@
 					<Button {...props} icon={iconSnapshot}>Snapshot schedules</Button>
 				{/snippet}
 			</Dialog.Trigger>
-			<Dialog.Content>
-				{@render header('Snapshot schedules')}
-				<ul class="schedules">
-					{#each schedules as { name, when, keep } (name)}
-						<li>
-							<span class="name">{name}</span>
-							<span class="meta">{when}, kept {keep}</span>
-						</li>
-					{/each}
-				</ul>
-				<div class="actions">
-					<Dialog.Root bind:open={addOpen}>
-						<Dialog.Trigger>
-							{#snippet child({ props })}
-								<Button {...props}>Add schedule</Button>
-							{/snippet}
-						</Dialog.Trigger>
-						<Dialog.Content>
-							{@render header('Add schedule')}
-							<form
-								class="form"
-								onsubmit={(event) => {
-									event.preventDefault();
-									addOpen = false;
-								}}
-							>
-								<Field label="Name" required>
-									{#snippet child({ props })}
-										<Input {...props} name="name" />
-									{/snippet}
-								</Field>
-								<Field label="Days to keep">
-									{#snippet child({ props })}
-										<Input {...props} name="days" type="number" min="1" value={7} />
-									{/snippet}
-								</Field>
-								<div class="actions">
+			<Dialog.Content closeButton>
+				<Dialog.Header>
+					<Dialog.Title>Snapshot schedules</Dialog.Title>
+				</Dialog.Header>
+				<Dialog.Body>
+					<ul class="dialog-rows">
+						{#each schedules as { name, when, keep } (name)}
+							<li>
+								<span class="text name">{name}</span>
+								<span class="meta">{when}, kept {keep}</span>
+							</li>
+						{/each}
+					</ul>
+				</Dialog.Body>
+				<Dialog.Footer>
+					{#snippet start()}
+						<Dialog.Root bind:open={addOpen}>
+							<Dialog.Trigger>
+								{#snippet child({ props })}
+									<Button {...props}>Add schedule</Button>
+								{/snippet}
+							</Dialog.Trigger>
+							<Dialog.Content closeButton>
+								<Dialog.Header>
+									<Dialog.Title>Add schedule</Dialog.Title>
+								</Dialog.Header>
+								<Dialog.Body>
+									<form
+										id="{uid}-schedule"
+										class="form"
+										onsubmit={(event) => {
+											event.preventDefault();
+											addOpen = false;
+										}}
+									>
+										<Field label="Name" required>
+											{#snippet child({ props })}
+												<Input {...props} name="name" />
+											{/snippet}
+										</Field>
+										<Field label="Days to keep">
+											{#snippet child({ props })}
+												<Input {...props} name="days" type="number" min="1" value={7} />
+											{/snippet}
+										</Field>
+									</form>
+								</Dialog.Body>
+								<Dialog.Footer>
 									{@render cancel('Cancel')}
-									<Button type="submit" variant="primary">Add</Button>
-								</div>
-							</form>
-							{@render corner()}
-						</Dialog.Content>
-					</Dialog.Root>
+									<Button type="submit" form="{uid}-schedule" variant="primary">Add</Button>
+								</Dialog.Footer>
+							</Dialog.Content>
+						</Dialog.Root>
+					{/snippet}
 					{@render cancel('Done')}
-				</div>
-				{@render corner()}
+				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
@@ -289,9 +274,11 @@
 						<Button {...props}>{title}</Button>
 					{/snippet}
 				</Dialog.Trigger>
-				<Dialog.Content {duration} {easing}>
-					{@render header(title, 'Opens and closes with the timing shown on its button.')}
-					{@render corner()}
+				<Dialog.Content {duration} {easing} closeButton>
+					<Dialog.Title>{title}</Dialog.Title>
+					<Dialog.Description
+						>Opens and closes with the timing shown on its button.</Dialog.Description
+					>
 				</Dialog.Content>
 			</Dialog.Root>
 		{/each}
@@ -299,44 +286,14 @@
 </ComponentPage>
 
 <style>
-	.heading {
-		display: grid;
-		gap: var(--palta-space-1);
-		/* Room for the close button in the corner. */
-		padding-inline-end: var(--palta-space-8);
-	}
-
-	.corner {
-		position: absolute;
-		inset-block-start: var(--palta-space-4);
-		inset-inline-end: var(--palta-space-4);
-	}
-
 	.form {
 		display: grid;
 		gap: var(--palta-space-4);
 	}
 
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
-	}
-
-	/* The scroll area takes the height left between the header and the buttons. */
-	:global(.policy) {
-		block-size: 32rem;
-	}
-
-	:global(.policy .scroll) {
-		flex: 1 1 auto;
-		margin-inline: calc(var(--palta-space-5) * -1);
-	}
-
 	.prose {
 		display: grid;
 		gap: var(--palta-space-2);
-		padding-inline: var(--palta-space-5);
 		color: var(--palta-color-content-secondary);
 	}
 
@@ -346,6 +303,10 @@
 		font-size: var(--palta-text-heading);
 		line-height: var(--palta-leading-heading);
 		font-weight: var(--palta-weight-strong);
+	}
+
+	.prose h3:first-child {
+		margin-block-start: 0;
 	}
 
 	.nav {
@@ -362,6 +323,7 @@
 	}
 
 	.nav a {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: var(--palta-space-3);
@@ -379,35 +341,41 @@
 		}
 	}
 
+	/* The ring sits inside the link, clear of its neighbors. */
+	.nav a:focus-visible {
+		outline-offset: var(--palta-focus-offset-inside);
+	}
+
+	/*
+	 * The current link: a bar at its start, or under it in a row of links, clear of the focus ring
+	 * inside the link.
+	 */
 	.nav a[aria-current='page'] {
 		background-color: var(--palta-color-state-selected);
 		color: var(--palta-color-content-primary);
 	}
 
-	.schedules {
-		display: grid;
-		gap: var(--palta-space-2);
-		margin: 0;
-		padding: 0;
-		list-style: none;
+	.nav a[aria-current='page']::before {
+		content: '';
+		position: absolute;
+		inset-block: var(--palta-space-2);
+		inset-inline-start: calc(2 * var(--palta-focus-width));
+		inline-size: 2px;
+		border-radius: var(--palta-radius-full);
+		background-color: var(--palta-color-accent);
 	}
 
-	.schedules li {
-		display: flex;
-		justify-content: space-between;
-		gap: var(--palta-space-4);
-		padding: var(--palta-space-3);
-		border-radius: var(--palta-radius-md);
-		background-color: var(--palta-color-state-hover);
+	.row .nav a[aria-current='page']::before {
+		inset-block: auto calc(2 * var(--palta-focus-width));
+		inset-inline: var(--palta-space-3);
+		inline-size: auto;
+		block-size: 2px;
 	}
 
-	.name {
-		font-weight: var(--palta-weight-medium);
-	}
-
-	.meta {
-		color: var(--palta-color-content-tertiary);
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
+	@media (forced-colors: active) {
+		.nav a[aria-current='page']::before {
+			forced-color-adjust: none;
+			background-color: Highlight;
+		}
 	}
 </style>

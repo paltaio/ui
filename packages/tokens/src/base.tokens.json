@@ -78,6 +78,14 @@
 			"$description": "Width of a dialog, on screens wide enough for it.",
 			"$value": { "value": 540, "unit": "px" }
 		},
+		"dialog-wide": {
+			"$description": "Width of a wide dialog, on screens wide enough for it.",
+			"$value": { "value": 720, "unit": "px" }
+		},
+		"dialog-block": {
+			"$description": "Height of a dialog whose height is fixed, on screens tall enough for it.",
+			"$value": { "value": 640, "unit": "px" }
+		},
 		"sheet": {
 			"$description": "Width of a sheet that slides in from the left or right edge.",
 			"$value": { "value": 360, "unit": "px" }

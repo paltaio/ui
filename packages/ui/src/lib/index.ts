@@ -122,8 +122,10 @@ export * as Dialog from './components/dialog/index.js';
 export type {
 	DialogCloseChildProps,
 	DialogEscapeKeydownBehavior,
+	DialogHeight,
 	DialogInteractOutsideBehavior,
 	DialogSide,
+	DialogSize,
 	DialogTriggerChildProps
 } from './components/dialog/types.js';
 export * as AlertDialog from './components/alert-dialog/index.js';

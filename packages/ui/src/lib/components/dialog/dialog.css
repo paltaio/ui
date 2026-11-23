@@ -8,6 +8,21 @@
 		--palta-dialog-from-opacity: 0;
 		--palta-dialog-enter-time: var(--palta-dialog-duration, var(--palta-duration-dialog));
 		--palta-dialog-exit-time: var(--palta-dialog-duration, var(--palta-duration-quick));
+		/*
+		 * Set on each dialog, so a nested dialog does not take the values of the one around it. The
+		 * space at each part's edges, and the lines between the parts, depend on which parts are
+		 * present. --palta-dialog-bottom is the space above the dialog's bottom edge, which takes the
+		 * device's bottom inset on a sheet that reaches the bottom of the viewport.
+		 */
+		--palta-dialog-title-end: 0px;
+		--palta-dialog-safe-bottom: 0px;
+		--palta-dialog-bottom: var(--palta-space-5);
+		--palta-dialog-body-start: var(--palta-space-4);
+		--palta-dialog-body-end: var(--palta-space-4);
+		--palta-dialog-header-end: 0px;
+		--palta-dialog-header-tabs-end: var(--palta-dialog-header-end);
+		--palta-dialog-footer-start: 0px;
+		--palta-dialog-line: 0px;
 
 		position: fixed;
 		inset: 0;
@@ -17,6 +32,7 @@
 		max-block-size: calc(100% - 2 * var(--palta-space-8));
 		margin: auto;
 		padding: var(--palta-space-5);
+		padding-block-end: var(--palta-dialog-bottom);
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		border: 0;
@@ -37,7 +53,198 @@
 		gap: var(--palta-space-4);
 	}
 
-	/* Focus lands on the dialog itself only when it has nothing focusable inside. */
+	/* Sheets set their own size in rules that come later and win over these. */
+	.palta-dialog-content:where([data-size='lg']) {
+		inline-size: min(var(--palta-measure-dialog-wide), 100% - 2 * var(--palta-space-4));
+	}
+
+	.palta-dialog-content:where([data-height='fixed']) {
+		block-size: min(var(--palta-measure-dialog-block), 100% - 2 * var(--palta-space-8));
+	}
+
+	/*
+	 * With a header, body or footer the parts hold the padding. The body takes the height left and
+	 * is the only part that scrolls; the dialog scrolls only once the body has shrunk to nothing.
+	 */
+	.palta-dialog-content[data-parts] {
+		padding: 0;
+	}
+
+	.palta-dialog-content[data-parts][open] {
+		gap: 0;
+	}
+
+	/* Each part's edge takes the space a plain dialog has there, whatever parts are present. */
+	.palta-dialog-content:not([data-parts~='header']) {
+		--palta-dialog-body-start: var(--palta-space-5);
+	}
+
+	.palta-dialog-content:not([data-parts~='footer']) {
+		--palta-dialog-body-end: var(--palta-dialog-bottom);
+	}
+
+	.palta-dialog-content:is([data-parts~='header'], [data-parts~='body']) {
+		--palta-dialog-footer-start: var(--palta-space-4);
+	}
+
+	.palta-dialog-content[data-parts~='header']:not([data-parts~='body'], [data-parts~='footer']) {
+		--palta-dialog-header-end: var(--palta-dialog-bottom);
+	}
+
+	.palta-dialog-content[data-parts~='footer']:not([data-parts~='header'], [data-parts~='body']) {
+		--palta-dialog-footer-start: var(--palta-space-5);
+	}
+
+	/* With a body, a line parts the header and the footer from it, with space-4 on both sides. */
+	.palta-dialog-content[data-parts~='body'] {
+		--palta-dialog-header-end: var(--palta-space-4);
+		--palta-dialog-header-tabs-end: 0px;
+		--palta-dialog-line: 1px;
+	}
+
+	/*
+	 * Wrappers, the elements between the content and its parts such as a form or a Tabs.Root, up to
+	 * three levels deep, pass the height down so the body can shrink. A nested dialog and its parts
+	 * do not make a wrapper. Once its body has shrunk to nothing, a wrapper still too short for its
+	 * header and footer scrolls them, so they do not overlap the parts after it.
+	 */
+	:where(
+		.palta-dialog-content[data-parts]
+			> :not(.palta-dialog-header, .palta-dialog-body, .palta-dialog-footer, dialog, [hidden]),
+		.palta-dialog-content[data-parts]
+			> :not(.palta-dialog-header, .palta-dialog-body, .palta-dialog-footer, dialog, [hidden])
+			> :not(.palta-dialog-header, .palta-dialog-body, .palta-dialog-footer, dialog, [hidden]),
+		.palta-dialog-content[data-parts]
+			> :not(.palta-dialog-header, .palta-dialog-body, .palta-dialog-footer, dialog, [hidden])
+			> :not(.palta-dialog-header, .palta-dialog-body, .palta-dialog-footer, dialog, [hidden])
+			> :not(.palta-dialog-header, .palta-dialog-body, .palta-dialog-footer, dialog, [hidden])
+	) {
+		&:where(
+			:has(
+				> :is(.palta-dialog-header, .palta-dialog-body, .palta-dialog-footer),
+				> :not(dialog) > :is(.palta-dialog-header, .palta-dialog-body, .palta-dialog-footer),
+				> :not(dialog)
+					> :not(dialog)
+					> :is(.palta-dialog-header, .palta-dialog-body, .palta-dialog-footer)
+			)
+		) {
+			display: flex;
+			flex: none;
+			flex-direction: column;
+			min-block-size: 0;
+			overflow: hidden auto;
+		}
+
+		&:where(
+			:has(
+				> .palta-dialog-body,
+				> :not(dialog) > .palta-dialog-body,
+				> :not(dialog) > :not(dialog) > .palta-dialog-body
+			)
+		) {
+			flex: 1 1 auto;
+		}
+	}
+
+	/*
+	 * Header and footer paint above the body, which is positioned and comes later, so the focus ring
+	 * of a control at the edge it shares with the body shows whole.
+	 */
+	.palta-dialog-header,
+	.palta-dialog-footer {
+		position: relative;
+		z-index: 1;
+	}
+
+	.palta-dialog-header {
+		display: flex;
+		flex: none;
+		flex-direction: column;
+		gap: var(--palta-space-4);
+		padding: var(--palta-space-5) var(--palta-space-5) var(--palta-dialog-header-end);
+		border-block-end: var(--palta-dialog-line) solid var(--palta-color-border-default);
+	}
+
+	/*
+	 * With a body, a tab list at the bottom of the header sits on its line, as does the selected
+	 * tab's own line. Without one, the header keeps the space a plain dialog has there.
+	 */
+	.palta-dialog-header:has(> :is([data-slot='tabs-bar'], [data-slot='tabs-list']):last-child) {
+		padding-block-end: var(--palta-dialog-header-tabs-end);
+	}
+
+	/*
+	 * Clear of the close button, which shares the title's line; the description starts below the
+	 * button. The content and the header have the same inline padding, so one end margin serves a
+	 * title in either.
+	 */
+	.palta-dialog-header > .palta-dialog-title,
+	.palta-dialog-content[data-close-button] > .palta-dialog-title {
+		margin-inline-end: var(--palta-dialog-title-end);
+	}
+
+	.palta-dialog-content[data-close-button] {
+		--palta-dialog-title-end: calc(
+			var(--palta-space-4) + var(--palta-control-sm) + var(--palta-space-2) - var(--palta-space-5)
+		);
+	}
+
+	.palta-dialog-body {
+		flex: 1 1 auto;
+	}
+
+	/* A control that focus scrolls into view stops clear of the lines, with its ring whole. */
+	.palta-dialog-body > .palta-scroll-area-viewport {
+		scroll-padding-block: var(--palta-space-4);
+	}
+
+	/* Inside the scroller, so the content scrolls under the edges. */
+	.palta-dialog-body > .palta-scroll-area-viewport > .palta-scroll-area-content {
+		padding: var(--palta-dialog-body-start) var(--palta-space-5) var(--palta-dialog-body-end);
+	}
+
+	/*
+	 * The body covers the outline of a focused element around it, such as a tab panel, in Chromium
+	 * and WebKit, so its scroller draws the ring instead. A dialog that has focus itself shows none.
+	 */
+	:not(dialog):focus-visible:has(> .palta-dialog-body) {
+		outline: none;
+	}
+
+	:not(dialog):focus-visible > .palta-dialog-body > .palta-scroll-area-viewport {
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset-inside);
+	}
+
+	.palta-dialog-footer {
+		display: flex;
+		flex: none;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--palta-space-2);
+		padding: var(--palta-dialog-footer-start) var(--palta-space-5) var(--palta-dialog-bottom);
+		border-block-start: var(--palta-dialog-line) solid var(--palta-color-border-default);
+	}
+
+	/* The start snippet's items, at the inline start; the actions after it stay at the end. */
+	.palta-dialog-footer-start {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--palta-space-2);
+		margin-inline-end: auto;
+	}
+
+	/* Later in the DOM than the header, so it stays above it and takes its clicks. */
+	.palta-dialog-content > .palta-dialog-close-button {
+		position: absolute;
+		z-index: 1;
+		inset-block-start: var(--palta-space-4);
+		inset-inline-end: var(--palta-space-4);
+	}
+
+	/* Focus lands on the dialog itself when it has `autofocus` or nothing focusable inside. */
 	.palta-dialog-content:focus-visible {
 		outline: none;
 	}
@@ -139,6 +346,21 @@
 		max-block-size: none;
 	}
 
+	/*
+	 * A sheet that reaches the bottom of the viewport keeps its last content clear of the device's
+	 * bottom inset, such as a home indicator, while its fill runs on under it.
+	 */
+	.palta-dialog-content:is(
+		[data-side='bottom'],
+		[data-side='left'],
+		[data-side='right'],
+		[data-side='start'],
+		[data-side='end']
+	) {
+		--palta-dialog-safe-bottom: env(safe-area-inset-bottom, 0px);
+		--palta-dialog-bottom: calc(var(--palta-space-5) + var(--palta-dialog-safe-bottom));
+	}
+
 	.palta-dialog-content:is([data-side='top'], [data-side='bottom']) {
 		inline-size: 100%;
 		max-block-size: calc(100% - var(--palta-space-12));
@@ -160,9 +382,15 @@
 		border-start-end-radius: var(--palta-radius-lg);
 	}
 
-	/* The grab bar, centered on the inner edge of a top or bottom sheet, in its padding. */
+	.palta-dialog-content:is([data-side='top'], [data-side='bottom'])[data-height='fixed'] {
+		block-size: min(var(--palta-measure-dialog-block), 100% - var(--palta-space-12));
+	}
+
+	/* The grab bar, centered on the inner edge of a top or bottom sheet. */
 	.palta-dialog-handle {
 		position: absolute;
+		/* Above the body, which comes after the bar and is positioned. */
+		z-index: 1;
 		inset-inline: 0;
 		inline-size: var(--palta-space-8);
 		block-size: var(--palta-space-1);
@@ -238,7 +466,9 @@
 	}
 
 	/* A description right after the title sits closer to it than the content's gap. */
-	.palta-dialog-content > .palta-dialog-title + .palta-dialog-description {
+	:is(.palta-dialog-content, .palta-dialog-header)
+		> .palta-dialog-title
+		+ .palta-dialog-description {
 		margin-block-start: calc(var(--palta-space-2) - var(--palta-space-4));
 	}
 
@@ -246,6 +476,14 @@
 	@media (forced-colors: active) {
 		.palta-dialog-content {
 			border: 1px solid CanvasText;
+		}
+
+		.palta-dialog-header {
+			border-block-end-color: CanvasText;
+		}
+
+		.palta-dialog-footer {
+			border-block-start-color: CanvasText;
 		}
 	}
 

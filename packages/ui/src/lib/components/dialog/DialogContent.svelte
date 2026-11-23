@@ -2,8 +2,9 @@
 @component
 The dialog: a native `<dialog>` shown with `showModal()`, above the page in the browser's top
 layer, with the rest of the page inert while it is open. With `side` it is a sheet along that edge
-of the viewport, which a swipe toward the edge closes. It renders where it is placed, so it keeps
-the theme, font, and direction of its ancestors.
+of the viewport, which a swipe toward the edge closes, and with `sheetBelow` a bottom sheet on
+narrow viewports. It renders where it is placed, so it keeps the theme, font, and direction of its
+ancestors.
 -->
 <script lang="ts">
 	import { DEV } from 'esm-env';
@@ -14,13 +15,20 @@ the theme, font, and direction of its ancestors.
 	import { openModal } from '../../overlay/modal.js';
 	import { lockScroll } from '../../overlay/scroll-lock.js';
 	import { tabbables } from '../../focus/tabbable.js';
+	import { getConfig } from '../../config/context.js';
+	import { iconClose } from '../../icons/index.js';
+	import { belowMedia, type BreakpointWidth } from '../../viewport/breakpoint.svelte.js';
+	import Button from '../button/Button.svelte';
 	import { setTableVariant } from '../table/table.svelte.js';
+	import DialogClose from './DialogClose.svelte';
 	import { getDialogRoot } from './dialog.svelte.js';
 	import { SheetSwipe } from './swipe.svelte.js';
 	import type {
 		DialogEscapeKeydownBehavior,
+		DialogHeight,
 		DialogInteractOutsideBehavior,
-		DialogSide
+		DialogSide,
+		DialogSize
 	} from './types.js';
 	import './dialog.css';
 
@@ -34,6 +42,17 @@ the theme, font, and direction of its ancestors.
 		swipe?: boolean;
 		/** Shows a grab bar on the inner edge of a `top` or `bottom` sheet. */
 		handle?: boolean;
+		/** The width of a dialog that is not a sheet. */
+		size?: DialogSize;
+		/** Whether the dialog fits its content or has a fixed height. No effect on a side sheet. */
+		height?: DialogHeight;
+		/**
+		 * A breakpoint token's name or a CSS length. Below this viewport width a dialog without
+		 * `side` is a bottom sheet with a grab bar.
+		 */
+		sheetBelow?: string;
+		/** Renders a close button in the top inline-end corner, after the children. */
+		closeButton?: boolean;
 		/** What a press on the backdrop does. */
 		interactOutsideBehavior?: DialogInteractOutsideBehavior;
 		/** What Escape does. */
@@ -64,6 +83,10 @@ the theme, font, and direction of its ancestors.
 		side,
 		swipe = true,
 		handle = false,
+		size = 'md',
+		height = 'fit',
+		sheetBelow,
+		closeButton = false,
 		interactOutsideBehavior = 'close',
 		escapeKeydownBehavior = 'close',
 		duration,
@@ -76,8 +99,19 @@ the theme, font, and direction of its ancestors.
 	}: Props = $props();
 
 	const root = getDialogRoot('Dialog.Content');
+	const config = getConfig();
 	setOverlayHost(() => ref);
 	setTableVariant(() => 'plain');
+
+	// A length that is not a token name goes into the query as written, so any CSS length works.
+	// Read with no wait for mount: a dialog mounted open is shown before the next update, and the
+	// server renders no open dialog to match.
+	const narrow = $derived(
+		sheetBelow === undefined ? undefined : belowMedia(sheetBelow as BreakpointWidth)
+	);
+	/** The edge of the sheet: `side`, or the bottom below `sheetBelow`. */
+	const edge = $derived(side ?? (narrow?.current ? 'bottom' : undefined));
+	const grabBar = $derived((edge === 'top' || edge === 'bottom') && (handle || side === undefined));
 
 	type Phase = 'open' | 'closing' | 'closed';
 
@@ -95,7 +129,7 @@ the theme, font, and direction of its ancestors.
 
 	const sheet = new SheetSwipe({
 		get side() {
-			return swipe ? side : undefined;
+			return swipe ? edge : undefined;
 		},
 		ready: (node, event) => phase === 'open' && !onBackdrop(node, event),
 		close: () => {
@@ -110,6 +144,31 @@ the theme, font, and direction of its ancestors.
 		opener = active instanceof HTMLElement && active !== document.body ? active : null;
 		node.showModal();
 		leave = openModal(node);
+		focusFirst(node);
+	}
+
+	/**
+	 * Chrome and Safari open a dialog on its first focusable element, which can be a scroller with
+	 * `tabindex="-1"`, and Firefox on its first tab stop. Here every engine opens on the dialog when
+	 * it has `autofocus`, else on the first element with `autofocus` that takes focus, else on the
+	 * first tab stop that is not the viewport of a ScrollArea holding tab stops, else on the dialog.
+	 */
+	function focusFirst(node: HTMLDialogElement) {
+		if (node.hasAttribute('autofocus')) {
+			if (document.activeElement !== node) node.focus();
+			return;
+		}
+		// One in a hidden panel or a disabled field cannot take focus, and the next one is tried.
+		for (const element of node.querySelectorAll<HTMLElement>('[autofocus]')) {
+			element.focus();
+			if (document.activeElement === element) return;
+		}
+		const target = tabbables(node).find(
+			(element) =>
+				!element.matches('[data-slot="scroll-area-viewport"]') || tabbables(element).length === 0
+		);
+		if (target) target.focus();
+		else if (document.activeElement !== node) node.focus();
 	}
 
 	/**
@@ -279,7 +338,11 @@ the theme, font, and direction of its ancestors.
 		class={['palta-dialog-content', className]}
 		data-slot={`${root.slot}-content`}
 		data-state={root.open ? 'open' : 'closed'}
-		data-side={side}
+		data-side={edge}
+		data-size={size}
+		data-height={height}
+		data-parts={root.partKinds}
+		data-close-button={closeButton ? '' : undefined}
 		data-dragging={root.open && sheet.dragging ? '' : undefined}
 		style:--palta-dialog-duration={duration === undefined ? undefined : `${duration}ms`}
 		style:--palta-dialog-easing={easing}
@@ -287,9 +350,25 @@ the theme, font, and direction of its ancestors.
 		style:translate={root.open ? sheet.translate : null}
 		style:--palta-dialog-fade={root.open ? sheet.fade : null}
 	>
-		{#if handle && (side === 'top' || side === 'bottom')}
+		{#if grabBar}
 			<div class="palta-dialog-handle" data-slot={`${root.slot}-handle`} aria-hidden="true"></div>
 		{/if}
 		{@render children?.()}
+		<!-- Last, so focus starts on the first field and the button is the last tab stop. -->
+		{#if closeButton}
+			<DialogClose>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="ghost"
+						size="sm"
+						icon={iconClose}
+						aria-label={config.messages.close}
+						class="palta-dialog-close-button"
+						data-slot="dialog-close-button"
+					/>
+				{/snippet}
+			</DialogClose>
+		{/if}
 	</dialog>
 {/if}

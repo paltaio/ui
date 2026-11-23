@@ -10,7 +10,14 @@ A press on the backdrop does not close it.
 
 	type Props = Omit<
 		ComponentProps<typeof DialogContent>,
-		'side' | 'swipe' | 'handle' | 'interactOutsideBehavior'
+		| 'side'
+		| 'swipe'
+		| 'handle'
+		| 'size'
+		| 'height'
+		| 'sheetBelow'
+		| 'closeButton'
+		| 'interactOutsideBehavior'
 	>;
 
 	let { ref = $bindable(null), ...rest }: Props = $props();

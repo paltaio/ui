@@ -187,7 +187,7 @@ The same parts as `Dialog.Trigger`, `Dialog.Title`, and `Dialog.Description`, wi
 | `onCloseAutoFocus`      | `(event: Event) => void` |           | Called once the dialog has closed, before it returns focus. `event.preventDefault()` keeps the dialog from moving focus |
 | `ref`                   | `HTMLDialogElement`      |           | Bindable                                                                                                                |
 
-Renders a `<dialog>` with `role="alertdialog"`, sized and animated as a `Dialog.Content`. It has no `side` and no `interactOutsideBehavior`: a press on the backdrop does nothing.
+Renders a `<dialog>` with `role="alertdialog"`, sized and animated as a `Dialog.Content`. It has no `side` and no `interactOutsideBehavior`: a press on the backdrop does nothing. It also takes no `size`, `height`, `sheetBelow`, or `closeButton`.
 
 ## AlertDialog.Cancel, AlertDialog.Action
 

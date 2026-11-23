@@ -1,6 +1,18 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { visibleBox, type Box, type Point } from './geometry.js';
 
+/** Finds page buttons also while a dialog makes the page inert. */
+export const button = (page: Page, name: string) =>
+	page.getByRole('button', { name, exact: true, includeHidden: true });
+
+/** Opens a dialog with a click on the page button `trigger`, and returns the dialog named `name`. */
+export async function openDialog(page: Page, trigger: string, name = trigger) {
+	await button(page, trigger).click();
+	const dialog = page.getByRole('dialog', { name });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
 /** The element's box on each of the next `count` frames; `null` once it has left the page. */
 export function track(locator: Locator, count: number) {
 	return locator.evaluate(

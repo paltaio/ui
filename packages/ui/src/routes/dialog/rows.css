@@ -1,0 +1,38 @@
+/* Rows of the dialog examples: a line between rows, the main text, and a muted value. */
+.dialog-rows {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--palta-text-small);
+	line-height: var(--palta-leading-small);
+}
+
+.dialog-rows > li {
+	display: flex;
+	align-items: baseline;
+	gap: var(--palta-space-3);
+	padding-block: var(--palta-space-2);
+}
+
+.dialog-rows > li:not(:last-child) {
+	border-block-end: 1px solid var(--palta-color-border-subtle);
+}
+
+.dialog-rows .text {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+	color: var(--palta-color-content-secondary);
+}
+
+.dialog-rows .name {
+	color: var(--palta-color-content-primary);
+	font-weight: var(--palta-weight-medium);
+}
+
+.dialog-rows .meta {
+	flex: none;
+	color: var(--palta-color-content-tertiary);
+	font-variant-numeric: tabular-nums;
+}

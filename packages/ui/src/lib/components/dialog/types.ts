@@ -6,6 +6,15 @@ import type { Attachment } from 'svelte/attachments';
  */
 export type DialogSide = 'top' | 'right' | 'bottom' | 'left' | 'start' | 'end';
 
+/** The width of a dialog: `md` is `--palta-measure-dialog`, `lg` `--palta-measure-dialog-wide`. */
+export type DialogSize = 'md' | 'lg';
+
+/**
+ * The height of a dialog: `fit` follows its content up to the viewport, `fixed` is
+ * `--palta-measure-dialog-block` whatever its content, also capped by the viewport.
+ */
+export type DialogHeight = 'fit' | 'fixed';
+
 /** What a press on the backdrop does: `close` closes the dialog, `ignore` keeps it open. */
 export type DialogInteractOutsideBehavior = 'close' | 'ignore';
 

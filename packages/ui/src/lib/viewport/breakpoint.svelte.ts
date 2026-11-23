@@ -30,6 +30,15 @@ function shared(query: string) {
 }
 
 /**
+ * The shared `MediaQuery` that matches a viewport narrower than the width. It reads the browser
+ * from its first read, so it is for state that the server never renders, such as a dialog that
+ * shows only after `showModal()`.
+ */
+export function belowMedia(width: BreakpointWidth): MediaQuery {
+	return shared(belowQuery(width));
+}
+
+/**
  * Whether the viewport is narrower than a width, or than the width a getter returns, which it
  * follows. Create it during component initialization: it reads `false` on the server and until
  * the component has mounted, so hydration matches the server's render.
@@ -40,7 +49,7 @@ export class Breakpoint {
 
 	constructor(width: BreakpointWidth | (() => BreakpointWidth)) {
 		const resolve = typeof width === 'function' ? width : () => width;
-		this.#query = $derived(shared(belowQuery(resolve())));
+		this.#query = $derived(belowMedia(resolve()));
 		onMount(() => {
 			this.#mounted = true;
 		});

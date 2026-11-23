@@ -42,7 +42,9 @@ const interactive = [
 		'tab',
 		'textbox',
 		'treeitem'
-	].map((role) => `[role='${role}']`)
+	].map((role) => `[role='${role}']`),
+	// A ScrollArea's scrollbar has no role; its thumb takes the press and the pointer.
+	'[data-slot="scroll-area-scrollbar"]'
 ].join(', ');
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);

@@ -77,10 +77,10 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 
 <div
 	bind:this={ref}
+	data-slot="scroll-area"
 	{...rest}
 	{@attach area.attachRoot}
 	class={['palta-scroll-area', className]}
-	data-slot="scroll-area"
 	data-orientation={orientation}
 	data-fade={flag(fade)}
 	data-reveal={flag(reveal)}
