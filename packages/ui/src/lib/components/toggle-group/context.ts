@@ -15,7 +15,10 @@ export interface ToggleGroupContext {
 	pressed(value: string): boolean;
 	/** Adds an item to the group and returns the function that takes it out. */
 	register(entry: ToggleGroupEntry): () => void;
-	/** Switches the item of `value` on or off for the user, and makes it the Tab stop. */
+	/**
+	 * Switches the item of `value` on or off for the user, or presses it in a single group, and
+	 * makes it the Tab stop.
+	 */
 	toggle(value: string): void;
 }
 

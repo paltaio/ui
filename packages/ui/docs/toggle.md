@@ -6,12 +6,13 @@
 import { Toggle } from '@paltaio/ui';
 ```
 
-| To                                            | Use                                     |
-| --------------------------------------------- | --------------------------------------- |
-| Switch one setting or filter on and off       | `Toggle`                                |
-| Switch each of a few known options on and off | `ToggleGroup`                           |
-| Pick exactly one of a few options             | `RadioGroup` with `variant="segmented"` |
-| Turn a setting on or off in a form            | `Switch` or `Checkbox`                  |
+| To                                                   | Use                                     |
+| ---------------------------------------------------- | --------------------------------------- |
+| Switch one setting or filter on and off              | `Toggle`                                |
+| Switch each of a few known options on and off        | `ToggleGroup`                           |
+| Show one of a few views or filters, applied on press | `ToggleGroup` with `type="single"`      |
+| Pick one of a few short options in a form            | `RadioGroup` with `variant="segmented"` |
+| Turn a setting on or off in a form                   | `Switch` or `Checkbox`                  |
 
 ## Examples
 

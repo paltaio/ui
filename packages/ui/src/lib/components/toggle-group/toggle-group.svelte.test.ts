@@ -197,6 +197,47 @@ test('right to left, ArrowLeft moves to the next item and ArrowRight to the prev
 	await expect.element(item('Approvals')).toHaveFocus();
 });
 
+test('single: a click presses one item and releases the other; a click on the pressed item keeps it, takes the Tab stop and reports nothing', async () => {
+	const onValueChange = vi.fn();
+	const { rerender } = await render(ToggleGroupHarness, { type: 'single', onValueChange });
+
+	await item('Errors').click();
+	await expect.element(item('Errors')).toHaveAttribute('aria-pressed', 'true');
+	await item('Messages').click();
+	await expect.element(item('Messages')).toHaveAttribute('aria-pressed', 'true');
+	await expect.element(item('Errors')).toHaveAttribute('aria-pressed', 'false');
+	await expect.poll(values).toBe('messages');
+
+	await rerender({ value: 'approvals' });
+	await expect.element(item('Approvals')).toHaveAttribute('aria-pressed', 'true');
+	await expect.element(item('Messages')).toHaveAttribute('aria-pressed', 'false');
+	// HTMLElement.click() moves no focus, so only the press can move the Tab stop off Messages.
+	button('Approvals').click();
+	await expectStop('Approvals');
+	await expect.element(item('Approvals')).toHaveAttribute('aria-pressed', 'true');
+	await expect.poll(values).toBe('approvals');
+	expect(onValueChange.mock.calls).toEqual([['errors'], ['messages']]);
+});
+
+test('single: a value no item has presses no item, also when it contains an item value', async () => {
+	await render(ToggleGroupHarness, { type: 'single', value: 'errors-old' });
+
+	for (const name of ['Messages', 'Tool calls', 'Errors', 'Approvals'])
+		await expect.element(item(name)).toHaveAttribute('aria-pressed', 'false');
+	await expectStop('Messages');
+});
+
+test('single: Tab enters on the pressed item, the arrows press nothing, and Space presses the focused item', async () => {
+	await render(ToggleGroupHarness, { type: 'single', value: 'errors' });
+	await tab(item('Errors'));
+
+	await userEvent.keyboard('{ArrowRight}');
+	await expect.element(item('Approvals')).toHaveFocus();
+	await expect.poll(values).toBe('errors');
+	await userEvent.keyboard(' ');
+	await expect.poll(values).toBe('approvals');
+});
+
 test('an item that is on stands out from one that is off by its fill and its text', async () => {
 	await render(ToggleGroupHarness, { value: ['messages'] });
 	await parkMouse();

@@ -1,8 +1,9 @@
 <!--
 @component
-A `role="toolbar"` track of `ToggleGroup.Item`s, each switched on and off on its own. The group is
-one Tab stop, and the arrow keys move focus between its items. Name it with `aria-label` or
-`aria-labelledby`.
+A `role="toolbar"` track of `ToggleGroup.Item`s. By default each item switches on and off on its
+own; with `type="single"` one item is pressed at a time, and a press on the pressed item keeps it.
+The group is one Tab stop, and the arrow keys move focus between its items. Name it with
+`aria-label` or `aria-labelledby`.
 -->
 <script lang="ts">
 	import { DEV } from 'esm-env';
@@ -13,11 +14,7 @@ one Tab stop, and the arrow keys move focus between its items. Name it with `ari
 	import type { ToggleGroupSize } from './types.js';
 	import './segment.css';
 
-	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'role'> {
-		/** Bindable. The values of the items that are on, in the order the items appear. */
-		value?: string[];
-		/** Called with the new list when the user switches an item. */
-		onValueChange?: (value: string[]) => void;
+	interface Common extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'role'> {
 		/** Disables every item. */
 		disabled?: boolean;
 		/** Defaults to `md`. */
@@ -27,9 +24,36 @@ one Tab stop, and the arrow keys move focus between its items. Name it with `ari
 		ref?: HTMLDivElement | null;
 	}
 
+	interface Multiple extends Common {
+		/** Defaults to `multiple`: each item switches on and off on its own. */
+		type?: 'multiple';
+		/**
+		 * Bindable. The values of the items that are on, in the order the items appear; `undefined`
+		 * reads as none.
+		 */
+		value?: string[];
+		/** Called with the new list when the user switches an item. */
+		onValueChange?: (value: string[]) => void;
+	}
+
+	interface Single extends Common {
+		/** One item is pressed at a time. */
+		type: 'single';
+		/** Bindable. The value of the pressed item, or `undefined` while none is. */
+		value?: string;
+		/** Called with the new value when the user presses an item that is not pressed. */
+		onValueChange?: (value: string) => void;
+	}
+
+	/**
+	 * A plain union of `Multiple` and `Single`, each with a `data-${string}` index signature, is
+	 * past TypeScript's union size limit (TS2590) in the generated declarations. Picking both from
+	 * one key set avoids it, and `Pick` keeps the comment of each prop.
+	 */
+	type Props = Pick<Multiple, keyof Multiple> | Pick<Single, keyof Multiple>;
+
 	let {
-		value = $bindable([]),
-		onValueChange,
+		value = $bindable(),
 		disabled = false,
 		size = 'md',
 		children,
@@ -37,10 +61,13 @@ one Tab stop, and the arrow keys move focus between its items. Name it with `ari
 		ref = $bindable(null),
 		...rest
 	}: Props = $props();
+	// Taken from one object, so a check of `type` also narrows `onValueChange`.
+	const { type, onValueChange, ...attributes } = $derived(rest);
+	const list = $derived(Array.isArray(value) ? value : []);
 
 	if (DEV) {
 		$effect(() => {
-			if (!rest['aria-label'] && !rest['aria-labelledby'])
+			if (!attributes['aria-label'] && !attributes['aria-labelledby'])
 				console.warn('ToggleGroup.Root: a toolbar needs aria-label or aria-labelledby');
 		});
 	}
@@ -61,10 +88,13 @@ one Tab stop, and the arrow keys move focus between its items. Name it with `ari
 		return entries.toSorted(byPosition);
 	});
 	const enabled = $derived(ordered.filter((entry) => !entry.disabled));
+	function isPressed(item: string) {
+		return type === 'single' ? value === item : list.includes(item);
+	}
 	const stop = $derived(
 		(
 			enabled.find((entry) => entry.value === last) ??
-			enabled.find((entry) => value.includes(entry.value)) ??
+			enabled.find((entry) => isPressed(entry.value)) ??
 			enabled[0]
 		)?.value
 	);
@@ -112,16 +142,20 @@ one Tab stop, and the arrow keys move focus between its items. Name it with `ari
 		get stop() {
 			return stop;
 		},
-		pressed(item) {
-			return value.includes(item);
-		},
+		pressed: isPressed,
 		register(entry) {
 			untrack(() => (entries = [...entries, entry]));
 			return () => untrack(() => (entries = entries.filter((other) => other !== entry)));
 		},
 		toggle(item) {
 			last = item;
-			const pressed = value.includes(item) ? value.filter((v) => v !== item) : [...value, item];
+			if (type === 'single') {
+				if (value === item) return;
+				value = item;
+				onValueChange?.(item);
+				return;
+			}
+			const pressed = list.includes(item) ? list.filter((v) => v !== item) : [...list, item];
 			const known = ordered.map((entry) => entry.value);
 			const next = [
 				...known.filter((v) => pressed.includes(v)),
@@ -136,7 +170,7 @@ one Tab stop, and the arrow keys move focus between its items. Name it with `ari
 <div
 	bind:this={ref}
 	{@attach keyboard}
-	{...rest}
+	{...attributes}
 	role="toolbar"
 	class={['palta-segments', 'palta-toggle-group', className]}
 	data-slot="toggle-group"

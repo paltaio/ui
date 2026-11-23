@@ -3,7 +3,8 @@
 	import * as ToggleGroup from './index.js';
 
 	let {
-		value = $bindable([]),
+		type = 'multiple',
+		value = $bindable(),
 		onValueChange,
 		disabled = false,
 		disabledItem,
@@ -16,8 +17,10 @@
 		unnamedGroup = false,
 		theme
 	}: {
-		value?: string[];
-		onValueChange?: (value: string[]) => void;
+		type?: 'single' | 'multiple';
+		/** A string under `type="single"`, a list otherwise. */
+		value?: string | string[];
+		onValueChange?: (value: string | string[]) => void;
 		disabled?: boolean;
 		/** The value of the item to disable. */
 		disabledItem?: string;
@@ -42,7 +45,19 @@
 		{ value: 'errors', label: 'Errors', count: 3 },
 		{ value: 'approvals', label: 'Approvals', count: 2 }
 	];
+
+	const single = $derived(typeof value === 'string' ? value : undefined);
+	const multiple = $derived(Array.isArray(value) ? value : []);
 </script>
+
+{#snippet events()}
+	{#each (reversed ? items.toReversed() : items).filter((item) => item.value !== removedItem) as item (item.value)}
+		<ToggleGroup.Item value={item.value} disabled={item.value === disabledItem}>
+			<span>{item.label}</span>
+			{item.count}
+		</ToggleGroup.Item>
+	{/each}
+{/snippet}
 
 <input aria-label="Start" />
 
@@ -51,21 +66,30 @@
 	{dir}
 	style="display: grid; gap: 16px; justify-items: start; padding: 16px; background-color: var(--palta-color-surface-card)"
 >
-	<ToggleGroup.Root
-		bind:value
-		{onValueChange}
-		{disabled}
-		{size}
-		aria-label={unnamedGroup ? undefined : 'Event types'}
-		data-testid="root"
-	>
-		{#each (reversed ? items.toReversed() : items).filter((item) => item.value !== removedItem) as item (item.value)}
-			<ToggleGroup.Item value={item.value} disabled={item.value === disabledItem}>
-				<span>{item.label}</span>
-				{item.count}
-			</ToggleGroup.Item>
-		{/each}
-	</ToggleGroup.Root>
+	{#if type === 'single'}
+		<ToggleGroup.Root
+			type="single"
+			bind:value={() => single, (next) => (value = next)}
+			{onValueChange}
+			{disabled}
+			{size}
+			aria-label={unnamedGroup ? undefined : 'Event types'}
+			data-testid="root"
+		>
+			{@render events()}
+		</ToggleGroup.Root>
+	{:else}
+		<ToggleGroup.Root
+			bind:value={() => multiple, (next) => (value = next)}
+			{onValueChange}
+			{disabled}
+			{size}
+			aria-label={unnamedGroup ? undefined : 'Event types'}
+			data-testid="root"
+		>
+			{@render events()}
+		</ToggleGroup.Root>
+	{/if}
 	{#if icons}
 		<ToggleGroup.Root value={['wrap']} {size} aria-label="Log view">
 			<ToggleGroup.Item
@@ -77,7 +101,7 @@
 			<ToggleGroup.Item value="numbers" icon={iconList} aria-label="Show line numbers" />
 		</ToggleGroup.Root>
 	{/if}
-	<p data-testid="value">{value.join(',')}</p>
+	<p data-testid="value">{typeof value === 'string' ? value : multiple.join(',')}</p>
 </div>
 
 <button type="button" class="plain">After</button>

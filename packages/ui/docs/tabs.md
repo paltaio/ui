@@ -1,6 +1,6 @@
 # Tabs
 
-`Tabs` switches between panels in one place, such as the files, terminal, and events of a side panel, or the sections of a settings page. In its `segmented` look it also picks a range, such as Day, Week, or Month. Its parts are `Tabs.Root`, `Tabs.List`, `Tabs.Trigger`, and `Tabs.Content`.
+`Tabs` switches between panels in one place, such as the files, terminal, and events of a side panel, or the sections of a settings page. Its parts are `Tabs.Root`, `Tabs.List`, `Tabs.Trigger`, and `Tabs.Content`.
 
 ```js
 import { Badge, Button, Icon, Tabs } from '@paltaio/ui';
@@ -46,7 +46,7 @@ Sections of a settings page, in a list beside their panels:
 </Tabs.Root>
 ```
 
-A range picker in the segmented look, as tall as a `Button` of the same size:
+Tabs in the segmented look, as tall as a `Button` of the same size:
 
 ```svelte
 <Tabs.Root bind:value={range}>

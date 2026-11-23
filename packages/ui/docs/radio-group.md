@@ -8,9 +8,10 @@ import { Field, RadioGroup } from '@paltaio/ui';
 
 | To                                                             | Use                                     |
 | -------------------------------------------------------------- | --------------------------------------- |
-| Pick one of a few short options in one row                     | `RadioGroup` with `variant="segmented"` |
+| Pick one of a few short options in a form                      | `RadioGroup` with `variant="segmented"` |
 | Pick one of a few options that each need a line of description | `RadioGroup` with `variant="card"`      |
 | Switch each of a few known options on and off                  | `ToggleGroup`                           |
+| Show one of a few views or filters, applied on press           | `ToggleGroup` with `type="single"`      |
 | Switch one setting or filter on and off                        | `Toggle`                                |
 | Pick one of many, or of a list from a server                   | `Select`                                |
 | Switch between panels                                          | `Tabs`                                  |
@@ -70,7 +71,7 @@ An item that cannot be picked:
 
 ## Segmented
 
-With `variant="segmented"` the items are segments of one track, the track of `Tabs` `segmented`, and the checked one is a filled key, the on look of `ToggleGroup`. It picks one of a few short options, such as an effort level or a layout, and it is still a radio group: the arrow keys check the item they reach, and it submits with its form.
+With `variant="segmented"` the items are segments of one track, the track of `Tabs` `segmented`, and the checked one is a filled key, the on look of `ToggleGroup`. It picks one of a few short options in a form, such as an effort level, and it is still a radio group: the arrow keys check the item they reach, and it submits with its form.
 
 ```svelte
 <RadioGroup.Root variant="segmented" size="sm" bind:value={effort} aria-label="Reasoning effort">

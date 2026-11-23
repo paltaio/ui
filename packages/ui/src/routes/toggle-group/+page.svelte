@@ -25,6 +25,14 @@
 		{ value: 'warn', label: 'Warn' },
 		{ value: 'error', label: 'Error' }
 	];
+
+	const states = [
+		{ value: 'all', label: 'All' },
+		{ value: 'pending', label: 'Pending' },
+		{ value: 'sent', label: 'Sent' },
+		{ value: 'failed', label: 'Failed' }
+	];
+	let delivery = $state('all');
 </script>
 
 <ComponentPage name="ToggleGroup" doc="toggle-group">
@@ -103,6 +111,17 @@
 					<ToggleGroup.Item {value}><span>{label}</span>{count}</ToggleGroup.Item>
 				{/each}
 			</ToggleGroup.Root>
+		</div>
+	</Example>
+
+	<Example title="Single choice">
+		<div class="column">
+			<ToggleGroup.Root type="single" bind:value={delivery} size="sm" aria-label="Delivery state">
+				{#each states as { value, label } (value)}
+					<ToggleGroup.Item {value}>{label}</ToggleGroup.Item>
+				{/each}
+			</ToggleGroup.Root>
+			<p class="status">Showing {delivery} deliveries</p>
 		</div>
 	</Example>
 </ComponentPage>

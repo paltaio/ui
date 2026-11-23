@@ -18,7 +18,7 @@ ellipsis when space runs short. With `icon` and no children the item is square a
 		HTMLButtonAttributes,
 		'type' | 'value' | 'disabled' | 'tabindex' | 'aria-pressed' | 'class' | 'children'
 	> {
-		/** The value the group lists while this item is on. */
+		/** The value the group holds in `value` while this item is on. */
 		value: string;
 		disabled?: boolean;
 		/** Shown before the children. */
