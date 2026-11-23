@@ -79,9 +79,10 @@
 			{@render events()}
 		</ToggleGroup.Root>
 	{:else}
+		<!-- An inline handler, so svelte-check fails when a Root without a type leaves its parameter untyped. -->
 		<ToggleGroup.Root
 			bind:value={() => multiple, (next) => (value = next)}
-			{onValueChange}
+			onValueChange={(next) => onValueChange?.(next)}
 			{disabled}
 			{size}
 			aria-label={unnamedGroup ? undefined : 'Event types'}

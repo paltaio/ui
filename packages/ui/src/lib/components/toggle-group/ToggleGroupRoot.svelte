@@ -5,7 +5,7 @@ own; with `type="single"` one item is pressed at a time, and a press on the pres
 The group is one Tab stop, and the arrow keys move focus between its items. Name it with
 `aria-label` or `aria-labelledby`.
 -->
-<script lang="ts">
+<script lang="ts" generics="T extends 'single' | 'multiple' = 'multiple'">
 	import { DEV } from 'esm-env';
 	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
@@ -14,7 +14,25 @@ The group is one Tab stop, and the arrow keys move focus between its items. Name
 	import type { ToggleGroupSize } from './types.js';
 	import './segment.css';
 
-	interface Common extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'role'> {
+	type Value<Type> = Type extends 'single' ? string : string[];
+
+	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'role'> {
+		/**
+		 * Defaults to `multiple`: each item switches on and off on its own. With `single` one item
+		 * is pressed at a time.
+		 */
+		type?: T;
+		/**
+		 * Bindable. The values of the items that are on, in the order the items appear; `undefined`
+		 * reads as none. With `type="single"`, the value of the pressed item, or `undefined` while
+		 * none is.
+		 */
+		value?: Value<T>;
+		/**
+		 * Called with the new list when the user switches an item. With `type="single"`, called
+		 * with the new value when the user presses an item that is not pressed.
+		 */
+		onValueChange?: (value: Value<T>) => void;
 		/** Disables every item. */
 		disabled?: boolean;
 		/** Defaults to `md`. */
@@ -24,46 +42,24 @@ The group is one Tab stop, and the arrow keys move focus between its items. Name
 		ref?: HTMLDivElement | null;
 	}
 
-	interface Multiple extends Common {
-		/** Defaults to `multiple`: each item switches on and off on its own. */
-		type?: 'multiple';
-		/**
-		 * Bindable. The values of the items that are on, in the order the items appear; `undefined`
-		 * reads as none.
-		 */
-		value?: string[];
-		/** Called with the new list when the user switches an item. */
-		onValueChange?: (value: string[]) => void;
-	}
-
-	interface Single extends Common {
-		/** One item is pressed at a time. */
-		type: 'single';
-		/** Bindable. The value of the pressed item, or `undefined` while none is. */
-		value?: string;
-		/** Called with the new value when the user presses an item that is not pressed. */
-		onValueChange?: (value: string) => void;
-	}
-
-	/**
-	 * A plain union of `Multiple` and `Single`, each with a `data-${string}` index signature, is
-	 * past TypeScript's union size limit (TS2590) in the generated declarations. Picking both from
-	 * one key set avoids it, and `Pick` keeps the comment of each prop.
-	 */
-	type Props = Pick<Multiple, keyof Multiple> | Pick<Single, keyof Multiple>;
-
 	let {
+		type,
 		value = $bindable(),
+		onValueChange,
 		disabled = false,
 		size = 'md',
 		children,
 		class: className,
 		ref = $bindable(null),
-		...rest
+		...attributes
 	}: Props = $props();
-	// Taken from one object, so a check of `type` also narrows `onValueChange`.
-	const { type, onValueChange, ...attributes } = $derived(rest);
-	const list = $derived(Array.isArray(value) ? value : []);
+	const list: string[] = $derived(Array.isArray(value) ? value : []);
+
+	/** A check of `type` does not narrow `T`, so both kinds of value are reported through here. */
+	function report(next: string | string[]) {
+		value = next as Value<T>;
+		onValueChange?.(next as Value<T>);
+	}
 
 	if (DEV) {
 		$effect(() => {
@@ -150,9 +146,7 @@ The group is one Tab stop, and the arrow keys move focus between its items. Name
 		toggle(item) {
 			last = item;
 			if (type === 'single') {
-				if (value === item) return;
-				value = item;
-				onValueChange?.(item);
+				if (value !== item) report(item);
 				return;
 			}
 			const pressed = list.includes(item) ? list.filter((v) => v !== item) : [...list, item];
@@ -161,8 +155,7 @@ The group is one Tab stop, and the arrow keys move focus between its items. Name
 				...known.filter((v) => pressed.includes(v)),
 				...pressed.filter((v) => !known.includes(v))
 			];
-			value = next;
-			onValueChange?.(next);
+			report(next);
 		}
 	});
 </script>
