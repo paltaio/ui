@@ -10,6 +10,10 @@ const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async ({ page },
 	await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
 };
 
+const emulateForcedColors: BrowserCommand<[forced: boolean]> = async ({ page }, forced) => {
+	await page.emulateMedia({ forcedColors: forced ? 'active' : 'none' });
+};
+
 const sessions = new WeakMap<Page, CDPSession>();
 
 const isChromium = (page: Page) => page.context().browser()?.browserType().name() === 'chromium';
@@ -119,7 +123,14 @@ const browserProject = (
 			// Linux and Windows.
 			provider: playwright({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } }),
 			instances: browsers.map((browser) => ({ browser, headless: true })),
-			commands: { emulateReducedMotion, emulateTouch, mouse, serverRender, touch }
+			commands: {
+				emulateForcedColors,
+				emulateReducedMotion,
+				emulateTouch,
+				mouse,
+				serverRender,
+				touch
+			}
 		},
 		include,
 		exclude,

@@ -5,116 +5,123 @@
  * of the first three.
  */
 @layer palta.components {
-	.palta-list {
-		/* The placement writes viewport coordinates into left and top. */
-		position: fixed;
-		top: 0;
-		left: 0;
-		z-index: var(--palta-layer-popover);
-		box-sizing: border-box;
-		padding: var(--palta-space-1);
-		overflow-x: hidden;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scrollbar-width: thin;
-		/* The track takes the panel color: Chromium shows the page through a transparent one. */
-		scrollbar-color: var(--palta-color-border-strong) var(--palta-color-surface-overlay);
-		border-radius: var(--palta-radius-lg);
-		background-color: var(--palta-color-surface-overlay);
-		box-shadow: var(--palta-shadow-popover);
-		color: var(--palta-color-content-primary);
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
-		text-align: start;
-		outline: none;
-		opacity: 1;
-		scale: 1;
-		transition-property: opacity, scale;
-		transition-duration: var(--palta-floating-duration, var(--palta-duration-menu));
-		transition-timing-function: var(--palta-floating-easing, var(--palta-ease-enter));
-	}
-
 	/*
-	 * It grows out of the trigger: the placement puts the transform origin on the trigger's side, at
-	 * the edge the panel is aligned by.
+	 * The panel rules sit in a nested layer, below every rule written directly in palta.components,
+	 * so a component's own rule for its panel wins whichever stylesheet loads first.
 	 */
-	@starting-style {
+	@layer list {
 		.palta-list {
+			/* The placement writes viewport coordinates into left and top. */
+			position: fixed;
+			top: 0;
+			left: 0;
+			z-index: var(--palta-layer-popover);
+			box-sizing: border-box;
+			padding: var(--palta-space-1);
+			overflow-x: hidden;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			scrollbar-width: thin;
+			/* The track takes the panel color: Chromium shows the page through a transparent one. */
+			scrollbar-color: var(--palta-color-border-strong) var(--palta-color-surface-overlay);
+			border-radius: var(--palta-radius-lg);
+			background-color: var(--palta-color-surface-overlay);
+			box-shadow: var(--palta-shadow-popover);
+			color: var(--palta-color-content-primary);
+			font-size: var(--palta-text-small);
+			line-height: var(--palta-leading-small);
+			text-align: start;
+			outline: none;
+			opacity: 1;
+			scale: 1;
+			transition-property: opacity, scale;
+			transition-duration: var(--palta-floating-duration, var(--palta-duration-menu));
+			transition-timing-function: var(--palta-floating-easing, var(--palta-ease-enter));
+		}
+
+		/*
+		 * It grows out of the trigger: the placement puts the transform origin on the trigger's side,
+		 * at the edge the panel is aligned by.
+		 */
+		@starting-style {
+			.palta-list {
+				opacity: 0;
+				scale: 0.96;
+			}
+		}
+
+		/*
+		 * A panel placed with `glide` that moves to another side while open, or further over or off its
+		 * trigger, glides there from where it was. The placement sets the offset and alternates the two
+		 * names, so each move restarts it.
+		 */
+		.palta-list[data-glide='a'] {
+			animation: palta-list-glide-a var(--palta-duration-panel) var(--palta-ease-standard);
+		}
+
+		.palta-list[data-glide='b'] {
+			animation: palta-list-glide-b var(--palta-duration-panel) var(--palta-ease-standard);
+		}
+
+		@keyframes palta-list-glide-a {
+			from {
+				translate: var(--palta-floating-glide);
+			}
+		}
+
+		@keyframes palta-list-glide-b {
+			from {
+				translate: var(--palta-floating-glide);
+			}
+		}
+
+		/*
+		 * A closing panel shrinks back faster than it opened, and takes no presses. The end of the
+		 * empty animation, as long as the fade, takes it out of the DOM.
+		 */
+		.palta-list[data-state='closed'] {
 			opacity: 0;
 			scale: 0.96;
+			pointer-events: none;
+			transition-duration: var(--palta-floating-duration, var(--palta-duration-fast));
+			transition-timing-function: var(--palta-floating-easing, var(--palta-ease-standard));
+			/* A 0s animation does not reliably fire its events in Chromium. */
+			animation: palta-list-exit
+				max(var(--palta-floating-duration, var(--palta-duration-fast)), 1ms);
 		}
-	}
 
-	/*
-	 * A panel placed with `glide` that moves to another side while open, or further over or off its
-	 * trigger, glides there from where it was. The placement sets the offset and alternates the two
-	 * names, so each move restarts it.
-	 */
-	.palta-list[data-glide='a'] {
-		animation: palta-list-glide-a var(--palta-duration-panel) var(--palta-ease-standard);
-	}
-
-	.palta-list[data-glide='b'] {
-		animation: palta-list-glide-b var(--palta-duration-panel) var(--palta-ease-standard);
-	}
-
-	@keyframes palta-list-glide-a {
-		from {
-			translate: var(--palta-floating-glide);
+		@keyframes palta-list-exit {
 		}
-	}
 
-	@keyframes palta-list-glide-b {
-		from {
-			translate: var(--palta-floating-glide);
+		/*
+		 * A glide keeps running while the panel closes, so closing does not cut it short and a reopen
+		 * during the exit does not start it again.
+		 */
+		.palta-list[data-state='closed'][data-glide='a'] {
+			animation:
+				palta-list-glide-a var(--palta-duration-panel) var(--palta-ease-standard),
+				palta-list-exit max(var(--palta-floating-duration, var(--palta-duration-fast)), 1ms);
 		}
-	}
 
-	/*
-	 * A closing panel shrinks back faster than it opened, and takes no presses. The end of the empty
-	 * animation, as long as the fade, takes it out of the DOM.
-	 */
-	.palta-list[data-state='closed'] {
-		opacity: 0;
-		scale: 0.96;
-		pointer-events: none;
-		transition-duration: var(--palta-floating-duration, var(--palta-duration-fast));
-		transition-timing-function: var(--palta-floating-easing, var(--palta-ease-standard));
-		/* A 0s animation does not reliably fire its events in Chromium. */
-		animation: palta-list-exit max(var(--palta-floating-duration, var(--palta-duration-fast)), 1ms);
-	}
+		.palta-list[data-state='closed'][data-glide='b'] {
+			animation:
+				palta-list-glide-b var(--palta-duration-panel) var(--palta-ease-standard),
+				palta-list-exit max(var(--palta-floating-duration, var(--palta-duration-fast)), 1ms);
+		}
 
-	@keyframes palta-list-exit {
-	}
+		/*
+		 * A set duration drops to 0 under reduced motion, as the duration tokens do. The prop sets the
+		 * duration inline, which only an important declaration overrides.
+		 */
+		@media (prefers-reduced-motion: reduce) {
+			.palta-list {
+				--palta-floating-duration: 0ms !important;
+			}
+		}
 
-	/*
-	 * A glide keeps running while the panel closes, so closing does not cut it short and a reopen
-	 * during the exit does not start it again.
-	 */
-	.palta-list[data-state='closed'][data-glide='a'] {
-		animation:
-			palta-list-glide-a var(--palta-duration-panel) var(--palta-ease-standard),
-			palta-list-exit max(var(--palta-floating-duration, var(--palta-duration-fast)), 1ms);
-	}
-
-	.palta-list[data-state='closed'][data-glide='b'] {
-		animation:
-			palta-list-glide-b var(--palta-duration-panel) var(--palta-ease-standard),
-			palta-list-exit max(var(--palta-floating-duration, var(--palta-duration-fast)), 1ms);
-	}
-
-	/*
-	 * A set duration drops to 0 under reduced motion, as the duration tokens do. The prop sets the
-	 * duration inline, which only an important declaration overrides.
-	 */
-	@media (prefers-reduced-motion: reduce) {
-		.palta-list {
+		[data-rm] .palta-list {
 			--palta-floating-duration: 0ms !important;
 		}
-	}
-
-	[data-rm] .palta-list {
-		--palta-floating-duration: 0ms !important;
 	}
 
 	.palta-list-item {
@@ -204,15 +211,17 @@
 	 * The listbox of Select and Combobox and its options: at least as wide as the control it opens
 	 * from, with the text of the control's size.
 	 */
-	.palta-listbox {
-		min-inline-size: var(--palta-floating-trigger-width, 0px);
-		max-inline-size: var(--palta-floating-available-width, 100vw);
-		max-block-size: min(var(--palta-floating-available-height, 100vh), 20rem);
-	}
+	@layer list {
+		.palta-listbox {
+			min-inline-size: var(--palta-floating-trigger-width, 0px);
+			max-inline-size: var(--palta-floating-available-width, 100vw);
+			max-block-size: min(var(--palta-floating-available-height, 100vh), 20rem);
+		}
 
-	.palta-listbox[data-size='md'] {
-		font-size: var(--palta-text-body);
-		line-height: var(--palta-leading-body);
+		.palta-listbox[data-size='md'] {
+			font-size: var(--palta-text-body);
+			line-height: var(--palta-leading-body);
+		}
 	}
 
 	.palta-list-option {

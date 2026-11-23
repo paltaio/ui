@@ -1,6 +1,6 @@
 import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi, type TestContext } from 'vitest';
-import { cdp, page, server, userEvent } from 'vitest/browser';
+import { commands, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { press as pointerPress, start } from '../shared.test.utils.js';
 import { resolve } from '../style.test.utils.js';
@@ -264,16 +264,12 @@ test('a segment keeps its size as its value changes, nothing beside it moves, an
 	}
 });
 
-/** Emulates forced colors in Chromium, or skips the test in an engine that cannot. */
+/** Emulates forced colors, or skips the test in WebKit, which does not force colors. */
 async function forcedColors(context: TestContext) {
-	if (server.browser !== 'chromium') context.skip('the engine cannot emulate forced colors');
-	const session = cdp();
-	onTestFinished(async () => {
-		await session.send('Emulation.setEmulatedMedia', { features: [] });
-	});
-	await session.send('Emulation.setEmulatedMedia', {
-		features: [{ name: 'forced-colors', value: 'active' }]
-	});
+	if (server.browser === 'webkit')
+		context.skip('WebKit matches the forced-colors query but does not force colors');
+	onTestFinished(() => commands.emulateForcedColors(false));
+	await commands.emulateForcedColors(true);
 	expect(matchMedia('(forced-colors: active)').matches).toBe(true);
 	return (color: string) => {
 		const probe = document.createElement('span');

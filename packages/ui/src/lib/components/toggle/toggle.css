@@ -26,8 +26,13 @@
 		}
 	}
 
+	/*
+	 * `button` lifts the hover rule over Button's hover and press fills whichever stylesheet loads
+	 * first, and keeps it under the ButtonGroup reset. :where() leaves a disabled Toggle out without
+	 * adding weight.
+	 */
 	.palta-toggle.palta-button[aria-pressed='true'],
-	.palta-toggle.palta-button[aria-pressed='true']:hover {
+	button.palta-toggle.palta-button[aria-pressed='true']:hover:where(:not([data-disabled])) {
 		background-color: var(--palta-color-control-fill-strong);
 	}
 

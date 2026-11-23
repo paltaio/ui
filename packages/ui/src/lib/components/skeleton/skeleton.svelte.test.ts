@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { cdp, page, server } from 'vitest/browser';
+import { commands, page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import SkeletonHarness from './SkeletonHarness.test.svelte';
@@ -71,14 +71,10 @@ test('lines renders one line each, the last one 60% wide', async () => {
 });
 
 test('in forced colors every shape is filled with GrayText', async (context) => {
-	if (server.browser !== 'chromium') context.skip('the engine cannot emulate forced colors');
-	const session = cdp();
-	onTestFinished(async () => {
-		await session.send('Emulation.setEmulatedMedia', { features: [] });
-	});
-	await session.send('Emulation.setEmulatedMedia', {
-		features: [{ name: 'forced-colors', value: 'active' }]
-	});
+	if (server.browser === 'webkit')
+		context.skip('WebKit matches the forced-colors query but does not force colors');
+	onTestFinished(() => commands.emulateForcedColors(false));
+	await commands.emulateForcedColors(true);
 	await render(SkeletonHarness, { second: true, block: true });
 	expect(matchMedia('(forced-colors: active)').matches).toBe(true);
 

@@ -5,7 +5,8 @@
  * the minute left to right in every direction; the day period sits in the row's direction.
  */
 @layer palta.components {
-	.palta-time-field {
+	/* .palta-input outranks the Input box's display and width whichever stylesheet loads first. */
+	.palta-input.palta-time-field {
 		display: inline-flex;
 		inline-size: max-content;
 	}
@@ -86,6 +87,29 @@
 
 	.palta-time-field-segment[data-placeholder] {
 		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-time-field:focus-within {
+		outline: var(--palta-focus-width) solid var(--palta-color-focus);
+		outline-offset: var(--palta-focus-offset);
+	}
+
+	/* .palta-input outranks the Input box's hover edge whichever stylesheet loads first. */
+	.palta-input.palta-time-field[data-invalid] {
+		--palta-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent);
+	}
+
+	.palta-time-field[data-invalid]:focus-within {
+		outline-color: var(--palta-color-focus-danger);
+	}
+
+	/* Before the forced-colors rules below, so GrayText wins whichever stylesheet loads first. */
+	.palta-time-field[data-disabled] {
+		border-color: var(--palta-color-border-subtle);
+		background-color: var(--palta-color-control-fill);
+		box-shadow: none;
+		color: var(--palta-color-content-disabled);
+		cursor: not-allowed;
 	}
 
 	.palta-time-field[data-disabled] .palta-time-field-segment {

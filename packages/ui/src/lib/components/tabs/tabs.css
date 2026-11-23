@@ -134,9 +134,10 @@
 
 	/*
 	 * The ScrollArea around a horizontal list fills the width it is given. Its scrollbar lies over
-	 * the bottom of the tabs, thin enough to stay below their labels.
+	 * the bottom of the tabs, thin enough to stay below their labels. .palta-scroll-area outranks
+	 * the ScrollArea's default scrollbar size whichever stylesheet loads first.
 	 */
-	.palta-tabs-scroll {
+	.palta-scroll-area.palta-tabs-scroll {
 		--palta-scroll-area-size: var(--palta-space-2);
 	}
 

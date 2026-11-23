@@ -2,8 +2,7 @@
 
 /* The panel, its animation, and reduced motion come from overlay/list.css. */
 @layer palta.components {
-	/* Doubled with .palta-list, so the card's padding wins whichever stylesheet loads last. */
-	.palta-list.palta-hover-card-content {
+	.palta-hover-card-content {
 		--palta-hover-card-width: calc(var(--palta-space-8) * 8);
 
 		inline-size: max-content;

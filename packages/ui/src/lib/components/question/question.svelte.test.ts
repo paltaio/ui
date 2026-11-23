@@ -127,6 +127,21 @@ test('each kind renders its control, named by the prompt, in questions order', a
 	await expect.element(root()).toHaveAttribute('data-message', 'ask');
 });
 
+test('the Other field is indented to the option labels and stays inside its column', async () => {
+	await render(QuestionHarness, { questions: [db, checks] });
+
+	for (const prompt of [db.prompt, checks.prompt]) {
+		const field = el(otherField(prompt));
+		const label = itemNode(prompt).querySelector('.palta-question-option-label')!;
+		const column = field.parentElement!.getBoundingClientRect();
+		const box = field.getBoundingClientRect();
+		const offset = box.left - label.getBoundingClientRect().left;
+		expect(Math.abs(offset), `${prompt}: offset from the label text`).toBeLessThanOrEqual(0.5);
+		expect(box.left, prompt).toBeGreaterThanOrEqual(column.left - 0.5);
+		expect(box.right, prompt).toBeLessThanOrEqual(column.right + 0.5);
+	}
+});
+
 test('an option is named by its label alone and described by Recommended and its description', async () => {
 	await render(QuestionHarness, { questions: [db, checks] });
 

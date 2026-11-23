@@ -189,9 +189,10 @@
 
 	/*
 	 * The browser paints autofilled fields in its own colors. The long delay keeps its background
-	 * from showing.
+	 * from showing. .palta-input outranks the chip field's transition whichever stylesheet loads
+	 * first.
 	 */
-	.palta-input-control:autofill,
+	.palta-input > .palta-input-control:autofill,
 	.palta-textarea:autofill {
 		-webkit-text-fill-color: var(--palta-color-content-primary);
 		transition: background-color 0s 600000s;
@@ -221,8 +222,7 @@
 	.palta-switch-input:focus-visible,
 	.palta-select-trigger:focus-visible,
 	.palta-editable-text:has(> .palta-editable-text-input:focus-visible),
-	.palta-editable-text:has(> .palta-editable-text-preview:focus-visible),
-	.palta-time-field:focus-within {
+	.palta-editable-text:has(> .palta-editable-text-preview:focus-visible) {
 		outline: var(--palta-focus-width) solid var(--palta-color-focus);
 		outline-offset: var(--palta-focus-offset);
 	}
@@ -237,8 +237,7 @@
 	.palta-checkbox[aria-invalid='true'],
 	.palta-switch-input[aria-invalid='true'],
 	.palta-radio-group[aria-invalid='true'] .palta-radio,
-	.palta-radio-group.palta-segments[aria-invalid='true'],
-	.palta-time-field[data-invalid] {
+	.palta-radio-group.palta-segments[aria-invalid='true'] {
 		--palta-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent);
 	}
 
@@ -249,8 +248,7 @@
 	.palta-switch-input[aria-invalid='true']:focus-visible,
 	.palta-radio-group[aria-invalid='true'] .palta-radio:focus-visible,
 	.palta-radio-group.palta-segments[aria-invalid='true'] .palta-segment-input:focus-visible,
-	.palta-select-trigger[aria-invalid='true']:focus-visible,
-	.palta-time-field[data-invalid]:focus-within {
+	.palta-select-trigger[aria-invalid='true']:focus-visible {
 		outline-color: var(--palta-color-focus-danger);
 	}
 
@@ -267,8 +265,7 @@
 	.palta-checkbox:disabled,
 	.palta-radio:disabled,
 	.palta-switch-input:disabled,
-	.palta-editable-text:has(> .palta-editable-text-input:disabled),
-	.palta-time-field[data-disabled] {
+	.palta-editable-text:has(> .palta-editable-text-input:disabled) {
 		border-color: var(--palta-color-border-subtle);
 		background-color: var(--palta-color-control-fill);
 		box-shadow: none;

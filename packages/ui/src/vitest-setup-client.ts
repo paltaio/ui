@@ -12,6 +12,7 @@ export type TouchOptions =
 
 declare module 'vitest/browser' {
 	interface BrowserCommands {
+		emulateForcedColors: (forced: boolean) => Promise<void>;
 		emulateReducedMotion: (reduce: boolean) => Promise<void>;
 		emulateTouch: (touch: boolean) => Promise<boolean>;
 		mouse: (options: MouseOptions) => Promise<void>;

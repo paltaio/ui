@@ -258,7 +258,11 @@
 			clip-path var(--palta-duration-fast) var(--palta-ease-enter);
 	}
 
-	.palta-toast-content > * {
+	/*
+	 * The attribute outranks Button's transition on the close button whichever stylesheet loads
+	 * first.
+	 */
+	.palta-toast-content > [data-slot] {
 		transition: opacity var(--palta-duration-toast) var(--palta-ease-standard);
 	}
 
@@ -267,7 +271,7 @@
 			--palta-toast-text-hide: var(--palta-toast-fade-time);
 		}
 
-		.palta-toast-content > * {
+		.palta-toast-content > [data-slot] {
 			transition-duration: var(--palta-toast-fade-time);
 		}
 	}
@@ -276,7 +280,7 @@
 		--palta-toast-text-hide: var(--palta-toast-fade-time);
 	}
 
-	[data-rm] .palta-toast-content > * {
+	[data-rm] .palta-toast-content > [data-slot] {
 		transition-duration: var(--palta-toast-fade-time);
 	}
 
@@ -318,7 +322,7 @@
 			);
 		}
 
-		& .palta-toast:not([data-depth='0']) .palta-toast-content > * {
+		& .palta-toast:not([data-depth='0']) .palta-toast-content > [data-slot] {
 			opacity: 0;
 			pointer-events: none;
 			/* The text goes before the clip shuts over it. */
@@ -457,7 +461,8 @@
 		line-height: var(--palta-leading-small);
 	}
 
-	.palta-toast-close {
+	/* .palta-button outranks Button's margin whichever stylesheet loads first. */
+	.palta-button.palta-toast-close {
 		margin-inline-start: var(--palta-space-1);
 	}
 

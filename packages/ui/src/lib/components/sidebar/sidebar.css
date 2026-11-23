@@ -147,8 +147,11 @@
 		outline-offset: var(--palta-focus-offset-inside);
 	}
 
-	/* Points to the inline end while closed and down while open. */
-	.palta-sidebar-group-chevron {
+	/*
+	 * Points to the inline end while closed and down while open. .palta-icon outranks the Icon's
+	 * size whichever stylesheet loads first.
+	 */
+	.palta-icon.palta-sidebar-group-chevron {
 		inline-size: var(--palta-icon-sm);
 		block-size: var(--palta-icon-sm);
 		rotate: -90deg;

@@ -263,8 +263,11 @@
 		display: block;
 	}
 
-	/* The Other field lines up with the option labels, its focus ring clear of the row's fill. */
-	.palta-question-other {
+	/*
+	 * The Other field lines up with the option labels, its focus ring clear of the row's fill.
+	 * .palta-textarea outranks the Textarea's margin and width whichever stylesheet loads first.
+	 */
+	.palta-textarea.palta-question-other {
 		margin-block-start: var(--palta-space-2);
 		margin-inline-start: calc(var(--palta-space-2) + var(--palta-icon-md));
 		inline-size: calc(100% - var(--palta-space-2) - var(--palta-icon-md));

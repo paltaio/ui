@@ -125,8 +125,11 @@
 		isolation: auto;
 	}
 
-	/* In the sheet the content fills the dialog, which slides in on its own. */
-	.palta-dialog-content.palta-resizable-sheet {
+	/*
+	 * In the sheet the content fills the dialog, which slides in on its own. [open] outranks the open
+	 * dialog's gap whichever stylesheet loads first.
+	 */
+	.palta-dialog-content.palta-resizable-sheet[open] {
 		gap: 0;
 		padding: 0;
 	}

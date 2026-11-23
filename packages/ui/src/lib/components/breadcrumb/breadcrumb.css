@@ -231,38 +231,42 @@
 		}
 	}
 
+	/*
+	 * .palta-list-item outranks the list's highlighted and disabled icon colors whichever stylesheet
+	 * loads first.
+	 */
 	.palta-breadcrumb-icon[data-status='neutral'],
-	.palta-breadcrumb-menu-item[data-status='neutral'] > .palta-icon {
+	.palta-list-item.palta-breadcrumb-menu-item[data-status='neutral'] > .palta-icon {
 		color: var(--palta-color-status-neutral);
 	}
 
 	.palta-breadcrumb-icon[data-status='success'],
-	.palta-breadcrumb-menu-item[data-status='success'] > .palta-icon {
+	.palta-list-item.palta-breadcrumb-menu-item[data-status='success'] > .palta-icon {
 		color: var(--palta-color-status-success);
 	}
 
 	.palta-breadcrumb-icon[data-status='progress'],
-	.palta-breadcrumb-menu-item[data-status='progress'] > .palta-icon {
+	.palta-list-item.palta-breadcrumb-menu-item[data-status='progress'] > .palta-icon {
 		color: var(--palta-color-status-progress);
 	}
 
 	.palta-breadcrumb-icon[data-status='info'],
-	.palta-breadcrumb-menu-item[data-status='info'] > .palta-icon {
+	.palta-list-item.palta-breadcrumb-menu-item[data-status='info'] > .palta-icon {
 		color: var(--palta-color-status-info);
 	}
 
 	.palta-breadcrumb-icon[data-status='warning'],
-	.palta-breadcrumb-menu-item[data-status='warning'] > .palta-icon {
+	.palta-list-item.palta-breadcrumb-menu-item[data-status='warning'] > .palta-icon {
 		color: var(--palta-color-status-warning);
 	}
 
 	.palta-breadcrumb-icon[data-status='danger'],
-	.palta-breadcrumb-menu-item[data-status='danger'] > .palta-icon {
+	.palta-list-item.palta-breadcrumb-menu-item[data-status='danger'] > .palta-icon {
 		color: var(--palta-color-status-danger);
 	}
 
 	.palta-breadcrumb-icon[data-status='disabled'],
-	.palta-breadcrumb-menu-item[data-status='disabled'] > .palta-icon {
+	.palta-list-item.palta-breadcrumb-menu-item[data-status='disabled'] > .palta-icon {
 		color: var(--palta-color-status-disabled);
 	}
 
