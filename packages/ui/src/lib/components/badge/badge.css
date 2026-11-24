@@ -131,6 +131,88 @@
 		block-size: var(--palta-icon-sm);
 	}
 
+	/*
+	 * A status badge with a reason or an action. The indent is the badge's start padding, glyph and
+	 * gap, so the reason starts under the state's word. The action's column is implicit, so a badge
+	 * without an action gets no column gap. The first column does not shrink below the badge's word
+	 * or the reason's minimum, so in a narrow table the reason keeps its width and the table scrolls.
+	 */
+	.palta-status-badge-group {
+		--palta-status-badge-indent: calc(5px + var(--palta-text-caption) + var(--palta-space-1));
+
+		display: inline-grid;
+		grid-template-columns: minmax(auto, max-content);
+		column-gap: var(--palta-space-3);
+		row-gap: calc(var(--palta-focus-width) + var(--palta-focus-offset));
+		align-items: center;
+		justify-items: start;
+		vertical-align: middle;
+		white-space: normal;
+		text-align: start;
+	}
+
+	.palta-status-badge-group[data-variant='ghost'] {
+		--palta-status-badge-indent: calc(var(--palta-icon-sm) + 6px);
+	}
+
+	.palta-status-badge-group > .palta-badge {
+		grid-area: 1 / 1;
+	}
+
+	/* The margin below keeps the reason's focus ring inside a table cell, which clips. */
+	.palta-status-badge-group > .palta-status-badge-reason {
+		grid-area: 2 / 1;
+		margin: 0 0 calc(var(--palta-focus-width) + var(--palta-focus-offset));
+		margin-inline-start: var(--palta-status-badge-indent);
+		min-inline-size: calc(var(--palta-space-8) * 5);
+		max-inline-size: calc(var(--palta-space-8) * 9);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+		color: var(--palta-color-content-tertiary);
+		overflow-wrap: anywhere;
+	}
+
+	/* On the span: WebKit does not clamp a button. */
+	@supports (-webkit-line-clamp: 2) {
+		.palta-status-badge-reason-text {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			overflow: hidden;
+		}
+	}
+
+	.palta-status-badge-group > .palta-status-badge-action {
+		grid-area: 1 / 2;
+	}
+
+	.palta-status-badge-group[data-reason] > .palta-status-badge-action {
+		grid-row: 1 / span 2;
+	}
+
+	/*
+	 * With an action the group fills its column, and its first column runs from the reason's
+	 * minimum to its maximum, so the actions of a column of badges start at one x.
+	 */
+	.palta-status-badge-group[data-action] {
+		display: grid;
+		grid-template-columns: minmax(
+			calc(var(--palta-space-8) * 5 + var(--palta-status-badge-indent)),
+			calc(var(--palta-space-8) * 9)
+		);
+		justify-content: start;
+	}
+
+	.palta-status-badge-card-text {
+		display: block;
+	}
+
+	@supports (text-wrap: pretty) {
+		.palta-status-badge-card-text {
+			text-wrap: pretty;
+		}
+	}
+
 	@media (hover: hover) {
 		a.palta-badge:hover {
 			background-color: var(--palta-color-control-fill-hover);

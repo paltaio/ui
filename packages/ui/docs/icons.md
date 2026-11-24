@@ -25,4 +25,4 @@ The icon is `1em` square and fills with `currentColor`, so it follows the surrou
 
 `@paltaio/ui/icons/manifest.json` lists the name, iconify id, viewBox, and file of every icon, and `@paltaio/ui/icons/svg/<name>.svg` holds each icon as a standalone SVG.
 
-Status icons: `iconStatusSuccessFill`, `iconStatusProgressFill`, `iconStatusInfoFill`, `iconStatusWarningFill`, `iconStatusDangerFill` and `iconStatusNeutral`, the glyphs of `StatusBadge`. Outline: `iconStatusSuccess`, `iconStatusInfo`, `iconStatusWarning`, `iconStatusDanger`, `iconStatusDisabled` and `iconStatusDenied`.
+Status icons: `iconStatusSuccessFill`, `iconStatusProgressFill`, `iconStatusInfoFill`, `iconStatusWarningFill`, `iconStatusDangerFill` and `iconStatusNeutral`, the glyphs of `StatusBadge`'s statuses, and `iconStatusRunning`, `iconStatusWaitingFill`, `iconStatusFailedFill` and `iconStatusStoppedFill`, the glyphs of its states. Outline: `iconStatusSuccess`, `iconStatusInfo`, `iconStatusWarning`, `iconStatusDanger`, `iconStatusDisabled` and `iconStatusDenied`.

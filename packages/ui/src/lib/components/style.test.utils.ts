@@ -44,6 +44,13 @@ export const resolve = (color: string, within: Element) => computed('color', col
 
 export const rect = (element: Element) => element.getBoundingClientRect();
 
+/** Whether two boxes share more than half a pixel along both axes. */
+export const overlap = (a: DOMRect, b: DOMRect) =>
+	a.left < b.right - 0.5 &&
+	b.left < a.right - 0.5 &&
+	a.top < b.bottom - 0.5 &&
+	b.top < a.bottom - 0.5;
+
 /** The focus ring: its style, width, offset, and color. */
 export const outline = (node: Element) => {
 	const style = getComputedStyle(node);

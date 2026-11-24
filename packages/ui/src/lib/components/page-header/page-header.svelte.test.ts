@@ -3,7 +3,15 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { currentItem } from '../breadcrumb/breadcrumb.test.utils.js';
 import { messageNode, slot, start, tab } from '../shared.test.utils.js';
-import { computed, contentBox, near, rect, resolve, ringBox } from '../style.test.utils.js';
+import {
+	computed,
+	contentBox,
+	near,
+	overlap,
+	rect,
+	resolve,
+	ringBox
+} from '../style.test.utils.js';
 import PageHeaderHarness, { longTitle, type Part } from './PageHeaderHarness.test.svelte';
 import PageHeaderScroller from './PageHeaderScroller.test.svelte';
 
@@ -29,11 +37,6 @@ const inlineEnd = (box: DOMRect, dir: Dir) => (dir === 'ltr' ? box.right : box.l
 const middle = (box: DOMRect) => box.top + box.height / 2;
 /** The middle of a wide header's first line, which is 32px tall. */
 const firstLineMiddle = () => content().top + 16;
-const overlap = (a: DOMRect, b: DOMRect) =>
-	a.left < b.right - 0.5 &&
-	b.left < a.right - 0.5 &&
-	a.top < b.bottom - 0.5 &&
-	b.top < a.bottom - 0.5;
 /** The line boxes of an element's text, top to bottom. */
 function lines(node: Element) {
 	const range = document.createRange();
