@@ -114,24 +114,25 @@ On a touch-only screen there is no strip, and the scrollbar shows on scroll as w
 
 ## Props
 
-| Prop              | Type                                   | Default      | Notes                                                                        |
-| ----------------- | -------------------------------------- | ------------ | ---------------------------------------------------------------------------- |
-| `orientation`     | `'vertical' \| 'horizontal' \| 'both'` | `'vertical'` | The axes that scroll. The other axis clips                                   |
-| `type`            | `'hover' \| 'scroll' \| 'auto'`        | `'hover'`    | When the scrollbars show, see below                                          |
-| `scrollHideDelay` | `number`                               | `600`        | Milliseconds the scrollbars stay after the pointer leaves or scrolling stops |
-| `label`           | `string`                               |              | Names the viewport, which then is a `region` landmark                        |
-| `fade`            | `boolean`                              | `false`      | Fades the content at each edge that has more content beyond it               |
-| `reveal`          | `boolean`                              | `false`      | With a mouse, shows a scrollbar near its edge, see above                     |
-| `focusable`       | `boolean`                              | `true`       | Puts the viewport in the tab order while its content overflows               |
-| `viewportClass`   | `ClassValue`                           |              | Class of the viewport, for scroll snapping and other scroll styles           |
-| `ref`             | `HTMLDivElement`                       |              | Bindable. The root element                                                   |
-| `viewportRef`     | `HTMLDivElement`                       |              | Bindable. The element that scrolls                                           |
+| Prop              | Type                                   | Default      | Notes                                                                                     |
+| ----------------- | -------------------------------------- | ------------ | ----------------------------------------------------------------------------------------- |
+| `orientation`     | `'vertical' \| 'horizontal' \| 'both'` | `'vertical'` | The axes that scroll. The other axis clips                                                |
+| `type`            | `'hover' \| 'scroll' \| 'auto'`        | `'hover'`    | When the scrollbars show, see below                                                       |
+| `scrollHideDelay` | `number`                               | `600`        | Milliseconds the scrollbars stay after the pointer leaves or scrolling stops              |
+| `label`           | `string`                               |              | Names the viewport, which then is a `region` landmark                                     |
+| `fade`            | `boolean`                              | `false`      | Fades the content at each edge that has more content beyond it                            |
+| `reveal`          | `boolean`                              | `false`      | With a mouse, shows a scrollbar near its edge, see above                                  |
+| `focusable`       | `boolean`                              | `true`       | Puts the viewport in the tab order while its content overflows                            |
+| `focusScroll`     | `boolean`                              | `true`       | Scrolls a control that takes keyboard focus fully into view, with room for its focus ring |
+| `viewportClass`   | `ClassValue`                           |              | Class of the viewport, for scroll snapping and other scroll styles                        |
+| `ref`             | `HTMLDivElement`                       |              | Bindable. The root element                                                                |
+| `viewportRef`     | `HTMLDivElement`                       |              | Bindable. The element that scrolls                                                        |
 
 Attributes the component does not name, such as `style` and `id`, go to the root element.
 
 ## Behavior
 
-- The viewport is a native scroll container with its scrollbars hidden. Wheel, trackpad, touch with momentum, keyboard, scroll anchoring, `scrollIntoView`, and `scrollTo` work as on any element that scrolls; the component never sets the scroll position on its own.
+- The viewport is a native scroll container with its scrollbars hidden. Wheel, trackpad, touch with momentum, keyboard, scroll anchoring, `scrollIntoView`, and `scrollTo` work as on any element that scrolls; the component sets the scroll position only to bring a control that takes keyboard focus into view (`focusScroll`).
 - A page or other scroller around the area takes no scroll anchor inside it while the area scrolls vertically: always with `vertical`, and with `both` while the content overflows vertically. Content inside that grows or shrinks then leaves the page where it is. The viewport still anchors its own content. A `both` area whose rows all show, such as a table with no height limit, stays a place the page can anchor.
 - The scrollbars lie over the content at the end edge and the bottom edge, so they take no space and the content never shifts when they appear. In right-to-left text the vertical scrollbar is on the left and the horizontal thumb starts at the right. The direction comes from the `dir` attribute on the area or its nearest ancestor that has one, not from `Config` or the CSS `direction` property.
 - `type` sets when they show:
@@ -150,7 +151,7 @@ Attributes the component does not name, such as `style` and `id`, go to the root
 
 ## Accessibility
 
-While its content overflows on an axis it scrolls, the viewport has `tabindex="0"`, so keyboard users can reach it and scroll it with the arrow keys, Page Up, Page Down, Home, End, and Space. It shows the focus outline inside its edge. Content that fits leaves it at `tabindex="-1"`, out of the tab order, and it joins the order once the content grows past it. With `focusable={false}` it stays at `tabindex="-1"` even while it overflows; use it when the controls inside scroll the viewport to themselves as they take focus, as the tabs of a `Tabs.List` do. With `label` it is a `region` named by the label; set one when the area holds a distinct part of the page, such as a message list.
+While its content overflows on an axis it scrolls, the viewport has `tabindex="0"`, so keyboard users can reach it and scroll it with the arrow keys, Page Up, Page Down, Home, End, and Space. It shows the focus outline inside its edge. Content that fits leaves it at `tabindex="-1"`, out of the tab order, and it joins the order once the content grows past it. With `focusable={false}` it stays at `tabindex="-1"` even while it overflows; use it when the controls inside scroll the viewport to themselves as they take focus, as the tabs of a `Tabs.List` do. A control inside that takes keyboard focus while the viewport shows it in part scrolls fully into view, with room for its focus ring and, along an axis with `fade`, for the fade (a `scroll-margin` of the ring's width and offset plus the fade's width; a `scroll-padding` on the viewport adds to it). A pointer press does not scroll it. Focus a script moves after a key press also scrolls, `preventScroll` included. With `focusScroll={false}` the area leaves that to its content, as a `Tabs.List` does with its glide. With `label` it is a `region` named by the label; set one when the area holds a distinct part of the page, such as a message list.
 
 The scrollbars are empty elements with no role, so assistive technology skips them, as it skips native scrollbars. In forced colors mode the thumb takes the system text color. The thumb is `--palta-color-handle`, at least 3.4:1 against every theme surface.
 

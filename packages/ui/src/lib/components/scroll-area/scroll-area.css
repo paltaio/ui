@@ -40,6 +40,8 @@
 		--palta-scroll-area-size: var(--palta-space-3);
 		--palta-scroll-area-fade: var(--palta-fade);
 		--palta-scroll-area-reveal: calc(2 * var(--palta-scroll-area-size));
+		--palta-scroll-area-focus-inline: 0px;
+		--palta-scroll-area-focus-block: 0px;
 
 		position: relative;
 		display: flex;
@@ -66,6 +68,27 @@
 	 */
 	.palta-scroll-area:not([data-orientation='vertical']) {
 		contain: inline-size;
+	}
+
+	/*
+	 * Room for the ring of a control that focus scrolls into view, and on a faded axis for the fade
+	 * too, so the control stops clear of it.
+	 */
+	:where(.palta-scroll-area-viewport :focus-visible) {
+		scroll-margin-block: calc(
+			var(--palta-focus-width) + var(--palta-focus-offset) + var(--palta-scroll-area-focus-block)
+		);
+		scroll-margin-inline: calc(
+			var(--palta-focus-width) + var(--palta-focus-offset) + var(--palta-scroll-area-focus-inline)
+		);
+	}
+
+	.palta-scroll-area[data-fade]:not([data-orientation='vertical']) {
+		--palta-scroll-area-focus-inline: var(--palta-scroll-area-fade);
+	}
+
+	.palta-scroll-area[data-fade]:not([data-orientation='horizontal']) {
+		--palta-scroll-area-focus-block: var(--palta-scroll-area-fade);
 	}
 
 	/* The flex column lets a max-block-size on the root bound the viewport, not only a height. */

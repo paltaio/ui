@@ -1,10 +1,12 @@
 import axe from 'axe-core';
+import type { ComponentProps } from 'svelte';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { frames, hoverStart, wait } from '../shared.test.utils.js';
-import { contrast, luminance, settle, unregister } from '../style.test.utils.js';
+import { at, frames, hoverStart, press, start, wait } from '../shared.test.utils.js';
+import { computed, contrast, luminance, rect, settle, unregister } from '../style.test.utils.js';
 import ScrollAreaAnchorHarness from './ScrollAreaAnchorHarness.test.svelte';
+import ScrollAreaFocusHarness from './ScrollAreaFocusHarness.test.svelte';
 import ScrollAreaHarness from './ScrollAreaHarness.test.svelte';
 import ScrollAreaNested from './ScrollAreaNested.test.svelte';
 import { inset, parts, snapped, trackPointer } from './scroll-area.test.utils.js';
@@ -548,4 +550,174 @@ test('has no axe violations, and the viewport passes scrollable-region-focusable
 		).toBe(true);
 		await unmount();
 	}
+});
+
+type FocusProps = ComponentProps<typeof ScrollAreaFocusHarness>;
+type Focusable = NonNullable<FocusProps['control']>;
+
+const controls = {
+	button: ['button', 'Retry'],
+	link: ['link', 'View log'],
+	input: ['textbox', 'Note']
+} as const;
+
+const control = (kind: Focusable) => {
+	const [role, name] = controls[kind];
+	return page.getByRole(role, { name, exact: true });
+};
+
+/** The focus ring's reach outside a standalone control. */
+const ringRoom = () =>
+	Number.parseFloat(
+		computed('inline-size', 'calc(var(--palta-focus-width) + var(--palta-focus-offset))')
+	);
+
+/**
+ * Renders the focus harness with the middle of its control at the viewport's end, along the
+ * area's axis, and returns the viewport and the control.
+ */
+async function halfShown(props: FocusProps = {}) {
+	const result = await render(ScrollAreaFocusHarness, props);
+	const across = props.orientation !== 'vertical';
+	const { viewport } = parts(across ? 'horizontal' : 'vertical');
+	const target = control(props.control ?? 'button').element() as HTMLElement;
+	const spacer = page.getByTestId('spacer').element() as HTMLElement;
+	const box = rect(target);
+	const port = rect(viewport);
+	if (across) spacer.style.inlineSize = `${port.right - (box.left + box.right) / 2}px`;
+	else spacer.style.blockSize = `${port.bottom - (box.top + box.bottom) / 2}px`;
+
+	const shown = rect(target);
+	const [from, to, end] = across
+		? [shown.left, shown.right, port.right]
+		: [shown.top, shown.bottom, port.bottom];
+	expect(from < end && to > end, 'the control is half shown').toBe(true);
+	return { ...result, viewport, target };
+}
+
+/** Moves focus from the Start field through the viewport's own tab stop to `target`. */
+async function tabTo(viewport: HTMLElement, target: HTMLElement) {
+	await expect.poll(() => viewport.tabIndex).toBe(0);
+	await start().click();
+	await userEvent.tab();
+	await expect.element(viewport).toHaveFocus();
+	await userEvent.tab();
+	await expect.element(target).toHaveFocus();
+}
+
+test("Tab to a Button or a link half past a horizontal area's end scrolls it just into view, with the ring's room", async () => {
+	const ring = ringRoom();
+	for (const kind of ['button', 'link'] as const) {
+		const { viewport, target, unmount } = await halfShown({ control: kind });
+		const top = rect(target).top;
+
+		await tabTo(viewport, target);
+		await expect
+			.poll(() => rect(target).right + ring - rect(viewport).right, {
+				message: `${kind}: the ring's end past the viewport's`
+			})
+			.toBeLessThanOrEqual(0.5);
+		const box = rect(target);
+		const port = rect(viewport);
+		expect(Math.abs(box.top - top), `${kind}: the page keeps its scroll`).toBeLessThan(0.5);
+		// Firefox scrolls about 1px past the nearest position.
+		expect(box.right + ring, `${kind}: no further than the end`).toBeGreaterThanOrEqual(
+			port.right - 2
+		);
+		expect(box.left - ring, `${kind}: start`).toBeGreaterThanOrEqual(port.left - 0.5);
+		expect(box.top - ring, `${kind}: top`).toBeGreaterThanOrEqual(port.top - 0.5);
+		expect(box.bottom + ring, `${kind}: bottom`).toBeLessThanOrEqual(port.bottom + 0.5);
+		await unmount();
+	}
+});
+
+test("Tab to a Button half past a vertical area's bottom scrolls it into view, with the ring's room", async () => {
+	const ring = ringRoom();
+	const { viewport, target } = await halfShown({ orientation: 'vertical' });
+	const areaTop = rect(viewport).top;
+
+	await tabTo(viewport, target);
+	await expect
+		.poll(() => rect(target).bottom + ring - rect(viewport).bottom, {
+			message: "the ring's bottom past the viewport's"
+		})
+		.toBeLessThanOrEqual(0.5);
+	const box = rect(target);
+	const port = rect(viewport);
+	expect(Math.abs(port.top - areaTop), 'the page keeps its scroll').toBeLessThan(0.5);
+	expect(box.top - ring, 'top').toBeGreaterThanOrEqual(port.top - 0.5);
+	expect(box.left - ring, 'start').toBeGreaterThanOrEqual(port.left - 0.5);
+	expect(box.right + ring, 'end').toBeLessThanOrEqual(port.right + 0.5);
+});
+
+test('a click on a half-shown input, and focus a script moves to a half-shown Button after a click, leave the viewport where it was', async () => {
+	const input = await halfShown({ control: 'input' });
+	await press(control('input'), 0.25);
+	await expect.element(input.target).toHaveFocus();
+	expect(input.viewport.scrollLeft, 'after a click on the input').toBe(0);
+	await input.unmount();
+
+	const { viewport, target } = await halfShown();
+	await press(start());
+	target.focus({ preventScroll: true });
+	await expect.element(target).toHaveFocus();
+	expect(viewport.scrollLeft, 'after focus moved by script').toBe(0);
+});
+
+test("a viewportClass's scroll-padding adds to the ring's room", async () => {
+	const style = document.head.appendChild(document.createElement('style'));
+	style.textContent = '.inset-16 { scroll-padding-inline: 16px; }';
+	onTestFinished(() => style.remove());
+	const room = 16 + ringRoom();
+	const { viewport, target } = await halfShown({ viewportClass: 'inset-16' });
+
+	await tabTo(viewport, target);
+	await expect
+		.poll(() => rect(viewport).right - rect(target).right, { message: 'room after the Button' })
+		.toBeGreaterThanOrEqual(room - 0.5);
+	// Firefox scrolls about 1px past the nearest position.
+	expect(rect(viewport).right - rect(target).right).toBeLessThanOrEqual(room + 2);
+});
+
+test('with focusScroll={false}, Tab to a half-shown Button leaves the viewport where it was', async () => {
+	const { viewport, target } = await halfShown({ focusScroll: false });
+
+	await tabTo(viewport, target);
+	await frames(2);
+	expect(viewport.scrollLeft).toBe(0);
+});
+
+test("on a faded axis, Tab to a half-shown Button leaves the fade's width after the ring's room", async () => {
+	const { viewport, target } = await halfShown({ fade: true });
+	const fade = Number.parseFloat(computed('inline-size', 'var(--palta-scroll-area-fade)', target));
+	const room = ringRoom() + fade;
+
+	await tabTo(viewport, target);
+	await expect
+		.poll(() => rect(viewport).right - rect(target).right, { message: 'room after the Button' })
+		.toBeGreaterThanOrEqual(room - 0.5);
+});
+
+test('a press inside the viewport released outside it leaves the next Tab free to scroll a half-shown Button into view', async () => {
+	const ring = ringRoom();
+	const { viewport, target } = await halfShown();
+	await expect.poll(() => viewport.tabIndex).toBe(0);
+	await start().click();
+	await userEvent.tab();
+	await expect.element(viewport).toHaveFocus();
+
+	onTestFinished(() => commands.mouse({ button: 'up' }));
+	await commands.mouse({ to: at(page.getByTestId('spacer')), button: 'down' });
+	await commands.mouse({ to: at(start()) });
+	await commands.mouse({ button: 'up' });
+	await expect.element(viewport).toHaveFocus();
+	expect(viewport.scrollLeft, 'the press scrolls nothing').toBe(0);
+
+	await userEvent.tab();
+	await expect.element(target).toHaveFocus();
+	await expect
+		.poll(() => rect(target).right + ring - rect(viewport).right, {
+			message: "the ring's end past the viewport's"
+		})
+		.toBeLessThanOrEqual(0.5);
 });

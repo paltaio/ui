@@ -183,6 +183,7 @@ horizontal `line` or `glide` list sits in a bar that also holds its `end` conten
 			orientation={root.orientation}
 			fade
 			focusable={false}
+			focusScroll={false}
 			class={['palta-tabs-scroll', variant === 'glide' && 'palta-tabs-track']}
 			viewportClass="palta-tabs-viewport"
 			bind:viewportRef={root.viewport}

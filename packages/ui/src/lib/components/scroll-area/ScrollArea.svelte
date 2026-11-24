@@ -31,6 +31,11 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 		 * controls inside scroll it to themselves as they take focus.
 		 */
 		focusable?: boolean;
+		/**
+		 * Scrolls a control that takes keyboard focus fully into view, with room for its focus ring.
+		 * Set `false` when the content moves its own focused items into view.
+		 */
+		focusScroll?: boolean;
 		class?: ClassValue;
 		/** Class of the viewport, for scroll snapping, `scroll-padding`, and other scroll styles. */
 		viewportClass?: ClassValue;
@@ -48,6 +53,7 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 		fade = false,
 		reveal = false,
 		focusable = true,
+		focusScroll = true,
 		class: className,
 		viewportClass,
 		children,
@@ -59,6 +65,9 @@ touch, `scrollIntoView`, and the keyboard once the viewport has focus. Give it a
 	const area = new ScrollAreaState({
 		get type() {
 			return type;
+		},
+		get focusScroll() {
+			return focusScroll;
 		}
 	});
 

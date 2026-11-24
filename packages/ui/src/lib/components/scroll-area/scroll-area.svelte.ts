@@ -18,6 +18,7 @@ export type ScrollAreaAxis = 'x' | 'y';
 
 export interface ScrollAreaOptions {
 	readonly type: ScrollAreaType;
+	readonly focusScroll: boolean;
 }
 
 /** Milliseconds without a scroll event after which scrolling counts as stopped. */
@@ -278,6 +279,8 @@ export class ScrollAreaState {
 	#observer: ResizeObserver | null = null;
 	#observed = 0;
 	#userSelect = '';
+	/** A pointer press on the viewport is under way: the focus it gives does not scroll. */
+	#pressed = false;
 
 	readonly #active = $derived.by(() => {
 		const { type } = this.#options;
@@ -370,15 +373,46 @@ export class ScrollAreaState {
 		};
 	};
 
+	/**
+	 * Browsers scroll a focused element into view only when none of it shows, so a control the
+	 * viewport shows in part keeps its ring cut. Its `scroll-margin` (scroll-area.css) leaves room
+	 * for the ring.
+	 */
+	#focus = (event: FocusEvent) => {
+		const pressed = this.#pressed;
+		this.#pressed = false;
+		const target = event.target;
+		if (pressed || !this.#options.focusScroll) return;
+		if (!(target instanceof Element) || target === event.currentTarget) return;
+		if (target.matches(':focus-visible'))
+			target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	};
+
+	/**
+	 * Cleared by the focus the press gives, the click or cancel that ends it, or a key press: a press
+	 * released outside the viewport fires no click on it, and focus after a key is the keyboard's.
+	 */
+	#press = () => (this.#pressed = true);
+	#release = () => (this.#pressed = false);
+
 	attachViewport = (node: HTMLElement) => {
 		this.viewport = node;
-		const stop = [this.observe(node), on(node, 'scroll', this.#scroll, { passive: true })];
+		const stop = [
+			this.observe(node),
+			on(node, 'scroll', this.#scroll, { passive: true }),
+			on(node, 'focusin', this.#focus),
+			on(node, 'pointerdown', this.#press, { capture: true }),
+			on(node, 'click', this.#release),
+			on(node, 'pointercancel', this.#release),
+			on(node, 'keydown', this.#release, { capture: true })
+		];
 		return () => {
 			for (const fn of stop) fn();
 			clearTimeout(this.#scrollEnd);
 			cancelAnimationFrame(this.#frame);
 			this.#frame = 0;
 			this.#scrolling = false;
+			this.#pressed = false;
 			if (this.viewport === node) this.viewport = null;
 		};
 	};
