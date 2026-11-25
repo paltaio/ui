@@ -376,16 +376,24 @@ export class ScrollAreaState {
 	/**
 	 * Browsers scroll a focused element into view only when none of it shows, so a control the
 	 * viewport shows in part keeps its ring cut. Its `scroll-margin` (scroll-area.css) leaves room
-	 * for the ring.
+	 * for the ring. A `data-focus-scroll` group around it inside the viewport, such as a Field, has
+	 * its last and then its first child scrolled into view before the control. The group itself is
+	 * never the target: one taller than the viewport would hang past it and scroll the page.
 	 */
 	#focus = (event: FocusEvent) => {
 		const pressed = this.#pressed;
 		this.#pressed = false;
 		const target = event.target;
-		if (pressed || !this.#options.focusScroll) return;
-		if (!(target instanceof Element) || target === event.currentTarget) return;
-		if (target.matches(':focus-visible'))
-			target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		const viewport = this.viewport;
+		if (pressed || !this.#options.focusScroll || !viewport) return;
+		if (!(target instanceof Element) || target === viewport) return;
+		if (!target.matches(':focus-visible')) return;
+		const group = target.parentElement?.closest('[data-focus-scroll]');
+		if (group && group !== viewport && viewport.contains(group)) {
+			group.lastElementChild?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+			group.firstElementChild?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		}
+		target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	};
 
 	/**

@@ -1,13 +1,15 @@
 import axe from 'axe-core';
 import type { ComponentProps } from 'svelte';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
-import { commands, page, userEvent } from 'vitest/browser';
+import { commands, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { at, frames, hoverStart, press, start, wait } from '../shared.test.utils.js';
 import { computed, contrast, luminance, rect, settle, unregister } from '../style.test.utils.js';
 import ScrollAreaAnchorHarness from './ScrollAreaAnchorHarness.test.svelte';
+import ScrollAreaFieldHarness from './ScrollAreaFieldHarness.test.svelte';
 import ScrollAreaFocusHarness from './ScrollAreaFocusHarness.test.svelte';
 import ScrollAreaHarness from './ScrollAreaHarness.test.svelte';
+import ScrollAreaInGroupHarness from './ScrollAreaInGroupHarness.test.svelte';
 import ScrollAreaNested from './ScrollAreaNested.test.svelte';
 import { inset, parts, snapped, trackPointer } from './scroll-area.test.utils.js';
 
@@ -720,4 +722,225 @@ test('a press inside the viewport released outside it leaves the next Tab free t
 			message: "the ring's end past the viewport's"
 		})
 		.toBeLessThanOrEqual(0.5);
+});
+
+type FieldProps = ComponentProps<typeof ScrollAreaFieldHarness>;
+
+/** Lines of text in a block, from its height and line height. */
+const lines = (node: Element) =>
+	Math.round(rect(node).height / Number.parseFloat(getComputedStyle(node).lineHeight));
+
+/**
+ * Renders the Field harness with the middle of its Input at the viewport's bottom, or at its top
+ * with `edge: 'top'`, and returns the viewport, the Field's parts and the Save button.
+ */
+async function fieldHalfShown(props: FieldProps = {}, edge: 'top' | 'bottom' = 'bottom') {
+	const result = await render(ScrollAreaFieldHarness, props);
+	const { viewport } = parts();
+	const field = page.getByTestId('field').element() as HTMLElement;
+	const part = (name: string) => field.querySelector<HTMLElement>(`[data-slot="${name}"]`);
+	const label = part('field-label')!;
+	const description = part('field-description')!;
+	const error = part('field-error')!;
+	const input = field.querySelector('input')!;
+	const save = page.getByRole('button', { name: 'Save' }).element() as HTMLElement;
+	const spacer = page.getByTestId('spacer').element() as HTMLElement;
+	const mid = () => (rect(input).top + rect(input).bottom) / 2;
+	spacer.style.blockSize = `${rect(viewport).bottom - mid()}px`;
+	if (edge === 'top') viewport.scrollTop = mid() - rect(viewport).top;
+
+	const shown = rect(input);
+	const end = edge === 'top' ? rect(viewport).top : rect(viewport).bottom;
+	expect(shown.top < end && shown.bottom > end, `the Input is half shown at the ${edge}`).toBe(
+		true
+	);
+	expect(lines(label), 'the label wraps to two lines').toBe(2);
+	return { ...result, viewport, field, label, description, error, input, save };
+}
+
+type FieldParts = Awaited<ReturnType<typeof fieldHalfShown>>;
+
+/** Moves focus to the Input: Tab from the viewport, or Shift+Tab from the Save button. */
+async function focusInput({ viewport, input, save }: FieldParts, edge: 'top' | 'bottom') {
+	if (edge === 'bottom') return tabTo(viewport, input);
+	save.focus({ preventScroll: true });
+	await userEvent.tab({ shift: true });
+	await expect.element(input).toHaveFocus();
+}
+
+/** Whether the Input's box with the ring's room lies inside the viewport. */
+function ringInside({ viewport, input }: FieldParts) {
+	const port = rect(viewport);
+	const box = rect(input);
+	const ring = ringRoom();
+	return box.top - ring >= port.top - 0.5 && box.bottom + ring <= port.bottom + 0.5;
+}
+
+/**
+ * The parts of the Field that end outside the viewport: the label's top or the bottom of `last`
+ * closer than `room` to its edge, or the Input's box with the ring's room.
+ */
+function cut(harness: FieldParts, last: HTMLElement, room: number) {
+	const port = rect(harness.viewport);
+	const out: string[] = [];
+	if (rect(harness.label).top < port.top + room - 0.5) out.push('label');
+	if (!ringInside(harness)) out.push('input');
+	if (rect(last).bottom > port.bottom - room + 0.5) out.push(last.dataset.slot ?? 'last');
+	return out;
+}
+
+// Firefox scrolls a half-shown control to the middle of the viewport by itself, so there the
+// plain area shows the whole Field on any code; Chromium and WebKit leave the description, or on
+// Shift+Tab the label, outside it unless the ScrollArea scrolls the Field.
+test("Tab down and Shift+Tab up to a half-shown Input bring its Field's label, the Input with the ring's room and the description or error into view", async () => {
+	const ring = ringRoom();
+	for (const fade of [false, true]) {
+		for (const edge of ['bottom', 'top'] as const) {
+			const what = `${fade ? 'faded' : 'plain'}, ${edge}`;
+			const harness = await fieldHalfShown(fade ? { fade, error: 'Enter a name.' } : {}, edge);
+			const { viewport, field, description, error, unmount } = harness;
+			const room = fade
+				? ring + Number.parseFloat(computed('inline-size', 'var(--palta-scroll-area-fade)', field))
+				: 0;
+			expect(lines(description), `${what}: the description wraps to two lines`).toBe(2);
+			expect(
+				rect(field).height + 2 * room,
+				`${what}: the Field fits the viewport with its room`
+			).toBeLessThanOrEqual(rect(viewport).height);
+			const areaTop = rect(viewport).top;
+
+			await focusInput(harness, edge);
+			await expect
+				.poll(() => cut(harness, fade ? error : description, room), {
+					message: `${what}: parts outside the viewport`
+				})
+				.toEqual([]);
+			expect(
+				Math.abs(rect(viewport).top - areaTop),
+				`${what}: the page keeps its scroll`
+			).toBeLessThan(0.5);
+			await unmount();
+		}
+	}
+});
+
+/**
+ * Scrolls the page so the area shows whole, 20px from the page's bottom edge, or from its top edge
+ * with `edge: 'top'`.
+ */
+function placeArea(viewport: HTMLElement, edge: 'top' | 'bottom') {
+	const area = rect(viewport.closest('[data-slot="scroll-area"]')!);
+	window.scrollBy(0, edge === 'bottom' ? area.bottom - (innerHeight - 20) : area.top - 20);
+	const placed = rect(viewport);
+	expect(placed.top >= 0 && placed.bottom <= innerHeight, 'the area shows whole').toBe(true);
+}
+
+// The area sits near the page's edge: a scroll that brings in an element taller than the area
+// leaves the rest of it hanging past the area and past the page's edge, which scrolls the page.
+test("Tab down and Shift+Tab up to a half-shown Input in a Field taller than the area bring its label and the Input with the ring's room into view, and leave the page's scroll", async () => {
+	const description =
+		'Members see this name in the list, in every notice, in the log of each change and in exported reports. '.repeat(
+			4
+		);
+	for (const edge of ['bottom', 'top'] as const) {
+		const harness = await fieldHalfShown({ description, above: 1200 }, edge);
+		const { viewport, field, label, input, save, unmount } = harness;
+		expect(rect(field).height, 'the Field is taller than the viewport').toBeGreaterThan(
+			rect(viewport).height
+		);
+
+		let page: number;
+		if (edge === 'bottom') {
+			await expect.poll(() => viewport.tabIndex).toBe(0);
+			await start().click();
+			await userEvent.tab();
+			await expect.element(viewport).toHaveFocus();
+			placeArea(viewport, edge);
+			page = scrollY;
+			await userEvent.tab();
+		} else {
+			placeArea(viewport, edge);
+			page = scrollY;
+			save.focus({ preventScroll: true });
+			await userEvent.tab({ shift: true });
+		}
+		await expect.element(input).toHaveFocus();
+		await frames(2);
+		expect(scrollY - page, `${edge}: the page's scroll moved by`).toBe(0);
+		expect(
+			rect(label).top - rect(viewport).top,
+			`${edge}: the label's top below the viewport's`
+		).toBeGreaterThanOrEqual(-0.5);
+		expect(ringInside(harness), `${edge}: the Input with the ring's room inside`).toBe(true);
+		await unmount();
+	}
+});
+
+// Firefox scrolls the half-shown Input to the middle by itself, which leaves room for the error
+// on any code; Chromium and WebKit leave the error under the edge unless the Field asks for room.
+test('an error set in the same task as a check moves focus to a half-shown Input ends inside the viewport', async () => {
+	const harness = await fieldHalfShown({ check: true });
+	const { viewport, field, error, input, save } = harness;
+	const row = field.querySelector<HTMLElement>('[data-slot="field-error-row"]')!;
+
+	save.focus({ preventScroll: true });
+	await userEvent.keyboard('{Enter}');
+	await expect.element(input).toHaveFocus();
+	await expect.element(row).toHaveAttribute('data-state', 'open');
+	await expect.poll(() => rect(row).height, { message: 'the row is open' }).toBeGreaterThan(0);
+	expect(lines(error), 'the error is one line').toBe(1);
+	await expect
+		.poll(() => rect(error).bottom - rect(viewport).bottom, {
+			message: "the error's bottom past the viewport's"
+		})
+		.toBeLessThanOrEqual(0.5);
+});
+
+// Each engine scrolls a half-shown text field by itself on Tab: Chromium just far enough to show
+// it, WebKit its caret, Firefox to the middle, which shows the whole Field. So Tab with
+// focusScroll={false} is checked in Chromium and WebKit only.
+test('a click on a half-shown Input, or Tab to it with focusScroll={false}, leaves its Field where it was', async () => {
+	const clicked = await fieldHalfShown();
+	await press(page.getByRole('textbox', { name: 'Display name shown to every member' }), 0.5, 0.25);
+	await expect.element(clicked.input).toHaveFocus();
+	await frames(2);
+	expect(clicked.viewport.scrollTop, 'after a click on the Input').toBe(0);
+	await clicked.unmount();
+
+	if (server.browser === 'firefox') return;
+	const { viewport, description, input } = await fieldHalfShown({ focusScroll: false });
+	await tabTo(viewport, input);
+	await frames(2);
+	expect(
+		rect(description).bottom,
+		"with focusScroll={false}, the description's bottom past the viewport's"
+	).toBeGreaterThan(rect(viewport).bottom + 0.5);
+});
+
+test('Tab to a Button half past the end of an area inside a marked element in another scroller leaves that scroller where it was', async () => {
+	await render(ScrollAreaInGroupHarness);
+	const outer = page.getByTestId('outer').element() as HTMLElement;
+	const { viewport } = parts();
+	const button = page.getByRole('button', { name: 'Retry' }).element() as HTMLElement;
+	const spacer = page.getByTestId('spacer').element() as HTMLElement;
+	spacer.style.blockSize = `${rect(viewport).bottom - (rect(button).top + rect(button).bottom) / 2}px`;
+	outer.scrollTop = 300;
+	const port = rect(viewport);
+	expect(
+		port.top >= rect(outer).top && port.bottom <= rect(outer).bottom,
+		'the area shows whole'
+	).toBe(true);
+	expect(rect(button).bottom > port.bottom, 'the Button is half past the area').toBe(true);
+
+	await expect.poll(() => viewport.tabIndex).toBe(0);
+	await start().click();
+	// Through every tab stop the engine gives the two scrollers.
+	for (let i = 0; i < 3 && document.activeElement !== button; i++) await userEvent.tab();
+	await expect.element(button).toHaveFocus();
+	await expect
+		.poll(() => rect(button).bottom + ringRoom() - rect(viewport).bottom, {
+			message: "the ring's bottom past the area's"
+		})
+		.toBeLessThanOrEqual(0.5);
+	expect(outer.scrollTop, 'the outer scroller keeps its scroll').toBe(300);
 });

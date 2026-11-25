@@ -137,6 +137,14 @@
 		}
 	}
 
+	/*
+	 * Room for one error line under a Field that shows none, for an error set in the same task as
+	 * the focus that scrolls the Field into view: its row opens after the scroll.
+	 */
+	:where(.palta-field:not([data-invalid])) {
+		--palta-focus-scroll-end: calc(var(--palta-space-2) + var(--palta-leading-small));
+	}
+
 	/* A checkbox or a switch has no empty value, so it shows Optional only when its Field sets it. */
 	.palta-field:has(> input[type='checkbox'], > .palta-switch)
 		> .palta-field-label

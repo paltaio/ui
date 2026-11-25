@@ -184,6 +184,7 @@ Field shows the error you pass; when to check is up to the form. One pattern:
 - While `error` is set the control has `aria-invalid="true"`, and the error shows as text with an icon, in the danger color.
 - The error sits in an `aria-live="polite"` region that is always in the page. A screen reader announces an error when it appears, after what it is reading, such as the next field that took focus on blur, and focus stays where it is.
 - `required` sets `required` on the control, which screen readers announce, and puts an asterisk after the label, hidden from assistive technology, unless `fieldMarks` is `'optional'`.
+- In a `ScrollArea`, such as a `Dialog.Body`, keyboard focus on the control brings the whole Field into view: the label, the control, and the description or error, with room for one line of an error that appears as the control takes focus. A Field taller than the area brings its label and the control into view.
 - A disabled control is skipped by Tab. Say why it is disabled in `description`: it stays readable, and screen readers read it with the control.
 
 ## Layout
@@ -196,6 +197,6 @@ The error line opens and closes in `--palta-duration-quick`: when an error is se
 
 ## Styling hooks
 
-The root has `data-slot="field"`, with `data-invalid` while there is an error. The parts have `data-slot="field-label"`, `"field-description"`, and `"field-error"`. The "Optional" mark in the label is `data-slot="field-optional"`, with `data-implicit` when it comes from `fieldMarks` rather than the Field's `optional`. The error sits in `data-slot="field-error-row"`, with `data-state` `open` or `closed`; while the row closes it shows the cleared error in `data-slot="field-error-leaving"`, which is hidden from assistive technology.
+The root has `data-slot="field"`, `data-invalid` while there is an error, and `data-focus-scroll`, which a `ScrollArea` reads to bring the whole Field into view. The parts have `data-slot="field-label"`, `"field-description"`, and `"field-error"`. The "Optional" mark in the label is `data-slot="field-optional"`, with `data-implicit` when it comes from `fieldMarks` rather than the Field's `optional`. The error sits in `data-slot="field-error-row"`, with `data-state` `open` or `closed`; while the row closes it shows the cleared error in `data-slot="field-error-leaving"`, which is hidden from assistive technology. While it shows no error, the root sets `--palta-focus-scroll-end` to the height of one error line and the space above it.
 
 A `palta-select` box draws the native `<select>` in it as a medium `Input`, with a chevron, at 16px text on a coarse pointer, with the fill, edge, hover, focus ring, and `aria-invalid` and `disabled` looks of `Input`. `palta-checkbox` draws a native checkbox as a `Checkbox` draws it, with the same marks; `data-size="sm"` makes it the small one.

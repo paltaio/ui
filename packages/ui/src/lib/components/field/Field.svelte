@@ -92,6 +92,7 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 	{...rest}
 	class={['palta-field', className]}
 	data-slot="field"
+	data-focus-scroll=""
 	data-invalid={error ? '' : undefined}
 >
 	<label id={labelId} class="palta-field-label" data-slot="field-label" for={controlId}>

@@ -83,6 +83,29 @@
 		);
 	}
 
+	/*
+	 * The first and last child of a group that focus scrolls into view before its control, with
+	 * the same room, and after the last the room the group asks for in --palta-focus-scroll-end.
+	 */
+	:where(.palta-scroll-area-viewport [data-focus-scroll] > :first-child) {
+		scroll-margin-block-start: calc(
+			var(--palta-focus-width) + var(--palta-focus-offset) + var(--palta-scroll-area-focus-block)
+		);
+		scroll-margin-inline: calc(
+			var(--palta-focus-width) + var(--palta-focus-offset) + var(--palta-scroll-area-focus-inline)
+		);
+	}
+
+	:where(.palta-scroll-area-viewport [data-focus-scroll] > :last-child) {
+		scroll-margin-block-end: calc(
+			var(--palta-focus-width) + var(--palta-focus-offset) + var(--palta-scroll-area-focus-block) +
+				var(--palta-focus-scroll-end, 0px)
+		);
+		scroll-margin-inline: calc(
+			var(--palta-focus-width) + var(--palta-focus-offset) + var(--palta-scroll-area-focus-inline)
+		);
+	}
+
 	.palta-scroll-area[data-fade]:not([data-orientation='vertical']) {
 		--palta-scroll-area-focus-inline: var(--palta-scroll-area-fade);
 	}
