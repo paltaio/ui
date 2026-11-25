@@ -9,6 +9,7 @@ content. `class` goes to the box; other attributes go to the `<input>`.
 	import { on } from 'svelte/events';
 	import type { IconData } from '../../icons/types.js';
 	import Icon from '../icon/Icon.svelte';
+	import { completeUrl } from './url.js';
 	import './input.css';
 
 	interface Props extends Omit<
@@ -47,6 +48,26 @@ content. `class` goes to the box; other attributes go to the `<input>`.
 			ref?.focus();
 		});
 	}
+
+	/**
+	 * A url field puts https:// before a bare host when its value is committed, before the change
+	 * event reaches the delegated onchange handlers.
+	 */
+	function completeOnChange(node: HTMLInputElement) {
+		return on(node, 'change', () => {
+			if (type !== 'url') return;
+			const completed = completeUrl(node.value);
+			if (completed === null) return;
+			node.value = completed;
+			node.dispatchEvent(
+				new InputEvent('input', {
+					bubbles: true,
+					composed: true,
+					inputType: 'insertReplacementText'
+				})
+			);
+		});
+	}
 </script>
 
 <span {@attach focusOnPress} class={['palta-input', className]} data-slot="input" data-size={size}>
@@ -56,6 +77,7 @@ content. `class` goes to the box; other attributes go to the `<input>`.
 	<input
 		bind:this={ref}
 		bind:value
+		{@attach completeOnChange}
 		{...rest}
 		{type}
 		class="palta-input-control"

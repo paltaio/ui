@@ -118,4 +118,29 @@
 		align-self: auto;
 		margin-block-end: 0;
 	}
+
+	/*
+	 * Pretty, or balance where pretty is missing, so a short note does not end on one word.
+	 * Browsers balance only a few lines; past that a note wraps line by line.
+	 */
+	@supports (text-wrap: pretty) {
+		.palta-field-description,
+		.palta-field-error {
+			text-wrap: pretty;
+		}
+	}
+
+	@supports (text-wrap: balance) and (not (text-wrap: pretty)) {
+		.palta-field-description,
+		.palta-field-error {
+			text-wrap: balance;
+		}
+	}
+
+	/* A checkbox or a switch has no empty value, so it shows Optional only when its Field sets it. */
+	.palta-field:has(> input[type='checkbox'], > .palta-switch)
+		> .palta-field-label
+		> .palta-field-optional[data-implicit] {
+		display: none;
+	}
 }

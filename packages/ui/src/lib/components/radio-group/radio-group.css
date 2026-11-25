@@ -42,7 +42,7 @@
 	 * A native radio with the palta-radio class. Its box, hover, focus ring, and invalid and
 	 * disabled looks are the field rules of input.css; the selectors here start with `input` so
 	 * they win over those whichever sheet loads first. The dot is a background layer in the text
-	 * color that grows from the center. A checked radio has a soft action edge.
+	 * color that grows from the center. A checked radio has an action edge.
 	 */
 	input.palta-radio {
 		flex: none;
@@ -63,7 +63,7 @@
 	}
 
 	input.palta-radio:checked {
-		--palta-input-edge: color-mix(in oklab, var(--palta-color-action) 32%, transparent);
+		--palta-input-edge: var(--palta-color-action);
 
 		background-size: 6px 6px;
 	}
@@ -151,7 +151,7 @@
 
 	@media (hover: hover) {
 		.palta-radio-card:hover {
-			--palta-input-edge: var(--palta-color-control-edge-hover);
+			--palta-input-edge: var(--palta-color-border-strong);
 
 			background-color: var(--palta-color-control-fill-hover);
 		}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, CopyButton, Field, Input, Kbd } from '#lib';
+	import { Button, Card, CopyButton, Field, Input, Kbd } from '#lib';
 	import { iconClose, iconHide, iconSearch, iconShow } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
@@ -7,6 +7,8 @@
 	let search = $state('');
 	let searchField: HTMLInputElement | null = $state(null);
 	let passwordShown = $state(false);
+	let website = $state('');
+	let saved = $state('');
 	const token = 'tok_7c41e9b2a05f4d83';
 	const selectAll = (event: Event & { currentTarget: HTMLInputElement }) =>
 		event.currentTarget.select();
@@ -28,7 +30,37 @@
 
 <svelte:window onkeydown={focusSearch} />
 
-<ComponentPage name="Input" imports={['CopyButton', 'Field', 'Input']}>
+{#snippet states()}
+	<div class="column">
+		<Field label="Display name">
+			{#snippet child({ props })}
+				<Input {...props} value="Nightly backup" />
+			{/snippet}
+		</Field>
+		<Field label="Tag">
+			{#snippet child({ props })}
+				<Input {...props} placeholder="production" />
+			{/snippet}
+		</Field>
+		<Field label="Host ID" description="Assigned when the host was added.">
+			{#snippet child({ props })}
+				<Input {...props} value="h-7f3a91c2" readonly />
+			{/snippet}
+		</Field>
+		<Field label="Group">
+			{#snippet child({ props })}
+				<Input {...props} value="storefront" disabled />
+			{/snippet}
+		</Field>
+		<Field label="Hostname" error="Use letters, digits and hyphens only.">
+			{#snippet child({ props })}
+				<Input {...props} value="web_01" />
+			{/snippet}
+		</Field>
+	</div>
+{/snippet}
+
+<ComponentPage name="Input" imports={['Card', 'CopyButton', 'Field', 'Input']}>
 	<Example title="Sizes">
 		<div class="row">
 			<Input size="sm" placeholder="Filter hosts" aria-label="Filter hosts" />
@@ -40,23 +72,24 @@
 		</div>
 	</Example>
 
-	<Example title="States">
-		<div class="column">
-			<Field label="Group">
-				{#snippet child({ props })}
-					<Input {...props} value="storefront" disabled />
-				{/snippet}
-			</Field>
-			<Field label="Host ID" description="Assigned when the host was added.">
-				{#snippet child({ props })}
-					<Input {...props} value="h-7f3a91c2" readonly />
-				{/snippet}
-			</Field>
-			<Field label="Hostname" error="Use letters, digits and hyphens only.">
-				{#snippet child({ props })}
-					<Input {...props} value="web_01" />
-				{/snippet}
-			</Field>
+	<Example title="States on each surface" align="start">
+		<div class="surfaces">
+			<div class="surface">
+				<p class="caption">Page</p>
+				{@render states()}
+			</div>
+			<div class="surface">
+				<p class="caption">Card</p>
+				<Card.Root>
+					<Card.Section>{@render states()}</Card.Section>
+				</Card.Root>
+			</div>
+			<div class="surface">
+				<p class="caption">Flat card</p>
+				<Card.Root variant="flat">
+					<Card.Section>{@render states()}</Card.Section>
+				</Card.Root>
+			</div>
 		</div>
 	</Example>
 
@@ -132,13 +165,30 @@
 	</Example>
 
 	<Example title="Web address">
-		<div class="column">
-			<Field label="Website">
+		<form
+			class="column"
+			novalidate
+			onsubmit={(event) => {
+				event.preventDefault();
+				saved = website;
+			}}
+		>
+			<Field label="Website" description="Leave out https:// if you like.">
 				{#snippet child({ props })}
-					<Input {...props} type="url" autocomplete="url" placeholder="https://example.com" />
+					<Input
+						{...props}
+						bind:value={website}
+						type="url"
+						autocomplete="url"
+						placeholder="example.com"
+					/>
 				{/snippet}
 			</Field>
-		</div>
+			<div class="actions">
+				<p class="status" role="status">{saved ? `Saved ${saved}.` : ''}</p>
+				<Button type="submit" variant="primary">Save</Button>
+			</div>
+		</form>
 	</Example>
 </ComponentPage>
 
@@ -154,6 +204,49 @@
 		display: grid;
 		gap: var(--palta-space-4);
 		inline-size: min(100%, 20rem);
+	}
+
+	/* Side by side in the gallery's column, one under the other on a phone. */
+	.surfaces {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+		align-items: start;
+		gap: var(--palta-space-6);
+		inline-size: 100%;
+	}
+
+	.surface {
+		display: flex;
+		flex-direction: column;
+		gap: var(--palta-space-3);
+		min-inline-size: 0;
+	}
+
+	.surface .column {
+		inline-size: 100%;
+	}
+
+	.status {
+		color: var(--palta-color-content-secondary);
+	}
+
+	.caption {
+		margin: 0;
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--palta-space-4);
+	}
+
+	/* The submit button stays at the end, also on a row of its own. */
+	.actions > :global(.palta-button) {
+		margin-inline-start: auto;
 	}
 
 	.column :global(.token) {

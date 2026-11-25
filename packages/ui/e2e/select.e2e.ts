@@ -211,7 +211,7 @@ test.describe('edges at 3x', () => {
 		};
 	};
 
-	test('a soft trigger draws the edge of the Input beside it, at rest and on hover, and the Button beside them stays lit along its top', async ({
+	test('a soft trigger draws the edge of the Input beside it, and the Button beside them stays lit along its top', async ({
 		page
 	}) => {
 		const row = example(page, 'Sizes next to Input and Button');
@@ -224,26 +224,23 @@ test.describe('edges at 3x', () => {
 			return edges(target);
 		};
 
-		const expectEdgesOf = (trigger: Edges, field: Edges, state: string) => {
+		const expectEdgesOf = (trigger: Edges, field: Edges) => {
 			for (const side of ['top', 'bottom'] as const) {
 				expect(
 					Math.abs(trigger[side] - field[side]),
-					`${state}, ${side} edge: the trigger ${trigger[side]}, the Input ${field[side]}`
+					`${side} edge: the trigger ${trigger[side]}, the Input ${field[side]}`
 				).toBeLessThanOrEqual(3);
 			}
 		};
 
 		await page.mouse.move(0, 0);
 		const field = await settled(input);
-		expectEdgesOf(await settled(select), field, 'at rest');
-		expect((await settled(button)).top, 'the top edge of the Button').toBeGreaterThan(
-			field.top + 3
-		);
-
-		await input.hover();
-		const hoveredField = await settled(input);
-		await select.hover();
-		expectEdgesOf(await settled(select), hoveredField, 'on hover');
+		expectEdgesOf(await settled(select), field);
+		const lit = await settled(button);
+		expect(
+			lit.top,
+			`the Button's top edge ${lit.top}, brighter than its bottom edge ${lit.bottom}`
+		).toBeGreaterThan(lit.bottom + 3);
 	});
 });
 

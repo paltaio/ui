@@ -3,7 +3,7 @@
 `Field` gives one form control a label, an optional description, and an optional error message, and wires them to it. The control is yours: render it from the `child` snippet and spread `props` onto it, whether it is an `Input`, a `Textarea`, a `Select.Trigger`, a `Combobox.Input`, a `Checkbox`, a `Switch`, a `RadioGroup.Root`, or a native `<select>` or `<input type="checkbox">`. Put a native select in a `<span class="palta-select">` and give a native checkbox the `palta-checkbox` class, and they take the edge, fill, and states of `Input`.
 
 ```js
-import { Button, Checkbox, Field, Input, RadioGroup, Switch } from '@paltaio/ui';
+import { Button, Checkbox, Config, Field, Input, RadioGroup, Select, Switch } from '@paltaio/ui';
 ```
 
 ## Examples
@@ -61,27 +61,67 @@ A native checkbox with the `palta-checkbox` class has the look of `Checkbox`, wi
 </Field>
 ```
 
-| Prop          | Type                   | Default | Notes                                                                                         |
-| ------------- | ---------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `label`       | `string`               |         | Required                                                                                      |
-| `description` | `string`               |         | Shown under the control                                                                       |
-| `error`       | `string`               |         | Shown under the control, which is invalid while it is set                                     |
-| `required`    | `boolean`              | `false` | Marks the label and sets `required` on the control                                            |
-| `optional`    | `boolean`              | `false` | Ends the label with the `optional` message, "Optional" by default, part of the control's name |
-| `child`       | `Snippet<[{ props }]>` |         | Renders the control; spread `props` onto it                                                   |
-| `ref`         | `HTMLDivElement`       |         | Bindable                                                                                      |
+### A disabled control with its reason
+
+```svelte
+<Field label="Backup window" description="Turn on backups to choose a window.">
+	{#snippet child({ props })}
+		<Select.Root disabled>
+			<Select.Trigger {...props} placeholder="Pick a window" />
+			<Select.Content>
+				<Select.Item value="sunday">Sunday 02:00 to 04:00</Select.Item>
+			</Select.Content>
+		</Select.Root>
+	{/snippet}
+</Field>
+```
+
+## Props
+
+| Prop          | Type                   | Default | Notes                                                                                                                                                                                                                             |
+| ------------- | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`       | `string`               |         | Required                                                                                                                                                                                                                          |
+| `description` | `string`               |         | Shown under the control                                                                                                                                                                                                           |
+| `error`       | `string`               |         | Shown under the control, which is invalid while it is set                                                                                                                                                                         |
+| `required`    | `boolean`              | `false` | Sets `required` on the control, and puts an asterisk after the label unless `fieldMarks` is `'optional'`                                                                                                                          |
+| `optional`    | `boolean`              |         | Ends the label of a Field that is not required with the `optional` message, "Optional" by default, part of the control's name. With `fieldMarks`, see [Marking required or optional fields](#marking-required-or-optional-fields) |
+| `child`       | `Snippet<[{ props }]>` |         | Renders the control; spread `props` onto it                                                                                                                                                                                       |
+| `ref`         | `HTMLDivElement`       |         | Bindable                                                                                                                                                                                                                          |
 
 `props` holds `id`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, and `required`. Other attributes go to the root `<div>`.
+
+## Marking required or optional fields
+
+Mark whichever fields are fewer: wrap the form in a `Config` with `fieldMarks`. With `'required'`, required Fields get the asterisk and nothing else is marked; with `'optional'`, Fields without `required` end with "Optional", except those around a `Checkbox` or a `Switch`, and required Fields show no mark but are still announced as required. Say which convention the form uses in the text above the form when it is not obvious.
+
+```svelte
+<Config fieldMarks="optional">
+	<form>
+		<Field label="Project name" required>
+			{#snippet child({ props })}
+				<Input {...props} />
+			{/snippet}
+		</Field>
+		<Field label="Team">
+			{#snippet child({ props })}
+				<Input {...props} />
+			{/snippet}
+		</Field>
+	</form>
+</Config>
+```
 
 ## Validation
 
 Field shows the error you pass; when to check is up to the form. One pattern:
 
-- On blur, check a field that has a value. Check empty fields on submit only.
-- Skip the blur check when focus moves to the submit button. While a pointer is down, run it when the pointer is released.
+- Write each message in the words of the form, such as "Enter a retention from 1 to 365 days.", and pass it to `error`. The browser's `validationMessage` is generic and in the browser's language.
+- On leaving a field, check it if it has a value. Check empty fields on submit only.
+- Skip the check when focus moves to the submit button. While a pointer is down, run it when the pointer is released.
 - Once a field shows an error, check it again on each input. The error goes once the value is valid.
-- On submit, check every field. If any fails, prevent the submit, keep the values, and move focus to the first invalid control.
+- On submit, check every field. If any fails, prevent the submit, keep the values, and move focus to the first invalid control: for a `RadioGroup`, its checked radio or its first.
 - Add `novalidate` to the form to turn off the browser's own messages.
+- A `url` Input completes a bare host when the field's `change` fires, before the form's `change`, `blur` and `focusout` listeners run, so a check on leaving the field sees the completed value. A capture-phase `change` listener on the form runs first and sees the value as typed.
 
 ```svelte
 <script>
@@ -143,16 +183,19 @@ Field shows the error you pass; when to check is up to the form. One pattern:
 - `aria-describedby` lists the description and, while it is set, the error, so both are read when the control takes focus.
 - While `error` is set the control has `aria-invalid="true"`, and the error shows as text with an icon, in the danger color.
 - The error sits in an `aria-live="polite"` region that is always in the page. A screen reader announces an error when it appears, after what it is reading, such as the next field that took focus on blur, and focus stays where it is.
-- `required` puts an asterisk after the label, hidden from assistive technology, and sets `required` on the control, which screen readers announce.
+- `required` sets `required` on the control, which screen readers announce, and puts an asterisk after the label, hidden from assistive technology, unless `fieldMarks` is `'optional'`.
+- A disabled control is skipped by Tab. Say why it is disabled in `description`: it stays readable, and screen readers read it with the control.
 
 ## Layout
 
 The label sits above the control, with the description and the error under it. A checkbox or a switch sits before its label, lined up with its first line, with the description and the error under the label. A radio group sits under its label, like an `Input`.
 
+A description or an error uses `text-wrap: pretty`, or `text-wrap: balance` where `pretty` is missing, so a short note does not end on one word. Browsers balance only a few lines, ten at most in Firefox, so a longer note there wraps line by line, as it does in a browser with neither.
+
 The error line opens and closes in `--palta-duration-quick`: when an error is set its height grows from 0 as it fades in, and when it is cleared the last error fades out as the height closes, and what sits under the field moves with it. It snaps under reduced motion. A new error that replaces a shown one takes its height at once.
 
 ## Styling hooks
 
-`data-slot="field"`, with `data-invalid` while there is an error, and `data-slot="field-label"`, `"field-description"`, and `"field-error"` on the parts. The error sits in `data-slot="field-error-row"`, with `data-state` `open` or `closed`; while the row closes it shows the cleared error in `data-slot="field-error-leaving"`, which is hidden from assistive technology.
+The root has `data-slot="field"`, with `data-invalid` while there is an error. The parts have `data-slot="field-label"`, `"field-description"`, and `"field-error"`. The "Optional" mark in the label is `data-slot="field-optional"`, with `data-implicit` when it comes from `fieldMarks` rather than the Field's `optional`. The error sits in `data-slot="field-error-row"`, with `data-state` `open` or `closed`; while the row closes it shows the cleared error in `data-slot="field-error-leaving"`, which is hidden from assistive technology.
 
 A `palta-select` box draws the native `<select>` in it as a medium `Input`, with a chevron, at 16px text on a coarse pointer, with the fill, edge, hover, focus ring, and `aria-invalid` and `disabled` looks of `Input`. `palta-checkbox` draws a native checkbox as a `Checkbox` draws it, with the same marks; `data-size="sm"` makes it the small one.

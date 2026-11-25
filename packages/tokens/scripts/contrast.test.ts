@@ -59,6 +59,15 @@ interface Pair {
 	ratio: number;
 }
 
+/** Reads the colors of one permutation of `tokens.json` by path. */
+const colors =
+	(tokens: Record<string, TokenEntry>) =>
+	(path: string): Color => {
+		const token: TokenEntry | undefined = tokens[path];
+		if (token?.type !== 'color') throw new Error(`${path} is not a color`);
+		return token.value;
+	};
+
 /**
  * The pairs below `min`, in every permutation of `tokens.json`. Theme and accent set these colors;
  * density and font set none.
@@ -69,11 +78,7 @@ function below(
 ): string[] {
 	const failures = new Set<string>();
 	for (const { input, tokens } of json.permutations) {
-		const color = (path: string) => {
-			const token: TokenEntry | undefined = tokens[path];
-			if (token?.type !== 'color') throw new Error(`${path} is not a color`);
-			return token.value;
-		};
+		const color = colors(tokens);
 		for (const { label, ratio: value } of pairs(color, input)) {
 			if (value < min) {
 				failures.add(`${input.theme} ${input.accent}: ${label} is ${value.toFixed(2)}:1`);
@@ -245,6 +250,37 @@ describe('contrast', () => {
 			}))
 		);
 		expect(failures).toEqual([]);
+	});
+
+	// A field's border paints over the field's own fill; the edge reads against the surface outside.
+	const fieldEdge = (color: (path: string) => Color, edge: string, backdrop: Rgb) =>
+		ratio(over(color(edge), over(color('color.control-fill'), backdrop)), backdrop);
+
+	test('the rest edge of a field is at least 3:1 against every surface and the panel', () => {
+		const failures = below(3, (color) =>
+			fills(color).map(({ name, backdrop }) => ({
+				label: `color.control-edge over color.control-fill on ${name}`,
+				ratio: fieldEdge(color, 'color.control-edge', backdrop)
+			}))
+		);
+		expect(failures).toEqual([]);
+	});
+
+	test('the hover edge of a field is stronger than its rest edge on every surface and the panel', () => {
+		const weaker: string[] = [];
+		for (const { input, tokens } of json.permutations) {
+			const color = colors(tokens);
+			for (const { name, backdrop } of fills(color)) {
+				const rest = fieldEdge(color, 'color.control-edge', backdrop);
+				const hover = fieldEdge(color, 'color.control-edge-hover', backdrop);
+				if (hover <= rest) {
+					weaker.push(
+						`${input.theme} ${input.accent}: on ${name} hover is ${hover.toFixed(2)}:1, rest ${rest.toFixed(2)}:1`
+					);
+				}
+			}
+		}
+		expect(weaker).toEqual([]);
 	});
 
 	// A row draws the ring inside itself, over its fill.

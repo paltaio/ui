@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
 	import { on } from 'svelte/events';
-	import { Button, Checkbox, Field, Input } from '#lib';
+	import { Button, Card, Checkbox, Config, Field, Input, Select, Switch } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 
-	type Name = 'email' | 'password';
+	type Name = 'email' | 'password' | 'status';
+
+	let statusField: HTMLInputElement | null = $state(null);
 
 	const checks: Record<Name, (value: string) => string | undefined> = {
 		email: (value) =>
@@ -19,10 +21,14 @@
 				? 'Enter your password.'
 				: value.length < 12
 					? 'Use at least 12 characters.'
-					: undefined
+					: undefined,
+		status: () =>
+			statusField?.validity.typeMismatch
+				? 'Enter a web address such as status.example.com.'
+				: undefined
 	};
 
-	const values: Record<Name, string> = $state({ email: '', password: '' });
+	const values: Record<Name, string> = $state({ email: '', password: '', status: '' });
 	const errors: Partial<Record<Name, string>> = $state({});
 	let signedIn = $state('');
 	let form: HTMLFormElement;
@@ -70,7 +76,61 @@
 	onpointercancel={() => (pressing = false)}
 />
 
-<ComponentPage name="Field" imports={['Checkbox', 'Field', 'Input']}>
+{#snippet markedForm()}
+	<form class="column">
+		<Field label="Project name" required>
+			{#snippet child({ props })}
+				<Input {...props} value="nightly-backups" />
+			{/snippet}
+		</Field>
+		<Field label="On-call contact" required>
+			{#snippet child({ props })}
+				<Input {...props} type="email" autocomplete="email" placeholder="ops@example.com" />
+			{/snippet}
+		</Field>
+		<Field label="Team">
+			{#snippet child({ props })}
+				<Input {...props} placeholder="Platform" />
+			{/snippet}
+		</Field>
+		<Field label="Retention in days" required>
+			{#snippet child({ props })}
+				<Input {...props} type="number" min="1" max="365" value={30} />
+			{/snippet}
+		</Field>
+		<Field label="Notify on failure">
+			{#snippet child({ props })}
+				<Checkbox {...props} checked />
+			{/snippet}
+		</Field>
+	</form>
+{/snippet}
+
+{#snippet disabledReasons()}
+	<div class="column">
+		<Field label="Backup window" description="Turn on backups to choose a window.">
+			{#snippet child({ props })}
+				<Select.Root disabled>
+					<Select.Trigger {...props} placeholder="Pick a window" />
+					<Select.Content>
+						<Select.Item value="sunday">Sunday 02:00 to 04:00</Select.Item>
+						<Select.Item value="saturday">Saturday 22:00 to 24:00</Select.Item>
+					</Select.Content>
+				</Select.Root>
+			{/snippet}
+		</Field>
+		<Field label="Retry failed runs" description="Runs on this plan stop at the first failure.">
+			{#snippet child({ props })}
+				<Switch {...props} disabled />
+			{/snippet}
+		</Field>
+	</div>
+{/snippet}
+
+<ComponentPage
+	name="Field"
+	imports={['Card', 'Checkbox', 'Config', 'Field', 'Input', 'Select', 'Switch']}
+>
 	<Example title="Validation on blur and submit" align="start">
 		<form class="column" novalidate bind:this={form} {onsubmit}>
 			<Field label="Email" error={errors.email} required>
@@ -99,6 +159,20 @@
 						bind:value={values.password}
 						onblur={(event) => onblur('password', event)}
 						oninput={() => oninput('password')}
+					/>
+				{/snippet}
+			</Field>
+			<Field label="Status page" error={errors.status}>
+				{#snippet child({ props })}
+					<Input
+						{...props}
+						bind:ref={statusField}
+						type="url"
+						autocomplete="url"
+						placeholder="status.example.com"
+						bind:value={values.status}
+						onblur={(event) => onblur('status', event)}
+						oninput={() => oninput('status')}
 					/>
 				{/snippet}
 			</Field>
@@ -137,6 +211,42 @@
 			</Field>
 		</div>
 	</Example>
+
+	<Example title="Marks" align="start">
+		<div class="surfaces">
+			<div class="surface">
+				<p class="caption">Required marked</p>
+				<Config fieldMarks="required">
+					<Card.Root>
+						<Card.Section>{@render markedForm()}</Card.Section>
+					</Card.Root>
+				</Config>
+			</div>
+			<div class="surface">
+				<p class="caption">Optional marked</p>
+				<Config fieldMarks="optional">
+					<Card.Root>
+						<Card.Section>{@render markedForm()}</Card.Section>
+					</Card.Root>
+				</Config>
+			</div>
+		</div>
+	</Example>
+
+	<Example title="Disabled with a reason" align="start">
+		<div class="surfaces">
+			<div class="surface">
+				<p class="caption">Page</p>
+				{@render disabledReasons()}
+			</div>
+			<div class="surface">
+				<p class="caption">Card</p>
+				<Card.Root>
+					<Card.Section>{@render disabledReasons()}</Card.Section>
+				</Card.Root>
+			</div>
+		</div>
+	</Example>
 </ComponentPage>
 
 <style>
@@ -148,12 +258,44 @@
 
 	.actions {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
 		gap: var(--palta-space-4);
+	}
+
+	/* The submit button stays at the end, also on a row of its own. */
+	.actions > :global(.palta-button) {
+		margin-inline-start: auto;
 	}
 
 	.status {
 		color: var(--palta-color-content-secondary);
+	}
+
+	/* Side by side in the gallery's column, one under the other on a phone. */
+	.surfaces {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+		align-items: start;
+		gap: var(--palta-space-6);
+		inline-size: 100%;
+	}
+
+	.surface {
+		display: flex;
+		flex-direction: column;
+		gap: var(--palta-space-3);
+		min-inline-size: 0;
+	}
+
+	.surface .column {
+		inline-size: 100%;
+	}
+
+	.caption {
+		margin: 0;
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
 	}
 </style>

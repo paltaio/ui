@@ -23,7 +23,7 @@
 		--palta-code-input-gap: 6px;
 		--palta-code-input-group-gap: var(--palta-space-4);
 		--palta-code-input-pitch: calc(var(--palta-code-input-slot) + var(--palta-code-input-gap));
-		--palta-code-input-edge: var(--palta-color-border-default);
+		--palta-code-input-edge: var(--palta-color-control-edge);
 
 		position: relative;
 		display: flex;
@@ -195,12 +195,9 @@
 		}
 	}
 
-	/*
-	 * Every slot of an invalid field has a danger edge, at 30% where an Input box has 45%: a row of
-	 * slots draws the edge many times over, and the error message under the field carries the rest.
-	 */
+	/* Every slot of an invalid field has a danger edge. */
 	.palta-code-input:has(.palta-code-input-control[aria-invalid='true']) {
-		--palta-code-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 30%, transparent);
+		--palta-code-input-edge: var(--palta-color-status-danger);
 	}
 
 	.palta-code-input:has(.palta-code-input-control[aria-invalid='true']:focus-visible)
@@ -215,6 +212,11 @@
 	.palta-code-input:has(.palta-code-input-control[readonly]) .palta-code-input-slot {
 		background-color: transparent;
 		box-shadow: none;
+	}
+
+	/* Hover leaves the edge of a read-only field alone; an invalid one keeps its danger edge. */
+	.palta-code-input:has(.palta-code-input-control[readonly]:not([aria-invalid='true'])) {
+		--palta-code-input-edge: var(--palta-color-border-default);
 	}
 
 	.palta-code-input:has(.palta-code-input-control:disabled) {

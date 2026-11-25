@@ -19,12 +19,13 @@
 			"$value": "{color.content.primary}",
 			"$extensions": { "me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.16 } }
 		},
+		"control-edge": {
+			"$description": "Edge of a field at rest.",
+			"$value": "{color.handle}"
+		},
 		"control-edge-hover": {
 			"$description": "Edge of a field under a hovering pointer.",
-			"$value": "{color.content.primary}",
-			"$extensions": {
-				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.15 }
-			}
+			"$value": "{color.handle-hover}"
 		},
 		"action": { "$value": "{color.accent}" },
 		"on-action": { "$value": "{color.on-accent}" },

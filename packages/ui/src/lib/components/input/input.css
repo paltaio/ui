@@ -2,8 +2,8 @@
 
 /*
  * The box shared by the form controls listed in the first rule: a fill and a 1px border in the edge
- * color. --palta-input-edge is that color, set by hover, invalid and checked. A disabled box sets
- * border-color itself, so no checked rule can outrank it.
+ * color. --palta-input-edge is that color, set by hover, invalid, read-only and checked. A disabled
+ * box sets border-color itself, so no checked rule can outrank it.
  */
 @layer palta.components {
 	.palta-input,
@@ -13,7 +13,7 @@
 	.palta-radio,
 	.palta-switch-input,
 	.palta-editable-text {
-		--palta-input-edge: var(--palta-color-border-default);
+		--palta-input-edge: var(--palta-color-control-edge);
 
 		margin: 0;
 		border: 1px solid var(--palta-input-edge);
@@ -238,7 +238,7 @@
 	.palta-switch-input[aria-invalid='true'],
 	.palta-radio-group[aria-invalid='true'] .palta-radio,
 	.palta-radio-group.palta-segments[aria-invalid='true'] {
-		--palta-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent);
+		--palta-input-edge: var(--palta-color-status-danger);
 	}
 
 	.palta-input:has(> .palta-input-control[aria-invalid='true']:focus-visible),
@@ -257,6 +257,12 @@
 		background: none;
 		box-shadow: none;
 		color: var(--palta-color-content-secondary);
+	}
+
+	/* A read-only field keeps its quiet edge on hover; an invalid one keeps its danger edge. */
+	.palta-input:has(> .palta-input-control[readonly]:not([aria-invalid='true'])),
+	.palta-textarea[readonly]:not([aria-invalid='true']) {
+		--palta-input-edge: var(--palta-color-border-default);
 	}
 
 	.palta-input:has(> .palta-input-control:disabled),

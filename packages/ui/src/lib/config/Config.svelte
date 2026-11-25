@@ -1,6 +1,7 @@
 <!--
 @component
-Sets the locale, direction, messages, shortcut settings, and current time for the components inside it.
+Sets the locale, direction, messages, shortcut settings, current time, and field marks for the
+components inside it.
 It renders nothing and writes nothing to the DOM: set `dir` and `lang` on the DOM yourself,
 and CSS logical properties follow them. Components read `dir` and `locale` from `Config`
 only for behavior computed in JavaScript, such as arrow keys, placement, and `Intl` formatting.
@@ -10,7 +11,7 @@ only for behavior computed in JavaScript, such as arrow keys, placement, and `In
 	import { getConfig, setConfig, type ConfigProps } from './context.js';
 	import type { Messages } from './messages.js';
 
-	let { locale, dir, messages, hotkeys, now, children }: ConfigProps = $props();
+	let { locale, dir, messages, hotkeys, now, fieldMarks, children }: ConfigProps = $props();
 
 	const parent = getConfig();
 	const merged = $derived.by(() => {
@@ -44,6 +45,9 @@ only for behavior computed in JavaScript, such as arrow keys, placement, and `In
 		},
 		get now() {
 			return now === undefined ? parent.now : epoch(now);
+		},
+		get fieldMarks() {
+			return fieldMarks ?? parent.fieldMarks;
 		}
 	});
 </script>

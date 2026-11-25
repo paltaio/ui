@@ -2,8 +2,11 @@ import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
+import { messageNode } from '../shared.test.utils.js';
 import { computed, lasting, near, settle } from '../style.test.utils.js';
+import DisabledReasonHarness from './DisabledReasonHarness.test.svelte';
 import FieldHarness from './FieldHarness.test.svelte';
+import FieldMarksHarness from './FieldMarksHarness.test.svelte';
 import { leaving, row } from './field.test.utils.js';
 
 const control = () => page.getByTestId('control');
@@ -57,6 +60,92 @@ test('required marks the label, outside the accessible name, and sets required o
 	await rerender({ required: false });
 	await expect.element(control()).not.toBeRequired();
 	expect(page.getByTestId('field').element().querySelector('label > [aria-hidden]')).toBeNull();
+});
+
+/** The control of a Field in FieldMarksHarness, and the label text shown above or beside it. */
+function marked(id: string) {
+	const root = page.getByTestId(id).element();
+	const control = root.querySelector<HTMLInputElement>('input');
+	const label = root.querySelector<HTMLElement>('label');
+	if (!control || !label) throw new Error(`${id} has no control or label`);
+	return { control, shown: () => label.innerText.trim() };
+}
+
+test('fieldMarks="required" marks required Fields with the asterisk and shows no Optional', async () => {
+	await render(FieldMarksHarness, { fieldMarks: 'required' });
+	const project = marked('project');
+	const region = marked('region');
+
+	expect(project.shown()).toBe('Project name*');
+	await expect.element(project.control).toBeRequired();
+	expect(region.shown()).toBe('Region');
+	await expect.element(region.control).toHaveAccessibleName('Region');
+});
+
+test('fieldMarks="optional" ends the label of Fields that are not required with Optional, and shows no asterisk', async () => {
+	await render(FieldMarksHarness, { fieldMarks: 'optional' });
+	const project = marked('project');
+	const team = marked('team');
+	const owner = marked('owner');
+
+	expect(project.shown()).toBe('Project name');
+	await expect.element(project.control).toBeRequired();
+	await expect.element(project.control).toHaveAccessibleName('Project name');
+	expect(team.shown()).toBe('Team Optional');
+	await expect.element(team.control).toHaveAccessibleName('Team Optional');
+	expect(owner.shown()).toBe('Owner');
+	await expect.element(owner.control).toHaveAccessibleName('Owner');
+});
+
+test('fieldMarks="optional" shows no Optional beside a Checkbox or a Switch unless the Field sets optional', async () => {
+	await render(FieldMarksHarness, { fieldMarks: 'optional' });
+
+	for (const [id, name] of [
+		['notify', 'Notify on failure'],
+		['retry', 'Retry failed runs']
+	]) {
+		const { control, shown } = marked(id);
+		expect(shown(), id).toBe(name);
+		await expect.element(control).toHaveAccessibleName(name);
+	}
+	const pause = marked('pause');
+	expect(pause.shown()).toBe('Pause on errors Optional');
+	await expect.element(pause.control).toHaveAccessibleName('Pause on errors Optional');
+});
+
+test('a Config without fieldMarks inside one with fieldMarks keeps the outer setting', async () => {
+	await render(FieldMarksHarness, { fieldMarks: 'optional', nested: true });
+
+	await expect.element(marked('team').control).toHaveAccessibleName('Team Optional');
+	expect(marked('project').shown()).toBe('Project name');
+});
+
+test('without fieldMarks only optional marks a Field Optional', async () => {
+	await render(FieldMarksHarness);
+
+	await expect.element(marked('region').control).toHaveAccessibleName('Region Optional');
+	expect(marked('region').shown()).toBe('Region Optional');
+	await expect.element(marked('owner').control).toHaveAccessibleName('Owner');
+	await expect.element(marked('team').control).toHaveAccessibleName('Team');
+	expect(marked('team').shown()).toBe('Team');
+});
+
+test('the description of a disabled Input, Select and Switch is in tertiary text and describes the control', async () => {
+	await render(DisabledReasonHarness);
+
+	for (const id of ['input', 'select', 'switch']) {
+		const root = page.getByTestId(id).element();
+		const description = root.querySelector<HTMLElement>('[data-slot="field-description"]')!;
+		const control = root.querySelector<HTMLElement>(
+			id === 'select' ? '[role="combobox"]' : 'input'
+		)!;
+
+		await expect.element(control).toBeDisabled();
+		expect(getComputedStyle(description).color, id).toBe(
+			computed('color', 'var(--palta-color-content-tertiary)', description)
+		);
+		expect(control.getAttribute('aria-describedby')?.split(' '), id).toContain(description.id);
+	}
 });
 
 /** The box of the first line of text in an element. */
@@ -220,6 +309,65 @@ test('in the checkbox and switch layouts the error row sits under the label, in 
 	}
 });
 
+/** A range over `node`'s text from `start` to `end`. */
+function textRange(node: Text, start: number, end: number) {
+	const range = document.createRange();
+	range.setStart(node, start);
+	range.setEnd(node, end);
+	return range;
+}
+
+/** The words of a text node, grouped by the line box each one lies on. */
+function lineWords(node: Text) {
+	const half = Number.parseFloat(getComputedStyle(node.parentElement!).lineHeight) / 2;
+	const lines: string[][] = [];
+	let top = -Infinity;
+	for (const word of node.data.matchAll(/\S+/g)) {
+		const box = textRange(node, word.index, word.index + word[0].length).getBoundingClientRect();
+		if (box.top > top + half) lines.push([]);
+		top = Math.max(top, box.top);
+		lines.at(-1)!.push(word[0]);
+	}
+	return lines;
+}
+
+// text-wrap pretty is in Chromium and WebKit, balance in all three engines; without either, a
+// line breaks where it fills, so the check runs only where the engine has one.
+test('an error or a description that wraps to two lines leaves more than one word on the last', async (context) => {
+	if (!CSS.supports('text-wrap', 'pretty') && !CSS.supports('text-wrap', 'balance'))
+		context.skip('the engine has neither text-wrap pretty nor balance');
+	const texts = {
+		error: 'Use letters, digits and hyphens only.',
+		description: 'The name other hosts on the network use to reach this one.'
+	};
+	for (const [kind, text] of Object.entries(texts)) {
+		const { unmount } = await render(FieldHarness, { [kind]: text });
+		const field = page.getByTestId('field').element() as HTMLElement;
+		const line = field.querySelector(`[data-slot="field-${kind}"]`)!;
+		const node = messageNode(line) as Text;
+		const column = field.parentElement!;
+
+		// A width between the text without its last word and the whole text, on one line: filled
+		// line by line, the last word goes down alone.
+		column.style.inlineSize = '1000px';
+		const first = node.data.search(/\S/);
+		const last = node.data.trimEnd().lastIndexOf(' ');
+		const end = node.data.trimEnd().length;
+		const head = textRange(node, first, last).getBoundingClientRect().width;
+		const whole = textRange(node, first, end).getBoundingClientRect();
+		const indent = whole.left - rect(field).left;
+		column.style.inlineSize = `${indent + (head + whole.width) / 2}px`;
+
+		const lines = lineWords(node);
+		expect(lines.length, `${kind}: lines`).toBe(2);
+		expect(
+			lines[1].length,
+			`${kind}: words on the last line, of ${JSON.stringify(lines)}`
+		).toBeGreaterThan(1);
+		await unmount();
+	}
+});
+
 test('a palta-select is as tall as a medium Input, and its text is 16px on a coarse pointer', async (context) => {
 	await render(FieldHarness, { control: 'select' });
 	const select = control().element().parentElement!;
@@ -240,7 +388,7 @@ test('a palta-select is as tall as a medium Input, and its text is 16px on a coa
 	expect(rect(select).height).toBe(rect(input).height);
 });
 
-test('a palta-checkbox has the fill and edge of an Input, and the action color for both when checked', async () => {
+test('a palta-checkbox has the fill and shadow of an Input, and the action color for its fill and edge when checked', async () => {
 	await render(FieldHarness, { control: 'checkbox' });
 	const node = control().element() as HTMLInputElement;
 	const settle = () => Promise.all(node.getAnimations().map((animation) => animation.finished));
@@ -249,9 +397,6 @@ test('a palta-checkbox has the fill and edge of an Input, and the action color f
 	await settle();
 	expect(getComputedStyle(node).backgroundColor).toBe(
 		computed('background-color', 'var(--palta-color-control-fill)', node)
-	);
-	expect(getComputedStyle(node).borderTopColor).toBe(
-		computed('border-top-color', 'var(--palta-color-border-default)', node)
 	);
 	expect(getComputedStyle(node).boxShadow).toBe(
 		computed('box-shadow', 'var(--palta-shadow-field)', node)

@@ -134,6 +134,17 @@ test('a checked card radio is filled with the action color around an on-action d
 	);
 });
 
+test('hover gives an unchecked card the strong border edge', async (context) => {
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(RadioGroupCardHarness, { options: storage, value: 'ssd' });
+	const card = cardOf('HDD');
+
+	await userEvent.hover(card);
+	expect(card.matches(':hover')).toBe(true);
+	await settle(card);
+	expect(edge(card)).toEqual(all(resolve('var(--palta-color-border-strong)', card)));
+});
+
 test('an invalid card group rings each unchecked radio in the danger color, and its cards and checked radio look as in a valid group', async () => {
 	const { rerender } = await render(RadioGroupCardHarness, { options: storage, value: 'ssd' });
 	const group = cardOf('SSD').closest('[role="radiogroup"]')!;

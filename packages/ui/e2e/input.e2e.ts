@@ -96,6 +96,20 @@ test.describe('adornments', () => {
 	});
 });
 
+test.describe('web address', () => {
+	test('a bare host typed and saved with a mouse press on Save is submitted with https://', async ({
+		page
+	}) => {
+		const form = example(page, 'Web address');
+		const input = form.getByRole('textbox', { name: 'Website' });
+		await input.click();
+		await page.keyboard.type('example.com');
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(form.getByText('Saved https://example.com.')).toBeVisible();
+		await expect(input).toHaveValue('https://example.com');
+	});
+});
+
 test.describe('touch', () => {
 	test(
 		'on a coarse pointer the text is 16px, and a tap on the icon focuses the field',

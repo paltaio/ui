@@ -96,7 +96,7 @@
 
 	/* .palta-input outranks the Input box's hover edge whichever stylesheet loads first. */
 	.palta-input.palta-time-field[data-invalid] {
-		--palta-input-edge: color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent);
+		--palta-input-edge: var(--palta-color-status-danger);
 	}
 
 	.palta-time-field[data-invalid]:focus-within {

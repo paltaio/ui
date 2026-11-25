@@ -57,7 +57,7 @@ test('Field names and describes it, and marks it invalid and required', async ()
 	await expect.element(rollback()).toHaveAttribute('aria-invalid', 'true');
 	await expect.element(rollback()).toBeRequired();
 	expect(getComputedStyle(node()).borderTopColor).toBe(
-		resolve('color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)', node())
+		resolve('var(--palta-color-status-danger)', node())
 	);
 });
 

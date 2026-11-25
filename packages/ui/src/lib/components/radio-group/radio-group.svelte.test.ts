@@ -122,7 +122,7 @@ test('Field labels and describes the group, and marks it invalid and required', 
 	await expect.element(group()).toHaveAttribute('aria-required', 'true');
 	await expect.element(radio('Low')).toBeRequired();
 	expect(getComputedStyle(input('Low')).borderTopColor).toBe(
-		resolve('color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)', input('Low'))
+		resolve('var(--palta-color-status-danger)', input('Low'))
 	);
 });
 
@@ -243,8 +243,7 @@ const segment = (input: HTMLInputElement) => {
 	if (!label) throw new Error(`${input.value} is not inside a label`);
 	return label;
 };
-const danger = (within: Element) =>
-	resolve('color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)', within);
+const danger = (within: Element) => resolve('var(--palta-color-status-danger)', within);
 
 test('a segmented group renders its items as segment radios in a row, each icon before its label', async () => {
 	await render(RadioGroupSegmentedHarness, { value: 'list' });

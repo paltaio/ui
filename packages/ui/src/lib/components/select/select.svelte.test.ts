@@ -86,6 +86,21 @@ test('the trigger is a soft Button with the edge of the Input beside it by defau
 	expect(value.scrollWidth).toBeLessThanOrEqual(value.clientWidth);
 });
 
+test('a hovered soft trigger has the edge of a hovered Input', async (context) => {
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(SelectHarness);
+	const input = page.getByTestId('input').element().closest('[data-slot="input"]') as HTMLElement;
+	const node = trigger().element();
+
+	await userEvent.hover(input);
+	await settle(input);
+	const edge = getComputedStyle(input).borderTopColor;
+	await userEvent.hover(node);
+	expect(node.matches(':hover')).toBe(true);
+	await settle(node);
+	expect(getComputedStyle(node).boxShadow).toContain(edge);
+});
+
 test('the trigger has aria-haspopup="listbox", and while open takes the look of an open Button', async () => {
 	await render(SelectHarness);
 	await expect.element(trigger()).toHaveAttribute('aria-haspopup', 'listbox');
@@ -140,10 +155,7 @@ test('an invalid trigger has a danger edge, and a danger focus ring', async () =
 	const node = trigger().element();
 	const edge = getComputedStyle(node, '::before');
 	expect(edge.content).toBe('""');
-	const danger = probe(
-		'',
-		'inset 0 0 0 1px color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent)'
-	);
+	const danger = probe('', 'inset 0 0 0 1px var(--palta-color-status-danger)');
 	expect(edge.boxShadow).toBe(getComputedStyle(danger).boxShadow);
 
 	await tab(trigger());

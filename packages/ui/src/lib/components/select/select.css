@@ -20,7 +20,7 @@
 	 * The :not() outranks the soft Button rule, whichever stylesheet loads first.
 	 */
 	.palta-select-trigger[data-variant='soft']:not([data-disabled]) {
-		--palta-input-edge: var(--palta-color-border-default);
+		--palta-input-edge: var(--palta-color-control-edge);
 
 		box-shadow:
 			inset 0 1px 0 0 transparent,
@@ -51,8 +51,7 @@
 		position: absolute;
 		inset: 0;
 		border-radius: inherit;
-		box-shadow: inset 0 0 0 1px
-			color-mix(in oklab, var(--palta-color-status-danger) 40%, transparent);
+		box-shadow: inset 0 0 0 1px var(--palta-color-status-danger);
 		content: '';
 		pointer-events: none;
 	}

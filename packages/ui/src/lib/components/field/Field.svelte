@@ -21,9 +21,17 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 		description?: string;
 		/** Shown under the control, which turns invalid while it is set. */
 		error?: string;
-		/** Marks the label and sets `required` on the control. */
+		/**
+		 * Sets `required` on the control, and puts an asterisk after the label unless `fieldMarks` is
+		 * `'optional'`.
+		 */
 		required?: boolean;
-		/** Ends the label with the `optional` message, which is part of the control's name. */
+		/**
+		 * Ends the label of a Field that is not required with the `optional` message, which is part of
+		 * the control's name. Under a `Config` with `fieldMarks="required"` no Field shows it; under
+		 * `fieldMarks="optional"` every Field that is not required shows it unless `optional` is
+		 * `false`, and a Field around a Checkbox or a Switch only when `optional` is `true`.
+		 */
 		optional?: boolean;
 		child: Snippet<[{ props: FieldChildProps }]>;
 		class?: ClassValue;
@@ -35,7 +43,7 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 		description,
 		error,
 		required = false,
-		optional = false,
+		optional,
 		child,
 		class: className,
 		ref = $bindable(null),
@@ -48,6 +56,12 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 	const labelId = `${id}-label`;
 	const descriptionId = `${id}-description`;
 	const errorId = `${id}-error`;
+
+	const markRequired = $derived(required && config.fieldMarks !== 'optional');
+	const markOptional = $derived.by(() => {
+		if (required || config.fieldMarks === 'required') return false;
+		return config.fieldMarks === 'optional' ? optional !== false : optional === true;
+	});
 
 	/** The last error shown, which the closing row keeps on screen until it has closed. */
 	let lastError = '';
@@ -81,8 +95,11 @@ a `Checkbox`, a `Switch`, a `RadioGroup.Root`, a `<select>`, or an `<input type=
 	data-invalid={error ? '' : undefined}
 >
 	<label id={labelId} class="palta-field-label" data-slot="field-label" for={controlId}>
-		{label}{#if required}<span class="palta-field-required" aria-hidden="true">*</span
-			>{/if}{#if optional}<span class="palta-field-optional" data-slot="field-optional"
+		{label}{#if markRequired}<span class="palta-field-required" aria-hidden="true">*</span
+			>{/if}{#if markOptional}<span
+				class="palta-field-optional"
+				data-slot="field-optional"
+				data-implicit={optional === undefined ? '' : undefined}
 				>{` ${config.messages.optional}`}</span
 			>{/if}
 	</label>

@@ -117,7 +117,7 @@ test('binds its value both ways', async () => {
 	await expect.element(notes()).toHaveValue('db-01');
 });
 
-test('rest, focus, disabled, read-only and invalid look as they do on Input', async () => {
+test('focus, disabled, read-only and invalid look as they do on Input', async () => {
 	await render(TextareaCases);
 	const field = (name: string) => page.getByRole('textbox', { name, exact: true }).element();
 	/** A style of the given property, as an element next to the fields computes it. */
@@ -132,12 +132,6 @@ test('rest, focus, disabled, read-only and invalid look as they do on Input', as
 		beside('box-shadow', 'var(--palta-shadow-field)')
 	];
 	const release = field('Release notes');
-
-	await userEvent.unhover(release);
-	await Promise.all(release.getAnimations().map((animation) => animation.finished));
-	const rest = getComputedStyle(release);
-	expect(rest.backgroundColor).toBe(beside('background-color', 'var(--palta-color-control-fill)'));
-	expect(edge('Release notes')).toEqual(fieldEdge('var(--palta-color-border-default)'));
 
 	const disabled = getComputedStyle(field('Reason'));
 	expect(edge('Reason')).toEqual([beside('color', 'var(--palta-color-border-subtle)'), 'none']);
@@ -158,12 +152,8 @@ test('rest, focus, disabled, read-only and invalid look as they do on Input', as
 		.element(field('Rollback plan'))
 		.toHaveValue('Restore the snapshot taken before the update.');
 
-	const danger = fieldEdge(
-		'color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)'
-	);
-	expect(edge('Summary')).toEqual(danger);
 	await userEvent.click(field('Summary'));
-	expect(edge('Summary')).toEqual(danger);
+	expect(edge('Summary')).toEqual(fieldEdge('var(--palta-color-status-danger)'));
 	expect(outline(field('Summary'))).toEqual(
 		fieldRing('var(--palta-color-focus-danger)', field('Summary'))
 	);

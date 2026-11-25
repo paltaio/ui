@@ -33,7 +33,7 @@
 		);
 		padding: var(--palta-composer-padding) var(--palta-space-3);
 		overflow-y: auto;
-		border: 1px solid var(--palta-color-border-default);
+		border: 1px solid var(--palta-color-control-edge);
 		border-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-control-fill);
 		box-shadow: var(--palta-shadow-field);

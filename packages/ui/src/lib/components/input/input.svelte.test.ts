@@ -1,14 +1,16 @@
 import { modifiers } from '@paltaio/tokens/appearance';
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { iconSearch } from '../../icons/index.js';
-import { computed, fieldRing, outline, resolve, settle } from '../style.test.utils.js';
+import { computed, fieldRing, outline, resolve, settle, transitions } from '../style.test.utils.js';
 import CopyEndHarness from './CopyEndHarness.test.svelte';
+import EdgesHarness from './EdgesHarness.test.svelte';
 import Input from './Input.svelte';
 import InputHarness from './InputHarness.test.svelte';
 import SurfacesHarness from './SurfacesHarness.test.svelte';
+import UrlHarness from './UrlHarness.test.svelte';
 
 const field = (name: string) => page.getByRole('textbox', { name, exact: true });
 const box = (control: Element) => {
@@ -138,17 +140,12 @@ test('a read-only field takes focus but no text, and has a flat edge, no fill, a
 	expect(outline(node)).toEqual(fieldRing('var(--palta-color-focus)', node));
 });
 
-test('aria-invalid turns the edge and the focus ring to danger', async () => {
+test('aria-invalid turns the focus ring to danger', async () => {
 	await render(InputHarness);
 	const invalid = field('Hostname');
-	const valid = field('Medium field');
 	const node = box(invalid.element());
-	const danger = 'color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)';
 
 	await expect.element(invalid).toHaveAttribute('aria-invalid', 'true');
-	expect(edge(node)).toEqual(fieldEdge(danger, node));
-	expect(edge(box(valid.element()))).toEqual(fieldEdge('var(--palta-color-border-default)', node));
-
 	await invalid.click();
 	await expect.element(invalid).toHaveFocus();
 	await settle(node);
@@ -174,21 +171,118 @@ test('hover turns the edge to the hover edge color and keeps the fill; an invali
 	expect(edge(invalid)).toEqual(danger);
 });
 
-test('at rest an Input, a Textarea and a native select have the control fill and a 1px border in the default edge color', async () => {
-	await render(SurfacesHarness, { theme: 'carbon', surface: 'card' });
-	const nodes = [
-		box(field('Name').element()),
-		field('Notes').element(),
-		page.getByRole('combobox', { name: 'Window' }).element().parentElement!
-	];
+/** The element of each field box in EdgesHarness that draws its edge. */
+const edgeOf = {
+	input: '[data-slot="input"]',
+	textarea: 'textarea',
+	select: '.palta-select',
+	combobox: '.palta-input',
+	'tag-input': '.palta-input',
+	'time-field': '[data-slot="time-field"]',
+	'select-trigger': '.palta-select-trigger',
+	'date-picker': '.palta-select-trigger',
+	'code-input': '[data-slot="code-input-slot"]',
+	checkbox: 'input[type="checkbox"]',
+	radio: 'input[type="radio"]',
+	switch: '.palta-switch-input',
+	'editable-text': '[data-slot="editable-text"]',
+	composer: '[data-slot="composer-input"]'
+} as const;
 
-	for (const node of nodes) {
+function edgeNode(kind: keyof typeof edgeOf) {
+	const node = page.getByTestId(kind).element().querySelector<HTMLElement>(edgeOf[kind]);
+	if (!node) throw new Error(`no ${edgeOf[kind]} in ${kind}`);
+	return node;
+}
+
+/**
+ * Waits for the transitions of the box itself. A CodeInput slot can hold a blinking caret, which
+ * never finishes.
+ */
+const settleEdge = (node: Element) => Promise.all(transitions(node).map((a) => a.finished));
+
+/** Where the pointer goes to hover a box: a CodeInput slot is hovered through the whole field. */
+const hoverTarget = (kind: keyof typeof edgeOf) =>
+	kind === 'code-input' ? edgeNode(kind).parentElement! : edgeNode(kind);
+
+test('at rest an Input, a Textarea and a native select have the control fill and a 1px border, and every field box has the control edge', async () => {
+	await render(EdgesHarness);
+
+	for (const kind of Object.keys(edgeOf) as (keyof typeof edgeOf)[]) {
+		const node = edgeNode(kind);
 		await userEvent.unhover(node);
-		await settle(node);
+		await settleEdge(node);
+		const color = resolve('var(--palta-color-control-edge)', node);
+		// The triggers draw their edge as an inset shadow.
+		if (kind === 'select-trigger' || kind === 'date-picker') {
+			expect(getComputedStyle(node).boxShadow, kind).toContain(color);
+		} else expect(getComputedStyle(node).borderTopColor, kind).toBe(color);
+	}
+	for (const kind of ['input', 'textarea', 'select'] as const) {
+		const node = edgeNode(kind);
 		const style = getComputedStyle(node);
-		expect(style.borderTopWidth).toBe('1px');
-		expect(style.backgroundColor).toBe(resolve('var(--palta-color-control-fill)', node));
-		expect(edge(node)).toEqual(fieldEdge('var(--palta-color-border-default)', node));
+		expect(style.borderTopWidth, kind).toBe('1px');
+		expect(style.backgroundColor, kind).toBe(resolve('var(--palta-color-control-fill)', node));
+		expect(style.boxShadow, kind).toBe(computed('box-shadow', 'var(--palta-shadow-field)', node));
+	}
+});
+
+test('an invalid Textarea, native select, soft Select trigger, CodeInput and TimeField have the full danger edge, which holds on hover', async (context) => {
+	await render(EdgesHarness, { error: 'Check this field.' });
+	const kinds = ['textarea', 'select', 'select-trigger', 'code-input', 'time-field'] as const;
+	// The trigger lays its danger edge over its own edge, as a shadow in ::before.
+	const expectDanger = (kind: (typeof kinds)[number], when: string) => {
+		const node = edgeNode(kind);
+		const color = resolve('var(--palta-color-status-danger)', node);
+		if (kind === 'select-trigger') {
+			expect(getComputedStyle(node, '::before').boxShadow, `${kind} ${when}`).toContain(color);
+		} else expect(getComputedStyle(node).borderTopColor, `${kind} ${when}`).toBe(color);
+	};
+
+	for (const kind of kinds) {
+		await userEvent.unhover(edgeNode(kind));
+		await settleEdge(edgeNode(kind));
+		expectDanger(kind, 'at rest');
+	}
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	for (const kind of kinds) {
+		await userEvent.hover(hoverTarget(kind));
+		await settleEdge(edgeNode(kind));
+		expectDanger(kind, 'on hover');
+	}
+});
+
+test('a read-only Input, Textarea and CodeInput turn to danger when invalid, and keep the default edge on hover', async (context) => {
+	const { rerender } = await render(EdgesHarness, { readonly: true, error: 'Check this field.' });
+	const kinds = ['input', 'textarea', 'code-input'] as const;
+
+	for (const kind of kinds) {
+		const node = edgeNode(kind);
+		await userEvent.unhover(hoverTarget(kind));
+		await settleEdge(node);
+		expect(getComputedStyle(node).borderTopColor, `${kind} invalid`).toBe(
+			resolve('var(--palta-color-status-danger)', node)
+		);
+	}
+
+	await rerender({ readonly: true, error: undefined });
+	for (const kind of kinds) {
+		const node = edgeNode(kind);
+		await userEvent.unhover(hoverTarget(kind));
+		await settleEdge(node);
+		expect(getComputedStyle(node).borderTopColor, `${kind} at rest`).toBe(
+			resolve('var(--palta-color-border-default)', node)
+		);
+	}
+
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	for (const kind of kinds) {
+		const node = edgeNode(kind);
+		const quiet = resolve('var(--palta-color-border-default)', node);
+		await userEvent.hover(hoverTarget(kind));
+		expect(hoverTarget(kind).matches(':hover'), kind).toBe(true);
+		await settleEdge(node);
+		expect(getComputedStyle(node).borderTopColor, `${kind} on hover`).toBe(quiet);
 	}
 });
 
@@ -361,6 +455,58 @@ test('an icon given as a prop is hidden from assistive technology', async () => 
 
 	expect(icon?.getAttribute('aria-hidden')).toBe('true');
 	await expect.element(field('Search')).toHaveAccessibleName('Search');
+});
+
+const website = () => field('Website');
+
+/** Types into the Website field, as a person would, so the browser fires change when it is left. */
+async function typeWebsite(text: string) {
+	await website().click();
+	await userEvent.keyboard(text);
+}
+
+test('a url field completes a typed bare host on leaving it, for the bound value and both change listeners', async () => {
+	const onchange = vi.fn();
+	const onformchange = vi.fn();
+	await render(UrlHarness, { onchange, onformchange });
+
+	await typeWebsite('example.com');
+	await userEvent.tab();
+	await expect.element(website()).toHaveValue('https://example.com');
+	await expect.element(page.getByTestId('value')).toHaveTextContent('https://example.com');
+	await expect.poll(() => onformchange.mock.calls).toEqual([['https://example.com']]);
+	expect(onchange.mock.calls).toEqual([['https://example.com']]);
+});
+
+test('Enter in a validating form submits the completed value, with no invalid event', async () => {
+	const onsubmit = vi.fn();
+	const oninvalid = vi.fn();
+	await render(UrlHarness, { onsubmit, oninvalid });
+
+	await typeWebsite('example.com');
+	await userEvent.keyboard('{Enter}');
+	await expect.poll(() => onsubmit.mock.calls).toEqual([['https://example.com']]);
+	expect(oninvalid).not.toHaveBeenCalled();
+});
+
+test('a text field keeps a typed host as typed', async () => {
+	await render(UrlHarness, { type: 'text' });
+
+	await typeWebsite('example.com');
+	await userEvent.tab();
+	await expect.element(website()).toHaveValue('example.com');
+	expect(page.getByTestId('value').element().textContent).toBe('example.com');
+});
+
+test('a url field keeps a bare host its consumer set when it is focused and left without typing', async () => {
+	await render(UrlHarness, { value: 'example.com' });
+
+	(website().element() as HTMLElement).focus();
+	await expect.element(website()).toHaveFocus();
+	await userEvent.tab();
+	await expect.element(website()).not.toHaveFocus();
+	await expect.element(website()).toHaveValue('example.com');
+	expect(page.getByTestId('value').element().textContent).toBe('example.com');
 });
 
 test('the sizes, states, adornments and number field have no axe violations, contrast included, in every theme', async () => {

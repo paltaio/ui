@@ -91,7 +91,7 @@ function keydown(target: Element, key: string, init: KeyboardEventInit = {}) {
 const message = () => messageNode(status());
 
 const listFormat = new Intl.ListFormat('en', { type: 'conjunction' });
-const danger = 'color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)';
+const danger = 'var(--palta-color-status-danger)';
 const many = ['SCQ', 'GRU', 'ICN', 'ORD', 'YYZ', 'HND', 'NRT', 'MEX', 'DUS', 'ZRH'];
 
 afterEach(async () => {

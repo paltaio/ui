@@ -15,6 +15,8 @@ export interface ResolvedConfig {
 	 * sets it.
 	 */
 	readonly now: number | undefined;
+	/** `undefined` while no `Config` sets it: each Field shows the marks of its own props. */
+	readonly fieldMarks: 'required' | 'optional' | undefined;
 }
 
 export interface ResolvedHotkeySettings {
@@ -42,6 +44,12 @@ export interface ConfigProps {
 	 * from the parent `Config`.
 	 */
 	now?: Date | number;
+	/**
+	 * Which Fields show a mark: `'required'` puts an asterisk after the label of required Fields,
+	 * `'optional'` ends the label of the others with the `optional` message. Unset, each Field shows
+	 * the marks of its own `required` and `optional`. Inherits from the parent `Config`.
+	 */
+	fieldMarks?: 'required' | 'optional';
 	children?: Snippet;
 }
 
@@ -50,7 +58,8 @@ const defaults: ResolvedConfig = {
 	dir: 'ltr',
 	messages: defaultMessages,
 	hotkeys: { characterKeys: undefined, remap: {}, platform: undefined },
-	now: undefined
+	now: undefined,
+	fieldMarks: undefined
 };
 
 const [getContext, setContext, hasContext] = createContext<ResolvedConfig>();

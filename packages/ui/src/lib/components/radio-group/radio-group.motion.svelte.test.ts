@@ -14,8 +14,6 @@ test('a checked radio has an action edge and dot, and the dot grows in', async (
 	const style = getComputedStyle(low);
 	expect(style.backgroundSize).toBe('6px 6px');
 	expect(style.color).toBe(resolve('var(--palta-color-action)', low));
-	expect(style.borderTopColor).toBe(
-		resolve('color-mix(in oklab, var(--palta-color-action) 32%, transparent)', low)
-	);
+	expect(style.borderTopColor).toBe(resolve('var(--palta-color-action)', low));
 	expect(style.borderTopLeftRadius).toBe('50%');
 });

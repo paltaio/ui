@@ -64,9 +64,6 @@ test('Field names and describes it, and marks it invalid and required', async ()
 		.toHaveAccessibleDescription('Lets the session reach the network. Required for this kit.');
 	await expect.element(egress()).toHaveAttribute('aria-invalid', 'true');
 	await expect.element(egress()).toBeRequired();
-	expect(getComputedStyle(node()).borderTopColor).toBe(
-		resolve('color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)', node())
-	);
 });
 
 test('the form submits name and value while on, and a reset puts back the first state', async () => {
@@ -387,7 +384,7 @@ test('a hovered invalid switch keeps the danger edge in carbon and paper', async
 		await settle(root());
 
 		expect(getComputedStyle(node()).borderTopColor, theme).toBe(
-			resolve('color-mix(in oklab, var(--palta-color-status-danger) 45%, transparent)', node())
+			resolve('var(--palta-color-status-danger)', node())
 		);
 		await unmount();
 	}

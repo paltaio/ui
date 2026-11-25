@@ -121,13 +121,14 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 
 - The text never runs under the icon or the `end` content: they sit beside the `<input>` in the box, on the matching sides in a right-to-left page.
 - A press on the box or the icon puts the caret in the field. A press on a button or link in `end` does not. A focused button in `end` draws the focus ring 2px inside its own edge.
-- Hover, on a pointer that can hover, turns the edge of an enabled field to `--palta-color-control-edge-hover`; an invalid field keeps its danger edge.
+- At rest the edge is at least 3:1 against the page, card, dialog and sidebar surfaces in every theme. A disabled field's edge is fainter.
+- Hover, on a pointer that can hover, turns the edge of an enabled field to `--palta-color-control-edge-hover`; an invalid or read-only field keeps its edge.
 - Focus, from the keyboard or a click, draws the 2px focus ring outside the edge, `--palta-focus-offset` from it, in `--palta-color-focus`. Focus changes no size or position.
-- `aria-invalid="true"` turns the edge to danger and the focus ring to `--palta-color-focus-danger`. Pair it with a message, such as the `error` of a `Field`.
-- `disabled` gives the field a flat `--palta-color-border-subtle` edge and text in `--palta-color-content-disabled`. `readonly` gives it a flat edge that hover and `aria-invalid` recolor, no fill, and the value in the secondary color.
+- `aria-invalid="true"` turns the edge to `--palta-color-status-danger` and the focus ring to `--palta-color-focus-danger`. Pair it with a message, such as the `error` of a `Field`.
+- `disabled` gives the field a flat `--palta-color-border-subtle` edge and text in `--palta-color-content-disabled`. `readonly` gives it a `--palta-color-border-default` edge, no fill, and the value in the secondary color.
 - `disabled` also dims a ghost `Button` or a `Kbd` in `end` to `--palta-color-content-disabled`, and disables nothing there: a button in `end` stays pressable until it gets `disabled` too.
 - `number` fields use tabular digits. The browser's own clear button in `search` fields is hidden; put a clear button in `end`.
-- `url` fields take an absolute URL, such as `https://example.com`, and trim spaces from the ends of the value. The browser rejects `example.com` when the form is submitted, and touch keyboards show their URL layout.
+- `url` fields take an absolute URL, such as `https://example.com`. When the value is committed, on leaving the field, on Enter, or before a press on a submit button, a bare host such as `example.com`, `example.com/status` or `localhost:3000` gets `https://` in front, and an `input` event updates the bound value before the `change` event goes on. Other values stay as typed: the browser rejects `intranet` or `/status` when the form is checked. A form submitted from a script while the field has focus gets the value as typed. Touch keyboards show their URL layout.
 - On a coarse pointer the text is 16px. On a fine pointer it follows the type scale: `--palta-text-small` at `sm` and `--palta-text-body` at `md`.
 - An autofilled field keeps the theme colors.
 
@@ -135,6 +136,6 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 
 - `data-slot="input"` and `data-size` on the box, `data-slot="input-control"` on the `<input>`, and `data-slot="input-end"` around the `end` content.
 - The box has a `--palta-color-control-fill` fill, a 1px border in `--palta-input-edge` for its edge, `--palta-shadow-field` under it, and `--palta-radius-md`. An `Input` and a `Button` of one size line up edge to edge. The box fills the width of its container.
-- `--palta-input-edge` on the box is the color of the edge: `--palta-color-border-default` at rest, and set by hover and `aria-invalid`. A checked or indeterminate `Checkbox`, and a checked radio, set it on their own box.
+- `--palta-input-edge` on the box is the color of the edge: `--palta-color-control-edge` at rest, and set by hover, `readonly` and `aria-invalid`. A checked or indeterminate `Checkbox`, and a checked radio, set it on their own box.
 - An icon `Button` or a `CopyButton` in `end` sits 2px inside the edge at `md` and 1px at `sm`, square, with its corners concentric to the box: 26px and 24px. A `Kbd` at the end sits as far from the end as from the top and bottom.
 - The placeholder and the icon are `--palta-color-content-tertiary`.
