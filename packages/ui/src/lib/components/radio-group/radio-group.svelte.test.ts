@@ -2,6 +2,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
+import { allSides, hitsAround } from '../shared.test.utils.js';
 import { computed, resolve, settle } from '../style.test.utils.js';
 import RadioGroupHarness from './RadioGroupHarness.test.svelte';
 import RadioGroupItem from './RadioGroupItem.svelte';
@@ -196,6 +197,15 @@ test('reduced motion shows the dot at once', async () => {
 	expect(getComputedStyle(input('Low')).backgroundSize).toBe('6px 6px');
 });
 
+test('a radio takes the pointer 24px each way around its middle, beside its label or inside it', async () => {
+	await render(RadioGroupHarness);
+
+	for (const name of ['Local engine', 'Low']) {
+		expect(hitsAround(input(name), 3.5), `${name}, 3.5px out`).toEqual(allSides(true));
+		expect(hitsAround(input(name), 5), `${name}, 5px out`).toEqual(allSides(false));
+	}
+});
+
 test('a vertical group stacks its items, and a horizontal one sets them in a row', async () => {
 	const { rerender } = await render(RadioGroupHarness);
 	const tops = () =>
@@ -310,6 +320,17 @@ test('a Field error marks a segmented group invalid and draws the danger edge ar
 	await expect.element(root).toHaveAttribute('aria-invalid', 'true');
 	await settle(track);
 	expect(getComputedStyle(track).boxShadow).toBe(edged(danger(track)));
+});
+
+test('with the 44px hit area of a coarse pointer a segment takes the pointer 44px tall', async () => {
+	await render(RadioGroupSegmentedHarness, { size: 'sm' });
+	const track = page.getByRole('radiogroup', { name: 'Alignment' }).element() as HTMLElement;
+	track.style.setProperty('--palta-segment-hit', '44px');
+	const center = input('Center');
+	const box = segment(center).getBoundingClientRect();
+
+	expect(box.height).toBe(22);
+	expect(document.elementFromPoint(box.left + box.width / 2, box.top - 10)).toBe(center);
 });
 
 test('every segmented state has no axe violations in every theme', async () => {

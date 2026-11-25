@@ -1,8 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { running, waitForAnimations } from './animation.js';
 import { expectFieldRing } from './controls.js';
-import { open } from './gallery.js';
-import { box } from './geometry.js';
+import { example, open } from './gallery.js';
+import { box, rect } from './geometry.js';
+import { hitAt } from './pointer.js';
 import { rgba } from './tokens.js';
 
 const checkbox = (page: Page, name: string) => page.getByRole('checkbox', { name, exact: true });
@@ -110,4 +111,43 @@ test.describe('touch', () => {
 		await label(page, 'Cost estimate').tap();
 		await expect(box).not.toBeChecked();
 	});
+
+	test(
+		'a tap 13px above a box beside its label toggles it, and 15px above is outside it',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const medium = example(page, 'Sizes').getByRole('checkbox', { name: 'Medium', exact: true });
+			await expect(medium).toBeChecked();
+			await medium.scrollIntoViewIfNeeded();
+			const b = await rect(medium);
+			const x = b.x + b.width / 2;
+
+			expect(await hitAt(medium, { x, y: b.y - 15 }), '15px above').toBe(false);
+			expect(await hitAt(medium, { x, y: b.y - 13 }), '13px above').toBe(true);
+			await page.touchscreen.tap(x, b.y - 13);
+			await expect(medium).not.toBeChecked();
+		}
+	);
+
+	test(
+		"in a column of labeled checkboxes, a tap 1px inside the bottom of a label, above the next box, toggles that label's checkbox only",
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const scope = example(page, 'Filter list');
+			const first = scope.getByRole('checkbox', { name: 'Queued', exact: true }).first();
+			const second = scope.getByRole('checkbox', { name: 'Running', exact: true }).first();
+			const firstLabel = first.locator('xpath=ancestor::label[1]');
+			await expect(first).toBeChecked();
+			await expect(second).toBeChecked();
+			await firstLabel.scrollIntoViewIfNeeded();
+			const l = await rect(firstLabel);
+			const s = await rect(second);
+			const p = { x: s.x + s.width / 2, y: l.y + l.height - 1 };
+
+			expect(await hitAt(firstLabel, p)).toBe(true);
+			await page.touchscreen.tap(p.x, p.y);
+			await expect(first).not.toBeChecked();
+			await expect(second).toBeChecked();
+		}
+	);
 });

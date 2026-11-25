@@ -150,7 +150,7 @@
 		> .palta-callout-content
 		> .palta-callout-main
 		> .palta-callout-actions
-		.palta-button[data-variant='soft'] {
+		.palta-button:is([data-variant='soft'], [data-variant='danger-soft']) {
 		--palta-shadow-pressed: var(--palta-callout-raised);
 	}
 
@@ -158,8 +158,23 @@
 		> .palta-callout-content
 		> .palta-callout-main
 		> .palta-callout-actions
-		.palta-button[data-variant='soft']:active:not([data-disabled], [data-loading]) {
+		.palta-button:is([data-variant='soft'], [data-variant='danger-soft']):active:not(
+			[data-disabled],
+			[data-loading]
+		) {
 		--palta-color-control-fill: var(--palta-callout-fill-press);
+	}
+
+	/*
+	 * danger-soft reads in the ink, as a soft button does: danger text is under 4.5:1 on these
+	 * fills.
+	 */
+	.palta-callout[data-variant='soft']
+		> .palta-callout-content
+		> .palta-callout-main
+		> .palta-callout-actions
+		.palta-button[data-variant='danger-soft']:not([data-disabled]) {
+		color: var(--palta-color-content-primary);
 	}
 
 	.palta-callout[data-variant='soft']
@@ -355,10 +370,9 @@
 	}
 
 	@media (pointer: coarse) {
-		.palta-callout-dismiss::after {
-			content: '';
-			position: absolute;
-			inset: -6px;
+		.palta-callout-dismiss {
+			--palta-button-hit-inline: 40px;
+			--palta-button-hit-block: 40px;
 		}
 	}
 

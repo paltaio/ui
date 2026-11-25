@@ -87,7 +87,7 @@
 	let phonePage = $state('#general');
 </script>
 
-{#snippet admin(title: string)}
+{#snippet admin(title: string, more: string[] = [])}
 	<PageHeader {title} heading={3} description="Machines that run sessions for this workspace.">
 		{#snippet context()}
 			<Breadcrumb
@@ -97,7 +97,10 @@
 				]}
 			/>
 		{/snippet}
-		{#snippet actions()}<Button size="sm" variant="primary">Pair a server</Button>{/snippet}
+		{#snippet actions()}
+			{#each more as label (label)}<Button size="sm">{label}</Button>{/each}
+			<Button size="sm" variant="primary">Pair a server</Button>
+		{/snippet}
 	</PageHeader>
 {/snippet}
 
@@ -326,7 +329,7 @@
 
 	<Example title="Phone">
 		<div class="frame phone">
-			{@render admin('Servers')}
+			{@render admin('Servers', ['Export', 'Drain all', 'Restart all'])}
 			{@render members()}
 			{@render session('Fix the tooltip gap')}
 		</div>

@@ -154,6 +154,28 @@ describe('contrast', () => {
 		expect(failures).toEqual([]);
 	});
 
+	// A danger-soft Button's text on its fill, at rest and hovered, in a row or a selected row.
+	test('danger-soft text is at least 4.5:1 on the control fill and its hover over every surface and the panel, bare and under the selected fill', () => {
+		const failures = below(4.5, (color) => {
+			const text = color('color.tone.danger.ink-muted');
+			return fills(color).flatMap(({ name, backdrop: rgb }) =>
+				[
+					{ where: name, backdrop: rgb },
+					{
+						where: `${name} under state.selected`,
+						backdrop: over(color('color.state.selected'), rgb)
+					}
+				].flatMap(({ where, backdrop }) =>
+					['control-fill', 'control-fill-hover'].map((fill) => ({
+						label: `tone.danger.ink-muted on ${fill} over ${where}`,
+						ratio: contrast(text, over(color(`color.${fill}`), backdrop))
+					}))
+				)
+			);
+		});
+		expect(failures).toEqual([]);
+	});
+
 	// Link text, the action fill, the progress bar and the Tabs line are all the accent color.
 	test('the accent is at least 4.5:1 on every surface and the panel', () => {
 		const failures = below(4.5, (color) =>

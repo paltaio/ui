@@ -187,6 +187,16 @@ test("in a soft callout a ghost action is in the tone's muted ink, as the Dismis
 	}
 });
 
+test("in a soft callout a danger-soft action is in the callout's ink, not the danger color", async () => {
+	await render(CalloutTones, { action: true, actionVariant: 'danger-soft' });
+	await parkMouse();
+	for (const tone of tones) {
+		const action = softAction(tone);
+		await settle(action);
+		expect(getComputedStyle(action).color, tone).toBe(resolve('var(--palta-callout-ink)', action));
+	}
+});
+
 test('a surface callout is one card with one title and body color in every tone, the danger card apart, in every theme', async () => {
 	const look = (tone: (typeof tones)[number]) => {
 		const root = callout(tone);

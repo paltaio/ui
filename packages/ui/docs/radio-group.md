@@ -97,7 +97,7 @@ An `icon` goes before the label. Icon-only segments are named by their `aria-lab
 </RadioGroup.Root>
 ```
 
-Every segment is as wide as the widest, and a width set on the root is shared equally. When the track is too narrow, labels end in an ellipsis; icons keep their size. The track never wraps or scrolls. Each segment is a `<label>` holding its radio, which covers the whole segment and takes every pointer event, so a click anywhere on it, and the hover that opens a `Tooltip`, is on the radio.
+Every segment is as wide as the widest, and a width set on the root is shared equally. When the track is too narrow, labels end in an ellipsis; icons keep their size. The track never wraps or scrolls. Each segment is a `<label>` holding its radio, which covers the whole segment and takes every pointer event, so a click anywhere on it, and the hover that opens a `Tooltip`, is on the radio. Segments take clicks and taps at least 24px tall, and 44px tall on a coarse pointer, over their own width.
 
 ## Cards
 
@@ -196,6 +196,7 @@ In a `card` group the item is always a `<label>` card; see Cards for how its rad
 ## Behavior
 
 - A click on a radio or its label checks it.
+- A radio takes clicks and taps 24px each way, and 44px on a coarse pointer when its label is outside it; a radio inside its label, and a card, keep 24px and the label takes the taps. Keep 12px between rows of radios whose labels sit outside them and whose descriptions hold links.
 - Checking grows the dot from the center over `--palta-duration-quick`. Under reduced motion it shows at once.
 - In a `radio` group, hover, on a pointer that can hover, turns the edge of an enabled, unchecked radio to `--palta-color-control-edge-hover`; a checked radio, and every radio of an invalid group, keeps its edge. Focus from the keyboard draws the focus ring of `Input`, and `aria-invalid="true"` on the root turns the edge of every radio to danger and its focus ring to `--palta-color-focus-danger`.
 - A segmented root with `aria-invalid="true"` draws the danger edge around its track, and keyboard focus draws the danger focus ring 2px inside the focused segment. Without `aria-invalid` a segment's ring is `--palta-color-focus`, also 2px inside it.

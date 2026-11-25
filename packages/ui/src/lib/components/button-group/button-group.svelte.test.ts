@@ -2,7 +2,7 @@ import axe from 'axe-core';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { tab } from '../shared.test.utils.js';
+import { hitsAround, tab } from '../shared.test.utils.js';
 import { resolve } from '../style.test.utils.js';
 import ButtonGroupHarness from './ButtonGroupHarness.test.svelte';
 
@@ -55,6 +55,25 @@ test('a focused button has its text color as the ring in a primary or danger gro
 	await rerender({ variant: 'soft' });
 	await tab(back);
 	expect(ring()).toBe(resolve('var(--palta-color-focus)', back.element()));
+});
+
+test('with the 44px hit area of a coarse pointer a grouped button takes the pointer 44px tall over its own width', async () => {
+	await render(ButtonGroupHarness);
+	const group = page.getByRole('group', { name: 'History' }).element() as HTMLElement;
+	group.style.marginBlock = '16px';
+	for (const button of group.querySelectorAll<HTMLElement>('[data-slot="button"]')) {
+		button.style.setProperty('--palta-button-hit', '44px');
+	}
+	const today = page.getByRole('button', { name: 'Today', exact: true }).element();
+	const forward = page.getByRole('button', { name: 'Forward', exact: true }).element();
+	const box = today.getBoundingClientRect();
+
+	expect(forward.getBoundingClientRect().height).toBe(32);
+	expect(
+		today.contains(document.elementFromPoint(box.right - 1, box.top + box.height / 2)),
+		'1px inside the end of Today, before the icon-only Forward'
+	).toBe(true);
+	expect(hitsAround(forward, 5.5)).toMatchObject({ top: true, bottom: true });
 });
 
 test('has no axe violations', async () => {

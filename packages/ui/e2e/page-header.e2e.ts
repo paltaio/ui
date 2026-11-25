@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { allowClipboard, settledWrite, spyOnClipboard } from './clipboard.js';
 import { example, open } from './gallery.js';
 import { center, visibleBox } from './geometry.js';
+import { countClicks, hitAt } from './pointer.js';
 
 const runId = '7f3c9a12e4b84d1f';
 const objectPage = (page: Page) => example(page, 'Object page');
@@ -68,5 +69,46 @@ test.describe('on a touch screen', { tag: '@touch' }, () => {
 		const write = await settledWrite(page);
 		expect(write.text).toBe(runId);
 		await expect(copy).toHaveAttribute('data-state', write.ok ? 'copied' : 'failed');
+	});
+
+	test('where the actions wrap, a tap 1px inside the bottom of a button in the first row, above one in the second, lands on the first', async ({
+		page
+	}) => {
+		await open(page, '/page-header');
+		const buttons = example(page, 'Phone').locator(
+			'[data-slot="page-header-actions"] [data-slot="button"]'
+		);
+		await example(page, 'Phone').scrollIntoViewIfNeeded();
+		// A button with another one below it in the same actions, their columns overlapping.
+		const pair = await buttons.evaluateAll((els) => {
+			for (const [i, upper] of els.entries()) {
+				const a = upper.getBoundingClientRect();
+				for (const [j, lower] of els.entries()) {
+					const b = lower.getBoundingClientRect();
+					const sameActions =
+						upper.closest('[data-slot="page-header-actions"]') ===
+						lower.closest('[data-slot="page-header-actions"]');
+					const left = Math.max(a.left, b.left);
+					const right = Math.min(a.right, b.right);
+					if (sameActions && b.top >= a.bottom && right - left >= 2) {
+						return { upper: i, lower: j, x: (left + right) / 2 };
+					}
+				}
+			}
+			return null;
+		});
+		if (!pair) throw new Error('no page header on "Phone" has actions that wrap to a second row');
+		const upper = buttons.nth(pair.upper);
+		const lower = buttons.nth(pair.lower);
+		await upper.scrollIntoViewIfNeeded();
+		const b = await visibleBox(upper);
+		const p = { x: pair.x, y: b.y + b.height - 1 };
+		const upperClicks = await countClicks(upper);
+		const lowerClicks = await countClicks(lower);
+
+		expect(await hitAt(upper, p)).toBe(true);
+		await page.touchscreen.tap(p.x, p.y);
+		await expect.poll(upperClicks).toBe(1);
+		expect(await lowerClicks()).toBe(0);
 	});
 });

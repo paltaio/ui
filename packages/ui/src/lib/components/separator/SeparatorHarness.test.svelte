@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { iconBack, iconForward } from '../../icons/index.js';
-	import type { ButtonVariant } from '../button/context.js';
 	import Button from '../button/Button.svelte';
 	import ButtonGroup from '../button-group/ButtonGroup.svelte';
 	import Separator from './Separator.svelte';
 
-	const variants: ButtonVariant[] = ['soft', 'ghost', 'primary', 'danger'];
+	const variants = ['soft', 'ghost', 'primary', 'danger'] as const;
 </script>
 
 <div data-testid="block">

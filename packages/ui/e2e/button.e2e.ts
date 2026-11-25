@@ -3,6 +3,7 @@ import { waitForAnimations } from './animation.js';
 import { example, open } from './gallery.js';
 import { center, rect } from './geometry.js';
 import { brightnessAlong } from './paint.js';
+import { countClicks, hitAt } from './pointer.js';
 
 test('a press eases the shadow of a primary button into its pressed shadow', async ({ page }) => {
 	await open(page, '/button');
@@ -137,5 +138,45 @@ test.describe('at 3x', () => {
 			Math.abs(openStart - start),
 			`the open menu first changes device pixel ${openStart} of the column, hover ${start}: ${opened.join(' ')}`
 		).toBeLessThanOrEqual(1);
+	});
+});
+
+test.describe('on a touch screen', { tag: '@touch' }, () => {
+	test('a tap 7px above a small icon-only button lands on it, and 9px above is outside it', async ({
+		page
+	}) => {
+		await open(page, '/button');
+		const edit = example(page, 'Dense rows')
+			.getByRole('button', { name: 'Edit', exact: true })
+			.first();
+		await expect(edit).toHaveAttribute('data-size', 'sm');
+		await edit.scrollIntoViewIfNeeded();
+		const clicks = await countClicks(edit);
+		const b = await rect(edit);
+		const x = b.x + b.width / 2;
+
+		expect(await hitAt(edit, { x, y: b.y - 9 }), '9px above').toBe(false);
+		expect(await hitAt(edit, { x, y: b.y - 7 }), '7px above').toBe(true);
+		await page.touchscreen.tap(x, b.y - 7);
+		await expect.poll(clicks).toBe(1);
+	});
+
+	test('in a ButtonGroup, a tap 1px inside the end of a text segment, before an icon-only one, lands on the text segment', async ({
+		page
+	}) => {
+		await open(page, '/button');
+		const group = page.getByRole('group', { name: 'History', exact: true });
+		const today = group.getByRole('button', { name: 'Today', exact: true });
+		const forward = group.getByRole('button', { name: 'Forward', exact: true });
+		await group.scrollIntoViewIfNeeded();
+		const b = await rect(today);
+		const p = { x: b.x + b.width - 1, y: b.y + b.height / 2 };
+		const todayClicks = await countClicks(today);
+		const forwardClicks = await countClicks(forward);
+
+		expect(await hitAt(today, p)).toBe(true);
+		await page.touchscreen.tap(p.x, p.y);
+		await expect.poll(todayClicks).toBe(1);
+		expect(await forwardClicks()).toBe(0);
 	});
 });

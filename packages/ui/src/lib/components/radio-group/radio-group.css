@@ -240,4 +240,24 @@
 			color: GrayText;
 		}
 	}
+
+	/*
+	 * The radio takes the pointer 24px each way around its middle, and 44px on a coarse pointer
+	 * when its label is outside it. Inside a label, the label is the target.
+	 */
+	input.palta-radio {
+		position: relative;
+	}
+
+	input.palta-radio::before {
+		position: absolute;
+		inset: min(0px, calc((100% - 24px) / 2));
+		content: '';
+	}
+
+	@media (pointer: coarse) {
+		input.palta-radio:not(label *)::before {
+			inset: min(0px, calc((100% - 44px) / 2));
+		}
+	}
 }

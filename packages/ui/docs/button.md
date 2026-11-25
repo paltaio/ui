@@ -18,20 +18,22 @@ import { iconBack, iconDown, iconEdit, iconForward } from '@paltaio/ui/icons';
 <Button variant="primary" loading>Save</Button>
 ```
 
-| Prop                    | Type                                         | Default     | Notes                                                        |
-| ----------------------- | -------------------------------------------- | ----------- | ------------------------------------------------------------ |
-| `variant`               | `'primary' \| 'soft' \| 'ghost' \| 'danger'` | `'soft'`    | Inside a `ButtonGroup`, the group's variant applies instead  |
-| `size`                  | `'sm' \| 'md'`                               | `'md'`      | 28px and 32px tall. Inside a group, the group's size applies |
-| `icon`                  | icon data or `Snippet`                       |             | Shown before the children                                    |
-| `disabled`              | `boolean`                                    | `false`     |                                                              |
-| `focusableWhenDisabled` | `boolean`                                    | `false`     | Keeps a disabled button in the tab order, see Disabled       |
-| `loading`               | `boolean`                                    | `false`     | See below                                                    |
-| `loadingLabel`          | `string`                                     | `'Loading'` | Description while loading, from the `loading` message        |
-| `href`                  | `string`                                     |             | Renders an `<a>`                                             |
-| `type`                  | `'button' \| 'submit' \| 'reset'`            | `'button'`  |                                                              |
-| `ref`                   | element                                      |             | Bindable                                                     |
+| Prop                    | Type                                                          | Default     | Notes                                                        |
+| ----------------------- | ------------------------------------------------------------- | ----------- | ------------------------------------------------------------ |
+| `variant`               | `'primary' \| 'soft' \| 'ghost' \| 'danger' \| 'danger-soft'` | `'soft'`    | Inside a `ButtonGroup`, the group's variant applies instead  |
+| `size`                  | `'sm' \| 'md'`                                                | `'md'`      | 28px and 32px tall. Inside a group, the group's size applies |
+| `icon`                  | icon data or `Snippet`                                        |             | Shown before the children                                    |
+| `disabled`              | `boolean`                                                     | `false`     |                                                              |
+| `focusableWhenDisabled` | `boolean`                                                     | `false`     | Keeps a disabled button in the tab order, see Disabled       |
+| `loading`               | `boolean`                                                     | `false`     | See below                                                    |
+| `loadingLabel`          | `string`                                                      | `'Loading'` | Description while loading, from the `loading` message        |
+| `href`                  | `string`                                                      |             | Renders an `<a>`                                             |
+| `type`                  | `'button' \| 'submit' \| 'reset'`                             | `'button'`  |                                                              |
+| `ref`                   | element                                                       |             | Bindable                                                     |
 
 Variants: `primary` for the one main action of a view, `soft` for everything else, `ghost` for toolbars and dense rows, `danger` for destructive actions. A `danger` button, and a danger `ButtonGroup`, is filled with `--palta-color-tone-danger-solid` under the `--palta-color-sheen-*` sheen, with `--palta-color-tone-danger-on-solid` text and `--palta-shadow-solid`, as a primary one is. Under a hovering pointer and while pressed it is `--palta-color-tone-danger-solid-hover`, 12% toward the primary text color, as a primary button keeps its hover fill when pressed.
+
+`danger-soft` is a soft button with its text and icon in `--palta-color-tone-danger-ink-muted`, for a destructive action that stays on the page, such as Delete in a row. Keep `danger` for the button that confirms it. In a soft `Callout` a `danger-soft` Button is drawn in the callout's ink, as a soft one is.
 
 ### Icon only
 
@@ -49,9 +51,13 @@ A disabled `<button>` has the native `disabled` attribute and leaves the tab ord
 
 A button with `aria-haspopup` and `aria-expanded="true"`, as `DropdownMenu.Trigger` and `Dialog.Trigger` set them through `child`, keeps its pressed fill while the menu or dialog is open, without the press's scale. A `soft` button takes its hover fill instead, with the pressed shadow.
 
+### Hit area
+
+Under a coarse pointer a Button takes taps over at least 44px each way, centered on its box, without changing its size or layout. Under a fine pointer it takes clicks on its box, or over 24px on an axis where the box is smaller. A `<span data-slot="button-hit">` inside the button draws nothing and takes the taps, so `::before` and `::after` stay free. Where two areas meet, the later button takes the overlap. Keep 8px between small buttons and 6px between medium ones so no area covers another button; 16px and 12px give each its full 44px. A Button closer than that to another button, a tab, a link or any other target needs `--palta-button-hit-inline` or `--palta-button-hit-block` on it: the area's size on that axis, `0px` for the box. An ancestor that clips, such as a table cell, cuts the area.
+
 ### Styling hooks
 
-`data-slot="button"`, `data-variant`, `data-size`, and, when they apply, `data-disabled`, `data-loading`, and `data-icon-only`.
+`data-slot="button"`, `data-variant`, `data-size`, and, when they apply, `data-disabled`, `data-loading`, and `data-icon-only`. The hit area is `data-slot="button-hit"`, sized by `--palta-button-hit-inline` and `--palta-button-hit-block`.
 
 ## ButtonGroup
 
@@ -75,3 +81,5 @@ A button with `aria-haspopup` and `aria-expanded="true"`, as `DropdownMenu.Trigg
 | `ref`     | `HTMLDivElement`                             |          | Bindable                       |
 
 The group renders `role="group"`; give it an `aria-label` naming what the buttons act on. The group draws the fill, the outline, and the shadow, and the buttons inside are transparent segments with dividers between them. A hovered or pressed segment, or one whose menu is open, shows a tint inside the group's edge and keeps its size. Keyboard focus draws the focus ring 2px inside the focused segment, above its neighbors, and hides the dividers and any `Separator` beside it. In a `primary` or `danger` group the ring takes the text color.
+
+Segments take taps 44px tall on a coarse pointer and keep their own width.

@@ -4,6 +4,7 @@ import { expectFieldRing } from './controls.js';
 import { openForced, still } from './forced-colors.js';
 import { example, open, pageFits } from './gallery.js';
 import { box, boxes, center, rect, sameBox, within } from './geometry.js';
+import { hitAt } from './pointer.js';
 
 const group = (page: Page, name: string) => page.getByRole('radiogroup', { name, exact: true });
 const radio = (page: Page, section: string, name: string) =>
@@ -99,6 +100,21 @@ test.describe('touch', () => {
 		await example(page, 'With descriptions').locator('label', { hasText: 'Low' }).tap();
 		expect(await checkedValue(page, 'Effort')).toBe('low');
 	});
+
+	test(
+		'a tap 13px above a radio whose label is beside it, in the gap above it, checks it',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const high = radio(page, 'With descriptions', 'High');
+			await high.scrollIntoViewIfNeeded();
+			const b = await rect(high);
+			const p = { x: b.x + b.width / 2, y: b.y - 13 };
+
+			expect(await hitAt(high, p)).toBe(true);
+			await page.touchscreen.tap(p.x, p.y);
+			await expect(high).toBeChecked();
+		}
+	);
 });
 
 test.describe('segmented', () => {

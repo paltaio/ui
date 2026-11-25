@@ -87,6 +87,27 @@ export function middle(el: Element): Point {
 	return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
 }
 
+/**
+ * For each side of `el`, whether the point `distance` pixels outside the middle of that side, or
+ * inside it when negative, hits `el` or an element inside it. Chromium and WebKit hit a box from up
+ * to 1px before its top or left edge, so a point meant to miss lies a whole pixel or more out.
+ */
+export function hitsAround(el: Element, distance: number) {
+	const r = el.getBoundingClientRect();
+	const x = r.left + r.width / 2;
+	const y = r.top + r.height / 2;
+	const hits = (px: number, py: number) => el.contains(document.elementFromPoint(px, py));
+	return {
+		top: hits(x, r.top - distance),
+		right: hits(r.right + distance, y),
+		bottom: hits(x, r.bottom + distance),
+		left: hits(r.left - distance, y)
+	};
+}
+
+/** Every side true, or every side false, as `hitsAround` reports them. */
+export const allSides = (hit: boolean) => ({ top: hit, right: hit, bottom: hit, left: hit });
+
 /** Dispatches a pointer event at a point and returns false when a listener prevented it. */
 export function pointer(target: Element, type: string, at: Point, init: PointerEventInit = {}) {
 	return target.dispatchEvent(

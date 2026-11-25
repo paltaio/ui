@@ -6,6 +6,7 @@ import { frame, frames, hoverStart, openContextMenu, targetEdge } from '../share
 import { computed, finish, near, rect, resolve } from '../style.test.utils.js';
 import TableContextHarness from './TableContextHarness.test.svelte';
 import TableHarness, { long } from './TableHarness.test.svelte';
+import TableLinksHarness from './TableLinksHarness.test.svelte';
 import TableSurface from './TableSurface.test.svelte';
 
 const table = () => page.getByRole('table', { name: 'Hosts' });
@@ -480,6 +481,26 @@ test('a selected row draws the subtle edge at both ends', async () => {
 			);
 		expect(side, end).toHaveLength(1);
 	}
+});
+
+test('a link in a body cell takes the pointer 24px tall around its middle', async () => {
+	await render(TableLinksHarness);
+	const link = page.getByRole('link', { name: 'nightly-2026-11-17' }).element();
+	const box = rect(link);
+	const x = box.left + box.width / 2;
+	const reach = (24 - box.height) / 2;
+
+	expect(box.height).toBeLessThan(24);
+	expect(link.contains(document.elementFromPoint(x, box.top - reach + 0.5))).toBe(true);
+	expect(link.contains(document.elementFromPoint(x, box.top - reach - 1.5))).toBe(false);
+});
+
+test('a Button link in a cell gets no hit area from the cell rule', async () => {
+	await render(TableLinksHarness);
+	const button = page.getByRole('link', { name: 'Download' }).element();
+
+	expect(button.getAttribute('data-slot')).toBe('button');
+	expect(getComputedStyle(button, '::before').content).toBe('none');
 });
 
 test('a full example has no axe violations in every theme and both variants', async () => {

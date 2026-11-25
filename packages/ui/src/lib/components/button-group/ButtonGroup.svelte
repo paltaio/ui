@@ -11,7 +11,7 @@ buttons act on.
 	import './button-group.css';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'role'> {
-		variant?: ButtonVariant;
+		variant?: Exclude<ButtonVariant, 'danger-soft'>;
 		size?: ButtonSize;
 		class?: ClassValue;
 		children?: Snippet;

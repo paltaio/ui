@@ -163,7 +163,7 @@ In a `ListRowList`, with focus on a row's link or button:
 - When the row that has focus is removed, focus goes to the row after it, else the row before it, else the list's Tab stop row. Outside a list, focus goes to the next or previous row.
 - J and K are not built in; bind them as in the examples.
 
-Outside a list, each link or button is a Tab stop, followed by its row's actions, and a plain row's controls take Tab themselves. On a coarse pointer rows are at least `--palta-row-h` tall and each action button has a 40px tall hit area.
+Outside a list, each link or button is a Tab stop, followed by its row's actions, and a plain row's controls take Tab themselves. On a coarse pointer rows are at least `--palta-row-h` tall and each action button takes taps over its own width and `--palta-row-h` tall.
 
 ## Accessibility
 

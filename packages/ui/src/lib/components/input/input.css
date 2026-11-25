@@ -120,6 +120,12 @@
 		border-radius: calc(var(--palta-radius-md) - 1px - var(--palta-input-inset));
 	}
 
+	/* End buttons take the pointer on their box only: they sit 4px apart and 8px from the text. */
+	.palta-input-end > .palta-button {
+		--palta-button-hit-inline: 0px;
+		--palta-button-hit-block: 0px;
+	}
+
 	/* A button in the field sits flush in it, so its ring is drawn inside its edge. */
 	.palta-input-end > .palta-button:focus-visible {
 		outline-offset: var(--palta-focus-offset-inside);

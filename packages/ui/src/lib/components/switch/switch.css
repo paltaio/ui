@@ -193,4 +193,26 @@
 	[data-rm] .palta-switch {
 		--palta-switch-stretch: 0px;
 	}
+
+	/*
+	 * The track takes the pointer 24px tall around its middle over its own width, and 44px each way
+	 * on a coarse pointer unless it sits inside a label, where the label is the target.
+	 */
+	input.palta-switch-input {
+		position: relative;
+	}
+
+	input.palta-switch-input::before {
+		position: absolute;
+		inset-block: min(0px, calc((100% - 24px) / 2));
+		inset-inline: min(0px, calc((100% - 24px) / 2));
+		content: '';
+	}
+
+	@media (pointer: coarse) {
+		.palta-switch:not(label *) > input.palta-switch-input::before {
+			inset-block: min(0px, calc((100% - 44px) / 2));
+			inset-inline: min(0px, calc((100% - 44px) / 2));
+		}
+	}
 }

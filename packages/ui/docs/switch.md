@@ -75,6 +75,7 @@ Other attributes, such as `name`, `value`, `disabled`, `id`, `aria-describedby`,
 ## Behavior
 
 - A click or a tap on the track or its label toggles it.
+- The switch takes clicks and taps 24px tall, and 44px each way on a coarse pointer, without changing its size. Inside a `<label>` it keeps 24px. On a coarse pointer a track outside a label reaches 13px above and below and 6px past its ends, 15px and 9px at `sm`, and takes the taps on an earlier target within that distance, so keep that much space between them.
 - Pressing stretches the thumb 3px toward the other side, 2px at `sm`. Releasing toggles it. A press that ends without a toggle, such as a touch that turns into a scroll, puts the thumb back.
 - The thumb follows a horizontal drag. Released past the middle, the switch takes that side, and the click that ends the drag does not toggle it again. A vertical drag on a touch screen scrolls the page.
 - In right-to-left text the thumb is on the right when off and a drag to the left turns it on. The text direction comes from `dir` or the CSS `direction` property.

@@ -373,18 +373,16 @@
 		}
 	}
 
-	/* Touch targets: rows as tall as the density's rows, and 40px of hit area on each action. */
+	/* Touch targets: rows as tall as the density's rows, and actions that take taps a row tall. */
 	@media (pointer: coarse) {
 		.palta-list-row,
 		.palta-list-row[data-size='sm'] {
 			--palta-list-row-min: var(--palta-row-h);
 		}
 
-		.palta-list-row-actions .palta-button::after {
-			content: '';
-			position: absolute;
-			inset-block: -6px;
-			inset-inline: 0;
+		.palta-list-row-actions .palta-button {
+			--palta-button-hit-inline: 0px;
+			--palta-button-hit-block: var(--palta-row-h);
 		}
 	}
 

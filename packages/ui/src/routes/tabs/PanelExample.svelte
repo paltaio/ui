@@ -63,7 +63,13 @@ event list.
 						<Badge>{events.length}<span class="hidden-text"> events</span></Badge>
 					</Tabs.Trigger>
 				</Tabs.List>
-				<Button variant="ghost" size="sm" icon={iconClose} aria-label="Close panel" />
+				<Button
+					variant="ghost"
+					size="sm"
+					icon={iconClose}
+					aria-label="Close panel"
+					style="--palta-button-hit-inline: 0px"
+				/>
 			</div>
 			<Tabs.Content value="files">
 				<ul class="files">

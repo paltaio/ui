@@ -2,12 +2,12 @@
 A Start field, then a History group in `variant` (soft by default) and a ghost View group.
 -->
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import { iconBack, iconForward } from '../../icons/index.js';
 	import Button from '../button/Button.svelte';
-	import type { ButtonVariant } from '../button/context.js';
 	import ButtonGroup from './ButtonGroup.svelte';
 
-	let { variant }: { variant?: ButtonVariant } = $props();
+	let { variant }: { variant?: ComponentProps<typeof ButtonGroup>['variant'] } = $props();
 </script>
 
 <input aria-label="Start" />

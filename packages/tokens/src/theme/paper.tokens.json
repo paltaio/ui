@@ -125,7 +125,7 @@
 			"$value": "{color.surface.card}"
 		},
 		"tone": {
-			"$description": "Each status tone as a fill and the colors drawn on it: a tint behind a soft badge or a callout, the ink of the words on the tint (ink-muted for a callout body under its title), a solid fill for a danger button or the main action of a callout, and the text on the solid. Neutral has a tint only.",
+			"$description": "Each status tone as a fill and the colors drawn on it: a tint behind a soft badge or a callout, the ink of the words on the tint (ink-muted for a callout body under its title, and danger ink-muted for the text of a danger-soft button), a solid fill for a danger button or the main action of a callout, and the text on the solid. Neutral has a tint only.",
 			"neutral": {
 				"tint": {
 					"$value": "{color.content.primary}",

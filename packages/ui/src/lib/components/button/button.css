@@ -2,6 +2,8 @@
 
 @layer palta.components {
 	.palta-button {
+		--palta-button-hit: 24px;
+
 		position: relative;
 		display: inline-flex;
 		align-items: center;
@@ -18,6 +20,32 @@
 		transition-property: background-color, color, box-shadow, scale;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	@media (pointer: coarse) {
+		.palta-button {
+			--palta-button-hit: 44px;
+		}
+	}
+
+	/*
+	 * The area that takes the pointer: at least the hit size on each axis, centered on the box, and
+	 * never smaller than it. A container narrows it on one axis with --palta-button-hit-inline or
+	 * --palta-button-hit-block, 0px for the box. It paints over the label, and opacity 0 tells
+	 * contrast checkers, which skip transparent elements, that it hides nothing; hit testing ignores
+	 * opacity.
+	 */
+	.palta-button-hit {
+		position: absolute;
+		inset-block: min(
+			0px,
+			calc((100% - var(--palta-button-hit-block, var(--palta-button-hit))) / 2)
+		);
+		inset-inline: min(
+			0px,
+			calc((100% - var(--palta-button-hit-inline, var(--palta-button-hit))) / 2)
+		);
+		opacity: 0;
 	}
 
 	.palta-button[data-size='sm'] {
@@ -77,7 +105,7 @@
 		color: var(--palta-color-on-action);
 	}
 
-	.palta-button[data-variant='soft'] {
+	.palta-button:is([data-variant='soft'], [data-variant='danger-soft']) {
 		background-color: var(--palta-color-control-fill);
 		box-shadow: var(--palta-shadow-raised);
 		color: var(--palta-color-content-primary);
@@ -98,13 +126,21 @@
 		color: var(--palta-color-tone-danger-on-solid);
 	}
 
+	/* At 0,3,0 it would outrank the disabled text, so it stands aside while disabled. */
+	.palta-button[data-variant='danger-soft']:not([data-disabled]) {
+		color: var(--palta-color-tone-danger-ink-muted);
+	}
+
 	/* Touch screens keep :hover after a tap, so hover styles need a hovering pointer. */
 	@media (hover: hover) {
 		.palta-button[data-variant='primary']:hover:not([data-disabled], [data-loading]) {
 			background-color: var(--palta-color-action-hover);
 		}
 
-		.palta-button[data-variant='soft']:hover:not([data-disabled], [data-loading]) {
+		.palta-button:is([data-variant='soft'], [data-variant='danger-soft']):hover:not(
+				[data-disabled],
+				[data-loading]
+			) {
 			background-color: var(--palta-color-control-fill-hover);
 		}
 
@@ -127,10 +163,15 @@
 	 * Pressed, and also while the menu or dialog the button opens is open: the same fill, without the
 	 * scale of a press.
 	 */
-	.palta-button:is([data-variant='primary'], [data-variant='soft'], [data-variant='danger']):is(
-			:active,
-			[aria-haspopup]:not([aria-haspopup='false'])[aria-expanded='true']
-		):not([data-disabled], [data-loading]) {
+	.palta-button:is(
+			[data-variant='primary'],
+			[data-variant='soft'],
+			[data-variant='danger'],
+			[data-variant='danger-soft']
+		):is(:active, [aria-haspopup]:not([aria-haspopup='false'])[aria-expanded='true']):not(
+			[data-disabled],
+			[data-loading]
+		) {
 		background-image: none;
 		box-shadow: var(--palta-shadow-pressed);
 	}
@@ -142,12 +183,15 @@
 		background-color: var(--palta-color-action-hover);
 	}
 
-	.palta-button[data-variant='soft']:active:not([data-disabled], [data-loading]) {
+	.palta-button:is([data-variant='soft'], [data-variant='danger-soft']):active:not(
+			[data-disabled],
+			[data-loading]
+		) {
 		background-color: var(--palta-color-control-fill);
 	}
 
 	/* An open soft button keeps the hover fill, so it reads as on while the pointer is elsewhere. */
-	.palta-button[data-variant='soft'][aria-haspopup]:not(
+	.palta-button:is([data-variant='soft'], [data-variant='danger-soft'])[aria-haspopup]:not(
 			[aria-haspopup='false']
 		)[aria-expanded='true']:not([data-disabled], [data-loading]) {
 		background-color: var(--palta-color-control-fill-hover);
@@ -175,7 +219,7 @@
 		cursor: not-allowed;
 	}
 
-	.palta-button[data-variant='soft'][data-disabled] {
+	.palta-button:is([data-variant='soft'], [data-variant='danger-soft'])[data-disabled] {
 		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
 	}
 

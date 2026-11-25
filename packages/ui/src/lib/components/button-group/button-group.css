@@ -54,6 +54,11 @@
 		box-shadow: none;
 	}
 
+	/* Segments touch, so each takes the pointer over its own width only. */
+	.palta-button-group > .palta-button {
+		--palta-button-hit-inline: 0px;
+	}
+
 	/*
 	 * Hover, press and an open menu show a tint inset in the segment, with the radius stepped down
 	 * to match. It is the text color at low strength, so it reads on any group fill.

@@ -3,9 +3,10 @@ import { createRawSnippet } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { iconEdit } from '../../icons/index.js';
+import { iconClose, iconEdit } from '../../icons/index.js';
 import Input from '../input/Input.svelte';
-import { computed } from '../style.test.utils.js';
+import { allSides, hitsAround } from '../shared.test.utils.js';
+import { computed, resolve, settle } from '../style.test.utils.js';
 import Button from './Button.svelte';
 import ButtonForm from './ButtonForm.test.svelte';
 import ButtonVariants from './ButtonVariants.test.svelte';
@@ -237,9 +238,99 @@ test('a loading link drops href and does not navigate on any click', async () =>
 test('shows the icon before the children', async () => {
 	await render(Button, { icon: iconEdit, children: text('Edit') });
 	const button = page.getByRole('button', { name: 'Edit', exact: true }).element();
+	const shown = [...button.children].filter(
+		(child) => child.getAttribute('data-slot') !== 'button-hit'
+	);
 
-	expect(button.firstElementChild?.getAttribute('data-slot')).toBe('icon');
+	expect(shown.map((child) => child.getAttribute('data-slot') ?? child.className)).toEqual([
+		'icon',
+		'palta-button-label'
+	]);
 	expect(button.hasAttribute('data-icon-only')).toBe(false);
+});
+
+test('every button and link, loading, disabled or icon-only, starts with one empty hit area hidden from assistive technology', async () => {
+	const { container } = await render(ButtonVariants);
+	const buttons = [...container.querySelectorAll('[data-slot="button"]')];
+
+	expect(buttons.map((button) => button.tagName)).toContain('A');
+	expect(buttons.map((button) => button.tagName)).toContain('BUTTON');
+	for (const button of buttons) {
+		const hits = button.querySelectorAll(':scope > [data-slot="button-hit"]');
+		expect(hits, button.outerHTML).toHaveLength(1);
+		expect(button.firstElementChild).toBe(hits[0]);
+		expect(hits[0].getAttribute('aria-hidden')).toBe('true');
+		expect(hits[0].textContent).toBe('');
+	}
+});
+
+test('under a fine pointer a small icon-only button takes the pointer on its box and nowhere past it', async () => {
+	await render(Button, {
+		size: 'sm',
+		variant: 'ghost',
+		icon: iconClose,
+		'aria-label': 'Close',
+		style: 'margin: 16px'
+	});
+	const button = page.getByRole('button', { name: 'Close', exact: true }).element();
+
+	expect(hitsAround(button, -0.5)).toEqual(allSides(true));
+	expect(hitsAround(button, 1)).toEqual(allSides(false));
+});
+
+test('with the 44px hit area of a coarse pointer an icon-only button takes the pointer 44px each way around its middle, and a wider text button only on the block axis', async () => {
+	const style = 'margin: 16px; --palta-button-hit: 44px';
+	await render(Button, { size: 'sm', icon: iconClose, 'aria-label': 'Close small', style });
+	await render(Button, { icon: iconClose, 'aria-label': 'Close medium', style });
+	await render(Button, { children: text('Download the backup'), style });
+	const small = page.getByRole('button', { name: 'Close small' }).element();
+	const medium = page.getByRole('button', { name: 'Close medium' }).element();
+	const wide = page.getByRole('button', { name: 'Download the backup' }).element();
+
+	expect(hitsAround(small, 7.5), 'sm, 7.5px out').toEqual(allSides(true));
+	expect(hitsAround(small, 9), 'sm, 9px out').toEqual(allSides(false));
+	expect(hitsAround(medium, 5.5), 'md, 5.5px out').toEqual(allSides(true));
+	expect(hitsAround(medium, 7), 'md, 7px out').toEqual(allSides(false));
+	expect(wide.getBoundingClientRect().width).toBeGreaterThan(44);
+	const blockOnly = { top: true, right: false, bottom: true, left: false };
+	expect(hitsAround(wide, 1), 'text, 1px out').toEqual(blockOnly);
+	expect(hitsAround(wide, 5.5), 'text, 5.5px out').toEqual(blockOnly);
+});
+
+test('danger-soft has the soft fill and shadow, with its text in the muted danger ink', async () => {
+	await render(Button, { variant: 'soft', children: text('Download') });
+	await render(Button, { variant: 'danger-soft', children: text('Delete') });
+	const soft = getComputedStyle(page.getByRole('button', { name: 'Download' }).element());
+	const button = page.getByRole('button', { name: 'Delete', exact: true });
+	const style = getComputedStyle(button.element());
+
+	await expect.element(button).toHaveAttribute('data-variant', 'danger-soft');
+	expect(style.backgroundColor).toBe(soft.backgroundColor);
+	expect(style.backgroundImage).toBe('none');
+	expect(style.boxShadow).toBe(soft.boxShadow);
+	expect(style.color).toBe(resolve('var(--palta-color-tone-danger-ink-muted)', button.element()));
+});
+
+test('a disabled danger-soft button has disabled text', async () => {
+	await render(Button, { variant: 'danger-soft', disabled: true, children: text('Delete') });
+	const button = page.getByRole('button', { name: 'Delete', exact: true }).element();
+
+	expect(getComputedStyle(button).color).toBe(
+		resolve('var(--palta-color-content-disabled)', button)
+	);
+});
+
+test('a hovered danger-soft button takes the soft hover fill and keeps its muted danger ink', async () => {
+	await render(Button, { variant: 'danger-soft', children: text('Delete') });
+	const button = page.getByRole('button', { name: 'Delete', exact: true });
+
+	await userEvent.hover(button);
+	await settle(button.element());
+	const style = getComputedStyle(button.element());
+	expect(style.backgroundColor).toBe(
+		resolve('var(--palta-color-control-fill-hover)', button.element())
+	);
+	expect(style.color).toBe(resolve('var(--palta-color-tone-danger-ink-muted)', button.element()));
 });
 
 test('an icon without children is square at every size', async () => {

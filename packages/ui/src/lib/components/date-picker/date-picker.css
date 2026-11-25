@@ -125,6 +125,13 @@
 		justify-content: flex-start;
 	}
 
+	/* Presets sit 4px apart, so their hit areas meet in the middle of each gap. */
+	@media (pointer: coarse) {
+		.palta-date-picker-presets > .palta-button {
+			--palta-button-hit-block: calc(100% + var(--palta-space-1));
+		}
+	}
+
 	.palta-date-picker-content[data-layout='compact'] .palta-date-picker-presets {
 		flex-flow: row wrap;
 	}

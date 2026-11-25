@@ -1,6 +1,6 @@
 import { createContext } from 'svelte';
 
-export type ButtonVariant = 'primary' | 'soft' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'soft' | 'ghost' | 'danger' | 'danger-soft';
 export type ButtonSize = 'sm' | 'md';
 
 /** What a `ButtonGroup` hands to the buttons inside it. */

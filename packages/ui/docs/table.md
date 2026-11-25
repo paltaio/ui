@@ -342,6 +342,8 @@ A body row created with `enter` grows from no height to its own over `--palta-du
 
 Renders a `<td>`. Its text stays on one line and ends in an ellipsis past the cell's `max-inline-size`. A `Checkbox` alone in a cell, or in a `Table.Head`, sits in the middle of the row, and its column is as wide as the checkbox.
 
+A link (`<a href>`) in a cell takes clicks 24px each way, and 44px on a coarse pointer, without changing its size; the cell cuts the area, so a row shorter than that gives it the row's height. The area is the link's `::before`, and the link gets `position: relative`, so an absolutely positioned child or pseudo-element of the link is placed against the link, not the cell or the row. A link with a `data-slot` attribute is left as it is. A Checkbox or Button in a cell takes the pointer through its own area.
+
 ## Table.Empty
 
 | Prop  | Type                  | Default | Notes    |

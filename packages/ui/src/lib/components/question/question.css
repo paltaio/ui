@@ -359,8 +359,8 @@
 	}
 
 	/*
-	 * A finger gets rows 44px tall and 44px around the send button, the look unchanged. A one-line
-	 * row centers its line in the 44px; a taller row keeps the space-2 padding.
+	 * A finger gets rows 44px tall, the look unchanged. A one-line row centers its line in the 44px;
+	 * a taller row keeps the space-2 padding.
 	 */
 	@media (pointer: coarse) {
 		.palta-question-option {
@@ -373,13 +373,6 @@
 
 		.palta-question-option:has(> .palta-question-option-key) {
 			grid-template-columns: auto minmax(0, 1fr) auto;
-		}
-
-		.palta-question-footer > .palta-button::before {
-			position: absolute;
-			inset-block: min(0px, calc((100% - 44px) / 2));
-			inset-inline: min(0px, calc((100% - 44px) / 2));
-			content: '';
 		}
 	}
 }

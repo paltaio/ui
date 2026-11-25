@@ -824,3 +824,22 @@
 		}
 	}
 }
+
+@layer palta.components {
+	/* A link in a cell takes clicks 24px each way, 44px on a coarse pointer; the cell cuts the area. */
+	.palta-table-cell a[href]:not([data-slot]) {
+		position: relative;
+	}
+
+	.palta-table-cell a[href]:not([data-slot])::before {
+		position: absolute;
+		inset: min(0px, calc((100% - var(--palta-table-link-hit, 24px)) / 2));
+		content: '';
+	}
+
+	@media (pointer: coarse) {
+		.palta-table-cell a[href]:not([data-slot]) {
+			--palta-table-link-hit: 44px;
+		}
+	}
+}

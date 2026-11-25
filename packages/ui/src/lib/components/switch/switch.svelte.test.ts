@@ -3,7 +3,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { frame, parkMouse } from '../shared.test.utils.js';
+import { allSides, frame, hitsAround, parkMouse } from '../shared.test.utils.js';
 import { contrast, luminance, resolve, settle, unregister } from '../style.test.utils.js';
 import SwitchHarness from './SwitchHarness.test.svelte';
 import { edges, egress, node, root } from './switch.test.utils.js';
@@ -154,6 +154,19 @@ test('md is a 32 by 18px track with a 12px thumb, and sm a 26 by 14px one with a
 	// Off sits at the start, on at the end.
 	expect(edges()).toEqual([0, 12]);
 	expect(edges(notify().element().parentElement!)).toEqual([12, 22]);
+});
+
+test('a track takes the pointer 24px tall around its middle, over its own width, md beside its label and sm inside one', async () => {
+	await render(SwitchHarness);
+	const small = notify().element();
+	const blockOnly = { top: true, right: false, bottom: true, left: false };
+
+	expect(hitsAround(node(), 1), 'md, 1px out').toEqual(blockOnly);
+	expect(hitsAround(node(), 2.5), 'md, 2.5px out').toEqual(blockOnly);
+	expect(hitsAround(node(), 4), 'md, 4px out').toEqual(allSides(false));
+	expect(hitsAround(small, 1), 'sm, 1px out').toEqual(blockOnly);
+	expect(hitsAround(small, 4.5), 'sm, 4.5px out').toEqual(blockOnly);
+	expect(hitsAround(small, 6), 'sm, 6px out').toEqual(allSides(false));
 });
 
 test('the corners of the thumb are those of the track less the inset, rounded or pill', async () => {

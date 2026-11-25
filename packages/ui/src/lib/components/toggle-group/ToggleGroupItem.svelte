@@ -90,6 +90,7 @@ ellipsis when space runs short. With `icon` and no children the item is square a
 		if (!event.defaultPrevented) group.toggle(value);
 	}}
 >
+	<span class="palta-segment-hit" data-slot="toggle-group-item-hit" aria-hidden="true"></span>
 	{#if icon}
 		<Icon {icon} />
 	{/if}

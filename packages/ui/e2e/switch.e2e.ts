@@ -6,7 +6,7 @@ import { example, open } from './gallery.js';
 import { box, center, line, rect } from './geometry.js';
 import { click, record, type Frame } from './motion.js';
 import { brightnessAlong, colorAt, reach } from './paint.js';
-import { Finger, mouseThrough } from './pointer.js';
+import { Finger, hitAt, mouseThrough } from './pointer.js';
 
 const control = (page: Page, name: string) => page.getByRole('switch', { name, exact: true });
 const label = (page: Page, text: string) =>
@@ -325,6 +325,18 @@ test.describe('motion', () => {
 });
 
 test.describe('touch', () => {
+	test('a tap 12px above a track toggles it', { tag: '@touch' }, async ({ page }) => {
+		const medium = example(page, 'Sizes').getByRole('switch', { name: 'Medium', exact: true });
+		await expect(medium).toBeChecked();
+		await medium.scrollIntoViewIfNeeded();
+		const b = await rect(medium);
+		const p = { x: b.x + b.width / 2, y: b.y - 12 };
+
+		expect(await hitAt(medium, p)).toBe(true);
+		await page.touchscreen.tap(p.x, p.y);
+		await expect(medium).not.toBeChecked();
+	});
+
 	test('tapping the track or its label toggles it', { tag: '@touch' }, async ({ page }) => {
 		const input = control(page, 'Pause idle sessions');
 		await input.tap();

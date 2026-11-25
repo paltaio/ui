@@ -105,6 +105,7 @@ Renders a `<button type="button">` with `aria-pressed`. Other attributes, such a
 - Setting `value` from outside does not call `onValueChange`, in either type.
 - The track is the recessed `--palta-color-well`, with no edge. An item that is off is flat, with `--palta-color-content-secondary` text. The item that is on has primary text on a key filled with `--palta-color-raised` and edged with `--palta-shadow-raised`, which fade in over `--palta-duration-quick`. Hover, on a pointer that can hover, gives an item that is off a faint fill and primary text. Nothing moves, and the text keeps its weight.
 - When the track is too narrow, items shrink: their padding gives way first, down to `--palta-space-2`, then their `<span>` labels end in an ellipsis; icons and counts keep their size. The track never wraps or scrolls.
+- Segments take clicks and taps at least 24px tall, and 44px tall on a coarse pointer, over their own width. On a coarse pointer that reaches 8px above and below an `sm` track and 6px past an `md` one, and takes the taps on an earlier target within that distance, so keep that much space above the track.
 
 ## Keyboard
 

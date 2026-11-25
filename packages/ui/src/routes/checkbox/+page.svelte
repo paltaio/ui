@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Checkbox, Field } from '#lib';
+	import { Button, Card, Checkbox, Field } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 
@@ -18,12 +18,31 @@
 
 	let submitted = $state('');
 
+	const statuses = [
+		{ value: 'queued', label: 'Queued', checked: true },
+		{ value: 'running', label: 'Running', checked: true },
+		{ value: 'failed', label: 'Failed' },
+		{ value: 'cancelled', label: 'Cancelled' }
+	];
+
 	function onsubmit(event: SubmitEvent) {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget as HTMLFormElement);
 		submitted = [...data].map(([key, value]) => `${key}=${String(value)}`).join('&');
 	}
 </script>
+
+{#snippet filterList()}
+	<fieldset class="group">
+		<legend>Status</legend>
+		{#each statuses as status (status.value)}
+			<label class="option">
+				<Checkbox name="status" value={status.value} checked={status.checked} />
+				{status.label}
+			</label>
+		{/each}
+	</fieldset>
+{/snippet}
 
 <ComponentPage name="Checkbox" imports={['Checkbox', 'Field']}>
 	<Example title="Sizes">
@@ -110,6 +129,15 @@
 		</div>
 	</Example>
 
+	<Example title="Filter list" align="start">
+		<div class="surfaces">
+			{@render filterList()}
+			<Card.Root>
+				<Card.Section>{@render filterList()}</Card.Section>
+			</Card.Root>
+		</div>
+	</Example>
+
 	<Example title="Form" align="start">
 		<form class="column" {onsubmit} onreset={() => (submitted = '')}>
 			<fieldset class="group">
@@ -171,6 +199,22 @@
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
 		font-weight: var(--palta-weight-medium);
+	}
+
+	.surfaces {
+		display: grid;
+		gap: var(--palta-space-6);
+		inline-size: min(100%, 20rem);
+	}
+
+	.option {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-2);
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+		cursor: pointer;
 	}
 
 	.nested {

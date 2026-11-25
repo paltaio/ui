@@ -3,6 +3,7 @@ import { waitForAnimations } from './animation.js';
 import { selection } from './controls.js';
 import { blur, example, open } from './gallery.js';
 import { box } from './geometry.js';
+import { hitAt } from './pointer.js';
 
 /** The box around an `<input>`, which draws the edge and the focus ring. */
 const frame = (input: Locator) => input.locator('xpath=ancestor::*[@data-slot="input"][1]');
@@ -123,6 +124,26 @@ test.describe('touch', () => {
 			const i = await box(icon);
 			await page.touchscreen.tap(i.x + i.width / 2, i.y + i.height / 2);
 			await expect(search(page)).toBeFocused();
+		}
+	);
+
+	test(
+		'a tap on the end of the text, just before the copy button, puts focus in the field',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const copy = example(page, 'Read-only value to copy').getByRole('button', {
+				name: 'Copy token',
+				exact: true
+			});
+			await copy.scrollIntoViewIfNeeded();
+			const button = await box(copy);
+			const text = await box(token(page));
+			const p = { x: text.x + text.width - 0.5, y: button.y + button.height / 2 };
+			expect(button.x - p.x, 'within the 9px a 44px area would reach').toBeLessThan(9);
+
+			expect(await hitAt(token(page), p)).toBe(true);
+			await page.touchscreen.tap(p.x, p.y);
+			await expect(token(page)).toBeFocused();
 		}
 	);
 });

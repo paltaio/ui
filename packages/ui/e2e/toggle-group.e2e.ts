@@ -3,6 +3,7 @@ import { waitForAnimations } from './animation.js';
 import { open, pageFits } from './gallery.js';
 import { boxes, center, rect, visibleBox, within } from './geometry.js';
 import { openForced, still } from './forced-colors.js';
+import { hitAt } from './pointer.js';
 import { tokenColor } from './tokens.js';
 
 const toolbar = (page: Page, name: string) => page.getByRole('toolbar', { name, exact: true });
@@ -124,7 +125,7 @@ test.describe('layout', () => {
 
 		const labels = await track.getByRole('button').evaluateAll((items) =>
 			items.map((node) => {
-				const label = node.querySelector('span');
+				const label = node.querySelector(':scope > span:not([data-slot="toggle-group-item-hit"])');
 				if (!label) return null;
 				// The narrowest a cut label can be and still show its first letter and an ellipsis.
 				const probe = document.createElement('span');
@@ -164,6 +165,23 @@ test.describe('touch', () => {
 		await page.touchscreen.tap(c.x, c.y);
 		await expect(toolCalls).toHaveAttribute('aria-pressed', 'true');
 	});
+
+	test(
+		'a tap 4px above a small track, over a segment, switches that segment',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const track = toolbar(page, 'Event types');
+			const toolCalls = item(track, 'Tool calls');
+			await expect(track).toHaveAttribute('data-size', 'sm');
+			await expect(toolCalls).toHaveAttribute('aria-pressed', 'false');
+			await toolCalls.scrollIntoViewIfNeeded();
+			const p = { x: center(await visibleBox(toolCalls)).x, y: (await rect(track)).y - 4 };
+
+			expect(await hitAt(toolCalls, p)).toBe(true);
+			await page.touchscreen.tap(p.x, p.y);
+			await expect(toolCalls).toHaveAttribute('aria-pressed', 'true');
+		}
+	);
 });
 
 test('in forced colors an item that is on looks different from when it is off', async ({

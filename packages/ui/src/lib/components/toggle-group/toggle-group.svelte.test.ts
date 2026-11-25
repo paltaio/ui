@@ -2,8 +2,8 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { parkMouse, start, tab } from '../shared.test.utils.js';
-import { luminance, resolve, settle } from '../style.test.utils.js';
+import { allSides, hitsAround, parkMouse, start, tab } from '../shared.test.utils.js';
+import { computed, luminance, resolve, settle } from '../style.test.utils.js';
 import ToggleGroupHarness from './ToggleGroupHarness.test.svelte';
 import ToggleGroupItem from './ToggleGroupItem.svelte';
 
@@ -248,7 +248,12 @@ test('an item that is on stands out from one that is off by its fill and its tex
 
 	expect((luminance(on) + 0.05) / (luminance(off) + 0.05)).toBeGreaterThanOrEqual(1.35);
 	const text = (node: Element) =>
-		luminance(node, getComputedStyle(node.querySelector('span')!).color);
+		luminance(
+			node,
+			getComputedStyle(
+				node.querySelector(':scope > span:not([data-slot="toggle-group-item-hit"])')!
+			).color
+		);
 	expect(text(on)).toBeGreaterThan(text(off));
 });
 
@@ -289,6 +294,30 @@ test('an icon-only item is square at both sizes', async () => {
 			expect(width, size).toBe(height);
 		}
 	}
+});
+
+test('a segment takes the pointer 24px tall over its own width, an icon-only one too', async () => {
+	await render(ToggleGroupHarness, { size: 'sm', icons: true });
+	const segment = button('Tool calls');
+	const icon = page.getByRole('button', { name: 'Show timestamps', exact: true }).element();
+
+	expect(segment.getBoundingClientRect().height).toBe(22);
+	expect(hitsAround(segment, 0.5)).toMatchObject({ top: true, bottom: true });
+	expect(hitsAround(segment, 1)).toMatchObject({ right: false, left: false });
+	expect(hitsAround(segment, 2)).toEqual(allSides(false));
+	// 22px wide, under the hit size: only `inset-inline: 0` keeps the area to its width.
+	expect(icon.getBoundingClientRect().width).toBe(22);
+	expect(hitsAround(icon, 0.5)).toMatchObject({ top: true, right: false, bottom: true });
+	expect(hitsAround(icon, 1)).toMatchObject({ right: false, left: false });
+});
+
+test('a segment labeled by plain text has the label look, not the count look', async () => {
+	await render(ToggleGroupHarness, { density: true });
+	const segment = page.getByRole('button', { name: 'Compact', exact: true }).element();
+	const style = getComputedStyle(segment);
+
+	expect(style.color).toBe(resolve('var(--palta-color-content-secondary)', segment));
+	expect(style.fontWeight).toBe(computed('font-weight', 'var(--palta-weight-medium)', segment));
 });
 
 test('warns in development when the toolbar or an icon-only item has no name', async () => {

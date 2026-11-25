@@ -373,6 +373,13 @@
 		padding-block: calc(var(--palta-focus-width) + var(--palta-focus-offset));
 	}
 
+	/* On a coarse pointer the flags sit 8px apart, so no flag's tap area covers the next. */
+	@media (pointer: coarse) {
+		.pipeline {
+			gap: var(--palta-space-2);
+		}
+	}
+
 	/* The cells' text lines up with the card's; the cells carry 12px of padding. */
 	.pipelines-table :global(.palta-table-container) {
 		margin-inline: calc(-1 * var(--palta-space-3));

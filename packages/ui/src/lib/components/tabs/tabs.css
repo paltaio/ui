@@ -370,7 +370,7 @@
 
 	/*
 	 * On a coarse pointer, line tabs, the glide track and the end Buttons are as tall as the
-	 * density's rows.
+	 * density's rows, and the end Buttons take taps on their box only.
 	 */
 	@media (pointer: coarse) {
 		.palta-tabs-list[data-variant='line'][data-size] .palta-tabs-trigger {
@@ -382,6 +382,9 @@
 		}
 
 		.palta-tabs-end .palta-button[data-size] {
+			--palta-button-hit-inline: 0px;
+			--palta-button-hit-block: 0px;
+
 			block-size: var(--palta-row-h);
 		}
 

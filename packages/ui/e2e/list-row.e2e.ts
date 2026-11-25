@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { shownAmount } from './dom.js';
 import { example, open } from './gallery.js';
 import { rect, visibleBox, type Box } from './geometry.js';
+import { hitAt } from './pointer.js';
 
 const actionsExample = (page: Page) => example(page, 'Actions');
 const keysExample = (page: Page) => example(page, 'List keys');
@@ -205,5 +206,21 @@ test.describe('on a touch screen', { tag: '@touch' }, () => {
 		const box = await visibleBox(link);
 		await page.touchscreen.tap(box.x + 16, box.y + box.height / 2);
 		await expect(page).toHaveURL(href);
+	});
+
+	test('the point just inside the bottom of a row, above the action of a one-line row after it, belongs to the row above', async ({
+		page
+	}) => {
+		const scope = actionsExample(page);
+		const next = rowsOf(scope).filter({ has: page.getByRole('link', { name: /^Team notes/ }) });
+		const row = next.locator('xpath=preceding-sibling::*[1]');
+		const trigger = triggerOf(next);
+		await trigger.scrollIntoViewIfNeeded();
+		const r = await rect(row);
+		const t = await rect(trigger);
+		const p = { x: t.x + t.width / 2, y: r.y + r.height - 0.5 };
+		expect(t.y - p.y, 'within the 8px a 44px area would reach').toBeLessThan(8);
+
+		expect(await hitAt(row, p)).toBe(true);
 	});
 });

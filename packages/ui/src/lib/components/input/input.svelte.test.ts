@@ -3,6 +3,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
+import { allSides, hitsAround } from '../shared.test.utils.js';
 import { iconSearch } from '../../icons/index.js';
 import { computed, fieldRing, outline, resolve, settle, transitions } from '../style.test.utils.js';
 import CopyEndHarness from './CopyEndHarness.test.svelte';
@@ -394,6 +395,18 @@ test('a CopyButton in end sits as an icon button does: inset, square, and concen
 			Number.parseFloat(getComputedStyle(outer).borderTopLeftRadius) - edge - inset
 		);
 	}
+});
+
+test('with the 44px hit area of a coarse pointer a button at the end takes the pointer on its own box only', async () => {
+	await render(CopyEndHarness);
+	const copy = box(field('Access token').element()).querySelector<HTMLElement>(
+		'[data-slot="copy-button"]'
+	)!;
+	copy.style.setProperty('--palta-button-hit', '44px');
+
+	expect(rect(copy).height).toBe(26);
+	expect(hitsAround(copy, -0.5)).toEqual(allSides(true));
+	expect(hitsAround(copy, 1)).toEqual(allSides(false));
 });
 
 test('a CopyButton in end has no axe violations, contrast included, in every theme', async () => {

@@ -1,6 +1,23 @@
-import type { CDPSession, Page } from '@playwright/test';
+import type { CDPSession, Locator, Page } from '@playwright/test';
 import { frames } from './animation.js';
 import { line, type Point } from './geometry.js';
+
+/**
+ * Whether the element at `p` is `target` or inside it. Chromium moves a tap near a target onto it,
+ * so a tap alone cannot show where a hit area ends.
+ */
+export const hitAt = (target: Locator, p: Point) =>
+	target.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), p);
+
+/** Counts the clicks that reach `target` from now on; call the returned function to read them. */
+export async function countClicks(target: Locator) {
+	const handle = await target.evaluateHandle((el) => {
+		const count = { clicks: 0 };
+		el.addEventListener('click', () => count.clicks++);
+		return count;
+	});
+	return () => handle.evaluate((count) => count.clicks);
+}
 
 /**
  * Moves the mouse through `points`, waiting `pace` frames after each move. Paced, it moves as a

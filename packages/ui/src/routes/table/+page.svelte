@@ -15,6 +15,7 @@
 	import AdminPage from './AdminPage.svelte';
 	import Events from './Events.svelte';
 	import HostSheet from './HostSheet.svelte';
+	import LinksExample from './LinksExample.svelte';
 	import { fleet, hosts as initialHosts, type Status } from './hosts.js';
 	import Overview from './Overview.svelte';
 
@@ -380,6 +381,10 @@
 				</Table.Body>
 			</Table.Root>
 		</div>
+	</Example>
+
+	<Example title="Links in cells" align="start">
+		<LinksExample />
 	</Example>
 </ComponentPage>
 

@@ -83,6 +83,7 @@ Other attributes, such as `name`, `value`, `required`, `disabled`, `id`, `aria-d
 ## Behavior
 
 - A click on the box or its label toggles it, as on any checkbox.
+- The box takes clicks and taps 24px each way, 44px on a coarse pointer, without changing its size. Inside a `<label>` the label takes the taps and the box keeps 24px; give label rows 44px of height on touch. On a coarse pointer a box outside a label reaches 14px past its edge, 15px at `sm`, and takes the taps on any target within that distance except a later Checkbox, radio, Switch or Button, so keep that much space between them.
 - `indeterminate` is the native property: the box shows a dash and reads as mixed. The user's next toggle clears it and sets `checked`, and `bind:indeterminate` follows.
 - Checking draws the check mark in, the short stroke first, over `--palta-duration-quick`; unchecking erases it in the other order. The dash grows from the start. Under reduced motion the marks show and go at once.
 - Hover, on a pointer that can hover, turns the edge of an enabled, unchecked box to `--palta-color-control-edge-hover`; a checked, indeterminate, or invalid box keeps its edge. Focus from the keyboard draws the focus ring of `Input`.

@@ -277,7 +277,7 @@
 		}
 	}
 
-	/* A finger gets 44px around each button and the reason field, the look unchanged. */
+	/* A finger gets 44px around the reason field, and 16px between buttons. */
 	@media (pointer: coarse) {
 		.palta-tool-call-actions,
 		.palta-tool-call-reason {
@@ -290,10 +290,7 @@
 			position: relative;
 		}
 
-		.palta-tool-call-actions > .palta-button::before,
-		.palta-tool-call-reason > .palta-button::before,
-		.palta-tool-call-reason-field > .palta-input::before,
-		.palta-tool-call-show-all::before {
+		.palta-tool-call-reason-field > .palta-input::before {
 			position: absolute;
 			inset-block: min(0px, calc((100% - 44px) / 2));
 			inset-inline: min(0px, calc((100% - 44px) / 2));

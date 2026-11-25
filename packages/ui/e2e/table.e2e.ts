@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { overflows } from './dom.js';
 import { example, open, pageFits } from './gallery.js';
+import { rect } from './geometry.js';
+import { hitAt } from './pointer.js';
 
 const hostsExample = (page: Page) => example(page, 'Sorting, selection, and row menus');
 const hosts = (page: Page) => hostsExample(page).getByRole('table', { name: 'Hosts' });
@@ -108,4 +110,23 @@ test.describe('touch', () => {
 		await actions.scrollIntoViewIfNeeded();
 		await expect.poll(() => paints(actions)).toBe(true);
 	});
+
+	test(
+		'a tap 1px inside the top of a row, above a link in a cell, follows the link',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const link = example(page, 'Links in cells')
+				.getByRole('link', { name: 'nightly-2026-11-17', exact: true })
+				.first();
+			await link.scrollIntoViewIfNeeded();
+			const href = new URL((await link.getAttribute('href')) ?? '', page.url()).href;
+			const l = await rect(link);
+			const row = await rect(link.locator('xpath=ancestor::tr[1]'));
+			const p = { x: l.x + l.width / 2, y: row.y + 1 };
+
+			expect(await hitAt(link, p)).toBe(true);
+			await page.touchscreen.tap(p.x, p.y);
+			await expect(page).toHaveURL(href);
+		}
+	);
 });

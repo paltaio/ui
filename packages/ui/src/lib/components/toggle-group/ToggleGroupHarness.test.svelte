@@ -15,6 +15,7 @@
 		icons = false,
 		unnamedIcon = false,
 		unnamedGroup = false,
+		density = false,
 		theme
 	}: {
 		type?: 'single' | 'multiple';
@@ -36,6 +37,8 @@
 		unnamedIcon?: boolean;
 		/** Leaves the event types toolbar without a name. */
 		unnamedGroup?: boolean;
+		/** Adds a Density toolbar, its items labeled by plain text with no count. */
+		density?: boolean;
 		theme?: string;
 	} = $props();
 
@@ -100,6 +103,12 @@
 			/>
 			<ToggleGroup.Item value="timestamps" icon={iconHistory} aria-label="Show timestamps" />
 			<ToggleGroup.Item value="numbers" icon={iconList} aria-label="Show line numbers" />
+		</ToggleGroup.Root>
+	{/if}
+	{#if density}
+		<ToggleGroup.Root {size} aria-label="Density">
+			<ToggleGroup.Item value="compact">Compact</ToggleGroup.Item>
+			<ToggleGroup.Item value="comfortable">Comfortable</ToggleGroup.Item>
 		</ToggleGroup.Root>
 	{/if}
 	<p data-testid="value">{typeof value === 'string' ? value : multiple.join(',')}</p>

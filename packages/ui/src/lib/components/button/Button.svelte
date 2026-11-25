@@ -123,6 +123,7 @@ as an `Avatar`, sets its own size.
 </script>
 
 {#snippet content()}
+	<span class="palta-button-hit" data-slot="button-hit" aria-hidden="true"></span>
 	{#if loading}
 		<Icon icon={iconSpinner} class={['palta-spinner-icon', !icon && 'palta-button-spinner']} />
 		<span id={loadingId} data-slot="button-loading" hidden>

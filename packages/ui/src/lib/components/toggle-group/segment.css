@@ -9,6 +9,7 @@
 @layer palta.components {
 	.palta-segments {
 		--palta-input-edge: transparent;
+		--palta-segment-hit: 24px;
 
 		display: inline-flex;
 		gap: var(--palta-control-inset);
@@ -19,6 +20,29 @@
 		background-color: var(--palta-color-well);
 		box-shadow: inset 0 0 0 1px var(--palta-input-edge);
 		font-weight: var(--palta-weight-medium);
+	}
+
+	@media (pointer: coarse) {
+		.palta-segments {
+			--palta-segment-hit: 44px;
+		}
+	}
+
+	/*
+	 * A segment takes the pointer over its own width and at least the hit size tall, centered on
+	 * it: in the span of a toggle item, or the ::before of a segment's radio. The span's opacity 0
+	 * tells contrast checkers that it hides nothing over the label; hit testing ignores opacity.
+	 */
+	.palta-segment-hit,
+	.palta-segment-input::before {
+		position: absolute;
+		inset-block: min(0px, calc((100% - var(--palta-segment-hit)) / 2));
+		inset-inline: 0;
+		content: '';
+	}
+
+	.palta-segment-hit {
+		opacity: 0;
 	}
 
 	.palta-segment {
@@ -103,7 +127,7 @@
 	}
 
 	/* The label of a segment ends in an ellipsis when the track runs short of space. */
-	.palta-segment > span {
+	.palta-segment > span:where(:not(.palta-segment-hit)) {
 		min-inline-size: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -113,7 +137,7 @@
 	 * With the label in a span, text after it is a count: one step dimmer than the label, in the
 	 * regular weight.
 	 */
-	.palta-segment:has(> span) {
+	.palta-segment:has(> span:where(:not(.palta-segment-hit))) {
 		color: var(--palta-segment-count);
 		font-weight: var(--palta-weight-regular);
 	}

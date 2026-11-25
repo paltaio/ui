@@ -138,17 +138,10 @@
 		}
 	}
 
-	/* A finger gets 44px around each button, the look unchanged, and neighboring areas meet. */
+	/* Buttons 16px apart, so the 44px hit areas of neighbors meet and none covers another. */
 	@media (pointer: coarse) {
 		.palta-message-actions {
 			gap: var(--palta-space-4);
-		}
-
-		.palta-message-actions > .palta-button::before {
-			position: absolute;
-			inset-block: min(0px, calc((100% - 44px) / 2));
-			inset-inline: min(0px, calc((100% - 44px) / 2));
-			content: '';
 		}
 	}
 }

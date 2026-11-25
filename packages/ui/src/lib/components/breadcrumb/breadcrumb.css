@@ -282,17 +282,20 @@
 			);
 		}
 
-		:is(a, button).palta-breadcrumb-crumb,
-		.palta-breadcrumb-trigger {
+		:is(a, button).palta-breadcrumb-crumb {
 			position: relative;
 		}
 
-		:is(a, button).palta-breadcrumb-crumb::after,
-		.palta-breadcrumb-trigger::after {
+		:is(a, button).palta-breadcrumb-crumb::after {
 			content: '';
 			position: absolute;
 			inset-block: -8px;
 			inset-inline: 0;
+		}
+
+		.palta-breadcrumb-trigger {
+			--palta-button-hit-inline: 0px;
+			--palta-button-hit-block: calc(100% + 16px);
 		}
 	}
 }

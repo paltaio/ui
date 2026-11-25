@@ -486,10 +486,9 @@
 
 	/* A finger gets a 40px target, the look unchanged. */
 	@media (pointer: coarse) {
-		.palta-toast-close::after {
-			content: '';
-			position: absolute;
-			inset: min(0px, calc((var(--palta-control-sm) - 40px) / 2));
+		.palta-toast-close {
+			--palta-button-hit-inline: 40px;
+			--palta-button-hit-block: 40px;
 		}
 	}
 

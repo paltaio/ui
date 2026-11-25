@@ -129,4 +129,24 @@
 		background-color: var(--palta-color-state-selected);
 		color: var(--palta-color-content-disabled);
 	}
+
+	/*
+	 * The box takes the pointer 24px each way around its middle, and 44px on a coarse pointer
+	 * outside a label. Inside a label, the label is the target.
+	 */
+	input.palta-checkbox {
+		position: relative;
+	}
+
+	input.palta-checkbox::before {
+		position: absolute;
+		inset: min(0px, calc((100% - 24px) / 2));
+		content: '';
+	}
+
+	@media (pointer: coarse) {
+		input.palta-checkbox:not(label *)::before {
+			inset: min(0px, calc((100% - 44px) / 2));
+		}
+	}
 }

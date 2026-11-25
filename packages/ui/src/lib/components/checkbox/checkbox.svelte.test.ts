@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
+import { allSides, hitsAround } from '../shared.test.utils.js';
 import { resolve, settle, unregister } from '../style.test.utils.js';
 import CheckboxHarness from './CheckboxHarness.test.svelte';
 import { drawn, marks, node, rollback } from './checkbox.test.utils.js';
@@ -151,6 +152,16 @@ test('md is a 16px box and sm a 14px one, with a check mark to scale', async () 
 		expect([box.width, box.height]).toEqual([size, size]);
 		expect(getComputedStyle(checkbox).backgroundSize.split(/,\s*/).slice(0, 2)).toEqual(layers);
 	}
+});
+
+test('a box takes the pointer 24px each way around its middle, md beside its label and sm inside one', async () => {
+	await render(CheckboxHarness);
+	const small = notify().element();
+
+	expect(hitsAround(node(), 3.5), 'md, 3.5px out').toEqual(allSides(true));
+	expect(hitsAround(node(), 5), 'md, 5px out').toEqual(allSides(false));
+	expect(hitsAround(small, 4.5), 'sm, 4.5px out').toEqual(allSides(true));
+	expect(hitsAround(small, 6), 'sm, 6px out').toEqual(allSides(false));
 });
 
 test('without registered properties an unchecked box draws no mark, and each state draws only its own', async () => {

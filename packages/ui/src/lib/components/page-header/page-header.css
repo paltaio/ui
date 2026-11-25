@@ -123,6 +123,13 @@
 		gap: var(--palta-space-1) var(--palta-space-2);
 	}
 
+	/* Wrapped rows of actions sit far enough apart that no button's hit area reaches the next row. */
+	@media (pointer: coarse) {
+		.palta-page-header .palta-page-header-actions {
+			row-gap: var(--palta-space-4);
+		}
+	}
+
 	/* A lineage's crumbs are one text line tall, its current item no brighter than the rest. */
 	.palta-page-header-description {
 		--palta-breadcrumb-crumb-size: var(--palta-leading-small);
