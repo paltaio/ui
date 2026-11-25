@@ -45,7 +45,7 @@ A row with a status and a time at its end can hold a one-line `ListRowContent` i
 <Tree.Item value={run.id} label={run.name}>
 	{#snippet row()}
 		<ListRowContent title={run.name} status="progress" statusLabel="Running">
-			{#snippet meta()}<Time value={run.startedAt} relative />{/snippet}
+			{#snippet meta()}<Time value={run.startedAt} relative exact={false} />{/snippet}
 		</ListRowContent>
 	{/snippet}
 </Tree.Item>

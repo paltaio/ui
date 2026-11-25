@@ -42,7 +42,12 @@ under the list puts the rows back.
 					disabled={doc.disabled}
 					onfocusin={() => (focused = doc.title)}
 				>
-					{#snippet meta()}<Time value={now - doc.ago} relative timeZone="UTC" />{/snippet}
+					{#snippet meta()}<Time
+							value={now - doc.ago}
+							relative
+							exact={false}
+							timeZone="UTC"
+						/>{/snippet}
 					{#snippet actions()}
 						<ActionsMenu
 							title={doc.title}

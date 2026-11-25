@@ -93,7 +93,7 @@ A session row with a status, a second line, a time and an unread count holds a `
 			statusLabel="Waiting for you"
 			unread={3}
 		>
-			{#snippet meta()}<Time value={updatedAt} relative />{/snippet}
+			{#snippet meta()}<Time value={updatedAt} relative exact={false} />{/snippet}
 		</ListRowContent>
 	</Sidebar.Button>
 	<Sidebar.Action>

@@ -33,7 +33,7 @@ import { iconMore } from '@paltaio/ui/icons';
 		unread={3}
 		selected={id === '41'}
 	>
-		{#snippet meta()}<Time value={updatedAt} relative />{/snippet}
+		{#snippet meta()}<Time value={updatedAt} relative exact={false} />{/snippet}
 		{#snippet actions()}
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>

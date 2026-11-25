@@ -34,20 +34,23 @@ test('switches units at each cutoff', () => {
 		[45 * second, relative(-1, 'minute')],
 		[44 * minute, relative(-44, 'minute')],
 		[45 * minute, relative(-1, 'hour')],
-		[21 * hour, relative(-21, 'hour')],
-		[22 * hour, relative(-1, 'day')],
-		[7 * day - 1, relative(-7, 'day')],
-		[7 * day, date(now - 7 * day, 'UTC', false)]
+		[47 * hour + 59 * minute, relative(-48, 'hour')],
+		[48 * hour, date(now - 48 * hour, 'UTC', false)]
 	];
 
 	for (const [ms, text] of cases) {
 		expect(ago(ms), `${ms} ms ago`).toBe(text);
 	}
+
+	// Days show only with a threshold past 48 hours.
+	const week = { threshold: 7 * day };
+	expect(ago(48 * hour, week)).toBe(relative(-2, 'day'));
+	expect(ago(22 * hour, week)).toBe(relative(-22, 'hour'));
 });
 
 test('rounds to the nearest whole unit and counts days as 24-hour spans', () => {
 	expect(ago(100 * second)).toBe(relative(-2, 'minute'));
-	expect(ago(30 * hour)).toBe(relative(-1, 'day'));
+	expect(ago(54 * hour, { threshold: 7 * day })).toBe(relative(-2, 'day'));
 });
 
 test('a future value reads in the future tense', () => {
@@ -78,8 +81,17 @@ test('the date carries the year only when it differs from the year of now in the
 
 test('takes the style, the threshold and the locale it is given', () => {
 	expect(ago(2 * minute, { style: 'long' })).toBe(relative(-2, 'minute', 'en', 'long'));
-	expect(ago(2 * day, { threshold: 2 * day })).toBe(date(now - 2 * day, 'UTC', false));
+	expect(ago(day, { threshold: day })).toBe(date(now - day, 'UTC', false));
 	expect(formatRelativeTime(now - 2 * minute, now, 'de')).toBe(relative(-2, 'minute', 'de'));
+});
+
+test('past 48 hours the days are a count in every locale, never a calendar word', () => {
+	const days = (value: number, numeric: 'auto' | 'always') =>
+		new Intl.RelativeTimeFormat('es-CL', { style: 'narrow', numeric }).format(value, 'day');
+	expect(days(-2, 'auto')).not.toBe(days(-2, 'always'));
+
+	const week = { threshold: 7 * day, timeZone: 'UTC' };
+	expect(formatRelativeTime(now - 50 * hour, now, 'es-CL', week)).toBe(days(-2, 'always'));
 });
 
 test('a value outside the Date range formats as an empty string', () => {

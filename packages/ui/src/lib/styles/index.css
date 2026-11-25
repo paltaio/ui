@@ -62,6 +62,7 @@
 @import '../components/tabs/tabs.css';
 @import '../components/tag-input/tag-input.css';
 @import '../components/textarea/textarea.css';
+@import '../components/time/time.css';
 @import '../components/time-field/time-field.css';
 @import '../components/toast/toast.css';
 @import '../components/toggle/toggle.css';

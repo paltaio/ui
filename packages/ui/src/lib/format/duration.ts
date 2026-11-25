@@ -1,9 +1,7 @@
-import { numberFormat } from './intl.js';
+import { listFormat, numberFormat } from './intl.js';
 
 type Unit = 'hour' | 'minute' | 'second';
 type Display = 'short' | 'long';
-
-const listFormats = new Map<string, Intl.ListFormat>();
 
 const formatUnit = (value: number, unit: Unit, display: Display, locale: string) =>
 	numberFormat(locale, {
@@ -14,13 +12,9 @@ const formatUnit = (value: number, unit: Unit, display: Display, locale: string)
 	}).format(value);
 
 function formatParts(parts: [number, Unit][], display: Display, locale: string) {
-	const key = `${locale} ${display}`;
-	let format = listFormats.get(key);
-	if (!format) {
-		format = new Intl.ListFormat(locale, { type: 'unit', style: display });
-		listFormats.set(key, format);
-	}
-	return format.format(parts.map(([value, unit]) => formatUnit(value, unit, display, locale)));
+	return listFormat(locale, { type: 'unit', style: display }).format(
+		parts.map(([value, unit]) => formatUnit(value, unit, display, locale))
+	);
 }
 
 /**

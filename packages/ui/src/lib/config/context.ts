@@ -35,10 +35,11 @@ export interface ConfigProps {
 	/** Merged over the parent `Config`: `remap` by id, the others when set. */
 	hotkeys?: HotkeySettings;
 	/**
-	 * The current time. Relative times read against it, calendars and date pickers take today from
-	 * it, and `DateRangePicker` checks a custom range with no end day against it. Calendars and date
-	 * pickers read the clock with no `now`, or for a `now` whose day in the browser's time zone (UTC
-	 * on the server) is not in the years 0001 to 9999. Inherits from the parent `Config`.
+	 * The current time. Relative times, spans with no end and day labels read against it, calendars
+	 * and date pickers take today from it, and `DateRangePicker` checks a custom range with no end
+	 * day against it. Calendars and date pickers read the clock with no `now`, or for a `now` whose
+	 * day in the browser's time zone (UTC on the server) is not in the years 0001 to 9999. Inherits
+	 * from the parent `Config`.
 	 */
 	now?: Date | number;
 	children?: Snippet;

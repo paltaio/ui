@@ -1,0 +1,8 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+@layer palta.components {
+	.palta-time {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+}

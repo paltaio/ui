@@ -8,7 +8,7 @@ const day = 24 * hour;
 export interface RelativeTimeOptions {
 	/** Defaults to `'narrow'`, "2m ago". */
 	style?: Intl.RelativeTimeFormatStyle;
-	/** Milliseconds from `now` at which the text becomes a date. Defaults to 7 days. */
+	/** Milliseconds from `now` at which the text becomes a date. Defaults to 48 hours. */
 	threshold?: number;
 	/** The time zone of the date past `threshold`. Defaults to the runtime's. */
 	timeZone?: string;
@@ -19,14 +19,14 @@ const round = (value: number) => Math.sign(value) * Math.round(Math.abs(value));
 
 /**
  * How far `value` is from `now`, both a `Date` or epoch milliseconds: "now" under 45 seconds,
- * whole minutes under 45 minutes, hours under 22 hours, 24-hour days under `threshold`, and from
- * there the date, with the year when it is not the year of `now`.
+ * whole minutes under 45 minutes, hours under 48 hours, 24-hour days under `threshold` when it is
+ * over 48 hours, and from there the date, with the year when it is not the year of `now`.
  */
 export function formatRelativeTime(
 	value: Date | number,
 	now: Date | number,
 	locale: string,
-	{ style = 'narrow', threshold = 7 * day, timeZone }: RelativeTimeOptions = {}
+	{ style = 'narrow', threshold = 48 * hour, timeZone }: RelativeTimeOptions = {}
 ): string {
 	const at = epoch(value);
 	const from = epoch(now);
@@ -46,6 +46,7 @@ export function formatRelativeTime(
 	const format = relativeFormat(locale, style);
 	if (size < 45 * second) return format.format(0, 'second');
 	if (size < 45 * minute) return format.format(round(distance / minute), 'minute');
-	if (size < 22 * hour) return format.format(round(distance / hour), 'hour');
-	return format.format(round(distance / day), 'day');
+	if (size < 48 * hour) return format.format(round(distance / hour), 'hour');
+	// A count of 24-hour spans, so never a calendar word such as "anteayer".
+	return relativeFormat(locale, style, 'always').format(round(distance / day), 'day');
 }

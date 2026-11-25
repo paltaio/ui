@@ -44,7 +44,12 @@
 	const word = 'x'.repeat(60);
 </script>
 
-{#snippet time(ago: number)}<Time value={now - ago} relative timeZone="UTC" />{/snippet}
+{#snippet time(ago: number)}<Time
+		value={now - ago}
+		relative
+		exact={false}
+		timeZone="UTC"
+	/>{/snippet}
 
 {#snippet twoLines()}
 	<ul class="rows" role="list">
