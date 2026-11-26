@@ -304,6 +304,29 @@
 			</figure>
 		</Example>
 
+		<Example title="Fading, a few pixels over">
+			<figure>
+				<ScrollArea fade class="frame few" label="Events, a few pixels over">
+					<ol class="events">
+						{#each events.slice(0, 6) as { time, action } (time)}
+							<li><time>{time}</time><span>{action}</span></li>
+						{/each}
+					</ol>
+				</ScrollArea>
+				<figcaption>8px over</figcaption>
+			</figure>
+			<figure>
+				<ScrollArea fade class="frame few" label="Events, a row and 8px over">
+					<ol class="events">
+						{#each events.slice(0, 7) as { time, action } (time)}
+							<li><time>{time}</time><span>{action}</span></li>
+						{/each}
+					</ol>
+				</ScrollArea>
+				<figcaption>One row and 8px over</figcaption>
+			</figure>
+		</Example>
+
 		<Example title="Right to left">
 			<div dir="rtl" class="rtl">
 				<ScrollArea orientation="horizontal" type="auto" class="frame" label="Snapshots">
@@ -370,6 +393,14 @@
 	.areas :global(.small) {
 		inline-size: calc(var(--palta-space-12) * 4);
 		block-size: calc(var(--palta-space-12) * 4);
+	}
+
+	/* Six event rows and the list's padding, less 8px. Wide enough that no event wraps. */
+	.areas :global(.few) {
+		inline-size: calc(var(--palta-space-12) * 5);
+		block-size: calc(
+			6 * (2 * var(--palta-space-1) + var(--palta-leading-small)) + 2 * var(--palta-space-1) - 8px
+		);
 	}
 
 	ol,

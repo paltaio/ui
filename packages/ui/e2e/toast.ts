@@ -44,7 +44,8 @@ export const now = (page: Page) => page.evaluate(() => performance.now());
 
 /**
  * Waits until nothing on the page animates but the toasts' countdowns. It lets two frames pass
- * first, so a transition that a hover, a focus or a press just set off has started.
+ * first, so a transition that a hover, a focus or a press just set off has started. An animation
+ * on a scroll or view timeline moves only with scrolling, so it does not count.
  */
 export async function settle(page: Page, timeout?: number) {
 	await frames(page, 2);
@@ -58,6 +59,7 @@ export async function settle(page: Page, timeout?: number) {
 							.filter(
 								(a) =>
 									a.playState === 'running' &&
+									a.timeline === document.timeline &&
 									a.effect?.getComputedTiming().iterations !== Infinity &&
 									!(a instanceof CSSAnimation && a.animationName === 'palta-toast-countdown')
 							).length

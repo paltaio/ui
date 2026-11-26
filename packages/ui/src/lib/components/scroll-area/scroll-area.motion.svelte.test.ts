@@ -3,7 +3,7 @@ import { commands, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frame, hoverStart, wait } from '../shared.test.utils.js';
 import ScrollAreaHarness from './ScrollAreaHarness.test.svelte';
-import { inset, parts, snapped, trackPointer } from './scroll-area.test.utils.js';
+import { inset, parts, scrollTimelines, snapped, trackPointer } from './scroll-area.test.utils.js';
 
 // Parks the mouse away from the area, so the next harness does not render under it.
 afterEach(hoverStart);
@@ -128,3 +128,33 @@ test('dragging the thumb of a snapping viewport follows the pointer, then snaps 
 	await expect.poll(() => snapped(viewport)).toBe(true);
 	expect(getComputedStyle(viewport).scrollSnapType).toBe('x mandatory');
 });
+
+test.runIf(scrollTimelines)(
+	'content that shrinks to fit takes the fade down with it, no frame deeper than the one before',
+	async () => {
+		await render(ScrollAreaHarness, { fade: true, overflowY: 8 });
+		const { viewport } = parts();
+		const block = page.getByTestId('block').element() as HTMLElement;
+		const fade = (edge: string) =>
+			parseFloat(getComputedStyle(viewport).getPropertyValue(`--palta-scroll-area-fade-${edge}`));
+		const shrink = 300;
+
+		// At the top the end fade follows the shrink; scrolled to the end, the start fade does.
+		for (const [edge, scroll] of [
+			['y-end', 0],
+			['y-start', 8]
+		] as const) {
+			block.style.transition = 'none';
+			block.style.blockSize = 'calc(var(--palta-space-12) * 4 + 8px)';
+			viewport.scrollTop = scroll;
+			await expect.poll(() => Math.round(fade(edge)), { message: `${edge} at rest` }).toBe(8);
+
+			block.style.transition = `block-size ${shrink}ms linear`;
+			block.style.blockSize = 'calc(var(--palta-space-12) * 4 - 8px)';
+			const frames = (await sample(() => fade(edge), shrink + 300)).map(({ value }) => value);
+			const rises = frames.filter((value, index) => index > 0 && value > frames[index - 1] + 0.5);
+			expect(rises, `${edge}: ${frames.map((value) => value.toFixed(1)).join(' ')}`).toEqual([]);
+			await expect.poll(() => fade(edge), { message: `${edge} once it fits` }).toBe(0);
+		}
+	}
+);

@@ -15,6 +15,9 @@ export function parts(orientation: 'vertical' | 'horizontal' = 'vertical') {
 /** Space between the scrollbar edge and the track, the padding of the scrollbar. */
 export const inset = (bar: HTMLElement) => parseFloat(getComputedStyle(bar).paddingTop);
 
+/** Whether the engine has scroll-driven animations, which make a fade as deep as the content beyond. */
+export const scrollTimelines = CSS.supports('animation-timeline: scroll()');
+
 /** The harness cards snap at their start, so a snapped viewport sits on a card edge or the end. */
 export function snapped(viewport: HTMLElement) {
 	const card = viewport.querySelector<HTMLElement>('.card')?.offsetWidth ?? 0;

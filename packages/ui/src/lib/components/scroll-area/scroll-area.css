@@ -204,6 +204,112 @@
 		--palta-scroll-area-fade-y-end: var(--palta-scroll-area-fade);
 	}
 
+	/*
+	 * Where scroll-driven animations exist, each fade is as deep as the content beyond its edge, up
+	 * to the fade length: the scroll position drives the fade properties, over the first and the
+	 * last fade length of the scroll range. An axis animates only while it has an overflow flag:
+	 * an animation whose timeline turns inactive keeps its last value in some engines, so content
+	 * that shrinks to fit would keep its fade. Elsewhere the flags above give the full fade. The
+	 * conditions sit in :where(), so a component that sets its own fade can turn the animations off
+	 * with one class more; the rule for both axes keeps the one attribute that outranks the others.
+	 */
+	@keyframes palta-scroll-area-fade-x-start {
+		from {
+			--palta-scroll-area-fade-x-start: 0px;
+		}
+		to {
+			--palta-scroll-area-fade-x-start: var(--palta-scroll-area-fade);
+		}
+	}
+
+	@keyframes palta-scroll-area-fade-x-end {
+		from {
+			--palta-scroll-area-fade-x-end: var(--palta-scroll-area-fade);
+		}
+		to {
+			--palta-scroll-area-fade-x-end: 0px;
+		}
+	}
+
+	@keyframes palta-scroll-area-fade-y-start {
+		from {
+			--palta-scroll-area-fade-y-start: 0px;
+		}
+		to {
+			--palta-scroll-area-fade-y-start: var(--palta-scroll-area-fade);
+		}
+	}
+
+	@keyframes palta-scroll-area-fade-y-end {
+		from {
+			--palta-scroll-area-fade-y-end: var(--palta-scroll-area-fade);
+		}
+		to {
+			--palta-scroll-area-fade-y-end: 0px;
+		}
+	}
+
+	@supports (animation-timeline: scroll()) {
+		/*
+		 * The scroll position sets the fade, so it takes no transition, also once the flags have
+		 * gone: one would run from the full length when the last flag of an axis goes and its
+		 * animation with it. It replaces the fade's own transition list above and no more.
+		 */
+		.palta-scroll-area[data-fade] > .palta-scroll-area-viewport {
+			transition-property: none;
+		}
+
+		.palta-scroll-area[data-fade]:where(:not([data-orientation='horizontal'])):where(
+				[data-overflow-y-start],
+				[data-overflow-y-end]
+			)
+			> .palta-scroll-area-viewport {
+			animation-name: palta-scroll-area-fade-y-start, palta-scroll-area-fade-y-end;
+			animation-duration: auto;
+			animation-timing-function: linear;
+			animation-fill-mode: both;
+			animation-timeline: scroll(self block), scroll(self block);
+			animation-range:
+				0px var(--palta-scroll-area-fade),
+				calc(100% - var(--palta-scroll-area-fade)) 100%;
+		}
+
+		.palta-scroll-area[data-fade]:where(:not([data-orientation='vertical'])):where(
+				[data-overflow-x-start],
+				[data-overflow-x-end]
+			)
+			> .palta-scroll-area-viewport {
+			animation-name: palta-scroll-area-fade-x-start, palta-scroll-area-fade-x-end;
+			animation-duration: auto;
+			animation-timing-function: linear;
+			animation-fill-mode: both;
+			animation-timeline: scroll(self inline), scroll(self inline);
+			animation-range:
+				0px var(--palta-scroll-area-fade),
+				calc(100% - var(--palta-scroll-area-fade)) 100%;
+		}
+
+		.palta-scroll-area[data-fade][data-orientation='both']:where(
+				[data-overflow-x-start],
+				[data-overflow-x-end]
+			):where([data-overflow-y-start], [data-overflow-y-end])
+			> .palta-scroll-area-viewport {
+			animation-name:
+				palta-scroll-area-fade-x-start, palta-scroll-area-fade-x-end,
+				palta-scroll-area-fade-y-start, palta-scroll-area-fade-y-end;
+			animation-duration: auto;
+			animation-timing-function: linear;
+			animation-fill-mode: both;
+			animation-timeline:
+				scroll(self inline), scroll(self inline), scroll(self block), scroll(self block);
+			animation-range:
+				0px var(--palta-scroll-area-fade),
+				calc(100% - var(--palta-scroll-area-fade)) 100%,
+				0px var(--palta-scroll-area-fade),
+				calc(100% - var(--palta-scroll-area-fade)) 100%;
+		}
+	}
+
 	.palta-scroll-area[data-orientation='vertical'] > .palta-scroll-area-viewport {
 		overflow: hidden auto;
 	}

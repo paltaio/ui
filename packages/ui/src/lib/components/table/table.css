@@ -545,10 +545,19 @@
 		background-color: var(--palta-table-surface, var(--palta-color-surface-canvas));
 	}
 
-	/* The fade at the top edge would cover the sticky header. */
+	/*
+	 * The fade at the top edge would cover the sticky header. Where the browser has scroll-driven
+	 * animations they would set the fade over this rule, so they are off here and every edge keeps
+	 * the plain fade, with its transition.
+	 */
 	.palta-table-container.palta-scroll-area[data-sticky-header][data-fade]
 		> .palta-scroll-area-viewport {
 		--palta-scroll-area-fade-y-start: 0px;
+
+		animation-name: none;
+		transition-property:
+			--palta-scroll-area-fade-x-start, --palta-scroll-area-fade-x-end,
+			--palta-scroll-area-fade-y-start, --palta-scroll-area-fade-y-end;
 	}
 
 	/*

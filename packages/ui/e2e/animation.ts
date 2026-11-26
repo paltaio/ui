@@ -34,7 +34,11 @@ export const waitForAnimations = (el: Locator) =>
 		Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null)))
 	);
 
-/** Waits until no finite animation runs on the page. */
+/**
+ * Waits until no finite animation on the document timeline runs on the page. An animation on a
+ * scroll or view timeline moves only with scrolling and runs for as long as its scroller
+ * overflows, so it does not count.
+ */
 export async function waitForStillPage(page: Page) {
 	await expect
 		.poll(() =>
@@ -44,7 +48,9 @@ export async function waitForStillPage(page: Page) {
 						.getAnimations()
 						.filter(
 							(a) =>
-								a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity
+								a.playState === 'running' &&
+								a.timeline === document.timeline &&
+								a.effect?.getComputedTiming().iterations !== Infinity
 						).length
 			)
 		)

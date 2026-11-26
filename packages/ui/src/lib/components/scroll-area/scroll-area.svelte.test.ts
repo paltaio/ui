@@ -11,7 +11,7 @@ import ScrollAreaFocusHarness from './ScrollAreaFocusHarness.test.svelte';
 import ScrollAreaHarness from './ScrollAreaHarness.test.svelte';
 import ScrollAreaInGroupHarness from './ScrollAreaInGroupHarness.test.svelte';
 import ScrollAreaNested from './ScrollAreaNested.test.svelte';
-import { inset, parts, snapped, trackPointer } from './scroll-area.test.utils.js';
+import { inset, parts, scrollTimelines, snapped, trackPointer } from './scroll-area.test.utils.js';
 
 /** Dispatches a vertical wheel event in the given unit on `node`, and returns it. */
 function wheel(node: HTMLElement, deltaY: number, deltaMode: number = WheelEvent.DOM_DELTA_PIXEL) {
@@ -402,6 +402,69 @@ test('without registered fade properties a faded area in another one takes none 
 	expect(fadesOf(viewportOf('inner'))).toEqual(['0px', '0px', '0px', '0px']);
 	expect(fadesOf(outer)).toEqual(['0px', '0px', size, size]);
 });
+
+/** The fades at the given edges of a viewport, in whole pixels. */
+const depths = (viewport: HTMLElement, ...edges: string[]) => {
+	const style = getComputedStyle(viewport);
+	return edges.map((edge) =>
+		Math.round(parseFloat(style.getPropertyValue(`--palta-scroll-area-fade-${edge}`)))
+	);
+};
+
+test.runIf(scrollTimelines)(
+	'a vertical fade is as deep as the content beyond its edge, up to the fade length',
+	async () => {
+		const { rerender } = await render(ScrollAreaHarness, { fade: true, overflowY: 8 });
+		const { area, viewport } = parts();
+		const size = parseFloat(getComputedStyle(area).getPropertyValue('--palta-scroll-area-fade'));
+		const fades = () => depths(viewport, 'y-start', 'y-end');
+		expect(viewport.scrollHeight - viewport.clientHeight).toBe(8);
+
+		await expect.poll(fades, { message: 'at the top' }).toEqual([0, 8]);
+		viewport.scrollTop = 4;
+		await expect.poll(fades, { message: 'scrolled 4px' }).toEqual([4, 4]);
+		viewport.scrollTop = 8;
+		await expect.poll(fades, { message: 'at the end' }).toEqual([8, 0]);
+
+		await rerender({ fade: true, overflowY: 30 });
+		viewport.scrollTop = 0;
+		expect(viewport.scrollHeight - viewport.clientHeight).toBe(30);
+		await expect.poll(fades, { message: '30px beyond, at the top' }).toEqual([0, size]);
+	}
+);
+
+test.runIf(scrollTimelines)(
+	'an inline fade right to left, and both fades of an area that scrolls both ways, are as deep as the content beyond',
+	async () => {
+		const horizontal = await render(ScrollAreaHarness, {
+			orientation: 'horizontal',
+			dir: 'rtl',
+			fade: true,
+			overflowX: 8
+		});
+		const inline = parts('horizontal').viewport;
+		const x = () => depths(inline, 'x-start', 'x-end');
+		expect(inline.scrollWidth - inline.clientWidth).toBe(8);
+
+		await expect.poll(x, { message: 'at the inline start' }).toEqual([0, 8]);
+		inline.scrollLeft = -8;
+		await expect.poll(x, { message: 'at the inline end' }).toEqual([8, 0]);
+		await horizontal.unmount();
+
+		await render(ScrollAreaHarness, {
+			orientation: 'both',
+			fade: true,
+			overflowX: 8,
+			overflowY: 8
+		});
+		const { viewport } = parts();
+		expect(viewport.scrollWidth - viewport.clientWidth).toBe(8);
+		expect(viewport.scrollHeight - viewport.clientHeight).toBe(8);
+		await expect
+			.poll(() => depths(viewport, 'x-start', 'x-end', 'y-start', 'y-end'))
+			.toEqual([0, 8, 0, 8]);
+	}
+);
 
 test('with fade, the focus ring and the scrollbars stay outside the mask', async () => {
 	await render(ScrollAreaHarness, { type: 'auto', fade: true });

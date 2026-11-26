@@ -15,6 +15,8 @@
 		dir = 'ltr',
 		inGrid = false,
 		theme,
+		overflowX,
+		overflowY,
 		onViewport
 	}: {
 		orientation?: ScrollAreaOrientation;
@@ -31,6 +33,10 @@
 		/** Puts the area in a grid, whose auto column would grow to fit wide content. */
 		inGrid?: boolean;
 		theme?: string;
+		/** Renders one block this many pixels wider than the area, in place of the rows. */
+		overflowX?: number;
+		/** Renders one block this many pixels taller than the area, in place of the rows. */
+		overflowY?: number;
 		onViewport?: (viewport: HTMLDivElement | null) => void;
 	} = $props();
 
@@ -64,7 +70,19 @@
 				Retention runs nightly at 02:00 and keeps the last 30 days of snapshots.
 			</div>
 		{/if}
-		{#if snap}
+		{#if overflowX !== undefined || overflowY !== undefined}
+			<div
+				data-testid="block"
+				style:inline-size={overflowX === undefined
+					? undefined
+					: `calc(var(--palta-space-12) * 5 + ${overflowX}px)`}
+				style:block-size={overflowY === undefined
+					? undefined
+					: `calc(var(--palta-space-12) * 4 + ${overflowY}px)`}
+			>
+				Snapshot 1
+			</div>
+		{:else if snap}
 			<div class="cards">
 				{#each { length: 12 }, index (index)}
 					<div class="card">Snapshot {index + 1}</div>
