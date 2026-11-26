@@ -1,8 +1,7 @@
 import { tick } from 'svelte';
 import { expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { start } from '../shared.test.utils.js';
+import { pasteText, start } from '../shared.test.utils.js';
 import TimeFieldHarness from './TimeFieldHarness.test.svelte';
 import { focused, input, key, periods, segment, shown, type } from './time-field.test.utils.js';
 import type { Part } from './clock.js';
@@ -12,19 +11,10 @@ import type { Part } from './clock.js';
  * paste was prevented. A synthetic paste event carries no data in Firefox.
  */
 async function paste(part: Part, text: string) {
-	const source = document.createElement('textarea');
-	source.value = text;
-	document.body.append(source);
-	source.focus();
-	source.select();
-	await userEvent.copy();
-	source.remove();
-
-	segment(part).focus();
 	let prevented: boolean | null = null;
 	const record = (event: Event) => (prevented = event.defaultPrevented);
 	document.addEventListener('paste', record);
-	await userEvent.paste();
+	await pasteText(text, () => segment(part).focus());
 	document.removeEventListener('paste', record);
 	await tick();
 	return prevented;

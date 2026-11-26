@@ -16,6 +16,28 @@ export async function press(locator: Locator, x = 0.5, y = 0.5) {
 	await commands.mouse({ button: 'up' });
 }
 
+/**
+ * Pastes `text` from the clipboard, as the browser does: copies it from a selected textarea, runs
+ * `target` to put focus where the paste goes, and pastes. No `pasteText` of another test file runs
+ * between the copy and the paste.
+ */
+export async function pasteText(text: string, target: () => void | Promise<void>) {
+	const hold = await commands.holdClipboard();
+	try {
+		const source = document.createElement('textarea');
+		source.value = text;
+		document.body.append(source);
+		source.focus();
+		source.select();
+		await userEvent.copy();
+		source.remove();
+		await target();
+		await userEvent.paste();
+	} finally {
+		await commands.releaseClipboard(hold);
+	}
+}
+
 /** Text with the characters a regular expression gives a meaning escaped, to match as it is. */
 export const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

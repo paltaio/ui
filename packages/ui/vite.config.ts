@@ -101,6 +101,38 @@ const serverRender: BrowserCommand<[name: string, props: Record<string, unknown>
 	return render(library[name], { props }).body;
 };
 
+/** Resolves when the session that last asked for the clipboard has released it. */
+let clipboardFree = Promise.resolve();
+/** The release of each hold not yet released, by the number `holdClipboard` returned for it. */
+const clipboardHolds = new Map<number, () => void>();
+let lastHold = 0;
+
+/**
+ * Waits until no other session holds the clipboard, then holds it and returns the number of the
+ * hold for `releaseClipboard`. Test files run side by side in pages of one browser, which share one
+ * clipboard, so a copy in one file could otherwise land between the copy and the paste of another.
+ * A hold ends by itself after half the test timeout: the page that took it may be gone, and a
+ * test still waiting then has time left to paste.
+ */
+const holdClipboard: BrowserCommand<[]> = async ({ project }) => {
+	const free = clipboardFree;
+	let release = () => {};
+	clipboardFree = new Promise((resolve) => (release = resolve));
+	await free;
+	const hold = ++lastHold;
+	const end = () => {
+		clearTimeout(timer);
+		clipboardHolds.delete(hold);
+		release();
+	};
+	const timer = setTimeout(end, project.config.testTimeout / 2);
+	clipboardHolds.set(hold, end);
+	return hold;
+};
+
+const releaseClipboard: BrowserCommand<[hold: number]> = (_context, hold) =>
+	clipboardHolds.get(hold)?.();
+
 type Browser = 'chromium' | 'firefox' | 'webkit';
 
 const browserProject = (
@@ -127,7 +159,9 @@ const browserProject = (
 				emulateForcedColors,
 				emulateReducedMotion,
 				emulateTouch,
+				holdClipboard,
 				mouse,
+				releaseClipboard,
 				serverRender,
 				touch
 			}

@@ -4,6 +4,7 @@ import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { pasteText } from '../shared.test.utils.js';
 import CodeInput from './CodeInput.svelte';
 import CodeInputHarness from './CodeInputHarness.test.svelte';
 
@@ -51,19 +52,10 @@ function contrast(element: HTMLElement) {
  */
 async function paste(text: string) {
 	const { selectionStart, selectionEnd } = control();
-	const source = document.createElement('textarea');
-	source.value = text;
-	document.body.append(source);
-	source.focus();
-	source.select();
-	await userEvent.copy();
-	source.remove();
-
-	await focusAt(selectionStart ?? 0, selectionEnd ?? 0);
 	const inputTypes: string[] = [];
 	const record = (event: InputEvent) => inputTypes.push(event.inputType);
 	control().addEventListener('beforeinput', record);
-	await userEvent.paste();
+	await pasteText(text, () => focusAt(selectionStart ?? 0, selectionEnd ?? 0));
 	control().removeEventListener('beforeinput', record);
 	expect(inputTypes).toEqual(['insertFromPaste']);
 }

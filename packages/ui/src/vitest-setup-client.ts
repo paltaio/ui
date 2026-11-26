@@ -15,7 +15,9 @@ declare module 'vitest/browser' {
 		emulateForcedColors: (forced: boolean) => Promise<void>;
 		emulateReducedMotion: (reduce: boolean) => Promise<void>;
 		emulateTouch: (touch: boolean) => Promise<boolean>;
+		holdClipboard: () => Promise<number>;
 		mouse: (options: MouseOptions) => Promise<void>;
+		releaseClipboard: (hold: number) => Promise<void>;
 		serverRender: (name: string, props: Record<string, unknown>) => Promise<string>;
 		touch: (options: TouchOptions) => Promise<boolean>;
 	}

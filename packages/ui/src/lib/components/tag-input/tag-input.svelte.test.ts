@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { focus, frames, messageNode, slot } from '../shared.test.utils.js';
+import { focus, frames, messageNode, pasteText, slot } from '../shared.test.utils.js';
 import { contentBox, rect, transitions } from '../style.test.utils.js';
 import TagInputHarness from './TagInputHarness.test.svelte';
 import TagInputLayoutHarness from './TagInputLayoutHarness.test.svelte';
@@ -45,17 +45,7 @@ const said = () => status().textContent?.trim() ?? '';
 const message = () => messageNode(status());
 
 /** Pastes `text` into the field from the clipboard, as the browser does. */
-async function paste(text: string) {
-	const source = document.createElement('textarea');
-	source.value = text;
-	document.body.append(source);
-	source.focus();
-	source.select();
-	await userEvent.copy();
-	source.remove();
-	control().focus();
-	await userEvent.paste();
-}
+const paste = (text: string) => pasteText(text, () => control().focus());
 
 /**
  * Records, from now until the test ends, whether each keydown of `key` was prevented once it
