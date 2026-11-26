@@ -333,6 +333,29 @@ test('with the 44px hit area of a coarse pointer a segment takes the pointer 44p
 	expect(document.elementFromPoint(box.left + box.width / 2, box.top - 10)).toBe(center);
 });
 
+test('in a column with the 44px hit area of a coarse pointer, segments are 41px tall and each takes the pointer to the middle of the gap', async () => {
+	await render(RadioGroupSegmentedHarness, { size: 'sm', orientation: 'vertical' });
+	const track = page.getByTestId('layout').element() as HTMLElement;
+	track.style.setProperty('--palta-segment-hit', '44px');
+	const [list, board] = [input('List'), input('Board')];
+	const first = segment(list).getBoundingClientRect();
+	const second = segment(board).getBoundingClientRect();
+	const x = first.left + first.width / 2;
+
+	expect([first.height, second.height]).toEqual([41, 41]);
+	expect(document.elementFromPoint(x, first.bottom - 1), 'inside the first').toBe(list);
+	expect(document.elementFromPoint(x, second.top - 1), 'in the gap above the second').toBe(board);
+});
+
+test('in a column with the 24px hit area of a fine pointer, segments keep their height', async () => {
+	await render(RadioGroupSegmentedHarness, { size: 'sm', orientation: 'vertical' });
+	const heights = ['List', 'Board', 'Table'].map(
+		(name) => segment(input(name)).getBoundingClientRect().height
+	);
+
+	expect(heights).toEqual([22, 22, 22]);
+});
+
 test('every segmented state has no axe violations in every theme', async () => {
 	await expectNoAxe(RadioGroupSegmentedHarness, [
 		{ value: 'list' },

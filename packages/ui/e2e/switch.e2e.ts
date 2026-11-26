@@ -325,17 +325,22 @@ test.describe('motion', () => {
 });
 
 test.describe('touch', () => {
-	test('a tap 12px above a track toggles it', { tag: '@touch' }, async ({ page }) => {
-		const medium = example(page, 'Sizes').getByRole('switch', { name: 'Medium', exact: true });
-		await expect(medium).toBeChecked();
-		await medium.scrollIntoViewIfNeeded();
-		const b = await rect(medium);
-		const p = { x: b.x + b.width / 2, y: b.y - 12 };
+	test(
+		'in a Field, a tap 2px above a track toggles it, and 4px above is outside it',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const medium = example(page, 'Sizes').getByRole('switch', { name: 'Medium', exact: true });
+			await expect(medium).toBeChecked();
+			await medium.scrollIntoViewIfNeeded();
+			const b = await rect(medium);
+			const x = b.x + b.width / 2;
 
-		expect(await hitAt(medium, p)).toBe(true);
-		await page.touchscreen.tap(p.x, p.y);
-		await expect(medium).not.toBeChecked();
-	});
+			expect(await hitAt(medium, { x, y: b.y - 4 }), '4px above').toBe(false);
+			expect(await hitAt(medium, { x, y: b.y - 2 }), '2px above').toBe(true);
+			await page.touchscreen.tap(x, b.y - 2);
+			await expect(medium).not.toBeChecked();
+		}
+	);
 
 	test('tapping the track or its label toggles it', { tag: '@touch' }, async ({ page }) => {
 		const input = control(page, 'Pause idle sessions');

@@ -154,14 +154,43 @@ test('md is a 16px box and sm a 14px one, with a check mark to scale', async () 
 	}
 });
 
-test('a box takes the pointer 24px each way around its middle, md beside its label and sm inside one', async () => {
+test('a box inside a label takes the pointer 24px each way around its middle', async () => {
 	await render(CheckboxHarness);
 	const small = notify().element();
 
-	expect(hitsAround(node(), 3.5), 'md, 3.5px out').toEqual(allSides(true));
-	expect(hitsAround(node(), 5), 'md, 5px out').toEqual(allSides(false));
 	expect(hitsAround(small, 4.5), 'sm, 4.5px out').toEqual(allSides(true));
 	expect(hitsAround(small, 6), 'sm, 6px out').toEqual(allSides(false));
+});
+
+test('in a Field, a box takes the pointer 24px tall from the start of the field to its label, and 24px wide where the label is closer', async () => {
+	const { rerender } = await render(CheckboxHarness);
+	/** The field's start edge and its label's start edge, in pixels from the box's start edge. */
+	const edges = () => {
+		const field = node().closest('[data-slot="field"]')!;
+		const label = field.querySelector('[data-slot="field-label"]')!;
+		const box = node().getBoundingClientRect().left;
+		return [field.getBoundingClientRect().left - box, label.getBoundingClientRect().left - box];
+	};
+	/** Whether the point `x` pixels from the box's start edge, at its middle, is the box. */
+	const hits = (x: number) => {
+		const box = node().getBoundingClientRect();
+		return document.elementFromPoint(box.left + x, box.top + box.height / 2) === node();
+	};
+	const blockSides = (distance: number) => {
+		const { top, bottom } = hitsAround(node(), distance);
+		return [top, bottom];
+	};
+
+	expect(edges(), 'md').toEqual([0, 24]);
+	expect(blockSides(3.5), 'md, 3.5px above and below').toEqual([true, true]);
+	expect(blockSides(5), 'md, 5px above and below').toEqual([false, false]);
+	expect(hits(-1), 'md, 1px before the box').toBe(false);
+	expect(hits(23), 'md, 1px before the label').toBe(true);
+
+	await rerender({ size: 'sm' });
+	expect(edges(), 'sm').toEqual([0, 22]);
+	expect(hits(-1), 'sm, 1px before the box').toBe(false);
+	expect(hits(23), 'sm, 1px into the label').toBe(true);
 });
 
 test('without registered properties an unchecked box draws no mark, and each state draws only its own', async () => {

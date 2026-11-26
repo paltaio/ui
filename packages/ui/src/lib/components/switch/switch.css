@@ -196,7 +196,8 @@
 
 	/*
 	 * The track takes the pointer 24px tall around its middle over its own width, and 44px each way
-	 * on a coarse pointer unless it sits inside a label, where the label is the target.
+	 * on a coarse pointer outside a label and a Field. Inside a label, the label is the target; in a
+	 * Field, the area runs to the label (field.css) and the label takes the rest.
 	 */
 	input.palta-switch-input {
 		position: relative;
@@ -210,7 +211,7 @@
 	}
 
 	@media (pointer: coarse) {
-		.palta-switch:not(label *) > input.palta-switch-input::before {
+		.palta-switch:not(label *, .palta-field > *) > input.palta-switch-input::before {
 			inset-block: min(0px, calc((100% - 44px) / 2));
 			inset-inline: min(0px, calc((100% - 44px) / 2));
 		}

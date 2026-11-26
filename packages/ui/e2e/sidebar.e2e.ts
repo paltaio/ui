@@ -3,6 +3,7 @@ import { shownAmount } from './dom.js';
 import { example, open, serverRendered } from './gallery.js';
 import { boxes, boxesIn, center, rect, within } from './geometry.js';
 import { click, record } from './motion.js';
+import { hitAt } from './pointer.js';
 import { pixels, tokenDuration } from './tokens.js';
 
 const shell = (page: Page) => example(page, 'App shell');
@@ -511,4 +512,22 @@ test.describe('touch', () => {
 			expect((await rect(row(nav, R2))).height).toBe(rowH);
 		}
 	);
+
+	test.describe('on a tablet', { tag: '@touch' }, () => {
+		test.use({ viewport: { width: 820, height: 1180 } });
+
+		test("the point 1px inside the bottom of a group's label row, above its first row's action, is the label row's", async ({
+			page
+		}) => {
+			const group = shell(page).getByRole('group', { name: 'storefront', exact: true });
+			const label = group.locator('[data-slot="sidebar-group-label"]');
+			const action = group.locator('[data-slot="sidebar-action"]').first().getByRole('button');
+			await label.scrollIntoViewIfNeeded();
+			const b = await rect(label);
+			const p = { x: center(await rect(action)).x, y: b.y + b.height - 1 };
+
+			expect(await hitAt(label, p), 'the label row').toBe(true);
+			expect(await hitAt(action, p), "the first row's action").toBe(false);
+		});
+	});
 });

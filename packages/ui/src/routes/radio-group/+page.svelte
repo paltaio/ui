@@ -314,6 +314,26 @@
 		</div>
 	</Example>
 
+	<Example title="Segmented, vertical">
+		<Field label="Health">
+			{#snippet child({ props })}
+				<RadioGroup.Root
+					{...props}
+					variant="segmented"
+					size="sm"
+					orientation="vertical"
+					value="healthy"
+					name="health"
+				>
+					<RadioGroup.Item value="healthy">Healthy</RadioGroup.Item>
+					<RadioGroup.Item value="degraded">Degraded</RadioGroup.Item>
+					<RadioGroup.Item value="down">Down</RadioGroup.Item>
+					<RadioGroup.Item value="paused">Paused</RadioGroup.Item>
+				</RadioGroup.Root>
+			{/snippet}
+		</Field>
+	</Example>
+
 	<Example title="Segmented, right to left">
 		<div dir="rtl">
 			<RadioGroup.Root

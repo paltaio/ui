@@ -156,14 +156,34 @@ test('md is a 32 by 18px track with a 12px thumb, and sm a 26 by 14px one with a
 	expect(edges(notify().element().parentElement!)).toEqual([12, 22]);
 });
 
-test('a track takes the pointer 24px tall around its middle, over its own width, md beside its label and sm inside one', async () => {
+test('in a Field, a track takes the pointer 24px tall from the start of the field to its label', async () => {
+	await render(SwitchHarness);
+	const track = node();
+	const field = track.closest('[data-slot="field"]')!;
+	const label = field.querySelector('[data-slot="field-label"]')!;
+	const box = track.getBoundingClientRect();
+	const y = box.top + box.height / 2;
+	const hits = (x: number) => document.elementFromPoint(x, y) === track;
+
+	expect(field.getBoundingClientRect().left).toBe(box.left);
+	expect(label.getBoundingClientRect().left - box.right).toBe(8);
+	expect(hitsAround(track, 2.5), '2.5px out').toEqual({
+		top: true,
+		right: true,
+		bottom: true,
+		left: false
+	});
+	const { top, bottom } = hitsAround(track, 4);
+	expect([top, bottom], '4px above and below').toEqual([false, false]);
+	expect(hits(box.left - 1), '1px before the track').toBe(false);
+	expect(hits(box.right + 7), '1px before the label').toBe(true);
+});
+
+test('inside a label, a track takes the pointer 24px tall around its middle, over its own width', async () => {
 	await render(SwitchHarness);
 	const small = notify().element();
 	const blockOnly = { top: true, right: false, bottom: true, left: false };
 
-	expect(hitsAround(node(), 1), 'md, 1px out').toEqual(blockOnly);
-	expect(hitsAround(node(), 2.5), 'md, 2.5px out').toEqual(blockOnly);
-	expect(hitsAround(node(), 4), 'md, 4px out').toEqual(allSides(false));
 	expect(hitsAround(small, 1), 'sm, 1px out').toEqual(blockOnly);
 	expect(hitsAround(small, 4.5), 'sm, 4.5px out').toEqual(blockOnly);
 	expect(hitsAround(small, 6), 'sm, 6px out').toEqual(allSides(false));

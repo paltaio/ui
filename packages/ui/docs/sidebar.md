@@ -330,7 +330,7 @@ A label that holds a `ListRowContent` stays in place while collapsed, and the co
 
 ## Sidebar.Action
 
-Renders a `<div>` over the end of the row; put a small ghost `Button` inside it, or a menu trigger. It takes no room in the row, and its controls are out of the tab order while focus is outside the row. It shows while the pointer is over the row, while the row or the control has focus, and while a control inside has `aria-expanded="true"` or `data-state="open"`; on screens without hover, also on the active row. Shown, it covers the end of the row: the badge fades out under it, and a label that runs to the end fades where the action covers it. The label keeps its width and its ellipsis.
+Renders a `<div>` over the end of the row; put a small ghost `Button` inside it, or a menu trigger. It takes no room in the row, and its controls are out of the tab order while focus is outside the row. It shows while the pointer is over the row, while the row or the control has focus, and while a control inside has `aria-expanded="true"` or `data-state="open"`; on screens without hover, also on the active row. Shown, it covers the end of the row: the badge fades out under it, and a label that runs to the end fades where the action covers it. The label keeps its width and its ellipsis. On a coarse pointer a row's action takes taps over the row's height.
 
 ## Sidebar.Trigger
 

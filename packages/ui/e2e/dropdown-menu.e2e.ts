@@ -2,8 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { waitForStillPage } from './animation.js';
 import { scrollTop } from './dom.js';
 import { openForced, probe } from './forced-colors.js';
-import { open } from './gallery.js';
-import { center, line, visibleBox, type Box } from './geometry.js';
+import { example, open } from './gallery.js';
+import { center, line, rect, visibleBox, type Box } from './geometry.js';
 import {
 	attachedWhileScrolling,
 	bringNear,
@@ -14,7 +14,7 @@ import {
 	inset,
 	sideWithRoom
 } from './overlay.js';
-import { mouseThrough } from './pointer.js';
+import { hitAt, mouseThrough } from './pointer.js';
 import { pixels } from './tokens.js';
 
 /** Page buttons are found while a dialog makes the page inert. */
@@ -309,5 +309,19 @@ test.describe('on a touch screen', { tag: '@touch' }, () => {
 		const height = await pixels(page, '--palta-row-h');
 		for (const name of ['Pin', 'Rename...', 'Archive', 'Move to group', 'Delete...'])
 			expect((await visibleBox(item(menu, name))).height, name).toBeCloseTo(height, 0);
+	});
+
+	test("in a sidebar, the point 1px inside the bottom of a row, above the next row's action, is the row's", async ({
+		page
+	}) => {
+		const rows = example(page, 'Sidebar row action').locator('[data-slot="sidebar-item"]');
+		const first = rows.nth(0);
+		const action = rows.nth(1).getByRole('button', { name: 'More for web-02', exact: true });
+		await first.scrollIntoViewIfNeeded();
+		const row = await rect(first);
+		const p = { x: center(await rect(action)).x, y: row.y + row.height - 1 };
+
+		expect(await hitAt(first, p), 'the first row').toBe(true);
+		expect(await hitAt(action, p), "the next row's action").toBe(false);
 	});
 });

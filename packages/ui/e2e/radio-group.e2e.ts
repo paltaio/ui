@@ -252,6 +252,21 @@ test.describe('segmented', () => {
 		await page.touchscreen.tap(text.x, text.y);
 		expect(await checkedValue(page, 'Reasoning effort')).toBe('high');
 	});
+
+	test(
+		'in a column, a tap 1px inside the bottom of a segment checks it and not the one below',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const degraded = radio(page, 'Segmented, vertical', 'Degraded');
+			await degraded.scrollIntoViewIfNeeded();
+			const b = await rect(labelOf(degraded));
+			const p = { x: b.x + b.width / 2, y: b.y + b.height - 1 };
+
+			expect(await hitAt(degraded, p)).toBe(true);
+			await page.touchscreen.tap(p.x, p.y);
+			expect(await checkedValue(page, 'Health')).toBe('degraded');
+		}
+	);
 });
 
 test.describe('card', () => {

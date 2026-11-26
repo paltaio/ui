@@ -3,6 +3,7 @@ import { focusedName, shownAmount } from './dom.js';
 import { open } from './gallery.js';
 import { boxes, boxesIn, center, rect } from './geometry.js';
 import { between, click, expectRising, outerScroll, record, ring } from './motion.js';
+import { hitAt } from './pointer.js';
 import { pixels, tokenDuration } from './tokens.js';
 
 const tree = (page: Page, name: string) => page.getByRole('tree', { name, exact: true });
@@ -353,6 +354,22 @@ test.describe('touch', () => {
 		await t.scrollIntoViewIfNeeded();
 		await expect.poll(() => shown(t.getByRole('button', { name: 'Actions for Build' }))).toBe(1);
 	});
+
+	test(
+		"the point 1px inside the bottom of a row, above the next row's button, is the row's",
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const t = runs(page);
+			const above = item(t, 'Queue suite');
+			const button = t.getByRole('button', { name: 'Actions for Deploy', exact: true });
+			await button.scrollIntoViewIfNeeded();
+			const row = await rect(rowOf(above));
+			const p = { x: center(await rect(button)).x, y: row.y + row.height - 1 };
+
+			expect(await hitAt(above, p), 'the row above').toBe(true);
+			expect(await hitAt(button, p), "the next row's button").toBe(false);
+		}
+	);
 
 	test('compact rows are as tall as comfortable ones', { tag: '@touch' }, async ({ page }) => {
 		const rowH = await pixels(page, '--palta-row-h');

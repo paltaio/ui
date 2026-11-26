@@ -84,6 +84,15 @@
 	}
 
 	/*
+	 * In a column a segment's minimum height is its hit size less the 3px gap: 41px on a coarse
+	 * pointer, so the areas of neighbors meet in the middle of the gap. On a fine pointer that
+	 * minimum, 21px, is under every segment's height.
+	 */
+	.palta-radio-group[data-variant='segmented'][data-orientation='vertical'] > .palta-segment {
+		min-block-size: calc(var(--palta-segment-hit) - var(--palta-control-inset));
+	}
+
+	/*
 	 * Cards: the root is the size container and the element inside it the grid. Inline-size
 	 * containment sizes the root as if it were empty, so its width comes from `inline-size: 100%`.
 	 */

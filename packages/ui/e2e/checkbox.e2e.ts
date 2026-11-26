@@ -113,7 +113,7 @@ test.describe('touch', () => {
 	});
 
 	test(
-		'a tap 13px above a box beside its label toggles it, and 15px above is outside it',
+		'in a Field, a tap 2px above a box toggles it, and 5px above is outside it',
 		{ tag: '@touch' },
 		async ({ page }) => {
 			const medium = example(page, 'Sizes').getByRole('checkbox', { name: 'Medium', exact: true });
@@ -122,9 +122,9 @@ test.describe('touch', () => {
 			const b = await rect(medium);
 			const x = b.x + b.width / 2;
 
-			expect(await hitAt(medium, { x, y: b.y - 15 }), '15px above').toBe(false);
-			expect(await hitAt(medium, { x, y: b.y - 13 }), '13px above').toBe(true);
-			await page.touchscreen.tap(x, b.y - 13);
+			expect(await hitAt(medium, { x, y: b.y - 5 }), '5px above').toBe(false);
+			expect(await hitAt(medium, { x, y: b.y - 2 }), '2px above').toBe(true);
+			await page.touchscreen.tap(x, b.y - 2);
 			await expect(medium).not.toBeChecked();
 		}
 	);

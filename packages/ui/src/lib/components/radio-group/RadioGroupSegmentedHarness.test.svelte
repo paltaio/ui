@@ -6,6 +6,7 @@
 	let {
 		value = $bindable(),
 		size,
+		orientation,
 		error,
 		disabledItem,
 		unnamed = false,
@@ -13,6 +14,7 @@
 	}: {
 		value?: string;
 		size?: 'sm' | 'md';
+		orientation?: 'horizontal' | 'vertical';
 		error?: string;
 		/** The value of the item to disable. */
 		disabledItem?: string;
@@ -28,7 +30,14 @@
 >
 	<Field label="Layout" {error}>
 		{#snippet child({ props })}
-			<RadioGroup.Root {...props} variant="segmented" {size} bind:value data-testid="layout">
+			<RadioGroup.Root
+				{...props}
+				variant="segmented"
+				{size}
+				{orientation}
+				bind:value
+				data-testid="layout"
+			>
 				<RadioGroup.Item value="list" icon={iconList} disabled={disabledItem === 'list'}>
 					List
 				</RadioGroup.Item>

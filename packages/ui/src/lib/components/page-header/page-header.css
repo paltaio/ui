@@ -288,6 +288,18 @@
 			margin-block-start: var(--palta-space-1);
 		}
 
+		/*
+		 * On a coarse pointer the title line sits 4px lower, so the 44px areas of the help and
+		 * caption buttons in it stay off the trail.
+		 */
+		@media (pointer: coarse) {
+			.palta-page-header[data-variant='stacked'][data-context]
+				> .palta-page-header-content
+				> .palta-page-header-title-group {
+				margin-block-start: var(--palta-space-2);
+			}
+		}
+
 		.palta-page-header-title {
 			overflow: hidden;
 			white-space: nowrap;
@@ -356,6 +368,20 @@
 			+ .palta-page-header-description {
 			margin-block-start: 0;
 		}
+
+		/*
+		 * On a coarse pointer a lineage's crumbs take taps 8px above them, so right under the first
+		 * line it sits 8px lower, and the areas end at the bottom of the line's 28px controls.
+		 */
+		@media (pointer: coarse) {
+			.palta-page-header[data-variant='inline']
+				.palta-page-header-description:has(> [data-slot='breadcrumb']):not(
+					.palta-page-header-summary + *,
+					.palta-page-header-tabs + *
+				) {
+				margin-block-start: calc(var(--palta-space-2) - 2px);
+			}
+		}
 	}
 
 	@container palta-page-header (inline-size < 32rem) {
@@ -386,6 +412,16 @@
 		.palta-page-header[data-context]
 			:is(.palta-page-header-start, .palta-page-header-context, .palta-page-header-actions) {
 			min-block-size: var(--palta-control-sm);
+		}
+
+		/*
+		 * On a coarse pointer the title line sits 4px under the trail, so the 44px areas of the
+		 * help and caption buttons in it end at the trail's bottom edge.
+		 */
+		@media (pointer: coarse) {
+			.palta-page-header[data-context] .palta-page-header-title-group {
+				margin-block-start: var(--palta-space-1);
+			}
 		}
 
 		.palta-page-header-context {

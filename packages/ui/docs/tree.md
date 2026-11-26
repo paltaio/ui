@@ -190,7 +190,7 @@ A `DropdownMenu` in the `row` snippet, after the label, opened from a small ghos
 </Tree.Item>
 ```
 
-A click on a button or link in a row leaves the selection alone. Controls in a row are out of the tab order until the row has focus; then Tab reaches them. With a mouse or trackpad, they show while the row is hovered or focused, or a menu opened from it is open; on touch screens they always show.
+A click on a button or link in a row leaves the selection alone. Controls in a row are out of the tab order until the row has focus; then Tab reaches them. With a mouse or trackpad, they show while the row is hovered or focused, or a menu opened from it is open; on touch screens they always show. On a coarse pointer a Button in a row takes taps over the row's height.
 
 ### Compact rows and guides
 

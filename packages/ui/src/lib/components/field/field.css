@@ -113,6 +113,17 @@
 		margin-block-start: calc((var(--palta-leading-small) - var(--palta-switch-height)) / 2);
 	}
 
+	/*
+	 * On every pointer the control takes the pointer 24px tall, from the field's start edge to its
+	 * label, and at least 24px wide: a small checkbox's area reaches 2px into its label. The insets
+	 * start inside the control's 1px border.
+	 */
+	.palta-field > input.palta-checkbox::before,
+	.palta-field > .palta-switch > input.palta-switch-input::before {
+		inset-inline-start: -1px;
+		inset-inline-end: min(calc(-1px - var(--palta-space-2)), calc(100% + 1px - 24px));
+	}
+
 	.palta-field:has(> input[type='checkbox'], > .palta-switch) > :not(input, .palta-switch) {
 		grid-column: 2;
 		align-self: auto;

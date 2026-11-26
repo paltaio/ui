@@ -14,6 +14,9 @@
 		'pg_ctl -D /var/lib/postgresql/restore/var/lib/postgresql/16/main -o "-p 5433 -c archive_mode=off" start'
 	].join('\n');
 
+	const release =
+		'rsync -a --delete --exclude node_modules ./build/ deploy@web-01:/srv/releases/2026-11-26/';
+
 	const projectId = 'prj_7f3c9a12e4b8d605';
 	const apiKey = 'key_V2xq8NcR4mT0bZ7aLp3sHd9Kf6Ye1Wu5';
 	const maskedKey = `${apiKey.slice(0, 4)}${'*'.repeat(12)}${apiKey.slice(-4)}`;
@@ -150,6 +153,12 @@
 		<div class="column">
 			<CodeBlock code="systemctl restart backup.timer" />
 			<CodeBlock code="journalctl -u backup.service --since today" copy={false} />
+		</div>
+	</Example>
+
+	<Example title="CodeBlock without a language, long line">
+		<div class="column">
+			<CodeBlock code={release} />
 		</div>
 	</Example>
 

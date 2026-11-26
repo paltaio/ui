@@ -97,7 +97,7 @@ An `icon` goes before the label. Icon-only segments are named by their `aria-lab
 </RadioGroup.Root>
 ```
 
-Every segment is as wide as the widest, and a width set on the root is shared equally. When the track is too narrow, labels end in an ellipsis; icons keep their size. The track never wraps or scrolls. Each segment is a `<label>` holding its radio, which covers the whole segment and takes every pointer event, so a click anywhere on it, and the hover that opens a `Tooltip`, is on the radio. Segments take clicks and taps at least 24px tall, and 44px tall on a coarse pointer, over their own width.
+Every segment is as wide as the widest, and a width set on the root is shared equally. When the track is too narrow, labels end in an ellipsis; icons keep their size. The track never wraps or scrolls. Each segment is a `<label>` holding its radio, which covers the whole segment and takes every pointer event, so a click anywhere on it, and the hover that opens a `Tooltip`, is on the radio. Segments take clicks and taps at least 24px tall, and 44px tall on a coarse pointer, over their own width. In a vertical track on a coarse pointer each segment is 41px tall, so the segments' 44px areas meet in the middle of the gaps between them.
 
 ## Cards
 

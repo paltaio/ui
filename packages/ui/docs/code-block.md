@@ -60,8 +60,9 @@ Renders a `<div>`, which gets the attributes it does not name, around a `<pre><c
 ## Behavior
 
 - The surface is `--palta-color-surface-base`, with a hairline edge, a lit lower edge, and the medium radius. The code is in the mono font and the terminal text color, with tabs 4 characters wide.
-- The header holds the language in the caption size and the tertiary color, and a `CopyButton` at the end, small and ghost, with its corners following the block's corner. A hairline divides the header from the code.
+- The header holds the language in the caption size and the tertiary color, and a `CopyButton` at the end, small and ghost, with its corners following the block's corner on a fine pointer. A hairline divides the header from the code.
 - Without a language the header has only the copy button, which sits at the end of the first line, beside the code and never over it. Without a language and without the copy button there is no header.
+- On a coarse pointer a header with a copy button is 44px tall with a language and 44px wide without one, with the button 8px from its end, so the button's 44px area stays off the code.
 - Long lines scroll sideways inside the `<pre>`, and the page never widens. With `wrap`, lines wrap at the edge and break anywhere when a word is longer than a line.
 - The `<pre>` has no height limit; the block is as tall as its code.
 

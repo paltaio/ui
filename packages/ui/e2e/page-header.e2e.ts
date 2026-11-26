@@ -1,12 +1,47 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { allowClipboard, settledWrite, spyOnClipboard } from './clipboard.js';
 import { example, open } from './gallery.js';
-import { center, visibleBox } from './geometry.js';
+import { center, rect, visibleBox } from './geometry.js';
 import { countClicks, hitAt } from './pointer.js';
 
 const runId = '7f3c9a12e4b84d1f';
 const objectPage = (page: Page) => example(page, 'Object page');
 const runsHelp = (page: Page) => page.getByRole('dialog', { name: 'Runs' });
+
+/** The point 1px inside the bottom edge of `upper`, in the middle of where `lower` lies under it. */
+async function aboveBottom(upper: Locator, lower: Locator) {
+	const a = await rect(upper);
+	const b = await rect(lower);
+	const left = Math.max(a.x, b.x);
+	const right = Math.min(a.x + a.width, b.x + b.width);
+	if (right - left < 2) throw new Error('the two boxes do not lie one above the other');
+	return { x: (left + right) / 2, y: a.y + a.height - 1 };
+}
+
+/**
+ * On "Object page", the point 1px inside the bottom edge of the trail link that lies above the help
+ * button, in the middle of where they overlap, is the link.
+ */
+async function expectTrailAboveHelp(page: Page) {
+	await open(page, '/page-header');
+	const region = objectPage(page);
+	const help = region.getByRole('button', { name: 'About runs', exact: true });
+	await help.scrollIntoViewIfNeeded();
+	const h = await rect(help);
+	const links = region.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link');
+	const index = await links.evaluateAll(
+		(els, h) =>
+			els.findIndex((el) => {
+				const r = el.getBoundingClientRect();
+				return r.bottom <= h.y && Math.min(r.right, h.x + h.width) - Math.max(r.left, h.x) >= 2;
+			}),
+		h
+	);
+	if (index < 0) throw new Error('no trail link lies above the help button');
+	const link = links.nth(index);
+
+	expect(await hitAt(link, await aboveBottom(link, help))).toBe(true);
+}
 
 test.describe('on a touch screen', { tag: '@touch' }, () => {
 	test('a tap 19px above the middle of a lineage crumb, inside its hit area, follows the link', async ({
@@ -110,5 +145,35 @@ test.describe('on a touch screen', { tag: '@touch' }, () => {
 		await page.touchscreen.tap(p.x, p.y);
 		await expect.poll(upperClicks).toBe(1);
 		expect(await lowerClicks()).toBe(0);
+	});
+
+	test('on a narrow header, the point 1px inside the bottom of the trail link above the help button is the link', async ({
+		page
+	}) => {
+		await expectTrailAboveHelp(page);
+	});
+
+	test.describe('on a wide screen', () => {
+		test.use({ viewport: { width: 1280, height: 800 } });
+
+		test("the points 1px inside the bottom of the sidebar trigger and of the trail's first link, above the lineage, are theirs", async ({
+			page
+		}) => {
+			await open(page, '/page-header');
+			const region = example(page, 'Session');
+			const trigger = region.getByRole('button', { name: 'Toggle sidebar', exact: true });
+			const link = region.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').first();
+			const crumb = region.getByRole('navigation', { name: 'Lineage' }).getByRole('link').first();
+			await crumb.scrollIntoViewIfNeeded();
+
+			expect(await hitAt(trigger, await aboveBottom(trigger, crumb)), 'the trigger').toBe(true);
+			expect(await hitAt(link, await aboveBottom(link, crumb)), 'the trail link').toBe(true);
+		});
+
+		test('on a wide stacked header, the point 1px inside the bottom of the trail link above the help button is the link', async ({
+			page
+		}) => {
+			await expectTrailAboveHelp(page);
+		});
 	});
 });

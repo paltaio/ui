@@ -32,7 +32,7 @@
 		white-space: nowrap;
 	}
 
-	/* Its corners follow the block's corner, 2px away. */
+	/* On a fine pointer its corners follow the block's corner, 2px away. */
 	.palta-code-block .palta-code-block-copy {
 		margin-inline-start: auto;
 		border-radius: var(--palta-radius-sm);
@@ -78,6 +78,23 @@
 	.palta-code-block:not([data-language]) > .palta-code-block-pre {
 		flex: 1;
 		min-inline-size: 0;
+	}
+
+	/*
+	 * On a coarse pointer a header with a copy button is 44px tall with a language and 44px wide
+	 * without one, with the button 8px from its end, so the button's 44px area stays off the code
+	 * and inside the block's end edge.
+	 */
+	@media (pointer: coarse) {
+		.palta-code-block[data-language] > .palta-code-block-header:has(> .palta-code-block-copy) {
+			min-block-size: 44px;
+			padding-inline-end: calc((44px - var(--palta-control-sm)) / 2);
+		}
+
+		.palta-code-block:not([data-language])
+			> .palta-code-block-header:has(> .palta-code-block-copy) {
+			padding-inline: calc((44px - var(--palta-control-sm)) / 2);
+		}
 	}
 
 	/* Inside the edge, where an ancestor's overflow cannot clip it. */

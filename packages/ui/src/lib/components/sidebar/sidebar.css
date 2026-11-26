@@ -469,10 +469,17 @@
 		);
 	}
 
-	/* Rows are touch targets on a coarse pointer, as tall as the density's rows. */
+	/*
+	 * Rows are touch targets on a coarse pointer, as tall as the density's rows, and a row's action
+	 * takes taps over the row's height, not the row or group label above.
+	 */
 	@media (pointer: coarse) {
 		.palta-sidebar-button {
 			--palta-sidebar-row-h: var(--palta-row-h);
+		}
+
+		.palta-sidebar-action .palta-button {
+			--palta-button-hit-block: var(--palta-row-h);
 		}
 	}
 

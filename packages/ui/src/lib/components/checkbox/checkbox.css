@@ -132,7 +132,8 @@
 
 	/*
 	 * The box takes the pointer 24px each way around its middle, and 44px on a coarse pointer
-	 * outside a label. Inside a label, the label is the target.
+	 * outside a label and a Field. Inside a label, the label is the target; in a Field, the area
+	 * runs to the label (field.css) and the label takes the rest.
 	 */
 	input.palta-checkbox {
 		position: relative;
@@ -145,7 +146,7 @@
 	}
 
 	@media (pointer: coarse) {
-		input.palta-checkbox:not(label *)::before {
+		input.palta-checkbox:not(label *, .palta-field > *)::before {
 			inset: min(0px, calc((100% - 44px) / 2));
 		}
 	}

@@ -159,6 +159,13 @@
 		}
 	}
 
+	/* On a coarse pointer a Button in a row takes taps over the row's height, not the row above. */
+	@media (pointer: coarse) {
+		.palta-tree-content .palta-button {
+			--palta-button-hit-block: var(--palta-tree-row-h);
+		}
+	}
+
 	/*
 	 * A 1px gap between every two rows that show. The gap above the first child is inside the
 	 * group, so it opens and closes with the children, and an empty group has no height.

@@ -6,6 +6,7 @@
 		checked = $bindable(false),
 		indeterminate = $bindable(false),
 		onCheckedChange,
+		size,
 		description,
 		error,
 		required = false,
@@ -16,6 +17,8 @@
 		checked?: boolean;
 		indeterminate?: boolean;
 		onCheckedChange?: (checked: boolean) => void;
+		/** The size of the checkbox in the Field. */
+		size?: 'sm' | 'md';
 		description?: string;
 		error?: string;
 		required?: boolean;
@@ -50,6 +53,7 @@
 					bind:checked
 					bind:indeterminate
 					{onCheckedChange}
+					{size}
 					{disabled}
 					name="rollback"
 					value="yes"
