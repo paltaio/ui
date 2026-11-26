@@ -1,0 +1,409 @@
+import { modifiers } from '@paltaio/tokens/appearance';
+import { on } from 'svelte/events';
+import { describe, expect, onTestFinished, test, type TestContext } from 'vitest';
+import { commands, page, server, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { alpha, computed, near, settle } from '../style.test.utils.js';
+import SidebarArrowsHarness from './SidebarArrowsHarness.test.svelte';
+import SidebarGroupMarkHarness from './SidebarGroupMarkHarness.test.svelte';
+import SidebarSkipLinkHarness from './SidebarSkipLinkHarness.test.svelte';
+import SidebarUserMenuHarness from './SidebarUserMenuHarness.test.svelte';
+import { box, panel, prevented, token } from './sidebar.test.utils.js';
+
+const link = (name: string) => page.getByRole('link', { name });
+const root = () => page.getByTestId('root');
+
+/**
+ * Turns on forced colors until the test ends, or skips the test where the engine does not force
+ * them. Returns the computed value of a system color as a background.
+ */
+async function forcedColors(context: TestContext) {
+	if (server.browser === 'webkit')
+		context.skip('WebKit matches the forced-colors query but does not force colors');
+	onTestFinished(() => commands.emulateForcedColors(false));
+	await commands.emulateForcedColors(true);
+	expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+	return (color: string) => {
+		const probe = document.createElement('span');
+		probe.style.cssText = `background-color: ${color}; forced-color-adjust: none`;
+		document.body.append(probe);
+		const value = getComputedStyle(probe).backgroundColor;
+		probe.remove();
+		return value;
+	};
+}
+
+describe('group marks', () => {
+	/** The badge of a group, by the group's test id. */
+	const groupBadge = (id: string) =>
+		page.getByTestId(id).element().querySelector('[data-slot="sidebar-group-badge"]');
+
+	test("a collapsible group's badge is part of its label button's name, and the group keeps the label as its name", async () => {
+		await render(SidebarGroupMarkHarness);
+		const admin = page.getByTestId('admin');
+
+		await expect
+			.element(admin.getByRole('button', { name: /^Admin/ }))
+			.toHaveAccessibleName('Admin 1 host down');
+		await expect.element(admin).toHaveAccessibleName('Admin');
+	});
+
+	test("open and closed, a collapsible group's badge shows at the end of the label row, where row badges end", async () => {
+		for (const dir of ['ltr', 'rtl'] as const) {
+			const end = (node: Element) => (dir === 'rtl' ? box(node).left : box(node).right);
+			const { rerender, unmount } = await render(SidebarGroupMarkHarness, { dir });
+			const rowBadge = page
+				.getByRole('link', { name: /^Queue/ })
+				.element()
+				.querySelector('[data-slot="sidebar-badge"]');
+			if (!rowBadge) throw new Error('the Queue row has no badge');
+
+			for (const adminOpen of [true, false]) {
+				const what = `${dir}, ${adminOpen ? 'open' : 'closed'}`;
+				await rerender({ dir, adminOpen });
+				await expect
+					.element(page.getByRole('button', { name: /^Admin/ }))
+					.toHaveAttribute('aria-expanded', String(adminOpen));
+				const mark = groupBadge('admin');
+				if (!mark) throw new Error(`${what}: the Admin group has no badge`);
+				expect(box(mark).width, what).toBeGreaterThan(0);
+				expect(box(mark).height, what).toBeGreaterThan(0);
+				near(end(mark), end(rowBadge), what);
+			}
+			await unmount();
+		}
+	});
+
+	test("in a group that is not collapsible, the badge comes after the label and sits right before the group's action", async () => {
+		for (const dir of ['ltr', 'rtl'] as const) {
+			/** The space from the inline end of `a` to the inline start of `b`. */
+			const space = (a: Element, b: Element) =>
+				dir === 'rtl' ? box(a).left - box(b).right : box(b).left - box(a).right;
+			const { unmount } = await render(SidebarGroupMarkHarness, { dir });
+			const jobs = page.getByTestId('jobs').element();
+			const text = jobs.querySelector('.palta-sidebar-group-text');
+			const action = jobs.querySelector('[data-slot="sidebar-group-action"]');
+			const mark = groupBadge('jobs');
+			if (!text || !action) throw new Error(`${dir}: the Jobs group has no label or action`);
+			if (!mark) throw new Error(`${dir}: the Jobs group has no badge`);
+
+			expect(mark.closest('[data-slot="sidebar-group-label"]'), dir).toBe(text.parentElement);
+			expect(text.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			expect(mark.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			expect(space(text, mark), `${dir}: label to badge`).toBeGreaterThanOrEqual(0);
+			near(space(mark, action), token('--palta-space-1'), `${dir}: badge to action`);
+			await unmount();
+		}
+	});
+});
+
+describe('the signed-in user', () => {
+	const userRow = () => page.getByRole('button', { name: /^Ada Park/ });
+	const projects = () => page.getByRole('button', { name: 'Projects' });
+
+	/** Whether `node` has a `highlight` fill, or an outline or top border in it at least 1px wide. */
+	function highlighted(node: Element, highlight: string) {
+		const style = getComputedStyle(node);
+		const line = (kind: 'outline' | 'border-top') =>
+			style.getPropertyValue(`${kind}-style`) !== 'none' &&
+			parseFloat(style.getPropertyValue(`${kind}-width`)) >= 1 &&
+			style.getPropertyValue(`${kind}-color`) === highlight;
+		return style.backgroundColor === highlight || line('outline') || line('border-top');
+	}
+
+	test('the user row is a menu button named by the name and the role; Enter opens the menu at its first item, the row keeps the hover fill with no pointer over it, and Escape gives focus back', async () => {
+		await render(SidebarUserMenuHarness);
+		await page.getByRole('textbox', { name: 'Start' }).hover();
+		const row = userRow();
+		const node = row.element() as HTMLElement;
+		const fill = computed('background-color', 'var(--palta-color-state-hover)', node);
+		await expect.element(row).toHaveAttribute('aria-haspopup', 'menu');
+		await expect.element(row).toHaveAccessibleName(/^Ada Park.*Admin$/);
+		expect(getComputedStyle(node).backgroundColor).not.toBe(fill);
+
+		node.focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await expect.element(page.getByRole('menuitem', { name: 'Account' })).toHaveFocus();
+		expect(node.matches(':hover')).toBe(false);
+		await expect.poll(() => getComputedStyle(node).backgroundColor).toBe(fill);
+
+		await userEvent.keyboard('{Escape}');
+		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+		await expect.element(row).toHaveFocus();
+	});
+
+	test('in forced colors the open user row shows its state in Highlight, as open and selected rows do', async (context) => {
+		const system = await forcedColors(context);
+		await render(SidebarUserMenuHarness);
+		await page.getByRole('textbox', { name: 'Start' }).hover();
+		const node = userRow().element() as HTMLElement;
+		const highlight = system('Highlight');
+		expect(highlighted(node, highlight), 'closed').toBe(false);
+
+		node.focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await expect.poll(() => highlighted(node, highlight), { message: 'open' }).toBe(true);
+	});
+
+	test('an expanded row that opens no popup, such as a disclosure, keeps the fill and color of a plain row', async () => {
+		await render(SidebarUserMenuHarness, { disclosure: true });
+		await page.getByRole('textbox', { name: 'Start' }).hover();
+		const node = projects().element();
+		const plain = getComputedStyle(link('Overview').element());
+		await expect.element(projects()).toHaveAttribute('aria-expanded', 'true');
+		await expect.element(projects()).not.toHaveAttribute('aria-haspopup');
+
+		expect(getComputedStyle(node).backgroundColor).toBe(plain.backgroundColor);
+		expect(getComputedStyle(node).color).toBe(plain.color);
+	});
+
+	test('in forced colors an expanded row that opens no popup shows no Highlight', async (context) => {
+		const system = await forcedColors(context);
+		await render(SidebarUserMenuHarness, { disclosure: true });
+		await page.getByRole('textbox', { name: 'Start' }).hover();
+		await expect.element(projects()).toHaveAttribute('aria-expanded', 'true');
+
+		expect(highlighted(projects().element(), system('Highlight'))).toBe(false);
+	});
+
+	test('an active row whose menu is open keeps the active fill', async () => {
+		await render(SidebarUserMenuHarness, { active: true });
+		await page.getByRole('textbox', { name: 'Start' }).hover();
+		const row = userRow();
+		const node = row.element() as HTMLElement;
+		const fill = computed('background-color', 'var(--palta-color-state-selected)', node);
+		await expect.element(row).toHaveAttribute('data-active');
+
+		node.focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await expect.element(row).toHaveAttribute('aria-expanded', 'true');
+		await settle(node);
+		expect(getComputedStyle(node).backgroundColor).toBe(fill);
+	});
+
+	test('collapsed, the user row is as large as the other rows', async () => {
+		await render(SidebarUserMenuHarness, { open: false });
+		await expect.element(page.getByRole('navigation')).toHaveAttribute('data-state', 'collapsed');
+		const user = box(userRow().element());
+
+		for (const name of ['Overview', 'Docs']) {
+			const other = box(link(name).element());
+			expect(user.width, name).toBe(other.width);
+			expect(user.height, name).toBe(other.height);
+		}
+	});
+});
+
+describe('skip link', () => {
+	const skip = () => page.getByRole('link', { name: 'Skip to content' });
+
+	async function tabToSkip() {
+		await page.getByRole('textbox', { name: 'Start' }).click();
+		await userEvent.tab();
+		await expect.element(skip()).toHaveFocus();
+	}
+
+	test('the skip link is clipped until focused, then shows over the top start of the root', async () => {
+		await render(SidebarSkipLinkHarness);
+		const node = skip().element();
+		expect(box(node).width).toBeLessThanOrEqual(1);
+		expect(box(node).height).toBeLessThanOrEqual(1);
+
+		await tabToSkip();
+		await expect.element(skip()).toHaveAccessibleName('Skip to content');
+		const at = box(node);
+		const edges = box(root().element());
+		const top = parseFloat(
+			computed('inline-size', 'calc(var(--palta-gap-canvas) + var(--palta-space-4))', node)
+		);
+		expect(at.height).toBeGreaterThanOrEqual(token('--palta-control-md'));
+		near(at.top - edges.top, top, 'top');
+		near(at.left - edges.left, token('--palta-space-2'), 'start');
+		expect(at.right).toBeLessThanOrEqual(edges.right);
+		expect(at.bottom).toBeLessThanOrEqual(edges.bottom);
+	});
+
+	test('focused, the skip link has an opaque fill in every theme', async () => {
+		for (const theme of modifiers.theme.contexts) {
+			const { unmount } = await render(SidebarSkipLinkHarness, { theme });
+			await tabToSkip();
+			expect(alpha(getComputedStyle(skip().element()).backgroundColor), theme).toBe(1);
+			await unmount();
+		}
+	});
+
+	test('focused in forced colors, the skip link has an opaque system background', async (context) => {
+		const system = await forcedColors(context);
+		await render(SidebarSkipLinkHarness);
+		await tabToSkip();
+		const fill = getComputedStyle(skip().element()).backgroundColor;
+
+		expect(alpha(fill)).toBe(1);
+		expect(['Canvas', 'ButtonFace', 'Field', 'Highlight'].map(system)).toContain(fill);
+	});
+
+	test('Enter moves focus to the main without changing the address; the main shows no ring and gets its attributes back on blur', async () => {
+		await render(SidebarSkipLinkHarness);
+		const main = page.getByTestId('main');
+		const node = main.element();
+		const hash = location.hash;
+		expect(node.hasAttribute('tabindex')).toBe(false);
+
+		await tabToSkip();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(main).toHaveFocus();
+		expect(location.hash).toBe(hash);
+		expect(getComputedStyle(node).outlineStyle).toBe('none');
+
+		await userEvent.tab();
+		await expect.element(page.getByRole('button', { name: 'Retry' })).toHaveFocus();
+		expect(node.hasAttribute('tabindex')).toBe(false);
+		expect(node.hasAttribute('data-sidebar-skip-target')).toBe(false);
+	});
+
+	test('with no main the inset takes focus; a target id takes it instead, and keeps its own tabindex', async () => {
+		const { unmount } = await render(SidebarSkipLinkHarness, { main: false });
+		await tabToSkip();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByTestId('inset')).toHaveFocus();
+		await unmount();
+
+		// `target` is also a mount option, so the props go in `props`.
+		await render(SidebarSkipLinkHarness, { props: { target: 'details', detailsTabindex: 0 } });
+		const details = page.getByTestId('details');
+		await tabToSkip();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(details).toHaveFocus();
+		await userEvent.tab();
+		await expect.element(page.getByRole('button', { name: 'Cancel run' })).toHaveFocus();
+		await expect.element(details).toHaveAttribute('tabindex', '0');
+		await expect.element(details).not.toHaveAttribute('data-sidebar-skip-target');
+	});
+});
+
+describe('arrows across groups', () => {
+	/** A row's link or button, or a group's label button, by its text. */
+	function member(name: string) {
+		const node = [
+			...document.querySelectorAll<HTMLElement>(
+				'[data-slot="sidebar-button"], .palta-sidebar-group-trigger'
+			)
+		].find((el) => el.textContent?.trim() === name);
+		if (!node) throw new Error(`no row or group label reads ${name}`);
+		return node;
+	}
+
+	const focused = () => document.activeElement?.textContent?.trim() ?? '';
+
+	/** Presses `key` `count` times and returns the text of the element focused after each press. */
+	async function walk(key: string, count: number) {
+		const seen: string[] = [];
+		for (let i = 0; i < count; i++) {
+			await userEvent.keyboard(`{${key}}`);
+			seen.push(focused());
+		}
+		return seen;
+	}
+
+	test('Down and Up walk every row and group label in order, across menus and groups, past a disabled row and the rows of a closed group', async () => {
+		await render(SidebarArrowsHarness);
+		const order = ['storage', 'Backups', 'Snapshots', 'Volumes', 'admin', 'Usage'];
+
+		member('Drafts').focus();
+		expect(await walk('ArrowDown', 6)).toEqual(order);
+		expect(await walk('ArrowUp', 6)).toEqual([...order.slice(0, -1).reverse(), 'Drafts']);
+	});
+
+	test("Home and End go to the content's first and last row; at the ends the arrows keep focus and prevent their default", async () => {
+		await render(SidebarArrowsHarness);
+		const seen = prevented();
+
+		for (const from of ['Backups', 'storage', 'Snapshots', 'Usage', 'Drafts']) {
+			member(from).focus();
+			await userEvent.keyboard('{Home}');
+			expect(focused(), `Home from ${from}`).toBe('Inbox');
+			member(from).focus();
+			await userEvent.keyboard('{End}');
+			expect(focused(), `End from ${from}`).toBe('Usage');
+		}
+
+		member('Inbox').focus();
+		await userEvent.keyboard('{ArrowUp}');
+		expect(focused()).toBe('Inbox');
+		expect(seen.at(-1)).toBe(true);
+		member('Usage').focus();
+		await userEvent.keyboard('{ArrowDown}');
+		expect(focused()).toBe('Usage');
+		expect(seen.at(-1)).toBe(true);
+	});
+
+	test('the header and the footer menus keep their own arrows and ends', async () => {
+		await render(SidebarArrowsHarness);
+
+		member('Home').focus();
+		expect(await walk('ArrowDown', 2)).toEqual(['Search', 'Search']);
+		member('Docs').focus();
+		expect(await walk('ArrowDown', 2)).toEqual(['Settings', 'Settings']);
+		await userEvent.keyboard('{Home}');
+		expect(focused()).toBe('Docs');
+		member('Inbox').focus();
+		await userEvent.keyboard('{ArrowUp}');
+		expect(focused()).toBe('Inbox');
+	});
+
+	test('collapsed, Down from the first content row reaches every shown content row once, in order, and no group label', async () => {
+		await render(SidebarArrowsHarness, { open: false });
+		await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+
+		member('Inbox').focus();
+		const reached = [focused()];
+		for (let i = 0; i < 10; i++) {
+			await userEvent.keyboard('{ArrowDown}');
+			if (focused() === reached.at(-1)) break;
+			reached.push(focused());
+		}
+		expect(reached).toEqual(['Inbox', 'Drafts', 'Backups', 'Snapshots', 'Volumes', 'Usage']);
+	});
+
+	test("open and collapsed, Down and Up reach a row whose button is wrapped inside its item, and only an item's first button", async () => {
+		for (const open of [true, false]) {
+			const what = open ? 'open' : 'collapsed';
+			const { unmount } = await render(SidebarArrowsHarness, { open, wrapped: true });
+			await expect.element(panel()).toHaveAttribute('data-state', open ? 'expanded' : 'collapsed');
+			const order = ['Pinned', 'Trash', open ? 'storage' : 'Backups'];
+
+			member('Drafts').focus();
+			expect(await walk('ArrowDown', 3), `${what}, Down`).toEqual(order);
+			expect(await walk('ArrowUp', 3), `${what}, Up`).toEqual(['Trash', 'Pinned', 'Drafts']);
+			await unmount();
+		}
+	});
+
+	test('Down on a row that opens a menu opens it at its first item, and Alt+Down moves nothing', async () => {
+		await render(SidebarArrowsHarness, { menuRow: true });
+		const rows: string[] = [];
+		const record = (event: Event) => {
+			if (
+				event.target instanceof HTMLElement &&
+				event.target.matches('[data-slot="sidebar-button"]')
+			)
+				rows.push(event.target.textContent?.trim() ?? '');
+		};
+		const node = panel().element();
+
+		member('Exports').focus();
+		onTestFinished(on(node, 'focusin', record));
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.element(page.getByRole('menuitem', { name: 'Export as CSV' })).toHaveFocus();
+		expect(rows, 'rows that took focus').toEqual([]);
+		await userEvent.keyboard('{Escape}');
+		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+
+		member('Inbox').focus();
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+		expect(focused()).toBe('Inbox');
+	});
+});

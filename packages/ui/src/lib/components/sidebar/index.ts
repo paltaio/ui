@@ -10,3 +10,4 @@ export { default as Button } from './SidebarButton.svelte';
 export { default as Action } from './SidebarAction.svelte';
 export { default as Trigger } from './SidebarTrigger.svelte';
 export { default as Inset } from './SidebarInset.svelte';
+export { default as SkipLink } from './SidebarSkipLink.svelte';

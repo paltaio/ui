@@ -1,20 +1,30 @@
 # Sidebar
 
-`Sidebar` is an app's left navigation beside the page, holding groups of rows such as projects and their sessions. It collapses to its icons, and below a breakpoint opens over the page as a sheet. Its parts are `Sidebar.Root`, `Sidebar.Panel`, `Sidebar.Header`, `Sidebar.Content`, `Sidebar.Footer`, `Sidebar.Group`, `Sidebar.Menu`, `Sidebar.Item`, `Sidebar.Button`, `Sidebar.Action`, `Sidebar.Trigger`, and `Sidebar.Inset`.
+`Sidebar` is an app's left navigation beside the page, holding groups of rows such as projects and their sessions. It collapses to its icons, and below a breakpoint opens over the page as a sheet. Its parts are `Sidebar.Root`, `Sidebar.Panel`, `Sidebar.Header`, `Sidebar.Content`, `Sidebar.Footer`, `Sidebar.Group`, `Sidebar.Menu`, `Sidebar.Item`, `Sidebar.Button`, `Sidebar.Action`, `Sidebar.Trigger`, `Sidebar.Inset`, and `Sidebar.SkipLink`.
 
 ```js
 import {
+	Avatar,
 	Badge,
 	Button,
 	CountBadge,
 	CountDot,
+	DropdownMenu,
 	EmptyState,
+	Icon,
 	ListRowContent,
 	Sidebar,
 	Time,
 	formatCount
 } from '@paltaio/ui';
-import { iconCompose, iconHome, iconInbox, iconMore, iconRuns } from '@paltaio/ui/icons';
+import {
+	iconCompose,
+	iconHome,
+	iconInbox,
+	iconMore,
+	iconRuns,
+	iconUpdown
+} from '@paltaio/ui/icons';
 ```
 
 ## Examples
@@ -80,7 +90,7 @@ A status or a count at the end of a row goes in the `badge` snippet, and a contr
 </Sidebar.Item>
 ```
 
-A session row with a status, a second line, a time and an unread count holds a `ListRowContent` with `size="sm"` as its label. The row sets the content's colors as it is hovered, active or disabled; two lines make it 46px tall. Collapsed, the row shows the content's status icon in the icon column and nothing else, so leave out `icon`, and pass the title to `tooltip`, since the tooltip would otherwise show the whole content:
+A session row with a status, a second line, a time and an unread count holds a `ListRowContent` with `size="sm"` as its label. The row sets the content's colors as it is hovered, active or disabled; two lines make it 46px tall, or 50px at the default size `md`. Collapsed, the row is as tall as the others, also on a coarse pointer, and shows the content's status icon in the icon column and nothing else, so leave out `icon`, and pass the title to `tooltip`, since the tooltip would otherwise show the whole content:
 
 ```svelte
 <Sidebar.Item>
@@ -106,6 +116,8 @@ A session row with a status, a second line, a time and an unread count holds a `
 	</Sidebar.Action>
 </Sidebar.Item>
 ```
+
+On a two-line row, `badge` sits at the middle of the row, where a `Sidebar.Action` shows; a time or count for the title's line goes in the content's `meta`.
 
 See [ListRow](list-row.md) for the content's parts.
 
@@ -137,6 +149,61 @@ A group with a control at the end of its label, and a small `EmptyState` when it
 	{/snippet}
 	<EmptyState size="sm" title="No sessions yet" />
 </Sidebar.Group>
+```
+
+A group with a mark at the end of its label, such as a dot while one of its hosts is down. The mark shows while the group is open and while it is closed; a `CountDot` needs words beside it for screen readers, as on rows. To show it only while the group is closed, bind `open` and render the mark under `{#if !open}`:
+
+```svelte
+<Sidebar.Group label="Admin" collapsible bind:open={adminOpen}>
+	{#snippet badge()}
+		{#if !adminOpen}
+			<CountDot tone="danger" />
+			<span class="visually-hidden">1 host down</span>
+		{/if}
+	{/snippet}
+	<Sidebar.Menu>...</Sidebar.Menu>
+</Sidebar.Group>
+```
+
+The signed-in user in the footer: a row that opens a menu. Its `Sidebar.Button` is the `child` of a `DropdownMenu.Trigger`, with an `Avatar` as its icon and the name and role as a `ListRowContent`. Collapsed, the row is the avatar; pass the name to `tooltip`. Up and Down on the row open the menu, as on any menu button:
+
+```svelte
+<Sidebar.Footer>
+	<Sidebar.Menu>
+		<Sidebar.Item>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Sidebar.Button {...props} tooltip={user.name}>
+							{#snippet icon()}<Avatar name={user.name} size="xs" decorative />{/snippet}
+							<ListRowContent size="sm" title={user.name} description={user.role} />
+							{#snippet badge()}<Icon icon={iconUpdown} />{/snippet}
+						</Sidebar.Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content side="top" align="start">
+					<DropdownMenu.Item onSelect={openAccount}>Account</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={openKeys}>API keys</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item onSelect={signOut}>Sign out</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		</Sidebar.Item>
+	</Sidebar.Menu>
+</Sidebar.Footer>
+```
+
+A link past the panel to the page, first in the root:
+
+```svelte
+<Sidebar.Root>
+	<Sidebar.SkipLink />
+	<Sidebar.Panel>...</Sidebar.Panel>
+	<Sidebar.Inset>
+		<header>...</header>
+		<main>...</main>
+	</Sidebar.Inset>
+</Sidebar.Root>
 ```
 
 A mark of your own, such as an avatar, goes in an `icon` snippet. Give it a 16px footprint, the size of an icon, so it stays on the icons' center line; a larger mark can take a negative inline margin to keep that footprint:
@@ -213,7 +280,7 @@ Without `duration` and `easing` the width animates over `--palta-duration-panel`
 
 ## Sidebar.Header, Sidebar.Content, Sidebar.Footer
 
-The three parts of the panel, top to bottom. `Sidebar.Header` and `Sidebar.Footer` render a `<div>` that keeps its height; put a `Sidebar.Menu` in them, such as a workspace row or the signed-in user. `Sidebar.Content` takes the height left and scrolls through a `ScrollArea` that fades its edges. The `ScrollArea` stays out of the tab order: each row scrolls into view as it takes focus. Put `Sidebar.Group`s and `Sidebar.Menu`s in it.
+The three parts of the panel, top to bottom. `Sidebar.Header` and `Sidebar.Footer` render a `<div>` that keeps its height; put a `Sidebar.Menu` in them, such as a workspace row or the signed-in user. `Sidebar.Content` takes the height left and scrolls through a `ScrollArea` that fades its edges. Where the browser has scroll-driven animations, each fade is as deep as the content beyond it, up to 24px, so a few pixels of overflow barely fade. The `ScrollArea` stays out of the tab order: each row scrolls into view as it takes focus. Put `Sidebar.Group`s and `Sidebar.Menu`s in it.
 
 Beside the page, `Sidebar.Header` has `--palta-gap-canvas` plus `--palta-space-4` (26px) above its first row, so a row `--palta-control-md` (32px) tall centers on the first line of a `PageHeader` 32rem wide or wider at the top of `Sidebar.Inset`. Make a custom header row, such as a brand or a switcher, 32px tall with its items centered. In the sheet the header has `--palta-space-2` above it, as on its other sides.
 
@@ -225,16 +292,19 @@ Beside the page, `Sidebar.Header` has `--palta-gap-canvas` plus `--palta-space-4
 | `collapsible`  | `boolean`                 | `false` | Makes the label a button that opens and closes the rows           |
 | `open`         | `boolean`                 | `true`  | Bindable. Whether a collapsible group shows its rows              |
 | `onOpenChange` | `(open: boolean) => void` |         | Called when the label opens or closes it, or page search opens it |
+| `badge`        | `Snippet`                 |         | Text at the end of the label row, such as a count                 |
 | `action`       | `Snippet`                 |         | Controls at the end of the label row                              |
 | `ref`          | `HTMLDivElement`          |         | Bindable                                                          |
 
 Renders a `<div role="group">` named by its label, which gets the attributes it does not name. A collapsible group is a `Collapsible`: its rows stay in the DOM while closed, and page search opens it.
 
+`badge` sits at the end of the label row, where the rows' badges end, before `action`, open and closed. In a collapsible group it is inside the label's button, so the button's name is the label, then the badge's text, such as "Admin 1 host down"; the group's own name stays the label. Collapsed to icons, it leaves with the label.
+
 ## Sidebar.Menu and Sidebar.Item
 
 `Sidebar.Menu` renders a `<ul>` and `Sidebar.Item` an `<li>`. An item holds one `Sidebar.Button` and an optional `Sidebar.Action`.
 
-Each menu is one Tab stop, with the arrow keys between its rows; Behavior lists the keys.
+Each menu is one Tab stop, with the arrow keys between its rows, and in `Sidebar.Content` on through the other menus and group labels; Behavior lists the keys.
 
 A focused row or group trigger draws the focus ring 2px inside its edge.
 
@@ -273,20 +343,32 @@ Renders a small ghost icon button named by the `toggleSidebar` message of `Confi
 
 ## Sidebar.Inset
 
-Renders a `<div>` for the page beside the panel, after `Sidebar.Panel` in `Sidebar.Root`. It takes the width left, scrolls, and sits on `--palta-color-surface-canvas` with `--palta-shadow-canvas`, `--palta-gap-canvas` from the window edges. Put a `<main>` inside it. Below the breakpoint it fills the root, with no gap, radius, or shadow.
+Renders a `<div>` for the page beside the panel, after `Sidebar.Panel` in `Sidebar.Root`. It takes the width left, scrolls, and sits on `--palta-color-surface-canvas` with `--palta-shadow-canvas`, `--palta-gap-canvas` from the window edges. Put a `<main>` inside it. Below the breakpoint it fills the root, with no gap, radius, or shadow. Without an `id` of its own it gets one, which `Sidebar.SkipLink` points at. With its own `id`, the skip link points at it once the page hydrates; give the link that id as `target` so a page rendered on the server links to it too.
+
+## Sidebar.SkipLink
+
+| Prop       | Type                | Default             | Notes                                                                                               |
+| ---------- | ------------------- | ------------------- | --------------------------------------------------------------------------------------------------- |
+| `target`   | `string`            |                     | The id of the element that takes focus. Defaults to the first `<main>` in the inset, else the inset |
+| `children` | `Snippet`           | `'Skip to content'` | The link's text, the `skipToContent` message of `Config` by default                                 |
+| `ref`      | `HTMLAnchorElement` |                     | Bindable                                                                                            |
+
+Renders a link `Button`. Put it first in `Sidebar.Root`, so it is the first stop of the page. It is hidden until it has focus, then shows over the top of the panel on the opaque surface of a menu, or at the top of the page in the sheet layout. Activated, it moves focus to `target`, else the first `<main>` in `Sidebar.Inset`, else the inset, scrolls it into view, and leaves the address as it is. An element that does not take focus by itself gets `tabindex="-1"` until focus leaves it, and shows no focus ring; Tab from it goes to the first control inside. A click with a modifier key is the browser's. Attributes it does not name go to the `<a>`.
 
 ## Behavior
 
 - The trigger and the shortcut collapse the panel to its icons and expand it again, and the width animates. The page beside it narrows and widens with the panel on every frame. Under reduced motion the change is instant, also with `duration` set.
 - The shortcut works anywhere on the page outside a modal dialog other than its own sheet, also in an `<input>` that takes text and a `<textarea>`, which keep their focus and value. There `mod` is only Command on Apple platforms and only Control elsewhere, so Control+B still moves the caret back in a macOS text field. In a `contenteditable` element, `plaintext-only` included, the editor keeps the key, for example for bold. It ignores held keys, keys pressed during text composition, and keys the page has already handled with `preventDefault()`.
-- Collapsed, each row shows its icon on the same line as when expanded. Its label stays in the DOM as its accessible name, and a tooltip with the label opens on hover and on keyboard focus. Badges and actions give way, and so does everything in the header, the footer, the content, and a group other than menus, groups, and `Sidebar.Trigger`: it fades out and leaves the tab order. A row's `indicator` shows on the corner of its icon. A group label turns into a hairline that fades in once the width animation ends and fades out while the panel widens.
+- Collapsed, each row shows its icon on the same line as when expanded. A row with two lines shrinks to the height of the others with the panel, its icon centered where it was. Its label stays in the DOM as its accessible name, and a tooltip with the label opens on hover and on keyboard focus. Badges and actions give way, and so does everything in the header, the footer, the content, and a group other than menus, groups, and `Sidebar.Trigger`: it fades out and leaves the tab order. A row's `indicator` shows on the corner of its icon. A group label turns into a hairline that fades in once the width animation ends and fades out while the panel widens.
 - Below the breakpoint the panel is a sheet: a modal `Dialog.Content` that slides in from the start edge, with the full panel whatever `open` is. Focus moves into it on open. Escape, a press on the backdrop, the shortcut, a trigger inside the panel, and following a link inside it close it; the rest of the page, with a trigger outside the panel, is inert while it is open. Focus then goes back to the element that had it before, such as the trigger. A link opened in a new tab or window leaves it open. Growing to the breakpoint closes the sheet and puts the panel back beside the page.
 - A page rendered on the server lays out for the window's width from the first paint. Below the breakpoint the panel is hidden and the page fills the root; the trigger opens the sheet once the page hydrates.
-- Each `Sidebar.Menu` is one Tab stop, so Tab goes from a menu's rows to the next group's label or the next menu. One row's button is in the tab order: the row focused last, else the active row, else the first row. Up and Down move to the next or previous row and Home and End to the first or last, with nothing at the ends, while collapsed and in the sheet too. A disabled row takes focus and can be the Tab stop. A row's `Sidebar.Action` controls are in the tab order only while focus is in that row, so Tab from a row goes to its action, then out of the menu. A control added later inside a `Sidebar.Action` that is already rendered stays in the tab order until focus next leaves its row, so render it always and turn an action button off with `disabled`. Keep a link action rendered and enabled: a link `Button` that is disabled and enabled again is back in the tab order.
+- Each `Sidebar.Menu` is one Tab stop, so Tab goes from a menu's rows to the next group's label or the next menu. One row's button is in the tab order: the row focused last, else the active row, else the first row. In `Sidebar.Content`, Up and Down move through every row and every collapsible group's label in order, across menus and groups, skipping the rows of closed groups, and Home and End go to the first and last row or group label of the content; collapsed, group labels are skipped. In `Sidebar.Header` and `Sidebar.Footer`, Up and Down move within one menu and Home and End go to its first and last row. There is nothing at the ends, while collapsed and in the sheet too. A row that opens a menu takes Up and Down to open it. A disabled row takes focus and can be the Tab stop. A row's `Sidebar.Action` controls are in the tab order only while focus is in that row, so Tab from a row goes to its action, then out of the menu. A control added later inside a `Sidebar.Action` that is already rendered stays in the tab order until focus next leaves its row, so render it always and turn an action button off with `disabled`. Keep a link action rendered and enabled: a link `Button` that is disabled and enabled again is back in the tab order.
 
 ## Accessibility
 
 The panel is a navigation landmark named by `label`. Give it a name that says what it lists, such as "Projects", when the page has other navigation. Rows are links or buttons in lists; an active link has `aria-current="page"`. A collapsible group's label is a button with `aria-expanded`, and each group is a `group` named by its label. The trigger has `aria-expanded`, `aria-controls` pointing at the panel while it is in the DOM, and `aria-keyshortcuts` with the shortcut.
+
+`Sidebar.SkipLink` lets keyboard users go past the panel to the page. A collapsible group's badge is part of its label button's name.
 
 A row's accessible name is its label, then its badge, such as "Migrate the invoices table Failed", so put text in a badge, not only a color. An indicator is not in the name. An icon-only `Button` in an action or a group action needs an `aria-label` that names its row, such as "Pin Deploy 4f2a1c to production".
 
@@ -295,8 +377,8 @@ A row's accessible name is its label, then its badge, such as "Migrate the invoi
 - Root: `data-slot="sidebar-root"` and `data-state` (`expanded` or `collapsed`).
 - Panel: `data-slot="sidebar-panel"` and `data-state`. In the sheet the `Dialog.Content` has the class `palta-sidebar-sheet`.
 - `data-sheet` is on the root and the panel while the panel is a sheet, from hydration on. To style the sheet layout, use the container query below, which also applies before hydration.
-- `data-slot` on the other parts: `sidebar-header`, `sidebar-content`, `sidebar-footer`, `sidebar-group` (with `data-collapsible`), `sidebar-group-label`, `sidebar-group-action`, `sidebar-menu`, `sidebar-item`, `sidebar-button` (with `data-active` and `data-disabled`), `sidebar-badge`, `sidebar-action`, `sidebar-trigger` (with `data-state`), and `sidebar-inset`.
-- The panel sits on `--palta-color-surface-base`. Rows are `--palta-control-md` tall, and `--palta-row-h` on a coarse pointer (40px, or 34px with `data-density="compact"`), with `--palta-text-small` labels in `--palta-color-content-secondary`; the active row takes `--palta-color-state-selected`, a lit top edge, and primary text at `--palta-weight-medium`, and hover `--palta-color-state-hover` on devices with hover. Group labels are `--palta-text-caption` in `--palta-color-content-tertiary`.
+- `data-slot` on the other parts: `sidebar-header`, `sidebar-content`, `sidebar-footer`, `sidebar-group` (with `data-collapsible`), `sidebar-group-label`, `sidebar-group-badge`, `sidebar-group-action`, `sidebar-menu`, `sidebar-item`, `sidebar-button` (with `data-active` and `data-disabled`), `sidebar-badge`, `sidebar-action`, `sidebar-trigger` (with `data-state`), `sidebar-inset`, and `sidebar-skip-link`. The skip link's target has `data-sidebar-skip-target` while it holds the link's `tabindex`.
+- The panel sits on `--palta-color-surface-base`. Rows are `--palta-control-md` tall, and `--palta-row-h` on a coarse pointer (40px, or 34px with `data-density="compact"`), with `--palta-text-small` labels in `--palta-color-content-secondary`; the active row takes `--palta-color-state-selected`, a lit top edge, and primary text at `--palta-weight-medium`, and hover `--palta-color-state-hover` on devices with hover, also while a row that opens a popup (`aria-haspopup` set and not `"false"`) has `aria-expanded="true"`; in forced colors that row is outlined in `Highlight`. A row that expands content in place, without `aria-haspopup`, keeps the plain row's fill. Group labels are `--palta-text-caption` in `--palta-color-content-tertiary`.
 - For a `ListRowContent` in its label, the row sets `--palta-list-row-icon` on hover and when active, `--palta-list-row-detail` when active, and `--palta-list-row-disabled` when disabled; a row with an action sets `--palta-list-row-reach` and `--palta-list-row-cover`.
 - With an `indicator`, the icon sits in a `CountAnchor` (`data-slot="count-anchor"`). The row sets `--palta-count-badge-ring` to `--palta-color-surface-base`, `--palta-count-badge-tint` to its hover or selected fill, and `--palta-count-badge-pull` to 3px.
 

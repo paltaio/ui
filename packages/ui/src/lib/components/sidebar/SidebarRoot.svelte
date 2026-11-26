@@ -103,7 +103,8 @@ the page.
 	const sheet = $derived(narrow.below);
 
 	// The sheet layout, in CSS so it holds from the first paint: the panel in place hides, the
-	// page fills the root, and the root becomes the `palta-sidebar-narrow` query container.
+	// page fills the root, the root becomes the `palta-sidebar-narrow` query container, and the
+	// skip link shows at the top of the page.
 	const scope = `[data-sidebar-id="${uid}"]`;
 	const layout = $derived(`@layer palta.reset, palta.tokens, palta.base, palta.components;
 @layer palta.components {
@@ -111,6 +112,7 @@ the page.
 		${scope} { container: palta-sidebar-narrow / inline-size; }
 		${scope} > .palta-sidebar-panel { display: none; }
 		${scope} > .palta-sidebar-inset { margin: 0; border-radius: 0; box-shadow: none; }
+		${scope} > .palta-button.palta-sidebar-skip-link:focus { inset-block-start: var(--palta-space-2); }
 	}
 }`);
 

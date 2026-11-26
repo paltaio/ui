@@ -174,6 +174,8 @@ export const defaultMessages = {
 	/** `{shown}` is the number of lines that show, `{count}` the line count. */
 	showingLines: 'Showing {shown} of {count} lines',
 	sidebar: 'Sidebar',
+	/** The text of `Sidebar.SkipLink`, which moves focus past the sidebar to the page. */
+	skipToContent: 'Skip to content',
 	/** The name of the list of suggestions for the text typed after a trigger character, such as `@`. */
 	suggestions: 'Suggestions',
 	/** Read after a tab's name while it shows a dot. */

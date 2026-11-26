@@ -1,13 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { focusedName, shownAmount } from './dom.js';
+import { shownAmount } from './dom.js';
 import { example, open, serverRendered } from './gallery.js';
-import { boxes, boxesIn, center, rect } from './geometry.js';
+import { boxes, boxesIn, center, rect, within } from './geometry.js';
 import { click, record } from './motion.js';
 import { pixels, tokenDuration } from './tokens.js';
 
 const shell = (page: Page) => example(page, 'App shell');
 const collapsed = (page: Page) => example(page, 'Collapsed to icons');
 const sheetExample = (page: Page) => example(page, 'Sheet on a narrow screen');
+const consoleShell = (page: Page) => example(page, 'Console shell');
+const userRow = (scope: Locator) => scope.getByRole('button', { name: /^Ada Park/ });
 const rootOf = (scope: Locator) => scope.locator('[data-slot="sidebar-root"]');
 const navOf = (scope: Locator) => scope.getByRole('navigation', { name: 'Deployments' });
 const insetOf = (scope: Locator) => scope.locator('[data-slot="sidebar-inset"]');
@@ -195,38 +197,6 @@ test.describe('beside the page', () => {
 		await expect
 			.poll(() => visibleArea(itemOf(nav, R1).locator('.palta-sidebar-label')), 'label text')
 			.toBe(0);
-	});
-
-	test('collapsed, Tab stops once in each menu, Down reaches each of its rows, and nothing else takes focus', async ({
-		page
-	}) => {
-		const scope = collapsed(page);
-		const nav = navOf(scope);
-		await row(nav, 'Harbor ops').focus();
-		const stops: string[] = [];
-		const reached: string[] = [];
-		for (let i = 0; i < 20; i++) {
-			const inside = await nav.evaluate((el) => el.contains(document.activeElement));
-			if (!inside) break;
-			const stop = await focusedName(page);
-			stops.push(stop);
-			for (let name = stop, step = 0; step < 20; step++) {
-				reached.push(name);
-				await page.keyboard.press('ArrowDown');
-				const next = await focusedName(page);
-				if (next === name) break;
-				name = next;
-			}
-			await page.keyboard.press('Tab');
-		}
-		expect(stops).toHaveLength(await nav.locator('[data-slot="sidebar-menu"]').count());
-		expect(new Set(reached).size).toBe(reached.length);
-		expect(reached).toHaveLength(await nav.locator('[data-slot="sidebar-button"]').count());
-		for (const name of reached) {
-			expect(name, 'no action, group label or group button').not.toMatch(
-				/^(Pin |Unpin |New deployment|storefront$|billing-api$|edge-cache$)/
-			);
-		}
 	});
 
 	test('the shortcut toggles the panel, with Control or Meta, once per press', async ({ page }) => {
@@ -423,6 +393,69 @@ test.describe('server render', () => {
 			const after = await page.screenshot();
 			expect(after.equals(before), 'the screenshots before and after hydration match').toBe(true);
 		}
+	});
+});
+
+test.describe('console shell', () => {
+	test("at 390px, Tab from the start of the shell reaches the skip link first, shown in view; Enter, then Tab, goes into the page's main", async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 390, height: 900 });
+		await open(page, '/sidebar');
+		const scope = consoleShell(page);
+		const root = rootOf(scope);
+		const skip = scope.getByRole('link', { name: 'Skip to content' });
+
+		await scope.getByRole('heading', { name: 'Console shell' }).click();
+		await page.keyboard.press('Tab');
+		await expect(skip).toBeFocused();
+		const link = await rect(skip);
+		const edges = await rect(root);
+		const viewport = page.viewportSize()!;
+		expect(within(link, { x: 0, y: 0, ...viewport }), 'inside the window').toBe(true);
+		expect(within(link, edges), 'inside the shell').toBe(true);
+		const middle = center(link);
+		expect(
+			await skip.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), middle),
+			'nothing covers it'
+		).toBe(true);
+		const inset = await pixels(page, '--palta-space-2');
+		expect(Math.abs(link.y - edges.y - inset), 'at the top of the page').toBeLessThanOrEqual(1);
+
+		await page.keyboard.press('Enter');
+		await page.keyboard.press('Tab');
+		await expect(scope.locator('main').getByRole('link').first()).toBeFocused();
+	});
+
+	test('a click on the user row opens its menu above it, and a click on an item closes it; collapsed, hover names the user and a press opens the menu', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await open(page, '/sidebar');
+		const scope = consoleShell(page);
+		const nav = scope.getByRole('navigation');
+		const user = userRow(nav);
+		const menu = page.getByRole('menu');
+
+		await user.click();
+		await expect(menu).toBeVisible();
+		await expect(menu.getByRole('menuitem')).toHaveText(['Account', 'API keys', 'Sign out']);
+		const panel = await rect(menu);
+		expect(panel.y + panel.height, 'the menu opens above the row').toBeLessThanOrEqual(
+			(await rect(user)).y + 0.5
+		);
+		await menu.getByRole('menuitem', { name: 'Account' }).click();
+		await expect(menu).toHaveCount(0);
+
+		await triggerOf(scope).click();
+		await expect.poll(() => width(nav), 'collapsed').toBe(48);
+		await user.hover();
+		const tip = page.getByRole('tooltip');
+		await expect(tip).toHaveText('Ada Park');
+		await page.mouse.down();
+		await page.mouse.up();
+		await expect(menu).toBeVisible();
+		await expect(tip).toHaveCount(0);
 	});
 });
 

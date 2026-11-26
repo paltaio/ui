@@ -11,7 +11,7 @@ import SidebarHarness, { long, restore } from './SidebarHarness.test.svelte';
 import SidebarPageHeaderHarness from './SidebarPageHeaderHarness.test.svelte';
 import SidebarScopeHarness from './SidebarScopeHarness.test.svelte';
 import SidebarTrigger from './SidebarTrigger.svelte';
-import { box, panel, token, trigger } from './sidebar.test.utils.js';
+import { box, panel, prevented, token, trigger } from './sidebar.test.utils.js';
 
 const nav = () => page.getByRole('navigation', { name: 'Sidebar' });
 const sheet = () => page.getByRole('dialog', { name: 'Sidebar' });
@@ -28,15 +28,6 @@ const label = (row: Element) => {
 	if (!node) throw new Error('the row has no label');
 	return node;
 };
-
-/** Records whether each keydown that reaches the window was already prevented. */
-function prevented() {
-	const seen: boolean[] = [];
-	const record = (event: KeyboardEvent) => seen.push(event.defaultPrevented);
-	addEventListener('keydown', record);
-	onTestFinished(() => removeEventListener('keydown', record));
-	return seen;
-}
 
 /** Makes the browser report this `navigator.platform` until the test ends. */
 function emulatePlatform(platform: string) {

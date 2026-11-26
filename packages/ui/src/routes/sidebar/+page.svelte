@@ -1,14 +1,37 @@
 <script lang="ts">
-	import { Badge, Button, EmptyState, Icon, Kbd, Sidebar, type BadgeTone } from '#lib';
 	import {
+		Avatar,
+		Badge,
+		Button,
+		CountBadge,
+		CountDot,
+		DropdownMenu,
+		EmptyState,
+		Icon,
+		Kbd,
+		ListRowContent,
+		Sidebar,
+		type BadgeTone
+	} from '#lib';
+	import {
+		iconBackup,
+		iconCalendar,
 		iconCompose,
 		iconFilter,
+		iconHistory,
+		iconHome,
+		iconLibrary,
+		iconList,
+		iconMembers,
 		iconPin,
 		iconRuns,
+		iconServer,
 		iconStatusDanger,
 		iconStatusSuccess,
 		iconStatusWarning,
-		iconUnpin
+		iconStorage,
+		iconUnpin,
+		iconUpdown
 	} from '#lib/icons/index.js';
 	import type { IconData } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
@@ -138,6 +161,50 @@
 		{ open: false, sheetOpen: false, active: 'r5', attention: false },
 		{ open: true, sheetOpen: false, active: 'r2', attention: false }
 	]);
+
+	interface Page {
+		id: string;
+		label: string;
+		icon: IconData;
+		badge: string | null;
+	}
+
+	const consolePages = {
+		top: [{ id: 'overview', label: 'Overview', icon: iconHome, badge: '4' }],
+		jobs: [
+			{ id: 'queue', label: 'Queue', icon: iconList, badge: null },
+			{ id: 'runs', label: 'Runs', icon: iconRuns, badge: '3' },
+			{ id: 'schedules', label: 'Schedules', icon: iconCalendar, badge: null }
+		],
+		storage: [
+			{ id: 'backups', label: 'Backups', icon: iconBackup, badge: '2 failed' },
+			{ id: 'volumes', label: 'Volumes', icon: iconStorage, badge: null }
+		],
+		admin: [
+			{ id: 'hosts', label: 'Hosts', icon: iconServer, badge: '1 down' },
+			{ id: 'users', label: 'Users', icon: iconMembers, badge: null },
+			{ id: 'activity', label: 'Activity', icon: iconHistory, badge: null }
+		],
+		footer: [{ id: 'docs', label: 'Docs', icon: iconLibrary, badge: null }]
+	} satisfies Record<string, Page[]>;
+
+	const titles: Record<string, string> = {
+		account: 'Account',
+		keys: 'API keys',
+		...Object.fromEntries(
+			Object.values(consolePages)
+				.flat()
+				.map((item) => [item.id, item.label])
+		)
+	};
+
+	const consoleView = $state({
+		open: true,
+		sheetOpen: false,
+		active: 'overview',
+		storageOpen: false,
+		adminOpen: true
+	});
 
 	const needsAttention = (item: Run) => item.status === 'approval' || item.status === 'failed';
 	const attentionCount = $derived(runs.filter(needsAttention).length);
@@ -299,6 +366,25 @@
 	</Sidebar.Root>
 {/snippet}
 
+{#snippet consoleRows(items: Page[])}
+	<Sidebar.Menu>
+		{#each items as item (item.id)}
+			{#snippet count()}{item.badge}{/snippet}
+			<Sidebar.Item>
+				<Sidebar.Button
+					href={`#${item.id}`}
+					icon={item.icon}
+					active={consoleView.active === item.id}
+					badge={item.badge ? count : undefined}
+					onclick={() => (consoleView.active = item.id)}
+				>
+					{item.label}
+				</Sidebar.Button>
+			</Sidebar.Item>
+		{/each}
+	</Sidebar.Menu>
+{/snippet}
+
 <ComponentPage name="Sidebar">
 	<Example title="App shell">
 		<div class="frame">
@@ -317,6 +403,100 @@
 			{@render shell(views[2], { shortcut: false, breakpoint: '9999px' })}
 		</div>
 	</Example>
+
+	<Example title="Console shell">
+		<div class="frame console">
+			<Sidebar.Root
+				bind:open={consoleView.open}
+				bind:sheetOpen={consoleView.sheetOpen}
+				shortcut={false}
+			>
+				<Sidebar.SkipLink />
+				<Sidebar.Panel>
+					<Sidebar.Header>
+						<Sidebar.Menu>
+							<Sidebar.Item>
+								<Sidebar.Button href="#overview" onclick={() => (consoleView.active = 'overview')}>
+									{#snippet icon()}
+										<span class="mark" aria-hidden="true">R</span>
+									{/snippet}
+									Relay ops
+								</Sidebar.Button>
+							</Sidebar.Item>
+						</Sidebar.Menu>
+					</Sidebar.Header>
+
+					<Sidebar.Content>
+						{@render consoleRows(consolePages.top)}
+						<Sidebar.Group label="Jobs">
+							{@render consoleRows(consolePages.jobs)}
+						</Sidebar.Group>
+						<Sidebar.Group label="Storage" collapsible bind:open={consoleView.storageOpen}>
+							{#snippet badge()}
+								<CountBadge count={2} tone="danger" />
+								<span class="visually-hidden">2 backups failed</span>
+							{/snippet}
+							{@render consoleRows(consolePages.storage)}
+						</Sidebar.Group>
+						<Sidebar.Group label="Admin" collapsible bind:open={consoleView.adminOpen}>
+							{#snippet badge()}
+								<CountDot tone="danger" />
+								<span class="visually-hidden">1 host down</span>
+							{/snippet}
+							{@render consoleRows(consolePages.admin)}
+						</Sidebar.Group>
+					</Sidebar.Content>
+
+					<Sidebar.Footer>
+						{@render consoleRows(consolePages.footer)}
+						<Sidebar.Menu>
+							<Sidebar.Item>
+								<DropdownMenu.Root>
+									<DropdownMenu.Trigger>
+										{#snippet child({ props })}
+											<Sidebar.Button {...props} tooltip="Ada Park">
+												{#snippet icon()}
+													<Avatar name="Ada Park" size="xs" decorative />
+												{/snippet}
+												<ListRowContent size="sm" title="Ada Park" description="Admin" />
+												{#snippet badge()}<Icon icon={iconUpdown} />{/snippet}
+											</Sidebar.Button>
+										{/snippet}
+									</DropdownMenu.Trigger>
+									<DropdownMenu.Content side="top" align="start">
+										<DropdownMenu.Item onSelect={() => (consoleView.active = 'account')}>
+											Account
+										</DropdownMenu.Item>
+										<DropdownMenu.Item onSelect={() => (consoleView.active = 'keys')}>
+											API keys
+										</DropdownMenu.Item>
+										<DropdownMenu.Separator />
+										<DropdownMenu.Item onSelect={() => (consoleView.active = 'overview')}>
+											Sign out
+										</DropdownMenu.Item>
+									</DropdownMenu.Content>
+								</DropdownMenu.Root>
+							</Sidebar.Item>
+						</Sidebar.Menu>
+					</Sidebar.Footer>
+				</Sidebar.Panel>
+
+				<Sidebar.Inset>
+					<div class="bar">
+						<Sidebar.Trigger />
+						<h3>{titles[consoleView.active]}</h3>
+					</div>
+					<main class="page">
+						<p class="lead">2 backups failed overnight and db-02 has not answered since 03:10.</p>
+						<ul class="links">
+							<li><a href="#backups">Open the failed backups</a></li>
+							<li><a href="#hosts">Check db-02</a></li>
+						</ul>
+					</main>
+				</Sidebar.Inset>
+			</Sidebar.Root>
+		</div>
+	</Example>
 </ComponentPage>
 
 <style>
@@ -326,6 +506,40 @@
 		overflow: hidden;
 		border-radius: var(--palta-radius-lg);
 		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
+	}
+
+	/* With Storage closed and Admin open, the rows run 8px past the end of the content. */
+	.frame.console {
+		block-size: 33.25rem;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.lead {
+		margin: 0;
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.links {
+		display: grid;
+		gap: var(--palta-space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+	}
+
+	.links a {
+		color: var(--palta-color-content-primary);
 	}
 
 	.frame.narrow {
