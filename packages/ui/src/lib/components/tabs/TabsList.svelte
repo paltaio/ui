@@ -106,19 +106,22 @@ horizontal `line` or `glide` list sits in a bar that also holds its `end` conten
 	});
 
 	/**
-	 * Moves the indicator at once when the list, a trigger, or the glide's track changes size: a
-	 * resized container, a font that loads, or a label that changes. Bindings measure size only; the
-	 * indicator also needs each trigger's offset in the list, so one observer watches all of them.
-	 * The observer also reports each element once as it starts, and after that only an element whose
-	 * size changed. A report that leaves the selected trigger's box and the track's size as they
-	 * were is left alone, so it does not cut short a slide that has begun.
+	 * Moves the indicator at once and brings the selected tab into view, clear of the edge fade, when
+	 * the list, a trigger, or the scroll area changes size: a resized container, a font that loads, or
+	 * a label or a count that changes. Bindings measure size only; the indicator also needs each
+	 * trigger's offset in the list, so one observer watches all of them. The observer also reports
+	 * each element once as it starts, and after that only an element whose size changed. A report
+	 * that leaves the selected trigger's box and the scroll area's size as they were is left alone, so
+	 * it does not cut short a slide that has begun; the first report still brings the selected tab of
+	 * a `line` list into view.
 	 */
 	function observe(list: HTMLElement) {
 		const viewport = root.viewport;
 		let first = true;
 		const observer = new ResizeObserver((entries) => {
-			const resized = !first && entries.some((entry) => entry.target === viewport);
+			const starting = first;
 			first = false;
+			const resized = !starting && entries.some((entry) => entry.target === viewport);
 			const node = root.selectedTrigger;
 			const now = node && boxOf(node);
 			const held =
@@ -128,10 +131,15 @@ horizontal `line` or `glide` list sits in a bar that also holds its `end` conten
 				now.y === box.y &&
 				now.width === box.width &&
 				now.height === box.height;
-			if (held && !resized) return;
+			if (held && !resized) {
+				// The first report carries the size at mount, which can differ from the size the
+				// selection revealed the tab at.
+				if (starting && node && variant !== 'glide') root.reveal(node, false);
+				return;
+			}
 			place(false);
-			// A slide under way goes on to the new middle; otherwise the track moves at once.
-			if (variant === 'glide' && node) glide.center(node, glide.sliding);
+			// A glide row keeps a slide under way going to the new middle.
+			if (node) root.reveal(node, variant === 'glide' && glide.sliding);
 		});
 		observer.observe(list);
 		if (viewport) observer.observe(viewport);

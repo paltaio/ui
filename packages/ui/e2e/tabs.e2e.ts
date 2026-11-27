@@ -5,19 +5,10 @@ import { example, open } from './gallery.js';
 import { boxes, center, rect, sameBox, within, type Box, type Point } from './geometry.js';
 import { click, outerScroll, press, record, type Frame } from './motion.js';
 import { Finger } from './pointer.js';
+import { countMarkOf, labeled, tab, tablist, viewportOf } from './tabs.js';
 import { pixels, tokenColor, tokenDuration } from './tokens.js';
 
-const tablist = (page: Page, name: string) => page.getByRole('tablist', { name, exact: true });
-const tab = (list: Locator, name: string) => list.getByRole('tab', { name, exact: true });
 const indicatorOf = (list: Locator) => list.locator('[data-slot="tabs-indicator"]');
-/** The tab whose name starts with `label`, as a tab with a count or a dot is named. */
-const labeled = (list: Locator, label: string) =>
-	list.getByRole('tab', { name: new RegExp(`^${label}\\b`) });
-/** The count or the dot after the label of a tab. */
-const countMarkOf = (target: Locator, part: 'count-badge' | 'count-dot') =>
-	target.locator(`[data-slot="tabs-mark"] [data-slot="${part}"]`);
-const viewportOf = (list: Locator) =>
-	list.locator('xpath=ancestor::*[@data-slot="scroll-area-viewport"][1]');
 
 /**
  * The box the indicator draws, in viewport pixels. The glide pill is clipped out of a wider
@@ -347,54 +338,6 @@ test.describe('indicator', () => {
 			expect(lineUnder(await indicatorBox(panel), files)).toBe(true);
 		}
 	);
-});
-
-test.describe('scrolling line list', () => {
-	test('keys and clicks scroll the reached tab into view; the page stays put', async ({ page }) => {
-		const hosts = tablist(page, 'Hosts');
-		const viewport = viewportOf(hosts);
-		await tab(hosts, 'web-01').click();
-		const pageScroll = () => outerScroll(hosts, 1);
-		const scroll = await pageScroll();
-		const inView = async (name: string) => {
-			const v = await rect(viewport);
-			const t = await rect(tab(hosts, name));
-			return t.x >= v.x - 0.5 && t.x + t.width <= v.x + v.width + 0.5;
-		};
-
-		await page.keyboard.press('End');
-		await expect(tab(hosts, 'edge-02')).toHaveAttribute('aria-selected', 'true');
-		await expect.poll(() => inView('edge-02')).toBe(true);
-		await page.keyboard.press('Home');
-		await expect.poll(() => inView('web-01')).toBe(true);
-		expect(await pageScroll()).toEqual(scroll);
-
-		// api-02 is cut by the edge: click its visible part, where the pointer sees it.
-		const v = await rect(viewport);
-		const api = await rect(tab(hosts, 'api-02'));
-		expect(api.x + api.width).toBeGreaterThan(v.x + v.width);
-		await page.mouse.click((api.x + v.x + v.width) / 2, api.y + api.height / 2);
-		await expect(tab(hosts, 'api-02')).toHaveAttribute('aria-selected', 'true');
-		await expect.poll(() => inView('api-02')).toBe(true);
-		expect(await pageScroll()).toEqual(scroll);
-	});
-
-	test('the scrollbar is 8px tall and below the labels', async ({ page }) => {
-		const hosts = tablist(page, 'Hosts');
-		const bar = page
-			.locator('[data-slot="scroll-area"]')
-			.filter({ has: hosts })
-			.locator('[data-slot="scroll-area-scrollbar"]');
-		const b = await rect(bar);
-		expect(b.height).toBe(8);
-		const thumb = await rect(bar.locator('[data-slot="scroll-area-thumb"]'));
-		const textBottom = await tab(hosts, 'web-01').evaluate((el) => {
-			const range = document.createRange();
-			range.selectNodeContents(el);
-			return range.getBoundingClientRect().bottom;
-		});
-		expect(thumb.y).toBeGreaterThanOrEqual(textBottom - 0.5);
-	});
 });
 
 test.describe('sizes', () => {

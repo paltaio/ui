@@ -7,6 +7,13 @@ export const tab = (name: string) =>
 	page.getByRole('tab', { name: new RegExp(`^${literal(name)}(?: ?,.*)?$`) });
 
 export const list = () => page.getByRole('tablist');
+
+/** The viewport of the scroll area around the tab list. */
+export function listViewport() {
+	const node = list().element().closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
+	if (!node) throw new Error('the list does not scroll');
+	return node;
+}
 export const state = () => page.getByTestId('state');
 
 export function indicator() {

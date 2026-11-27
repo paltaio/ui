@@ -9,6 +9,7 @@ import {
 	expectUnder,
 	indicator,
 	list,
+	listViewport,
 	offset,
 	rect,
 	state,
@@ -123,12 +124,6 @@ function on(name: string) {
 	return { start: at, end: at + size };
 }
 
-function viewport() {
-	const node = list().element().closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
-	if (!node) throw new Error('the glide does not scroll');
-	return node;
-}
-
 /** The scroll position of the track along the axis of the list. */
 const scrolled = (node: HTMLElement) => (vertical() ? node.scrollTop : node.scrollLeft);
 const range = (node: HTMLElement) =>
@@ -136,7 +131,7 @@ const range = (node: HTMLElement) =>
 
 /** How far the middle of the tab is from the middle of the track. */
 function offCenter(name: string) {
-	const track = rect(viewport());
+	const track = rect(listViewport());
 	const target = rect(tab(name).element());
 	return vertical()
 		? Math.abs(target.top + target.height / 2 - (track.top + track.height / 2))
@@ -175,7 +170,7 @@ async function at(animations: Animation[], time: number) {
 function edgeTab(toward: 'start' | 'end') {
 	const sides = (box: DOMRect) =>
 		vertical() ? { low: box.top, high: box.bottom } : { low: box.left, high: box.right };
-	const track = sides(rect(viewport()));
+	const track = sides(rect(listViewport()));
 	const showing = (page.getByRole('tab').elements() as HTMLElement[]).filter((element) => {
 		const box = sides(rect(element));
 		return Math.min(box.high, track.high) - Math.max(box.low, track.low) >= 6;
@@ -245,7 +240,7 @@ for (const { axis, props, next } of axes) {
 	test(`the ${axis} glide centers the selected tab and clamps at its ends, in both directions`, async () => {
 		for (const dir of ['ltr', 'rtl'] as const) {
 			const { rerender, unmount } = await renderGlide({ ...props, dir, value: 'host-01' });
-			const node = viewport();
+			const node = listViewport();
 			// A right-to-left row scrolls toward negative offsets.
 			const position = () => Math.abs(scrolled(node));
 			const max = range(node);
@@ -269,7 +264,7 @@ for (const { axis, props, next } of axes) {
 
 	test(`the ${axis} glide ends fade only while the tabs go on past them, and change during the slide`, async () => {
 		const { rerender } = await renderGlide({ ...props, value: 'host-01', duration: 1000 });
-		const node = viewport();
+		const node = listViewport();
 		const area = node.parentElement as HTMLElement;
 		const letter = vertical() ? 'y' : 'x';
 		const fade = (edge: 'start' | 'end') =>
@@ -360,7 +355,7 @@ for (const { axis, props, next } of axes) {
 	for (const method of axis === 'vertical' ? (['keyboard'] as const) : methods) {
 		test(`${method} switches in a row slide the ${axis} glide with no jump`, async () => {
 			await renderGlide({ ...props, value: 'host-01', duration: 220 });
-			const node = viewport();
+			const node = listViewport();
 			if (method === 'keyboard') await tabIn();
 			let slides = 0;
 			for (const [index, toward] of (['end', 'start', 'end', 'start'] as const).entries()) {
@@ -433,7 +428,7 @@ for (const { axis, props } of axes.slice(0, 1)) {
 	test(`a change mid-slide continues the ${axis} pill and slide from where they are`, async () => {
 		// Slow enough that the moment between reading the slide and changing it moves nothing.
 		const { rerender } = await renderGlide({ ...props, value: 'host-01', duration: 30000 });
-		const node = viewport();
+		const node = listViewport();
 		const rest = pill();
 		const goal = on('host-05');
 
@@ -560,7 +555,7 @@ test('a tab added and selected in one handler slides the line, and the glide pil
 	seek(await running(), 0.5);
 	expect(left()).toBeGreaterThan(from + 1);
 	expect(left()).toBeLessThan(rect(tab('Terminal 2').element()).left - 1);
-	expect(range(viewport())).toBe(0);
+	expect(range(listViewport())).toBe(0);
 	await line.unmount();
 
 	// The tabs fit before the add and the new one does not, so the row has somewhere to slide.
@@ -583,7 +578,7 @@ test('a tab added and selected in one handler slides the line, and the glide pil
 	await glide.rerender({ width: `${natural + rect(tab('Terminal 1').element()).width / 2}px` });
 	await frame();
 	await frame();
-	expect(range(viewport())).toBe(0);
+	expect(range(listViewport())).toBe(0);
 
 	await add.click();
 	await expect.element(tab('Terminal 2')).toHaveAttribute('aria-selected', 'true');

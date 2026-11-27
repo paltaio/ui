@@ -7,6 +7,7 @@
 	import CountsExample from './CountsExample.svelte';
 	import EmptyTabsExample from './EmptyTabsExample.svelte';
 	import GlideExample from './GlideExample.svelte';
+	import NarrowListExample from './NarrowListExample.svelte';
 	import Panel from './Panel.svelte';
 	import PanelExample from './PanelExample.svelte';
 	import SettingsExample from './SettingsExample.svelte';
@@ -105,6 +106,10 @@
 					{/each}
 				</Tabs.Root>
 			</Panel>
+		</Example>
+
+		<Example title="Selected tab in a narrow list">
+			<NarrowListExample />
 		</Example>
 
 		<Example title="Disabled tab">

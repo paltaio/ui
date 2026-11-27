@@ -307,45 +307,6 @@ test('prefers-reduced-motion makes a set duration 0', async () => {
 	expect(transitions()).toEqual([]);
 });
 
-test('overflowing tabs scroll so the tab the keyboard reaches is in view, clear of the fades', async () => {
-	const { rerender } = await render(TabsHarness, { many: true, value: 'host-01' });
-	const viewport = list().element().closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
-	if (!viewport) throw new Error('the list does not scroll');
-	expect(viewport.scrollWidth).toBeGreaterThan(viewport.clientWidth);
-	const fade = parseFloat(getComputedStyle(viewport).scrollPaddingInlineEnd);
-	expect(fade).toBeGreaterThan(0);
-
-	/** Inside the viewport, and clear of the fade at each edge with more content beyond it. */
-	const inView = (name: string) => {
-		const box = rect(viewport);
-		const target = rect(tab(name).element());
-		const max = viewport.scrollWidth - viewport.clientWidth;
-		const start = viewport.scrollLeft < 1 ? 0 : fade;
-		const end = viewport.scrollLeft > max - 1 ? 0 : fade;
-		return target.left >= box.left + start - 1 && target.right <= box.right - end + 1;
-	};
-
-	// The viewport stays out of the tab order; the tab list has one tab stop.
-	await tabIn();
-	await expect.element(tab('host-01')).toHaveFocus();
-	expect(inView('host-06')).toBe(false);
-
-	await userEvent.keyboard('{End}');
-	await expect.element(tab('host-12')).toHaveFocus();
-	await expect.poll(() => inView('host-12')).toBe(true);
-	for (const name of ['host-11', 'host-10', 'host-09', 'host-08', 'host-07', 'host-06']) {
-		await userEvent.keyboard('{ArrowLeft}');
-		await expect.element(tab(name)).toHaveFocus();
-		await expect.poll(() => inView(name)).toBe(true);
-	}
-	await userEvent.keyboard('{Home}');
-	await expect.poll(() => viewport.scrollLeft).toBe(0);
-
-	await rerender({ value: 'host-09' });
-	await expect.poll(() => inView('host-09')).toBe(true);
-	expect(document.scrollingElement?.scrollTop).toBe(0);
-});
-
 test('a Button from the child snippet is a tab', async () => {
 	await render(TabsHarness, { button: true });
 	const terminal = tab('Terminal');

@@ -141,6 +141,15 @@
 		--palta-scroll-area-size: var(--palta-space-2);
 	}
 
+	/*
+	 * In a line list without closable tabs, the fades reach 12px past the widest padding between two
+	 * tabs, so part of a tab always lies under a faded edge. The selector outranks the ScrollArea's
+	 * default fade whichever stylesheet loads first.
+	 */
+	.palta-scroll-area.palta-tabs-scroll:not(.palta-tabs-track):not(:has([data-closable])) {
+		--palta-scroll-area-fade: calc(3 * var(--palta-space-3));
+	}
+
 	.palta-tabs-scroll[data-orientation='horizontal'] {
 		inline-size: 100%;
 	}
