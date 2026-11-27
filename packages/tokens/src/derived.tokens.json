@@ -20,11 +20,19 @@
 			"$extensions": { "me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.16 } }
 		},
 		"control-edge": {
-			"$description": "Edge of a field at rest.",
-			"$value": "{color.handle}"
+			"$description": "Edge of a field or a switch track at rest.",
+			"$value": "{color.border.default}"
 		},
 		"control-edge-hover": {
 			"$description": "Edge of a field under a hovering pointer.",
+			"$value": "{color.border.strong}"
+		},
+		"choice-edge": {
+			"$description": "Edge of an unchecked Checkbox or radio at rest.",
+			"$value": "{color.handle}"
+		},
+		"choice-edge-hover": {
+			"$description": "Edge of an unchecked Checkbox or radio under a hovering pointer.",
 			"$value": "{color.handle-hover}"
 		},
 		"action": { "$value": "{color.accent}" },

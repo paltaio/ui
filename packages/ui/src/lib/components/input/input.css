@@ -2,8 +2,8 @@
 
 /*
  * The box shared by the form controls listed in the first rule: a fill and a 1px border in the edge
- * color. --palta-input-edge is that color, set by hover, invalid, read-only and checked. A disabled
- * box sets border-color itself, so no checked rule can outrank it.
+ * color. --palta-input-edge is that color, set by a Checkbox or radio, hover, invalid, read-only
+ * and checked. A disabled box sets border-color itself, so no checked rule can outrank it.
  */
 @layer palta.components {
 	.palta-input,
@@ -24,6 +24,12 @@
 		transition-property: color, background-color, border-color, box-shadow;
 		transition-duration: var(--palta-duration-hover);
 		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	/* An unchecked Checkbox or radio is marked by its edge alone. */
+	.palta-checkbox,
+	.palta-radio {
+		--palta-input-edge: var(--palta-color-choice-edge);
 	}
 
 	.palta-input {
@@ -206,16 +212,13 @@
 
 	/* Touch screens keep :hover after a tap, so hover needs a hovering pointer. */
 	@media (hover: hover) {
-		:is(
-			.palta-input,
-			.palta-textarea,
-			.palta-select,
-			.palta-checkbox,
-			.palta-radio,
-			.palta-switch-input
-		):hover,
+		:is(.palta-input, .palta-textarea, .palta-select, .palta-switch-input):hover,
 		.palta-editable-text[data-state='editing']:hover {
 			--palta-input-edge: var(--palta-color-control-edge-hover);
+		}
+
+		:is(.palta-checkbox, .palta-radio):hover {
+			--palta-input-edge: var(--palta-color-choice-edge-hover);
 		}
 	}
 

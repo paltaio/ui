@@ -206,14 +206,15 @@ const settleEdge = (node: Element) => Promise.all(transitions(node).map((a) => a
 const hoverTarget = (kind: keyof typeof edgeOf) =>
 	kind === 'code-input' ? edgeNode(kind).parentElement! : edgeNode(kind);
 
-test('at rest an Input, a Textarea and a native select have the control fill and a 1px border, and every field box has the control edge', async () => {
+test('at rest an Input, a Textarea and a native select have the control fill and a 1px border, an unchecked Checkbox and radio have the choice edge, and every other field box has the control edge', async () => {
 	await render(EdgesHarness);
 
 	for (const kind of Object.keys(edgeOf) as (keyof typeof edgeOf)[]) {
 		const node = edgeNode(kind);
 		await userEvent.unhover(node);
 		await settleEdge(node);
-		const color = resolve('var(--palta-color-control-edge)', node);
+		const token = kind === 'checkbox' || kind === 'radio' ? 'choice-edge' : 'control-edge';
+		const color = resolve(`var(--palta-color-${token})`, node);
 		// The triggers draw their edge as an inset shadow.
 		if (kind === 'select-trigger' || kind === 'date-picker') {
 			expect(getComputedStyle(node).boxShadow, kind).toContain(color);
@@ -225,6 +226,21 @@ test('at rest an Input, a Textarea and a native select have the control fill and
 		expect(style.borderTopWidth, kind).toBe('1px');
 		expect(style.backgroundColor, kind).toBe(resolve('var(--palta-color-control-fill)', node));
 		expect(style.boxShadow, kind).toBe(computed('box-shadow', 'var(--palta-shadow-field)', node));
+	}
+});
+
+test('hover turns the edge of an unchecked Checkbox and radio to the choice hover edge', async (context) => {
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(EdgesHarness);
+
+	for (const kind of ['checkbox', 'radio'] as const) {
+		const node = edgeNode(kind);
+		await userEvent.hover(node);
+		expect(node.matches(':hover'), kind).toBe(true);
+		await settleEdge(node);
+		expect(getComputedStyle(node).borderTopColor, kind).toBe(
+			resolve('var(--palta-color-choice-edge-hover)', node)
+		);
 	}
 });
 

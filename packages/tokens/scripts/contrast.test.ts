@@ -278,31 +278,53 @@ describe('contrast', () => {
 	const fieldEdge = (color: (path: string) => Color, edge: string, backdrop: Rgb) =>
 		ratio(over(color(edge), over(color('color.control-fill'), backdrop)), backdrop);
 
-	test('the rest edge of a field is at least 3:1 against every surface and the panel', () => {
+	// An unchecked Checkbox or radio is marked by its edge alone.
+	test('the rest edge of an unchecked Checkbox or radio is at least 3:1 against every surface and the panel', () => {
 		const failures = below(3, (color) =>
 			fills(color).map(({ name, backdrop }) => ({
-				label: `color.control-edge over color.control-fill on ${name}`,
-				ratio: fieldEdge(color, 'color.control-edge', backdrop)
+				label: `color.choice-edge over color.control-fill on ${name}`,
+				ratio: fieldEdge(color, 'color.choice-edge', backdrop)
 			}))
 		);
 		expect(failures).toEqual([]);
 	});
 
-	test('the hover edge of a field is stronger than its rest edge on every surface and the panel', () => {
+	test('the hover edge of a field and of a Checkbox or radio is stronger than its rest edge on every surface and the panel', () => {
 		const weaker: string[] = [];
 		for (const { input, tokens } of json.permutations) {
 			const color = colors(tokens);
-			for (const { name, backdrop } of fills(color)) {
-				const rest = fieldEdge(color, 'color.control-edge', backdrop);
-				const hover = fieldEdge(color, 'color.control-edge-hover', backdrop);
-				if (hover <= rest) {
-					weaker.push(
-						`${input.theme} ${input.accent}: on ${name} hover is ${hover.toFixed(2)}:1, rest ${rest.toFixed(2)}:1`
-					);
+			for (const edge of ['color.control-edge', 'color.choice-edge']) {
+				for (const { name, backdrop } of fills(color)) {
+					const rest = fieldEdge(color, edge, backdrop);
+					const hover = fieldEdge(color, `${edge}-hover`, backdrop);
+					if (hover <= rest) {
+						weaker.push(
+							`${input.theme} ${input.accent}: ${edge} on ${name} is ${hover.toFixed(2)}:1 on hover, ${rest.toFixed(2)}:1 at rest`
+						);
+					}
 				}
 			}
 		}
 		expect(weaker).toEqual([]);
+	});
+
+	// A field is marked by its fill, its label and its value; its edge is a hairline.
+	test('the rest and hover edges of a field are under 2:1 against every surface and the panel', () => {
+		const strong: string[] = [];
+		for (const { input, tokens } of json.permutations) {
+			const color = colors(tokens);
+			for (const edge of ['color.control-edge', 'color.control-edge-hover']) {
+				for (const { name, backdrop } of fills(color)) {
+					const value = fieldEdge(color, edge, backdrop);
+					if (value >= 2) {
+						strong.push(
+							`${input.theme} ${input.accent}: ${edge} over color.control-fill on ${name} is ${value.toFixed(2)}:1`
+						);
+					}
+				}
+			}
+		}
+		expect(strong).toEqual([]);
 	});
 
 	// A row draws the ring inside itself, over its fill.
