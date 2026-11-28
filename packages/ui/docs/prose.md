@@ -81,6 +81,8 @@ A table or `pre` whose content overflows is in the tab order, so the keyboard ca
 
 Headings keep their level from the markdown. In a chat transcript, start the answer's headings below the level of the transcript's own headings when the renderer allows it.
 
+In forced colors inline code and a bare `pre` have a `CanvasText` edge, and an `hr` is a `CanvasText` line.
+
 ## Styling hooks
 
 - `data-slot="prose"` and `data-size` on the root.

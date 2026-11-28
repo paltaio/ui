@@ -302,6 +302,8 @@ Outside a composer, a label with a safe `href` is a link named by its text, and 
 
 Inside a composer, the label is a `role="img"` named by its description, its text, and its upload state ("File notes.txt, uploading"), and its menu button sits beside the image and takes no tab stop. A link label is not followed on click.
 
+In forced colors a label has a `CanvasText` edge, its upload progress is `CanvasText`, and a hovered or open menu button a `Highlight` line inside its box.
+
 ## LabelText
 
 | Prop    | Type                    | Default | Notes                                                           |
@@ -345,6 +347,8 @@ Keys that confirm or cancel an input method composition are left to the input me
 ## Accessibility
 
 The text is a `role="textbox"` with `aria-multiline="true"`, `aria-autocomplete="list"` and `aria-haspopup="listbox"`, named by `label` or `aria-labelledby`. While the picker shows, `aria-controls` points at it and `aria-activedescendant` at the highlighted option, and focus stays in the text. The root's status region reads "{name} selected" when the arrow keys select a label, with ". Shift+F10 for actions" when it has a menu, and the `Composer.Empty` text once when the options run out. Sending is for your app to announce, for example through a `MessageScroller` status.
+
+In forced colors a hovered field's edge is `Highlight`, the placeholder is `GrayText`, and a disabled composer's text and edge, and the labels in it, are `GrayText`.
 
 ## Styling hooks
 

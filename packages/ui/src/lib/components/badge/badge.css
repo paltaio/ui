@@ -230,4 +230,12 @@
 			outline-offset: -1px;
 		}
 	}
+
+	/* A hovered badge link draws a Highlight line in place of the hover fill. */
+	@media (forced-colors: active) and (hover: hover) {
+		a.palta-badge:hover:not(:focus-visible) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
 }

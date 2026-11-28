@@ -184,6 +184,8 @@ Each section is a group named "Input", "Output", or "Error". The show-all button
 
 The reason field has a visible label that is also its name. A denied call's trigger reads "Denied" and is described by its reason.
 
+In forced colors the call has a `CanvasText` edge and a hovered trigger a `Highlight` line inside its box.
+
 ## Styling hooks
 
 - Root: `data-slot="tool-call"`, `data-status`, `data-state` (`open` or `closed`), and `data-entering` while it fades in, in a `MessageScroller` with `motion`.

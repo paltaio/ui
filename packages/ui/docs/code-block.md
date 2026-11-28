@@ -72,6 +72,8 @@ While the code overflows the `<pre>`, the `<pre>` is in the tab order with `role
 
 The copy button is named by the `copy` message ("Copy") and announces the result; see `CopyButton`.
 
+In forced colors the block has a `CanvasText` edge.
+
 ## Styling hooks
 
 - `data-slot` on each part: `code-block`, `code-block-header`, `code-block-language`, `code-block-pre`, `code-block-code`, and `copy-button` on the button.

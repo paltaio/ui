@@ -70,6 +70,8 @@ A decorative separator has no role, so assistive technology skips it. Leave it d
 
 With `decorative={false}` it has `role="separator"`, and screen readers announce it between the content before and after it. A vertical one also gets `aria-orientation="vertical"`. It is not focusable and takes no keyboard input.
 
+In forced colors the line is `CanvasText`.
+
 ## Styling hooks
 
 `data-slot="separator"` and `data-orientation`. The line is the element's background, `--palta-color-border-subtle` by default.

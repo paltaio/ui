@@ -2,6 +2,7 @@ import axe from 'axe-core';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { forcedColors } from '../style.test.utils.js';
 import Separator from './Separator.svelte';
 import SeparatorHarness from './SeparatorHarness.test.svelte';
 
@@ -83,4 +84,13 @@ test('has no axe violations, in a button group included', async () => {
 
 	expect(results.violations).toEqual([]);
 	expect(page.getByRole('separator').all()).toHaveLength(4);
+});
+
+test('in forced colors the line is CanvasText', async (context) => {
+	const system = await forcedColors(context);
+	const { container } = await render(Separator);
+	const separator = container.querySelector('[data-slot="separator"]');
+	if (!separator) throw new Error('no separator');
+
+	expect(getComputedStyle(separator).backgroundColor).toBe(system('CanvasText'));
 });

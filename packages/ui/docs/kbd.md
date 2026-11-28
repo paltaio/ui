@@ -36,4 +36,6 @@ With `hotkey`, `Kbd` shows the keys of a [hotkey](hotkeys.md) definition, or of 
 <Kbd hotkey={search} />
 ```
 
+In forced colors each cap has an edge in its text color: `CanvasText`, or `HighlightText` in a highlighted menu item.
+
 Styling hooks: `data-slot="kbd"`; with `hotkey`, `data-slot="kbd-key"` on each cap.

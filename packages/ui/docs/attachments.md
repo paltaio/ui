@@ -175,6 +175,8 @@ The remove and retry buttons are named with the file, from the `removeFile` and 
 
 Name an icon-only `FileTrigger` with `aria-label`. Drag and drop has a keyboard path through the `FileTrigger` and through paste, so keep a `FileTrigger` next to every `DropZone`.
 
+In forced colors an attachment chip has a `CanvasText` edge, its upload progress is `CanvasText`, and a hovered button in it has a `Highlight` line inside its box.
+
 ## Styling hooks
 
 - `DropZone`: `data-slot="drop-zone"`, `data-dragging` while files are over it, `data-disabled`. The overlay has `data-slot="drop-zone-overlay"` and takes the zone's `border-radius`.

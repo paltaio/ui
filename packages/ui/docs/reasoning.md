@@ -99,6 +99,8 @@ The trigger is a button with `aria-expanded` and `aria-controls`, following the 
 
 No part is a live region or sets `aria-busy`, so streamed text is not read as it arrives. Closed content is out of the accessibility tree and the tab order. Links and controls in open content follow the trigger in the tab order.
 
+In forced colors a hovered trigger has a `Highlight` line inside its box.
+
 ## Styling hooks
 
 - Root: `data-slot="reasoning"`, `data-state` (`open` or `closed`), `data-streaming` while streaming, and `data-entering` while it fades in, in a `MessageScroller` with `motion`.

@@ -55,6 +55,8 @@ The icon is hidden from assistive technology, and `tone` changes the icon's colo
 
 A marker is not announced when it appears. When it carries news, such as a lost connection, also announce it through the `status` of a `MessageScroller`.
 
+In forced colors a divider's lines are `CanvasText`.
+
 ## Styling hooks
 
 - Root: `data-slot="marker"`, `data-variant`, `data-tone`, and `data-entering` while it fades in, in a `MessageScroller` with `motion`. The text is at the caption size in `--palta-color-content-secondary`.

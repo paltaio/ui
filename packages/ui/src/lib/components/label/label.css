@@ -176,4 +176,31 @@
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
+
+	/*
+	 * Forced colors drop the fills and the shadow edge: the label draws an outline, the bar is
+	 * CanvasText, and a hovered or open menu button draws a Highlight line.
+	 */
+	@media (forced-colors: active) {
+		.palta-label {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		.palta-label-bar {
+			background-color: CanvasText;
+		}
+
+		.palta-label-more[data-state='open'] {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-label-more:hover:not(:focus-visible) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
 }

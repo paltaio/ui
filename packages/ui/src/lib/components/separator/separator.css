@@ -14,4 +14,11 @@
 	.palta-separator[data-orientation='vertical'] {
 		inline-size: 1px;
 	}
+
+	/* Forced colors paint the line's fill as Canvas. */
+	@media (forced-colors: active) {
+		.palta-separator {
+			background-color: CanvasText;
+		}
+	}
 }

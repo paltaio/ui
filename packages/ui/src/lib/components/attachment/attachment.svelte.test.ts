@@ -1,7 +1,8 @@
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
-import { commands, page } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
+import { forcedColors, line, lines, outline } from '../style.test.utils.js';
 import { iconArchive, iconBinary, iconEntry, iconMarkdown, iconScript } from '../../icons/index.js';
 import { markup } from '../shared.test.utils.js';
 import Attachment from './Attachment.svelte';
@@ -176,4 +177,28 @@ test('the indeterminate bar sweeps, and rests under reduced motion', async () =>
 
 test('every case has no axe violations, contrast included, in every theme', async () => {
 	await expectNoAxe(AttachmentCases, [{}], { contrast: true });
+});
+
+test('in forced colors a chip has a 1px CanvasText edge inside its box, and its upload progress is CanvasText', async (context) => {
+	const system = await forcedColors(context);
+	await render(Attachment, {
+		name: 'archive.zip',
+		status: 'uploading',
+		progress: 0.42
+	});
+	const bar = chip().querySelector('.palta-attachment-bar')!;
+
+	expect(outline(chip())).toEqual(line(system('CanvasText')));
+	expect(getComputedStyle(bar).backgroundColor).toBe(system('CanvasText'));
+});
+
+test('in forced colors a hovered button in a chip has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(Attachment, { name: 'notes.md', onRemove: () => {} });
+	const remove = page.getByRole('button', { name: 'Remove notes.md', exact: true });
+
+	await userEvent.hover(remove);
+	expect(remove.element().matches(':hover')).toBe(true);
+	expect(lines(remove.element())).toContainEqual(line(system('Highlight')));
 });

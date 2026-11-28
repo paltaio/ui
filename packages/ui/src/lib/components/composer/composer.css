@@ -54,6 +54,13 @@
 		}
 	}
 
+	/* A hovered field turns its edge Highlight; the disabled rule below comes later and wins. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-composer-input:hover {
+			border-color: Highlight;
+		}
+	}
+
 	.palta-composer-input:has(> .palta-composer-editable:focus-visible) {
 		outline: var(--palta-focus-width) solid var(--palta-color-focus);
 		outline-offset: var(--palta-focus-offset);
@@ -66,6 +73,26 @@
 		box-shadow: none;
 		color: var(--palta-color-content-secondary);
 		cursor: default;
+	}
+
+	/*
+	 * The composer is not a native disabled control, so forced colors would paint its text as
+	 * enabled. A label in it takes the same GrayText.
+	 */
+	@media (forced-colors: active) {
+		[data-disabled] .palta-composer-input {
+			color: GrayText;
+		}
+
+		[data-disabled] .palta-composer-input .palta-label {
+			outline-color: GrayText;
+			color: GrayText;
+		}
+
+		/* `[data-placeholder]` outweighs the placeholder rule below, which comes later. */
+		[data-empty] .palta-composer-editable > p[data-placeholder]::before {
+			color: GrayText;
+		}
 	}
 
 	/* iOS zooms into focused text smaller than 16px. */

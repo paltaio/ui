@@ -203,4 +203,24 @@
 			translate: 250%;
 		}
 	}
+
+	/* Forced colors drop the chip's fill and shadow edge, and paint the bar's fill as Canvas. */
+	@media (forced-colors: active) {
+		.palta-attachment {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		.palta-attachment-bar {
+			background-color: CanvasText;
+		}
+	}
+
+	/* A hovered button in the chip draws a Highlight line in place of the hover fill. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-attachment-action:hover:not(:focus-visible) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
 }

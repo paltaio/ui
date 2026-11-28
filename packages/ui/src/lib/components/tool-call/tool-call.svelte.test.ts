@@ -3,7 +3,16 @@ import { commands, page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { slot } from '../shared.test.utils.js';
-import { computed, near, rect, resolve } from '../style.test.utils.js';
+import {
+	computed,
+	forcedColors,
+	line,
+	lines,
+	near,
+	outline,
+	rect,
+	resolve
+} from '../style.test.utils.js';
 import ToolCallHarness from './ToolCallHarness.test.svelte';
 
 const statuses = [
@@ -626,4 +635,21 @@ test('inline, the field shows before Deny, and Deny and Enter in the field deny 
 	await userEvent.keyboard('Run it in a copy');
 	await deny().click();
 	expect(onDeny).toHaveBeenCalledExactlyOnceWith('Run it in a copy', expect.any(Event));
+});
+
+test('in forced colors a tool call has a 1px CanvasText edge inside its box', async (context) => {
+	const system = await forcedColors(context);
+	await render(ToolCallHarness);
+
+	expect(outline(root().element())).toEqual(line(system('CanvasText')));
+});
+
+test('in forced colors a hovered trigger has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(ToolCallHarness);
+
+	await userEvent.hover(trigger());
+	expect(trigger().element().matches(':hover')).toBe(true);
+	expect(lines(trigger().element())).toContainEqual(line(system('Highlight')));
 });

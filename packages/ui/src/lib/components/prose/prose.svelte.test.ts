@@ -5,6 +5,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frame } from '../shared.test.utils.js';
+import { forcedColors, line, outline } from '../style.test.utils.js';
 import Prose from './Prose.svelte';
 import ProseHarness from './ProseHarness.test.svelte';
 import ProseStreamHarness from './ProseStreamHarness.test.svelte';
@@ -328,4 +329,27 @@ test('has no axe violations in every theme and size', async () => {
 			await unmount();
 		}
 	}
+});
+
+test('in forced colors inline code has a 1px CanvasText edge inside its box', async (context) => {
+	const system = await forcedColors(context);
+	await render(ProseHarness);
+	const code = element('prose').querySelector(':not(pre) > code') as HTMLElement;
+
+	expect(outline(code)).toEqual(line(system('CanvasText')));
+});
+
+test('in forced colors a rule is a CanvasText line', async (context) => {
+	const system = await forcedColors(context);
+	await render(ProseHarness);
+	const rule = element('prose').querySelector('hr') as HTMLElement;
+
+	expect(getComputedStyle(rule).backgroundColor).toBe(system('CanvasText'));
+});
+
+test('in forced colors a bare pre has a 1px CanvasText edge inside its box', async (context) => {
+	const system = await forcedColors(context);
+	await render(ProseHarness);
+
+	expect(outline(element('bare-pre'))).toEqual(line(system('CanvasText')));
 });

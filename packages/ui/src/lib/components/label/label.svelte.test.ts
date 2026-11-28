@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { iconAttach } from '../../icons/index.js';
 import type { ComposerValue, LabelValue } from '../../index.js';
 import { tab } from '../shared.test.utils.js';
-import { ringBox } from '../style.test.utils.js';
+import { forcedColors, line as edge, lines, outline, ringBox } from '../style.test.utils.js';
 import LabelHarness from './LabelHarness.test.svelte';
 
 const mention: LabelValue = { type: 'label', id: 'm1', kind: 'mention', text: '@ana' };
@@ -135,4 +135,46 @@ test('a failed Label has the failure in its text', async () => {
 	await render(LabelHarness, { status: 'error' });
 	const root = page.getByText('notes.txt').element().closest('[data-slot="label"]')!;
 	expect(root.textContent).toContain('Upload failed');
+});
+
+test('in forced colors a label has a 1px CanvasText edge inside its box', async (context) => {
+	const system = await forcedColors(context);
+	await render(LabelHarness);
+	const label = document.querySelector('[data-slot="label"]');
+	if (!label) throw new Error('no label');
+
+	expect(outline(label)).toEqual(edge(system('CanvasText')));
+});
+
+test('in forced colors the upload progress bar of a label is CanvasText', async (context) => {
+	const system = await forcedColors(context);
+	await render(LabelHarness, { status: 'uploading', progress: 0.4 });
+	const bar = document.querySelector('.palta-label-bar');
+	if (!bar) throw new Error('the label has no progress bar');
+
+	expect(getComputedStyle(bar).backgroundColor).toBe(system('CanvasText'));
+});
+
+test('in forced colors a hovered menu button has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(LabelHarness, { actions: true });
+	const more = page.getByRole('button', { name: 'Actions for notes.txt', exact: true });
+
+	await userEvent.hover(more);
+	expect(more.element().matches(':hover')).toBe(true);
+	expect(lines(more.element())).toContainEqual(edge(system('Highlight')));
+});
+
+test('in forced colors an open menu button has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	await render(LabelHarness, { actions: true });
+	const more = page.getByRole('button', { name: 'Actions for notes.txt', exact: true });
+
+	await tab(more);
+	await userEvent.keyboard('{Enter}');
+	await expect.element(page.getByRole('menuitem', { name: 'Rename' })).toHaveFocus();
+	await expect.element(more).toHaveAttribute('data-state', 'open');
+	expect(more.element().matches(':hover')).toBe(false);
+	expect(outline(more.element())).toEqual(edge(system('Highlight')));
 });

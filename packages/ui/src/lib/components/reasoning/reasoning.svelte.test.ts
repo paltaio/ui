@@ -1,8 +1,8 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { commands, page } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frames, slot, tab } from '../shared.test.utils.js';
-import { rect, resolve, ringBox } from '../style.test.utils.js';
+import { forcedColors, line, lines, rect, resolve, ringBox } from '../style.test.utils.js';
 import ReasoningHarness from './ReasoningHarness.test.svelte';
 
 /** Whole seconds with the long unit name, as the label shows a duration under a minute. */
@@ -233,4 +233,14 @@ test('no part is a live region or busy, streaming or done', async () => {
 	await rerender({ streaming: false, duration: 2_000 });
 	await expect.element(root()).not.toHaveAttribute('data-streaming');
 	expect(announcing(), 'done').toEqual([]);
+});
+
+test('in forced colors a hovered trigger has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(ReasoningHarness);
+
+	await userEvent.hover(trigger());
+	expect(trigger().element().matches(':hover')).toBe(true);
+	expect(lines(trigger().element())).toContainEqual(line(system('Highlight')));
 });

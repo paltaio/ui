@@ -1,12 +1,12 @@
 import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
 import { expect, test } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconSpinner, iconStatusInfo } from '../../icons/index.js';
 import { markup } from '../shared.test.utils.js';
 import StatusBadge from '../status-badge/StatusBadge.svelte';
-import { resolve, shownColors } from '../style.test.utils.js';
+import { forcedColors, line, lines, resolve, shownColors } from '../style.test.utils.js';
 import Badge from './Badge.svelte';
 import BadgeTones from './BadgeTones.test.svelte';
 import type { BadgeTone } from './types.js';
@@ -100,4 +100,18 @@ test('every tone and variant has no axe violations on the base, card and overlay
 	expect(results.violations).toEqual([]);
 	expect(results.incomplete.find((rule) => rule.id === 'color-contrast')).toBeUndefined();
 	expect(results.passes.find((rule) => rule.id === 'color-contrast')?.nodes.length).toBe(189);
+});
+
+test('in forced colors a hovered soft or ghost badge link has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	for (const variant of ['soft', 'ghost'] as const) {
+		const { unmount } = await render(Badge, { href: '#docs', variant, children: text('Docs') });
+		const link = page.getByRole('link', { name: 'Docs', exact: true });
+
+		await userEvent.hover(link);
+		expect(link.element().matches(':hover')).toBe(true);
+		expect(lines(link.element()), variant).toContainEqual(line(system('Highlight')));
+		await unmount();
+	}
 });

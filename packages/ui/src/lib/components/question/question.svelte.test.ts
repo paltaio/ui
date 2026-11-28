@@ -3,6 +3,7 @@ import { page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { prevented, warnings } from '../../keys/hotkeys.test.utils.js';
 import { focus, frames, slot } from '../shared.test.utils.js';
+import { forcedColors, line, outline } from '../style.test.utils.js';
 import QuestionHarness from './QuestionHarness.test.svelte';
 import type { QuestionItem, QuestionStatus } from './types.js';
 
@@ -865,4 +866,23 @@ test('a digit that first fired in a Question without active still warns once in 
 	await userEvent.keyboard('3');
 	await userEvent.keyboard('3');
 	expect(warned().filter((text) => text.includes('question.option.3'))).toHaveLength(1);
+});
+
+test('in forced colors a question has a 1px CanvasText edge inside its box', async (context) => {
+	const system = await forcedColors(context);
+	await render(QuestionHarness, { questions: [db] });
+
+	expect(outline(root().element())).toEqual(line(system('CanvasText')));
+});
+
+test('in forced colors a hovered option has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(QuestionHarness, { questions: [db] });
+	const option = page
+		.getByRole('radio', { name: /^Postgres/ })
+		.element()
+		.closest('.palta-question-option')!;
+	await userEvent.hover(option);
+	expect(outline(option)).toEqual(line(system('Highlight')));
 });

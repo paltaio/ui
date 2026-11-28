@@ -24,6 +24,17 @@
 		outline-offset: var(--palta-focus-offset-inside);
 	}
 
+	/*
+	 * Forced colors drop the shadow edge, so the question draws it as an outline while it shows no
+	 * focus ring.
+	 */
+	@media (forced-colors: active) {
+		.palta-question:not(:focus-visible) {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
+
 	.palta-question-header {
 		display: flex;
 		align-items: center;
@@ -188,6 +199,14 @@
 	@media (hover: hover) {
 		.palta-question-option:not(:has(> input:checked, > input:disabled)):hover {
 			background-color: var(--palta-color-state-hover);
+		}
+	}
+
+	/* A hovered option draws a Highlight line in place of the hover fill. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-question-option:not(:has(> input:checked, > input:disabled)):hover {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
 		}
 	}
 

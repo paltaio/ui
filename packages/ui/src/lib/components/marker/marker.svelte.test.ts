@@ -3,7 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { slot } from '../shared.test.utils.js';
-import { contentBox, near, rect, resolve } from '../style.test.utils.js';
+import { contentBox, forcedColors, near, rect, resolve } from '../style.test.utils.js';
 import MarkerHarness from './MarkerHarness.test.svelte';
 
 const root = () => page.getByTestId('root').element() as HTMLElement;
@@ -240,4 +240,13 @@ test('a heading divider has no axe violations on the base and card surfaces, in 
 		],
 		{ contrast: true }
 	);
+});
+
+test('in forced colors the lines of a divider are CanvasText', async (context) => {
+	const system = await forcedColors(context);
+	await render(MarkerHarness, { variant: 'divider', text: 'Today' });
+
+	for (const pseudo of ['::before', '::after']) {
+		expect(getComputedStyle(root(), pseudo).backgroundColor, pseudo).toBe(system('CanvasText'));
+	}
 });

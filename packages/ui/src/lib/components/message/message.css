@@ -92,11 +92,17 @@
 		}
 	}
 
-	/* The fill is decoration a forced palette would drop; GrayText keeps the mark visible. */
 	@media (forced-colors: active) {
+		/* The fill is decoration a forced palette would drop; GrayText keeps the mark visible. */
 		.palta-message-streaming {
 			forced-color-adjust: none;
 			background-color: GrayText;
+		}
+
+		/* The bubble's shadow edge drops, so it draws an outline. */
+		.palta-message[data-variant='bubble'] > .palta-message-body {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
 		}
 	}
 

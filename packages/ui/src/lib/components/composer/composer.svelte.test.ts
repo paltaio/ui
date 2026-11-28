@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import type { ComposerValue, LabelValue } from '../../index.js';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { frames, parkMouse, slot, wait } from '../shared.test.utils.js';
+import { forcedColors, settle } from '../style.test.utils.js';
 import ComposerHarness, { fileLabels, type PickerItem } from './ComposerHarness.test.svelte';
 
 const editable = () => page.getByRole('textbox', { name: 'Message' });
@@ -1136,4 +1137,42 @@ test('the box grows a line at a time from rows to maxRows, then scrolls', async 
 	await frames(1);
 	expect(height(input())).toBeCloseTo(two + 2 * line, 0);
 	expect(input().scrollHeight).toBeGreaterThan(input().clientHeight);
+});
+
+test("in forced colors a disabled composer's text is GrayText", async (context) => {
+	const system = await forcedColors(context);
+	await render(ComposerHarness, { disabled: true, value: value('hi') });
+
+	expect(getComputedStyle(box()).color).toBe(system('GrayText'));
+});
+
+test('in forced colors a hovered composer field has a Highlight edge', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(ComposerHarness);
+	const field = box().closest<HTMLElement>('.palta-composer-input')!;
+
+	await userEvent.hover(field);
+	expect(field.matches(':hover')).toBe(true);
+	await settle(field);
+	expect(getComputedStyle(field).borderTopColor).toBe(system('Highlight'));
+});
+
+test('in forced colors a label in a disabled composer has GrayText text and edge', async (context) => {
+	const system = await forcedColors(context);
+	await render(ComposerHarness, { disabled: true, value: value('hi ', mention()) });
+	await expect.poll(() => labelOf('m1')).not.toBeNull();
+	const label = labelOf('m1')!;
+
+	expect.soft(getComputedStyle(label).color, 'text').toBe(system('GrayText'));
+	expect.soft(getComputedStyle(label).outlineColor, 'edge').toBe(system('GrayText'));
+});
+
+test('in forced colors the placeholder is GrayText', async (context) => {
+	const system = await forcedColors(context);
+	await render(ComposerHarness);
+	const placeholder = getComputedStyle(box().querySelector('p')!, '::before');
+
+	expect(placeholder.content).toContain('Write a message');
+	expect(placeholder.color).toBe(system('GrayText'));
 });

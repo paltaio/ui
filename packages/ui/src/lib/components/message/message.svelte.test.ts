@@ -2,7 +2,18 @@ import { expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parkMouse, slot, tab } from '../shared.test.utils.js';
-import { computed, contentBox, near, opacity, rect, resolve, settle } from '../style.test.utils.js';
+import {
+	computed,
+	contentBox,
+	forcedColors,
+	line,
+	near,
+	opacity,
+	outline,
+	rect,
+	resolve,
+	settle
+} from '../style.test.utils.js';
 import MessageHarness from './MessageHarness.test.svelte';
 
 /** The harness's default time: 2026-10-16T14:05:00.000Z. */
@@ -402,4 +413,11 @@ test('hover and keyboard focus on a message leave the hover row of a message nes
 	await settle(outer);
 	expect(opacity(outerRow), 'outer, focused').toBe(1);
 	expect(opacity(inner), 'nested, while the outer message has focus').toBe(0);
+});
+
+test('in forced colors a bubble has a 1px CanvasText edge inside its box', async (context) => {
+	const system = await forcedColors(context);
+	await render(MessageHarness, { variant: 'bubble' });
+
+	expect(outline(slot('message-body'))).toEqual(line(system('CanvasText')));
 });

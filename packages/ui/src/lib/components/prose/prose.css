@@ -175,6 +175,22 @@
 	}
 
 	/*
+	 * Forced colors drop the shadow edges of inline code and a bare pre, so they draw outlines, and
+	 * the gradient of an hr, so it is a CanvasText fill.
+	 */
+	@media (forced-colors: active) {
+		:where(.palta-prose :not(pre) > code:not([data-slot])),
+		:where(.palta-prose pre:not([data-slot]):not(:focus-visible)) {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		:where(.palta-prose hr:not([data-slot])) {
+			background-color: CanvasText;
+		}
+	}
+
+	/*
 	 * A table is its own scroll container, so a wide one scrolls inside the column. The table box
 	 * the browser wraps around the rows inside it keeps its natural width.
 	 */

@@ -43,6 +43,24 @@
 		}
 	}
 
+	/*
+	 * Forced colors drop the 1px shadow ring and the hover fill: the root draws an edge, the trigger a
+	 * line.
+	 */
+	@media (forced-colors: active) {
+		.palta-tool-call {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
+
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-tool-call-trigger:hover:not(:focus-visible) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
 	@media (pointer: coarse) {
 		.palta-tool-call-trigger {
 			min-block-size: 44px;

@@ -241,6 +241,8 @@ No part is a live region or sets `aria-busy`, so streamed text is never read out
 
 The message has no tab stop and handles no keys. Tab moves through the controls inside it in DOM order: header controls, links and code blocks in the body, then the actions. Icon buttons need an `aria-label`, as `Button` requires; the message's name gives them context, as in "Copy" inside "Assistant 2:05 PM".
 
+In forced colors a bubble has a `CanvasText` edge.
+
 ## Styling hooks
 
 - Root: `data-slot="message"`, `data-align`, `data-variant`, `data-streaming` while streaming, and `data-entering` while it fades in, in a `MessageScroller` with `motion`. It is a flex column.

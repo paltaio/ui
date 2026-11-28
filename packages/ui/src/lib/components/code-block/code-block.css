@@ -102,6 +102,14 @@
 		outline-offset: var(--palta-focus-offset-inside);
 	}
 
+	/* Forced colors drop the shadow edge, so the block draws an outline. */
+	@media (forced-colors: active) {
+		.palta-code-block {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
+
 	/* As wide as its longest line, so its size changes whenever the scroll width does. */
 	.palta-code-block-code {
 		display: block;

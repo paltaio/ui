@@ -23,11 +23,35 @@
 	}
 
 	/*
+	 * Forced colors drop the shadow edge, so the key draws an outline in its text color, which a
+	 * highlighted menu item sets to HighlightText.
+	 */
+	@media (forced-colors: active) {
+		.palta-kbd {
+			outline: 1px solid currentColor;
+			outline-offset: -1px;
+		}
+	}
+
+	/*
 	 * A mark that sits at the top of the line, such as a backtick, drawn larger and lower to fill
 	 * the middle of its cap. A transform leaves the cap's size and baseline where they are.
 	 */
 	.palta-kbd-mark {
 		transform: translateY(0.375em) scale(1.2);
+	}
+
+	/*
+	 * Chromium draws a backplate behind forced text, which on the moved mark would cover the bottom
+	 * of the cap's edge; `preserve-parent-color` paints the mark in the cap's forced color with no
+	 * backplate. Firefox, which draws no backplate there, does not support the value.
+	 */
+	@media (forced-colors: active) {
+		@supports (forced-color-adjust: preserve-parent-color) {
+			.palta-kbd-mark {
+				forced-color-adjust: preserve-parent-color;
+			}
+		}
 	}
 
 	/* The keys of one shortcut: no cap of its own around a cap per key. */

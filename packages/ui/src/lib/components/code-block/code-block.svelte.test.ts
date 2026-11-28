@@ -4,6 +4,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frame } from '../shared.test.utils.js';
+import { forcedColors, line, outline } from '../style.test.utils.js';
 import CodeBlockHarness from './CodeBlockHarness.test.svelte';
 
 const longLine = `const url = 'https://example.com/${'segment/'.repeat(20)}';`;
@@ -180,4 +181,11 @@ test('has no axe violations in every theme, scrolling or not', async () => {
 			await unmount();
 		}
 	}
+});
+
+test('in forced colors a code block has a 1px CanvasText edge inside its box', async (context) => {
+	const system = await forcedColors(context);
+	await render(CodeBlockHarness, { code: 'bun install', language: 'sh' });
+
+	expect(outline(parts().root)).toEqual(line(system('CanvasText')));
 });

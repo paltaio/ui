@@ -34,6 +34,14 @@
 		}
 	}
 
+	/* A hovered trigger draws a Highlight line in place of the hover fill. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-reasoning-trigger:hover:not(:focus-visible) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
 	/* Inside the trigger, so the ring stays off the content below it. */
 	.palta-reasoning-trigger:focus-visible {
 		outline-offset: var(--palta-focus-offset-inside);

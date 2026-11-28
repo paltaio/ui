@@ -191,6 +191,8 @@ The root is a `group` named by its title and status text, such as "Question from
 
 While a question has an error, the error is in the description of its controls, and the radio group, the text field, or each checkbox of a multiple choice question has `aria-invalid="true"`. The errors and the send error are polite live regions, which speak after the reader's own send. Nothing else in the component is live: the app announces what arrives and how it ends.
 
+In forced colors the question has a `CanvasText` edge, which the focus ring replaces while it has focus, and a hovered option that is not checked or disabled a `Highlight` line inside its box.
+
 ## Styling hooks
 
 - Root: `data-slot="question"`, `data-status`, `data-submitting`, `data-shortcuts="active"` while `active` digits work, and `data-entering` while it arrives in a `MessageScroller` with `motion`: empty while it fades and unfolds, `unfold` when it only unfolds inside a part that fades.

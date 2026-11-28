@@ -1,7 +1,8 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { commands, page, server } from 'vitest/browser';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
+import { forcedColors } from '../style.test.utils.js';
 import SkeletonHarness from './SkeletonHarness.test.svelte';
 import SkeletonItem from './SkeletonItem.svelte';
 
@@ -71,18 +72,10 @@ test('lines renders one line each, the last one 60% wide', async () => {
 });
 
 test('in forced colors every shape is filled with GrayText', async (context) => {
-	if (server.browser === 'webkit')
-		context.skip('WebKit matches the forced-colors query but does not force colors');
-	onTestFinished(() => commands.emulateForcedColors(false));
-	await commands.emulateForcedColors(true);
+	const system = await forcedColors(context);
 	await render(SkeletonHarness, { second: true, block: true });
-	expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+	const gray = system('GrayText');
 
-	const probe = document.createElement('span');
-	probe.style.cssText = 'background-color: GrayText; forced-color-adjust: none';
-	byTestId('frame').append(probe);
-	const gray = getComputedStyle(probe).backgroundColor;
-	probe.remove();
 	expect(getComputedStyle(byTestId('text'), '::before').backgroundColor).toBe(gray);
 	expect(getComputedStyle(byTestId('circle')).backgroundColor).toBe(gray);
 	expect(getComputedStyle(byTestId('block')).backgroundColor).toBe(gray);

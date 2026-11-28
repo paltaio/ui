@@ -79,4 +79,12 @@
 		background-color: var(--palta-color-border-subtle);
 		content: '';
 	}
+
+	/* Forced colors paint the lines' fill as Canvas. */
+	@media (forced-colors: active) {
+		.palta-marker[data-variant='divider']::before,
+		.palta-marker[data-variant='divider']::after {
+			background-color: CanvasText;
+		}
+	}
 }
