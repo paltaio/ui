@@ -5,6 +5,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { pasteText } from '../shared.test.utils.js';
+import { forcedColors, ink, line, outline, transitions } from '../style.test.utils.js';
 import CodeInput from './CodeInput.svelte';
 import CodeInputHarness from './CodeInputHarness.test.svelte';
 
@@ -608,5 +609,149 @@ test('empty, filled, invalid and disabled fields have no axe violations, contras
 					expect(contrast(char)).toBeGreaterThanOrEqual(4.5);
 			await unmount();
 		}
+	}
+});
+
+test('in forced colors each slot of an invalid field draws a second 1px CanvasText line inside its edge', async (context) => {
+	const system = await forcedColors(context);
+	await render(CodeInputHarness, { error: 'Enter all 6 digits.' });
+
+	for (const [index, node] of slots().entries()) {
+		expect(outline(node), `slot ${index}`).toEqual(line(system('CanvasText'), '-2px'));
+	}
+});
+
+test('in forced colors the slots of a disabled field have GrayText edges and characters', async (context) => {
+	const system = await forcedColors(context);
+	await render(CodeInputHarness, { value: '482913', disabled: true });
+
+	for (const [index, node] of slots().entries()) {
+		const style = getComputedStyle(node);
+		expect.soft(style.borderTopColor, `slot ${index} edge`).toBe(system('GrayText'));
+		expect.soft(style.color, `slot ${index} character`).toBe(system('GrayText'));
+	}
+});
+
+test('in forced colors a hovered field turns the edge of its slots Highlight', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(CodeInputHarness);
+
+	await userEvent.hover(page.elementLocator(box()));
+	expect(box().matches(':hover')).toBe(true);
+	for (const [index, node] of slots().entries()) {
+		await Promise.all(transitions(node).map((transition) => transition.finished));
+		expect(getComputedStyle(node).borderTopColor, `slot ${index}`).toBe(system('Highlight'));
+	}
+});
+
+test('in forced colors the caret of a focused field is CanvasText in an empty slot, before a character or placeholder character, and after the last character', async (context) => {
+	const system = await forcedColors(context);
+	const { rerender } = await render(CodeInputHarness, { charset: 'digits', length: 6, group: 3 });
+	const positions = [
+		['an empty slot', { value: '12' }, 2, 'center', null, '::after'],
+		['before a character', { value: '123' }, 1, 'start', '.palta-code-input-char', '::before'],
+		[
+			'before a placeholder character',
+			{ value: '', placeholder: '000000' },
+			0,
+			'start',
+			'.palta-code-input-placeholder',
+			'::before'
+		],
+		['after the last character', { value: '123456' }, 5, 'end', '.palta-code-input-char', '::after']
+	] as const;
+
+	for (const [where, props, index, caret, part, pseudo] of positions) {
+		await rerender({ placeholder: undefined, ...props });
+		control().blur();
+		if (caret === 'start' && part === '.palta-code-input-char') await focusAt(index);
+		else control().focus();
+		await expect.element(slot(index)).toHaveAttribute('data-caret', caret);
+		const node = part ? slots()[index].querySelector(part) : slots()[index];
+		if (!node) throw new Error(`slot ${index} has no ${part}`);
+		const style = getComputedStyle(node, pseudo);
+		expect(style.content, where).toBe('""');
+		expect.soft(style.backgroundColor, where).toBe(system('CanvasText'));
+	}
+});
+
+test('in forced colors a selected slot of a focused field is Highlight with HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(CodeInputHarness, { value: '7K2M9QAB' });
+	await userEvent.click(field());
+	await userEvent.keyboard('{Control>}a{/Control}');
+	await expect.element(slot(7)).toHaveAttribute('data-selected');
+
+	for (const [index, node] of slots().entries()) {
+		await Promise.all(transitions(node).map((transition) => transition.finished));
+		const char = node.querySelector('.palta-code-input-char');
+		if (!char) throw new Error(`slot ${index} has no character`);
+		expect.soft(getComputedStyle(node).backgroundColor, `slot ${index}`).toBe(system('Highlight'));
+		expect
+			.soft(getComputedStyle(char).color, `slot ${index} character`)
+			.toBe(system('HighlightText'));
+	}
+});
+
+test('in forced colors the placeholder characters are GrayText', async (context) => {
+	const system = await forcedColors(context);
+	await render(CodeInputHarness, { charset: 'digits', length: 6, group: 3, placeholder: '000000' });
+
+	for (const [index, node] of slots().entries()) {
+		const placeholder = node.querySelector('.palta-code-input-placeholder');
+		if (!placeholder) throw new Error(`slot ${index} has no placeholder character`);
+		expect.soft(getComputedStyle(placeholder).color, `slot ${index}`).toBe(system('GrayText'));
+	}
+});
+
+test('in forced colors every selected slot of an invalid field draws its inner line in HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(CodeInputHarness, { value: '7K2M9QAB', error: 'Enter a valid code.' });
+	await userEvent.click(field());
+	await userEvent.keyboard('{Control>}a{/Control}');
+	await expect.element(slot(7)).toHaveAttribute('data-selected');
+
+	for (const [index, node] of slots().entries()) {
+		expect.soft(outline(node), `slot ${index}`).toEqual(line(system('HighlightText'), '-2px'));
+	}
+});
+
+test('in forced colors the character of a selected slot shows on its Highlight fill', async (context) => {
+	await forcedColors(context);
+	await render(CodeInputHarness, { value: '7K2M9QAB' });
+	await userEvent.click(field());
+	await userEvent.keyboard('{Control>}a{/Control}');
+	await expect.element(slot(7)).toHaveAttribute('data-selected');
+
+	// Chromium paints a Canvas backplate behind forced text, and its Canvas and HighlightText are
+	// one color in both of its palettes, so a forced character shows no shape in its own box.
+	for (const [index, node] of slots().entries()) {
+		const char = node.querySelector<HTMLElement>('.palta-code-input-char');
+		if (!char) throw new Error(`slot ${index} has no character`);
+		expect.soft(await ink(char, 0), `slot ${index}`).toBeGreaterThan(0);
+	}
+});
+
+test('in forced colors selecting slots and collapsing the selection change their fill, edge and character at once', async (context) => {
+	await forcedColors(context);
+	onTestFinished(() => commands.emulateReducedMotion(false));
+	await commands.emulateReducedMotion(false);
+	expect(matchMedia('(prefers-reduced-motion: no-preference)').matches).toBe(true);
+	await render(CodeInputHarness, { value: '7K2M9QAB' });
+	// A long hover duration keeps any transition the selection starts running while the test reads.
+	box().style.setProperty('--palta-duration-hover', '10s');
+
+	await userEvent.click(field());
+	await userEvent.keyboard('{Control>}a{/Control}');
+	await expect.element(slot(7)).toHaveAttribute('data-selected');
+	for (const [index, node] of slots().entries()) {
+		expect.soft(transitions(node), `selected slot ${index}`).toEqual([]);
+	}
+
+	await userEvent.keyboard('{End}');
+	await expect.element(slot(7)).not.toHaveAttribute('data-selected');
+	for (const [index, node] of slots().entries()) {
+		expect.soft(transitions(node), `slot ${index} after the selection collapses`).toEqual([]);
 	}
 });

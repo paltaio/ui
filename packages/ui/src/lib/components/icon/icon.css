@@ -12,4 +12,15 @@
 		flex-shrink: 0;
 		fill: currentColor;
 	}
+
+	/*
+	 * Chromium gives svg `forced-color-adjust: preserve-parent-color`, which keeps a color set on the
+	 * icon itself, such as a status color, in forced colors. `auto` forces that color as it forces
+	 * text, so an icon reads in the system colors, as it does in Firefox.
+	 */
+	@media (forced-colors: active) {
+		.palta-icon {
+			forced-color-adjust: auto;
+		}
+	}
 }

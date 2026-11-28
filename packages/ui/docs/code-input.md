@@ -103,6 +103,8 @@ Screen readers get one text field, named by the `Field` label, described by its 
 
 The field is `type="text"` with `dir="ltr"`, `spellcheck="false"`, and `autocorrect="off"`. Digits get `inputmode="numeric"` and `autocapitalize="off"`; base32 gets `inputmode="text"` and `autocapitalize="characters"`.
 
+In forced colors the slots draw the characters and the field's own text stays hidden. Hover turns the slots' edge `Highlight`, except in an invalid, read-only or disabled field. Each slot of an invalid field draws a second `CanvasText` line inside its edge; the active slot's focus ring replaces it while the field has focus, and in a selected slot it is `HighlightText`. The slots of a disabled field have `GrayText` edges and characters. The caret is `CanvasText`, a selected slot `Highlight` with `HighlightText`, and placeholder characters `GrayText`.
+
 ## Styling hooks
 
 - `data-slot="code-input"` on the box, with `data-charset` and `data-complete` while the value has `length` characters. `data-slot="code-input-control"` on the `<input>`, and `"code-input-slot"` on each slot.

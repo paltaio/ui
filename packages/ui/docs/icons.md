@@ -17,7 +17,7 @@ import { iconDownload, icons } from '@paltaio/ui/icons';
 | `icon`  | icon data |         | Required                                                                                 |
 | `label` | `string`  |         | Accessible name. Without one the icon is decorative and hidden from assistive technology |
 
-The icon is `1em` square and fills with `currentColor`, so it follows the surrounding font size and text color. A column or button sized to its content keeps room for the icon. Other attributes go to the `<svg>`.
+The icon is `1em` square and fills with `currentColor`, so it follows the surrounding font size and text color. A column or button sized to its content keeps room for the icon. Other attributes go to the `<svg>`. In forced colors an icon takes the forced text color, also when a color is set on the icon itself; a system color set on it stays.
 
 ## Icon data
 

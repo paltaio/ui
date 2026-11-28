@@ -195,6 +195,12 @@
 		}
 	}
 
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-code-input:hover {
+			--palta-code-input-edge: Highlight;
+		}
+	}
+
 	/* Every slot of an invalid field has a danger edge. */
 	.palta-code-input:has(.palta-code-input-control[aria-invalid='true']) {
 		--palta-code-input-edge: var(--palta-color-status-danger);
@@ -231,6 +237,62 @@
 	.palta-code-input:has(.palta-code-input-control:disabled) .palta-code-input-slot {
 		border-color: var(--palta-color-border-subtle);
 		box-shadow: none;
+	}
+
+	/*
+	 * Forced colors would paint the hidden control's text, placeholder and caret, so it keeps them
+	 * transparent. Each slot of an invalid field draws a second line inside its edge, which the
+	 * active slot's focus ring replaces.
+	 */
+	@media (forced-colors: active) {
+		.palta-code-input-control {
+			forced-color-adjust: none;
+		}
+
+		/* Forced colors switch the slot's colors at once. */
+		.palta-code-input-slot {
+			transition: none;
+		}
+
+		/* Forced colors paint the caret's fill as Canvas. */
+		.palta-code-input-slot[data-caret='center']::after,
+		.palta-code-input-slot[data-caret='start']
+			> :is(.palta-code-input-char, .palta-code-input-placeholder)::before,
+		.palta-code-input-slot[data-caret='end'] > .palta-code-input-char::after {
+			background-color: CanvasText;
+		}
+
+		/*
+		 * Forced colors drop the selection's gradient. Without `none`, Chromium also draws a Canvas
+		 * backplate behind the character.
+		 */
+		.palta-code-input:has(.palta-code-input-control:focus) .palta-code-input-slot[data-selected] {
+			forced-color-adjust: none;
+			outline-color: HighlightText;
+			border-color: Highlight;
+			background-color: Highlight;
+			background-image: none;
+			box-shadow: none;
+			color: HighlightText;
+		}
+
+		.palta-code-input-placeholder {
+			color: GrayText;
+		}
+
+		.palta-code-input:has(.palta-code-input-control[aria-invalid='true']) .palta-code-input-slot {
+			outline: 1px solid CanvasText;
+			outline-offset: -2px;
+		}
+
+		/*
+		 * The slots are not the disabled control, so forced colors would paint their edges and
+		 * characters as enabled.
+		 */
+		.palta-code-input:has(.palta-code-input-control:disabled) .palta-code-input-slot {
+			border-color: GrayText;
+			color: GrayText;
+		}
 	}
 
 	/*
