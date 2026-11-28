@@ -322,6 +322,19 @@
 		cursor: not-allowed;
 	}
 
+	/* Forced colors drop the hover fill, so a hovered row draws a Highlight line instead. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-list-row:not(
+				[data-kind='plain'],
+				[data-disabled],
+				[data-selected],
+				:has(> .palta-list-row-target:focus-visible)
+			):hover {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
 	/*
 	 * The actions take no room in the row: they sit over its end, and the content gives way to
 	 * them while they show. `--palta-list-row-shown` is 1 while they show.
@@ -389,7 +402,7 @@
 	/*
 	 * Forced colors drop the fills, so the selected row is filled with the system highlight, and
 	 * its parts and its focus ring take the highlight's text color. The actions' buttons keep their
-	 * own face over the fill.
+	 * own face over the fill. A disabled row is GrayText.
 	 */
 	@media (forced-colors: active) {
 		.palta-list-row[data-selected] > .palta-list-row-target,
@@ -427,6 +440,12 @@
 
 		.palta-list-row[data-selected] > .palta-list-row-actions .palta-button {
 			background-color: ButtonFace;
+		}
+
+		.palta-list-row[data-disabled] {
+			--palta-list-row-disabled: GrayText;
+
+			color: GrayText;
 		}
 
 		/*

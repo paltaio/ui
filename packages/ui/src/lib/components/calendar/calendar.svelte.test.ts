@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parkMouse, start } from '../shared.test.utils.js';
+import { forcedColors, line, lines } from '../style.test.utils.js';
 import CalendarHarness from './CalendarHarness.test.svelte';
 import { day, dayButton, focusedDay } from './calendar.test.utils.js';
 
@@ -217,4 +218,15 @@ test("in ar-EG the day numbers are Intl's digits and the week starts with Saturd
 test('in ja the day number is the bare number', async () => {
 	await render(CalendarHarness, { value: '2026-11-10', locale: 'ja' });
 	expect(dayButton('2026-11-10')?.textContent?.trim()).toBe('10');
+});
+
+test('in forced colors a hovered day has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(CalendarHarness, { value: '2026-11-12' });
+	const target = await day('2026-11-18');
+
+	await userEvent.hover(target);
+	expect(target.element().matches(':hover')).toBe(true);
+	expect(lines(target.element())).toContainEqual(line(system('Highlight')));
 });

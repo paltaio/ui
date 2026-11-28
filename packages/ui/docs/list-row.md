@@ -169,6 +169,8 @@ Outside a list, each link or button is a Tab stop, followed by its row's actions
 
 A link row is a link, a button row a button. A selected row says "current page", "current location" or "current" through `aria-current`. The row's name reads the title, the status, the unread count, the second line and the meta, in that order; the icon, the dot and the visible count are hidden from assistive technology. Truncation never shortens the name.
 
+In forced colors a hovered link or button row that is not selected or disabled has a `Highlight` line inside its box, and a disabled row is `GrayText`.
+
 A `ListRowList` keeps list and link roles, so a screen reader in browse mode reads and follows every row as usual; only Tab and the arrow keys change. Give the list a `label` when the page has other lists.
 
 Lists reset with `list-style: none` lose their list role in WebKit outside a `nav`, so `ListRowList` sets `role="list"` on its `<ul>`. Do the same on a `<ul>` of your own that holds rows.

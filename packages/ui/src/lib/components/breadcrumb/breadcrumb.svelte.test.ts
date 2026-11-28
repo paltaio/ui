@@ -4,7 +4,15 @@ import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { iconChevron, iconHistory, iconSlash } from '../../icons/index.js';
 import { frame, markup, parkMouse, start } from '../shared.test.utils.js';
-import { computed, rect, resolve } from '../style.test.utils.js';
+import {
+	computed,
+	forcedColors,
+	line,
+	lines,
+	outline,
+	rect,
+	resolve
+} from '../style.test.utils.js';
 import { tooltip } from '../tooltip/tooltip.test.utils.js';
 import BreadcrumbHarness from './BreadcrumbHarness.test.svelte';
 import { currentItem } from './breadcrumb.test.utils.js';
@@ -546,4 +554,24 @@ test('axe finds nothing in every theme, wide and narrow, in both variants, with 
 		],
 		{ contrast: true }
 	);
+});
+
+test('in forced colors a hovered crumb has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(BreadcrumbHarness, { items: links(3) });
+	const crumb = page.getByRole('link', { name: 'A', exact: true });
+
+	await userEvent.hover(crumb);
+	expect(crumb.element().matches(':hover')).toBe(true);
+	expect(lines(crumb.element())).toContainEqual(line(system('Highlight')));
+});
+
+test('in forced colors the well has a 1px CanvasText edge inside its box', async (context) => {
+	const system = await forcedColors(context);
+	await render(BreadcrumbHarness, { items: links(3), variant: 'well' });
+	const list = root().querySelector('.palta-breadcrumb-list');
+	if (!list) throw new Error('the trail has no list');
+
+	expect(outline(list)).toEqual(line(system('CanvasText')));
 });

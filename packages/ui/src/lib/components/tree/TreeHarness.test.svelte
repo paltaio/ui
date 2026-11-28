@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { iconEntry, iconFiles, iconMore } from '../../icons/index.js';
+	import Button from '../button/Button.svelte';
 	import Icon from '../icon/Icon.svelte';
 	import * as Tree from './index.js';
 	import type { TreeDensity } from './types.js';
@@ -27,6 +28,7 @@
 		remoteError = false,
 		onRetry,
 		actions = false,
+		loadingLink,
 		reverse = false,
 		panelDuration,
 		reducedMotion = false,
@@ -53,6 +55,8 @@
 		onRetry?: () => void;
 		/** Adds an actions button to the end of each folder and file row. */
 		actions?: boolean;
+		/** Adds a loading link Button to the end of the row with this value. */
+		loadingLink?: string;
 		/** Reverses the children of `src`. */
 		reverse?: boolean;
 		/** Sets the panel duration token. Without it motion is reduced. */
@@ -111,6 +115,11 @@
 				>
 					<Icon icon={iconMore} />
 				</button>
+			{/if}
+			{#if loadingLink === entry.value}
+				<Button size="sm" variant="ghost" href="#" loading aria-label={`Open ${entry.label}`}>
+					Open
+				</Button>
 			{/if}
 		{/snippet}
 		{#snippet items()}

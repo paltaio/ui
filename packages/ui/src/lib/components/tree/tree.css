@@ -80,6 +80,126 @@
 	}
 
 	/*
+	 * Forced colors drop the fills: the selected row takes the selected ListRow's look, Highlight
+	 * with its parts and focus ring in HighlightText, and controls in it get the system colors back.
+	 * A disabled row is GrayText.
+	 */
+	@media (forced-colors: active) {
+		.palta-tree-item[aria-selected='true'] > .palta-tree-row {
+			--palta-list-row-icon: HighlightText;
+			--palta-list-row-detail: HighlightText;
+			--palta-color-focus: HighlightText;
+
+			forced-color-adjust: none;
+			background-color: Highlight;
+			box-shadow: none;
+			color: HighlightText;
+		}
+
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			:is(.palta-tree-chevron, .palta-tree-content > .palta-icon) {
+			color: HighlightText;
+		}
+
+		.palta-tree-item[aria-selected='true'] > .palta-tree-row .palta-list-row-start[data-status] {
+			--palta-list-row-status: HighlightText;
+		}
+
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			.palta-list-row-content[data-unread]
+			> .palta-list-row-title {
+			color: HighlightText;
+		}
+
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			.palta-list-row-unread
+			> .palta-count-badge {
+			--palta-count-badge-tone: HighlightText;
+		}
+
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			.palta-list-row-unread
+			> .palta-count-dot {
+			background-color: HighlightText;
+		}
+
+		/* A badge drops its fill and takes HighlightText for its text, icon and edge. */
+		.palta-tree-item[aria-selected='true'] > .palta-tree-row .palta-badge {
+			outline-color: HighlightText;
+			background-color: transparent;
+			box-shadow: none;
+			color: HighlightText;
+		}
+
+		.palta-tree-item[aria-selected='true'] > .palta-tree-row .palta-badge .palta-icon {
+			color: HighlightText;
+		}
+
+		/* A checked Checkbox or radio and a pressed Toggle keep their own forced-colors looks. */
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			.palta-tree-content
+			:is(
+				a:where(.palta-button, [href]),
+				button:where(:not(.palta-toggle[aria-pressed='true'])),
+				input:where(:not(.palta-checkbox:is(:checked, :indeterminate), .palta-radio:checked)),
+				select,
+				textarea
+			) {
+			forced-color-adjust: auto;
+		}
+
+		/* A Button takes its face back; a pressed Toggle keeps its own fill. */
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			.palta-tree-content
+			.palta-button:where(:not(.palta-toggle[aria-pressed='true'])) {
+			background-color: ButtonFace;
+		}
+
+		/*
+		 * A link Button without `href` would inherit HighlightText; a disabled Button keeps its
+		 * GrayText.
+		 */
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			.palta-tree-content
+			.palta-button:where(:not(.palta-toggle[aria-pressed='true'], [data-disabled])) {
+			color: ButtonText;
+		}
+
+		.palta-tree-item[data-disabled] > .palta-tree-row {
+			--palta-list-row-disabled: GrayText;
+
+			color: GrayText;
+		}
+
+		.palta-tree-item[data-disabled] > .palta-tree-row .palta-icon {
+			color: GrayText;
+		}
+
+		/* A row whose menu is open keeps the hover look below. */
+		.palta-tree-item:not(:focus-visible, [aria-selected='true'])
+			> .palta-tree-row:has([aria-expanded='true']) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
+	/* A hovered row draws a Highlight line in place of the hover fill. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-tree-item:not([data-disabled], [aria-selected='true'], :focus-visible)
+			> .palta-tree-row:hover {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
+	/*
 	 * As tall as the row, and wider than the icon column it takes in the layout, so it is easy to
 	 * click.
 	 */
@@ -154,7 +274,7 @@
 		.palta-tree-item:not(:focus-visible)
 			> .palta-tree-row:not(:hover, :has(:focus, [aria-expanded='true']))
 			> .palta-tree-content
-			:is(a[href], button, input, select, textarea) {
+			:is(a:is(.palta-button, [href]), button, input, select, textarea) {
 			opacity: 0;
 		}
 	}
@@ -197,6 +317,12 @@
 		inline-size: 1px;
 		background-color: var(--palta-color-border-subtle);
 		pointer-events: none;
+	}
+
+	@media (forced-colors: active) {
+		.palta-tree[data-guides] .palta-tree-group::before {
+			background-color: CanvasText;
+		}
 	}
 
 	/* A row of the height of a child, with its text where the content of a child starts. */

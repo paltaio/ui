@@ -400,4 +400,13 @@
 			color: GrayText;
 		}
 	}
+
+	/* A hovered day draws a Highlight line in place of the hover fill. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-calendar-cell:not([data-selected])
+			> .palta-calendar-day:hover:not(:disabled, :focus-visible) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
 }

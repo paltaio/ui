@@ -231,6 +231,21 @@
 		}
 	}
 
+	/* Forced colors drop the fills: the well gets an edge, and a hovered crumb a Highlight line. */
+	@media (forced-colors: active) {
+		.palta-breadcrumb[data-variant='well'] .palta-breadcrumb-list {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
+
+	@media (forced-colors: active) and (hover: hover) {
+		:is(a, button).palta-breadcrumb-crumb:hover:not(:focus-visible) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
 	/*
 	 * .palta-list-item outranks the list's highlighted and disabled icon colors whichever stylesheet
 	 * loads first.

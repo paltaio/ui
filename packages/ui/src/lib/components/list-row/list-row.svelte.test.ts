@@ -5,7 +5,16 @@ import { tabbables } from '../../focus/tabbable.js';
 import { iconStatusDangerFill } from '../../icons/index.js';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { focus, markup, parkMouse, start } from '../shared.test.utils.js';
-import { computed, contentBox, opacity, rect, resolve } from '../style.test.utils.js';
+import {
+	computed,
+	contentBox,
+	forcedColors,
+	line,
+	lines,
+	opacity,
+	rect,
+	resolve
+} from '../style.test.utils.js';
 import ListRowHarness, { type Row } from './ListRowHarness.test.svelte';
 
 const long = 'Quarterly report on storage costs across every region and team';
@@ -478,4 +487,26 @@ test('has no axe violations in every theme, with every kind, a status, unread, s
 		},
 		{ list: true, rows: sessions({ selected: true }, { disabled: true }, { unread: 3 }) }
 	]);
+});
+
+test('in forced colors a hovered row has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(ListRowHarness, { rows: sessions() });
+
+	await userEvent.hover(link('Alpha'));
+	expect(link('Alpha').element().matches(':hover')).toBe(true);
+	expect([...lines(element('alpha')), ...lines(part('alpha', 'list-row-target'))]).toContainEqual(
+		line(system('Highlight'))
+	);
+});
+
+test('in forced colors a disabled row and its icon are GrayText', async (context) => {
+	const system = await forcedColors(context);
+	await render(ListRowHarness, {
+		rows: [{ id: 'row', title: 'Nightly backup', link: true, disabled: true, icon: true }]
+	});
+
+	expect(color(part('row', 'list-row-title'))).toBe(system('GrayText'));
+	expect(color(svg(part('row', 'list-row-start')))).toBe(system('GrayText'));
 });

@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import { defaultMessages } from '../../config/messages.js';
 import { formatCount } from '../../format/count.js';
 import { frame, named, parkMouse } from '../shared.test.utils.js';
-import { near, resolve } from '../style.test.utils.js';
+import { forcedColors, line, lines, near, resolve } from '../style.test.utils.js';
 import {
 	closeButton,
 	expectOn,
@@ -930,4 +930,24 @@ test('end added to a line list and taken away keeps the focused tab; a segmented
 		expect(panel.width, name).toBeGreaterThan(0);
 		await screen.unmount();
 	}
+});
+
+test('in forced colors a hovered line tab has a 1px Highlight line', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(TabsHarness, { variant: 'line' });
+
+	await userEvent.hover(tab('Terminal'));
+	expect(tab('Terminal').element().matches(':hover')).toBe(true);
+	expect(lines(tab('Terminal').element())).toContainEqual(line(system('Highlight')));
+});
+
+test('in forced colors a hovered segmented tab that is not selected has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(TabsHarness, { variant: 'segmented' });
+
+	await userEvent.hover(tab('Terminal'));
+	expect(tab('Terminal').element().matches(':hover')).toBe(true);
+	expect(lines(tab('Terminal').element())).toContainEqual(line(system('Highlight')));
 });

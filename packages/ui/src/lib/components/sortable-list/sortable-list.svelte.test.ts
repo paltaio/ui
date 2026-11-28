@@ -3,7 +3,15 @@ import axe from 'axe-core';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { computed, resolve } from '../style.test.utils.js';
+import {
+	alpha,
+	computed,
+	forcedColors,
+	line,
+	lines,
+	outline,
+	resolve
+} from '../style.test.utils.js';
 import SortableListHarness from './SortableListHarness.test.svelte';
 import { focusHandle, handle, list } from './sortable-list.test.utils.js';
 
@@ -570,4 +578,41 @@ test('has no axe violations in every theme, at rest and with an item picked up',
 		expect((await axe.run(container)).violations).toEqual([]);
 		await unmount();
 	}
+});
+
+test('in forced colors a hovered handle has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(SortableListHarness);
+
+	await userEvent.hover(handle('Bravo'));
+	expect(handle('Bravo').element().matches(':hover')).toBe(true);
+	expect(lines(handle('Bravo').element())).toContainEqual(line(system('Highlight')));
+});
+
+test('in forced colors a row has a 1px CanvasText edge inside its box, GrayText in a disabled list', async (context) => {
+	const system = await forcedColors(context);
+	const { rerender } = await render(SortableListHarness);
+	expect(outline(row('Bravo'))).toEqual(line(system('CanvasText')));
+
+	await rerender({ disabled: true });
+	expect(outline(row('Bravo'))).toEqual(line(system('GrayText')));
+});
+
+test("in forced colors an EditableText in a row draws no edge of its own inside the row's edge", async (context) => {
+	await forcedColors(context);
+	await render(SortableListHarness, { editable: true });
+	const text = document.querySelector(
+		'[data-slot="sortable-list-item"] [data-slot="editable-text"]'
+	);
+	if (!text) throw new Error('no EditableText in a row');
+	const style = getComputedStyle(text);
+	const edge = [style.borderTopStyle, style.borderTopWidth, style.borderTopColor];
+
+	expect(
+		style.borderTopStyle !== 'none' &&
+			Number.parseFloat(style.borderTopWidth) > 0 &&
+			alpha(style.borderTopColor) > 0,
+		edge.join(' ')
+	).toBe(false);
 });

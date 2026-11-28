@@ -569,6 +569,18 @@
 	}
 
 	/*
+	 * A hovered segmented or glide tab that is not selected draws a Highlight line inside its box in
+	 * place of the hover fill or color. A line tab draws its line from tab.css.
+	 */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-tabs-list:is([data-variant='segmented'], [data-variant='glide'])
+			.palta-tabs-trigger:hover:not(:disabled, :focus-visible, [data-state='active']) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
+	/*
 	 * A set duration drops to 0 under reduced motion, as the duration tokens do. The prop sets the
 	 * duration inline, which only an important declaration overrides.
 	 */

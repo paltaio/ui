@@ -1,9 +1,19 @@
 import { modifiers } from '@paltaio/tokens/appearance';
 import { on } from 'svelte/events';
-import { describe, expect, onTestFinished, test, type TestContext } from 'vitest';
-import { commands, page, server, userEvent } from 'vitest/browser';
+import { describe, expect, onTestFinished, test } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { alpha, computed, near, settle } from '../style.test.utils.js';
+import {
+	alpha,
+	computed,
+	forcedColors,
+	line,
+	lines,
+	near,
+	outline,
+	settle
+} from '../style.test.utils.js';
+import SidebarHarness from './SidebarHarness.test.svelte';
 import SidebarArrowsHarness from './SidebarArrowsHarness.test.svelte';
 import SidebarGroupMarkHarness from './SidebarGroupMarkHarness.test.svelte';
 import SidebarSkipLinkHarness from './SidebarSkipLinkHarness.test.svelte';
@@ -12,26 +22,6 @@ import { box, panel, prevented, token } from './sidebar.test.utils.js';
 
 const link = (name: string) => page.getByRole('link', { name });
 const root = () => page.getByTestId('root');
-
-/**
- * Turns on forced colors until the test ends, or skips the test where the engine does not force
- * them. Returns the computed value of a system color as a background.
- */
-async function forcedColors(context: TestContext) {
-	if (server.browser === 'webkit')
-		context.skip('WebKit matches the forced-colors query but does not force colors');
-	onTestFinished(() => commands.emulateForcedColors(false));
-	await commands.emulateForcedColors(true);
-	expect(matchMedia('(forced-colors: active)').matches).toBe(true);
-	return (color: string) => {
-		const probe = document.createElement('span');
-		probe.style.cssText = `background-color: ${color}; forced-color-adjust: none`;
-		document.body.append(probe);
-		const value = getComputedStyle(probe).backgroundColor;
-		probe.remove();
-		return value;
-	};
-}
 
 describe('group marks', () => {
 	/** The badge of a group, by the group's test id. */
@@ -405,5 +395,81 @@ describe('arrows across groups', () => {
 		member('Inbox').focus();
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
 		expect(focused()).toBe('Inbox');
+	});
+});
+
+describe('forced colors', () => {
+	const row = (name: string) => {
+		const node = page.getByText(name, { exact: true }).element().closest('.palta-sidebar-button');
+		if (!node) throw new Error(`no row ${name}`);
+		return node as HTMLElement;
+	};
+
+	test('the current row has a Highlight bar and the others none', async (context) => {
+		const system = await forcedColors(context);
+		await render(SidebarHarness);
+		const bar = (node: Element) => getComputedStyle(node, '::before').backgroundColor;
+
+		expect(bar(row('Activity'))).toBe(system('Highlight'));
+		expect(bar(row('Account'))).not.toBe(system('Highlight'));
+	});
+
+	test('a disabled row and its icon are GrayText', async (context) => {
+		const system = await forcedColors(context);
+		await render(SidebarHarness);
+		const node = row('Archived');
+		await settle(node);
+
+		expect(getComputedStyle(node).color).toBe(system('GrayText'));
+		const icon = node.querySelector('.palta-icon');
+		if (!icon) throw new Error('the row has no icon');
+		expect(getComputedStyle(icon).color).toBe(system('GrayText'));
+	});
+
+	test('a hovered row has a 1px Highlight line inside its box', async (context) => {
+		const system = await forcedColors(context);
+		if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+		await render(SidebarHarness);
+
+		await userEvent.hover(link('Overview'));
+		expect(link('Overview').element().matches(':hover')).toBe(true);
+		expect(lines(link('Overview').element())).toContainEqual(line(system('Highlight')));
+	});
+
+	test('the inset has a 1px CanvasText edge inside its box, and the line of a collapsed group is CanvasText', async (context) => {
+		const system = await forcedColors(context);
+		await render(SidebarHarness, { open: false });
+		await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+		const labelRow = page
+			.getByRole('group', { name: 'Deployments' })
+			.element()
+			.querySelector('.palta-sidebar-group-label');
+		if (!labelRow) throw new Error('the group has no label row');
+
+		expect(outline(page.getByTestId('inset').element())).toEqual(line(system('CanvasText')));
+		expect(getComputedStyle(labelRow, '::after').backgroundColor).toBe(system('CanvasText'));
+	});
+
+	test('a hovered group trigger has a 1px Highlight line inside its box', async (context) => {
+		const system = await forcedColors(context);
+		if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+		await render(SidebarHarness);
+		const trigger = page.getByRole('button', { name: 'Deployments' });
+
+		await userEvent.hover(trigger);
+		expect(trigger.element().matches(':hover')).toBe(true);
+		expect(lines(trigger.element())).toContainEqual(line(system('Highlight')));
+	});
+
+	test('the inset keeps its CanvasText edge while the skip link has moved focus to it', async (context) => {
+		const system = await forcedColors(context);
+		await render(SidebarSkipLinkHarness, { main: false });
+		await page.getByRole('textbox', { name: 'Start' }).click();
+		await userEvent.tab();
+		await userEvent.keyboard('{Enter}');
+		const inset = page.getByTestId('inset');
+		await expect.element(inset).toHaveFocus();
+
+		expect(outline(inset.element())).toEqual(line(system('CanvasText')));
 	});
 });

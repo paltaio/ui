@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as EditableText from '../editable-text/index.js';
 	import * as SortableList from './index.js';
 	import type { SortableListMove } from './types.js';
 
@@ -18,7 +19,8 @@
 		time,
 		reducedMotion = false,
 		height,
-		style
+		style,
+		editable = false
 	}: {
 		items?: Entry[];
 		onReorder?: (items: Entry[], move: SortableListMove) => void;
@@ -34,6 +36,8 @@
 		height?: string;
 		/** The style attribute of the Root. */
 		style?: string;
+		/** Shows each label as an EditableText. */
+		editable?: boolean;
 	} = $props();
 </script>
 
@@ -61,7 +65,13 @@
 		>
 			{#snippet item(entry, { index, dragging, move })}
 				<SortableList.Handle label={entry.label} disabled={disabledHandles.includes(entry.id)} />
-				<span data-testid="label" style:flex="1">{entry.label}</span>
+				{#if editable}
+					<EditableText.Root value={entry.label}>
+						<EditableText.Field label={`Text of ${entry.label}`} style="flex: 1" />
+					</EditableText.Root>
+				{:else}
+					<span data-testid="label" style:flex="1">{entry.label}</span>
+				{/if}
 				<input
 					aria-label={`Note for ${entry.label}`}
 					data-index={index}

@@ -362,7 +362,7 @@ The parts are native table elements, so screen readers announce the table, its c
 
 Tab moves through the sort buttons, the checkboxes, and the menu buttons; Enter and Space press a sort button. The scroll container is in the tab order while the table overflows it, so the keyboard can scroll the table.
 
-In forced colors a card's edge is drawn as an outline, the lines run the full width of the row, and a selected row is filled with `Highlight`, with its text, glyphs and badge edges in `HighlightText`.
+In forced colors a card's edge is drawn as an outline, the lines run the full width of the row, and a selected row is filled with `Highlight`, with its text, glyphs and badge edges in `HighlightText`; a checked or indeterminate Checkbox and a checked radio in it keep their own look. A hovered sort button has a `Highlight` line inside its box.
 
 ## Styling hooks
 

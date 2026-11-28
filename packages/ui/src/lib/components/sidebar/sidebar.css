@@ -345,11 +345,22 @@
 		color: var(--palta-color-content-primary);
 	}
 
-	/* Forced colors drop the fill, so an open row is outlined in Highlight, as an open area is. */
+	/*
+	 * Forced colors drop the fill, so an open row is outlined in Highlight, as an open area is, and
+	 * a hovered row and group trigger take the same line.
+	 */
 	@media (forced-colors: active) {
 		.palta-sidebar-button[aria-expanded='true']:where(
 				[aria-haspopup]:not([aria-haspopup='false'])
 			) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-sidebar-button:hover:not([data-disabled], :focus-visible),
+		.palta-sidebar-group-trigger:hover:not(:focus-visible) {
 			outline: 1px solid Highlight;
 			outline-offset: -1px;
 		}
@@ -390,6 +401,33 @@
 		)
 		> .palta-icon {
 		color: inherit;
+	}
+
+	/*
+	 * Forced colors drop the selected fill: the current row gets a 3px Highlight bar at its start,
+	 * inside its box. A disabled row is GrayText, its icons with it.
+	 */
+	@media (forced-colors: active) {
+		.palta-sidebar-button[data-active] {
+			position: relative;
+		}
+
+		.palta-sidebar-button[data-active]::before {
+			position: absolute;
+			inset-block: var(--palta-space-2);
+			inset-inline-start: 0;
+			inline-size: 3px;
+			forced-color-adjust: none;
+			background-color: Highlight;
+			content: '';
+			pointer-events: none;
+		}
+
+		.palta-sidebar-button[data-disabled] {
+			--palta-list-row-disabled: GrayText;
+
+			color: GrayText;
+		}
 	}
 
 	/*
@@ -679,5 +717,27 @@
 		opacity: 1;
 		transition: opacity var(--palta-sidebar-pace)
 			var(--palta-sidebar-duration, var(--palta-duration-panel));
+	}
+
+	/* Forced colors drop the inset's shadow edge and paint the hairline's fill as Canvas. */
+	@media (forced-colors: active) {
+		/* The skip link's target shows no ring, so the inset keeps its edge while it has focus. */
+		.palta-sidebar-inset,
+		.palta-sidebar-inset[data-sidebar-skip-target]:focus {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		/* The sheet layout makes the root this container, and the inset the whole page. */
+		@container palta-sidebar-narrow (inline-size >= 0px) {
+			.palta-sidebar-inset,
+			.palta-sidebar-inset[data-sidebar-skip-target]:focus {
+				outline: none;
+			}
+		}
+
+		.palta-sidebar-group-label::after {
+			background-color: CanvasText;
+		}
 	}
 }

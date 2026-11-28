@@ -5,9 +5,19 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { frame, hoverStart, wait } from '../shared.test.utils.js';
-import { lasting, resolve } from '../style.test.utils.js';
+import {
+	alpha,
+	forcedColors,
+	ink,
+	lasting,
+	line,
+	lines,
+	resolve,
+	settle
+} from '../style.test.utils.js';
 import { chevron, collapse, item, part, row } from './tree.test.utils.js';
 import TreeHarness from './TreeHarness.test.svelte';
+import TreeSelectedHarness from './TreeSelectedHarness.test.svelte';
 
 const tree = () => page.getByRole('tree', { name: 'Files' });
 const state = () => page.getByTestId('state');
@@ -511,15 +521,19 @@ test('a row removed in the update that moved focus onto it hands focus to its pa
 });
 
 test('controls in a row stay out of the tab order until the row has focus, and show on hover and focus', async () => {
-	await render(TreeHarness, { actions: true });
+	await render(TreeHarness, { actions: true, loadingLink: 'src' });
 	const docs = page.getByRole('button', { name: 'Actions for docs' });
 	const src = page.getByRole('button', { name: 'Actions for src' });
+	// A loading link Button has no href.
+	const link = page.getByRole('link', { name: 'Open src' });
 	const opacity = (button: typeof docs) => getComputedStyle(button.element()).opacity;
 
 	await expect.element(docs).toHaveAttribute('tabindex', '-1');
 	expect(opacity(src)).toBe('0');
+	expect(opacity(link)).toBe('0');
 	await userEvent.hover(row('src'));
 	expect(opacity(src)).toBe('1');
+	expect(opacity(link)).toBe('1');
 
 	await tabIn();
 	await expectFocus('docs');
@@ -644,4 +658,136 @@ test('has no axe violations in every theme, loading and with each message', asyn
 			await unmount();
 		}
 	}
+});
+
+test('in forced colors a selected row is Highlight with HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeHarness, { selected: 'editions' });
+	const node = row('Éditions');
+	await settle(node);
+
+	expect(getComputedStyle(node).backgroundColor).toBe(system('Highlight'));
+	expect(getComputedStyle(node).color).toBe(system('HighlightText'));
+});
+
+test('in forced colors a hovered row has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(TreeHarness);
+	const node = row('Éditions');
+
+	await userEvent.hover(node);
+	expect(node.matches(':hover')).toBe(true);
+	expect(lines(node)).toContainEqual(line(system('Highlight')));
+});
+
+test('in forced colors the guides of an open folder are CanvasText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeHarness, { guides: true, expanded: ['docs'] });
+
+	expect(getComputedStyle(part('docs', 'tree-group'), '::before').backgroundColor).toBe(
+		system('CanvasText')
+	);
+});
+
+test('in forced colors a disabled row and its icon are GrayText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeHarness);
+	const node = row('archive');
+	const icon = node.querySelector('.palta-tree-content > .palta-icon');
+	if (!icon) throw new Error('the row has no icon');
+
+	expect(getComputedStyle(node).color).toBe(system('GrayText'));
+	expect(getComputedStyle(icon).color).toBe(system('GrayText'));
+});
+
+test('in forced colors the parts of a selected row stay readable on its Highlight fill: a badge, an unread title and count in HighlightText, and a button in ButtonText on ButtonFace', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+	const node = document.querySelector<HTMLElement>('[data-slot="tree-row"]');
+	if (!node) throw new Error('the tree has no row');
+	await settle(node);
+	const styleOf = (selector: string) => {
+		const found = node.querySelector(selector);
+		if (!found) throw new Error(`the row has no ${selector}`);
+		return getComputedStyle(found);
+	};
+	const highlightText = system('HighlightText');
+
+	const badge = styleOf('.palta-badge');
+	expect.soft(badge.color, 'badge text').toBe(highlightText);
+	expect.soft(badge.outlineColor, 'badge edge').toBe(highlightText);
+	expect.soft(alpha(badge.backgroundColor), 'badge fill').toBe(0);
+	expect.soft(styleOf('.palta-list-row-title').color, 'unread title').toBe(highlightText);
+	expect
+		.soft(styleOf('.palta-list-row-unread > .palta-count-badge').color, 'unread count')
+		.toBe(highlightText);
+	expect.soft(styleOf('.palta-button').backgroundColor, 'button face').toBe(system('ButtonFace'));
+	expect.soft(styleOf('.palta-button').color, 'button text').toBe(system('ButtonText'));
+	// A loading link Button has no href.
+	const link = styleOf('a.palta-button[data-loading]');
+	expect.soft(link.color, 'loading link text').toBe(system('ButtonText'));
+	expect.soft(link.boxShadow, 'loading link shadow').toBe('none');
+});
+
+test('in forced colors the icon of a status badge in a selected row is HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+	const icon = document.querySelector('[data-slot="tree-row"] .palta-status-badge .palta-icon');
+	if (!icon) throw new Error('the row has no status badge with an icon');
+
+	expect(getComputedStyle(icon).color).toBe(system('HighlightText'));
+});
+
+test('in forced colors a checked checkbox in a selected row shows its mark', async (context) => {
+	await forcedColors(context);
+	await render(TreeSelectedHarness);
+	const checkbox = page.getByRole('checkbox', { name: 'Keep build.log' });
+	await expect.element(checkbox).toBeChecked();
+	// Controls in a row show while one of them has focus; a screenshot keeps focus, not hover.
+	(checkbox.element() as HTMLElement).focus();
+	await settle(checkbox.element());
+	expect(getComputedStyle(checkbox.element()).opacity).toBe('1');
+
+	expect(await ink(checkbox.element() as HTMLElement)).toBeGreaterThan(0);
+});
+
+test('in forced colors a disabled pressed Toggle in a selected row keeps its GrayText fill, with its Canvas text showing', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+	const lock = page.getByRole('button', { name: 'Lock', exact: true }).element() as HTMLElement;
+	const label = lock.querySelector<HTMLElement>('.palta-button-label');
+	if (!label) throw new Error('the Toggle has no label');
+	// Controls in a row show while one of them has focus; a screenshot keeps focus, not hover.
+	(page.getByRole('checkbox', { name: 'Keep build.log' }).element() as HTMLElement).focus();
+	await settle(lock);
+	expect(getComputedStyle(lock).opacity).toBe('1');
+
+	const style = getComputedStyle(lock);
+	expect.soft(style.backgroundColor, 'fill').toBe(system('GrayText'));
+	expect.soft(style.color, 'text').toBe(system('Canvas'));
+	// Chromium paints a Canvas backplate behind forced text, which hides Canvas text. The fill
+	// shows along the edge of the label's box either way, so the edge is left out.
+	expect.soft(await ink(label, 1), 'label').toBeGreaterThan(0);
+});
+
+test('in forced colors a disabled Button in a selected row keeps its GrayText text', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+	const button = page.getByRole('button', { name: 'Delete', exact: true }).element();
+
+	expect(getComputedStyle(button).color).toBe(system('GrayText'));
+});
+
+test('in forced colors a focused pressed Toggle in a selected row has its focus ring color HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+	const toggle = page.getByRole('button', { name: 'Pin', exact: true });
+
+	// Tab from the checkbox before it, so the Toggle takes keyboard focus.
+	(page.getByRole('checkbox', { name: 'Keep build.log' }).element() as HTMLElement).focus();
+	await userEvent.tab();
+	await expect.element(toggle).toHaveFocus();
+	expect(toggle.element().matches(':focus-visible')).toBe(true);
+	expect(getComputedStyle(toggle.element()).outlineColor).toBe(system('HighlightText'));
 });

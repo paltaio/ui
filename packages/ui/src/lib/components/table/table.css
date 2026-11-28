@@ -669,6 +669,14 @@
 		}
 	}
 
+	/* Forced colors flatten the hover color, so a hovered sort button draws a Highlight line. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-table-sort:hover:not(:focus-visible) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
 	/*
 	 * The content of an actions cell shows while the pointer is over the row, while a control in
 	 * the row has keyboard focus, while a control in the cell has focus, and while a menu opened
@@ -756,7 +764,14 @@
 			background-color: Highlight;
 		}
 
-		.palta-table > .palta-table-body > .palta-table-row[aria-selected='true'] :is(input, button) {
+		/* A checked Checkbox or radio keeps its own forced-colors look, with its mark. */
+		.palta-table
+			> .palta-table-body
+			> .palta-table-row[aria-selected='true']
+			:is(
+				input:where(:not(.palta-checkbox:is(:checked, :indeterminate), .palta-radio:checked)),
+				button
+			) {
 			forced-color-adjust: auto;
 		}
 

@@ -263,6 +263,8 @@ The rows carry `aria-level`, `aria-setsize`, and `aria-posinset`, a parent `aria
 
 A focused row, nested or not, draws the focus ring 2px inside its edge.
 
+In forced colors the selected row is `Highlight` with `HighlightText`, a disabled row is `GrayText`, and the guides are `CanvasText`. A hovered row that is not selected or disabled, and a row whose menu is open and is not selected, has a `Highlight` line inside its box. In a selected row a badge, an unread title and count take `HighlightText`, Buttons sit on `ButtonFace` with `ButtonText` (`GrayText` when disabled), a checked Checkbox or radio keeps its own look, a pressed Toggle keeps its `Highlight` fill, a disabled pressed one its `GrayText` fill, and focus rings are `HighlightText`.
+
 ## Styling hooks
 
 - `data-slot` on each part: `tree`, `tree-item`, `tree-row`, `tree-chevron`, `tree-content` (the row content), `tree-group`, `tree-empty`, and `tree-error` (the message rows).

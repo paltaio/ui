@@ -183,7 +183,7 @@ Renders a `<ul role="list">` in the small text size, with one `<li>` per item, k
 
 Renders a `<button type="button">` with a grip icon, described by the keyboard instructions, and other attributes on it; an `aria-describedby` you pass is added after the instructions. Place it in the `item` snippet, once per row. Only the handle starts a drag. A touch on an enabled handle drags the row; on a disabled one it scrolls the page.
 
-The grip is in the tertiary color, the secondary color while the row is hovered, has focus inside it, or is lifted, and the primary color while the handle is hovered, held, or dragged. A disabled handle's grip is in the disabled color, and GrayText in forced colors. While the keys hold the item, the grip turns into up and down arrows. On a coarse pointer the handle is a square as tall as the row.
+The grip is in the tertiary color, the secondary color while the row is hovered, has focus inside it, or is lifted, and the primary color while the handle is hovered, held, or dragged. A disabled handle's grip is in the disabled color, and GrayText in forced colors. In forced colors each row has a `CanvasText` edge, `GrayText` in a disabled list. A hovered handle that is not disabled has a `Highlight` line inside its box, and an EditableText at rest in a row draws no edge of its own. While the keys hold the item, the grip turns into up and down arrows. On a coarse pointer the handle is a square as tall as the row.
 
 ## Keyboard
 

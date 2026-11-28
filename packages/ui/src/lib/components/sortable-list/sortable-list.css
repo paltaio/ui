@@ -140,13 +140,40 @@
 		cursor: default;
 	}
 
-	/*
-	 * Forced colors paint a natively disabled button GrayText; the grip of a handle disabled on its
-	 * own matches.
-	 */
 	@media (forced-colors: active) {
+		/*
+		 * Forced colors paint a natively disabled button GrayText; the grip of a handle disabled on
+		 * its own matches.
+		 */
 		.palta-sortable-list-handle[data-disabled] > .palta-icon {
 			color: GrayText;
+		}
+
+		/* The row's fill and shadow drop, so it draws an edge, GrayText in a disabled list. */
+		.palta-sortable-list-item {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		.palta-sortable-list[data-disabled] .palta-sortable-list-item {
+			outline-color: GrayText;
+		}
+
+		/*
+		 * An EditableText at rest would paint its transparent edge inside the row's edge; padding
+		 * takes the edge's place, so its text stays put.
+		 */
+		.palta-sortable-list-item .palta-editable-text[data-state='view'] {
+			padding: 1px;
+			border-style: none;
+		}
+	}
+
+	/* A hovered handle draws a Highlight line in place of its color. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-sortable-list-handle:not([data-disabled]):hover:not(:focus-visible) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
 		}
 	}
 

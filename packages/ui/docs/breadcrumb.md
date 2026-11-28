@@ -99,6 +99,8 @@ The trail is a navigation landmark holding an ordered list. The current item car
 
 A status is in the item's name in words, as `Test writer, Failed`; the icon and its color repeat it. Truncation never shortens the name. On link and button items, a tooltip shows the full text to mouse and keyboard users unless `tooltips` is `false`. Each menu button is named for the number of items it holds, such as "Show 4 more".
 
+In forced colors the well has a `CanvasText` edge, and a hovered link or button a `Highlight` line inside its box.
+
 ## Styling hooks
 
 - Root: `data-slot="breadcrumb"`, `data-variant`, and `data-end="parent"` while the trail ends at its parent. List: `data-slot="breadcrumb-list"`.

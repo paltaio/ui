@@ -106,4 +106,15 @@
 			background-color: ButtonText;
 		}
 	}
+
+	/*
+	 * A hovered line tab draws a Highlight line on the box of its focus ring, clear of the selected
+	 * tab's line.
+	 */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-line-tab:hover:not(:disabled, :focus-visible)::before {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
 }

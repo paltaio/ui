@@ -95,7 +95,7 @@ Keyboard focus draws the focus ring 2px inside the link, 4px short of its top an
 
 Link text is `--palta-color-content-secondary`, and `--palta-color-content-primary` on the current link. The line is `--palta-color-accent` and the rule `--palta-color-border-default`.
 
-In forced colors the rule is `CanvasText`, the line `Highlight`, link text, counts and dots the system link color, and the focus ring `CanvasText`.
+In forced colors the rule is `CanvasText`, the line `Highlight`, link text, counts and dots the system link color, the focus ring `CanvasText`, and a hovered link has a `Highlight` line on the focus ring's box.
 
 ## Styling hooks
 

@@ -3,7 +3,17 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { frame, frames, hoverStart, openContextMenu, targetEdge } from '../shared.test.utils.js';
-import { computed, finish, near, rect, resolve } from '../style.test.utils.js';
+import {
+	computed,
+	finish,
+	forcedColors,
+	ink,
+	line,
+	lines,
+	near,
+	rect,
+	resolve
+} from '../style.test.utils.js';
 import TableContextHarness from './TableContextHarness.test.svelte';
 import TableHarness, { long } from './TableHarness.test.svelte';
 import TableLinksHarness from './TableLinksHarness.test.svelte';
@@ -745,4 +755,30 @@ test('once a row created with enter has grown, its cells clip and end in an elli
 	expect(shownAt()).toBe(0);
 	await userEvent.hover(row(long));
 	expect(shownAt()).toBe(1);
+});
+
+test('in forced colors a hovered sort button has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(TableHarness, {
+		onSort: () => {},
+		sorts: { name: 'ascending', region: 'none', size: 'none' }
+	});
+
+	await userEvent.hover(sortButton('Region'));
+	expect(sortButton('Region').element().matches(':hover')).toBe(true);
+	expect(lines(sortButton('Region').element())).toContainEqual(line(system('Highlight')));
+});
+
+test('in forced colors a checked checkbox in a selected row shows its mark', async (context) => {
+	await forcedColors(context);
+	await render(TableHarness, { selected: ['host-02'] });
+	const header = page.getByRole('checkbox', { name: 'Select all hosts' });
+	const checkbox = page.getByRole('checkbox', { name: 'Select host-02' });
+	await expect.element(checkbox).toBeChecked();
+	await hoverStart();
+
+	// The header checkbox is in no selected row, so its mark proves that ink() counts a drawn mark.
+	expect(await ink(header.element() as HTMLElement), 'header').toBeGreaterThan(0);
+	expect(await ink(checkbox.element() as HTMLElement), 'selected row').toBeGreaterThan(0);
 });
