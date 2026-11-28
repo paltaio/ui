@@ -1,9 +1,17 @@
-import { expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { parkMouse } from '../shared.test.utils.js';
-import { contrast, luminance, resolve, settle } from '../style.test.utils.js';
+import { at, parkMouse } from '../shared.test.utils.js';
+import {
+	contrast,
+	forcedColors,
+	line,
+	lines,
+	luminance,
+	resolve,
+	settle
+} from '../style.test.utils.js';
 import ToggleHarness from './ToggleHarness.test.svelte';
 import ToggleLooks from './ToggleLooks.test.svelte';
 
@@ -77,4 +85,35 @@ test('pressed stands out from not pressed by its fill and its text in both varia
 
 test('pressed and not, enabled and disabled, have no axe violations in every theme', async () => {
 	await expectNoAxe(ToggleLooks);
+});
+
+test('in forced colors a hovered Toggle that is off has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(ToggleHarness);
+	const node = toggle(/^Waiting on you/);
+
+	await userEvent.hover(node);
+	expect(node.element().matches(':hover')).toBe(true);
+	expect(lines(node.element())).toContainEqual(line(system('Highlight')));
+});
+
+test('in forced colors a pressed Toggle held down with the pointer keeps Highlight with HighlightText and no shadow', async (context) => {
+	const system = await forcedColors(context);
+	await render(ToggleLooks);
+	await parkMouse();
+	onTestFinished(() => commands.mouse({ button: 'up' }));
+
+	for (const name of ['Ghost on', 'Soft on']) {
+		const node = toggle(name).element() as HTMLElement;
+		await commands.mouse({ to: at(toggle(name)), button: 'down' });
+		expect(node.matches(':active'), name).toBe(true);
+		await settle(node);
+		const style = getComputedStyle(node);
+		expect.soft(style.backgroundColor, `${name}: fill`).toBe(system('Highlight'));
+		expect.soft(style.color, `${name}: text`).toBe(system('HighlightText'));
+		expect.soft(style.boxShadow, `${name}: shadow`).toBe('none');
+		// Released away from the Toggle, so it stays pressed.
+		await commands.mouse({ to: at(page.getByRole('textbox')), button: 'up' });
+	}
 });

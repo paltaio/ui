@@ -1,4 +1,5 @@
-import { expect, onTestFinished } from 'vitest';
+import { expect, onTestFinished, type TestContext } from 'vitest';
+import { commands, page, server } from 'vitest/browser';
 
 /**
  * Takes the `@property` rules for the custom properties whose names start with `prefix` out of
@@ -51,9 +52,9 @@ export const overlap = (a: DOMRect, b: DOMRect) =>
 	a.top < b.bottom - 0.5 &&
 	b.top < a.bottom - 0.5;
 
-/** The focus ring: its style, width, offset, and color. */
-export const outline = (node: Element) => {
-	const style = getComputedStyle(node);
+/** The outline of the element, or of its `pseudo` element: style, width, offset and color. */
+export const outline = (node: Element, pseudo?: string) => {
+	const style = getComputedStyle(node, pseudo);
 	return [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor];
 };
 
@@ -94,9 +95,17 @@ export function contentBox(element: Element) {
 export const near = (a: number, b: number, what: string, tolerance = 1) =>
 	expect(Math.abs(a - b), `${what}: ${a} vs ${b}`).toBeLessThanOrEqual(tolerance);
 
-/** Waits for the animations of the element and everything in it to finish. */
+/**
+ * Waits for the animations of the element and everything in it to finish, leaving out endless
+ * ones such as a spinner's.
+ */
 export const settle = (element: Element) =>
-	Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished));
+	Promise.all(
+		element
+			.getAnimations({ subtree: true })
+			.filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+			.map((animation) => animation.finished)
+	);
 
 /** The CSS transitions running on the element, without those of elements inside it. */
 export const transitions = (node: Element) =>
@@ -195,3 +204,64 @@ export const shownColors = (...values: string[]) =>
 
 /** The contrast ratio of two relative luminances. */
 export const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+/**
+ * Turns on forced colors until the test ends, or skips the test where the engine does not force
+ * them. Returns a function that gives the computed value of a system color, read as a background.
+ */
+export async function forcedColors(context: TestContext) {
+	if (server.browser === 'webkit')
+		context.skip('WebKit matches the forced-colors query but does not force colors');
+	onTestFinished(() => commands.emulateForcedColors(false));
+	await commands.emulateForcedColors(true);
+	const paint = (css: string) => {
+		const probe = document.createElement('span');
+		probe.style.cssText = css;
+		document.body.append(probe);
+		const value = getComputedStyle(probe).backgroundColor;
+		probe.remove();
+		return value;
+	};
+	expect(paint('background-color: rgb(1, 2, 3)'), 'colors are forced').not.toBe('rgb(1, 2, 3)');
+	return (color: string) => paint(`background-color: ${color}; forced-color-adjust: none`);
+}
+
+/** A 1px solid outline in `color` at `offset`, as `outline` reads it. */
+export const line = (color: string, offset = '-1px') => ['solid', '1px', offset, color];
+
+/** The outlines of an element and of its `::before` and `::after`, as `outline` reads them. */
+export const lines = (node: Element) =>
+	[undefined, '::before', '::after'].map((pseudo) => outline(node, pseudo));
+
+/**
+ * The pixels, as `[r, g, b]`, in a screenshot of `element`, inside its border and `inset` more CSS
+ * pixels on each side, that stand apart from the most common color there: a mark drawn over a flat
+ * fill.
+ */
+export async function inkPixels(element: HTMLElement, inset = 2) {
+	const base64 = await page.screenshot({ element, save: false });
+	const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+	const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+	const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+	const context = canvas.getContext('2d', { willReadFrequently: true });
+	if (!context) throw new Error('no 2d context');
+	context.drawImage(bitmap, 0, 0);
+	const style = getComputedStyle(element);
+	const scale = bitmap.width / element.getBoundingClientRect().width;
+	const edge = Math.ceil((Number.parseFloat(style.borderTopWidth) + inset) * scale);
+	const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+	const pixels: number[][] = [];
+	for (let y = edge; y < height - edge; y++) {
+		for (let x = edge; x < width - edge; x++) {
+			const i = (y * width + x) * 4;
+			pixels.push([data[i], data[i + 1], data[i + 2]]);
+		}
+	}
+	const counts = Map.groupBy(pixels, (pixel) => pixel.join());
+	const fill = [...counts.values()].reduce((a, b) => (b.length > a.length ? b : a))[0];
+	return pixels.filter((pixel) => pixel.reduce((sum, c, i) => sum + Math.abs(c - fill[i]), 0) > 60);
+}
+
+/** The number of pixels `inkPixels` finds. */
+export const ink = async (element: HTMLElement, inset = 2) =>
+	(await inkPixels(element, inset)).length;

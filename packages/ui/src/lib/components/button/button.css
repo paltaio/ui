@@ -232,12 +232,35 @@
 	}
 
 	/*
-	 * Forced colors paint a natively disabled button GrayText; a button disabled with
-	 * `aria-disabled`, or a disabled link, takes the same.
+	 * Forced colors drop the fills and shadows, so every variant but ghost gets an edge, and a
+	 * focused button shows the focus ring in its place. Forced colors paint a natively disabled
+	 * button GrayText; a button disabled with `aria-disabled`, or a disabled link, takes the same.
 	 */
 	@media (forced-colors: active) {
+		.palta-button:is(
+				[data-variant='primary'],
+				[data-variant='soft'],
+				[data-variant='danger'],
+				[data-variant='danger-soft']
+			):not(:focus-visible) {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
 		.palta-button[data-disabled] {
 			color: GrayText;
+		}
+
+		.palta-button[data-disabled]:not(:focus-visible) {
+			outline-color: GrayText;
+		}
+	}
+
+	/* A hovered button draws a Highlight line in place of the hover fill, a ghost one included. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-button:hover:not(:focus-visible, [data-disabled], [data-loading]) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
 		}
 	}
 }

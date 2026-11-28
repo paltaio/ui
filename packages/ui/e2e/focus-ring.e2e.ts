@@ -227,6 +227,10 @@ const stop = (
 			}[] = [];
 			const paints = (style: CSSStyleDeclaration) =>
 				style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+			// In forced colors a hovered part draws a 1px Highlight line inside its box. The pointer
+			// rests on the heading, and as the walk scrolls, other parts pass under it. That line, on a
+			// hovered element other than the focused one, is not a focus ring.
+			const hoverLine = `solid 1px -1px ${resolve('Highlight')}`;
 			for (const el of document.querySelectorAll('*')) {
 				const before =
 					rest.get(el) ?? (el.contains(focused) || focused.contains(el) ? 'none' : undefined);
@@ -235,6 +239,7 @@ const stop = (
 				if (!paints(style)) continue;
 				const now = `${style.outlineStyle} ${style.outlineWidth} ${style.outlineOffset} ${style.outlineColor}`;
 				if (now === before) continue;
+				if (forced && el !== focused && now === hoverLine && el.matches(':hover')) continue;
 				drawn.push({ el, path: pathOf(el), style, box: () => el.getBoundingClientRect() });
 			}
 			// A line tab draws its ring on `::before`, a box placed inside the tab by its insets.

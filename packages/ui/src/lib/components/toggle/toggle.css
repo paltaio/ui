@@ -67,8 +67,10 @@
 			outline-offset: -1px;
 		}
 
-		/* `:is(:hover, *)` keeps the pressed look over the hover looks of Button. */
-		.palta-toggle.palta-button[aria-pressed='true']:is(:hover, *):not([data-disabled]) {
+		/* Lifts the pressed look over Button's hover and press rules. */
+		.palta-toggle.palta-button[aria-pressed='true']:is(:hover:active:enabled, *):not(
+				[data-disabled]
+			) {
 			--palta-toggle-label: HighlightText;
 			--palta-toggle-count: HighlightText;
 
@@ -76,6 +78,11 @@
 			background-color: Highlight;
 			box-shadow: none;
 			color: HighlightText;
+		}
+
+		/* Over Button's hover line in either stylesheet order; a focused Toggle keeps its ring color. */
+		.palta-toggle.palta-button[aria-pressed='true']:not([data-disabled], :focus-visible) {
+			outline-color: CanvasText;
 		}
 
 		.palta-toggle.palta-button[data-disabled] {
@@ -86,6 +93,16 @@
 			forced-color-adjust: none;
 			background-color: GrayText;
 			color: Canvas;
+		}
+	}
+
+	@media (forced-colors: active) and (hover: hover) {
+		/*
+		 * The Toggle edge ties Button's hover line, so the hover color is set here for either
+		 * stylesheet order.
+		 */
+		.palta-toggle.palta-button:hover:not(:focus-visible, [data-disabled], [aria-pressed='true']) {
+			outline-color: Highlight;
 		}
 	}
 }

@@ -4,6 +4,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { Breadcrumb, TimeField } from '#lib';
 import { at } from '#lib/components/shared.test.utils.js';
+import { forcedColors } from '#lib/components/style.test.utils.js';
 import { expectSameInReverse, rewriteLibrarySheets } from './order.test.utils.js';
 import GalleryHarness, { type GalleryPageProps } from './GalleryHarness.test.svelte';
 import { pages } from './pages.js';
@@ -146,6 +147,21 @@ test(
 			// Released away from the toggle, so it stays pressed.
 			await commands.mouse({ to: at(page.getByRole('heading', { level: 1 })), button: 'up' });
 		}
+	},
+	timeout
+);
+
+test(
+	'in forced colors a hovered pressed Toggle keeps its CanvasText edge with the stylesheets in either order',
+	async (context) => {
+		const system = await forcedColors(context);
+		if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+		await renderPage('/toggle');
+		const node = document.querySelector(".palta-toggle[aria-pressed='true'][data-variant='soft']")!;
+		await page.elementLocator(node).hover();
+		expect(node.matches(':hover')).toBe(true);
+		expect(getComputedStyle(node).outlineColor).toBe(system('CanvasText'));
+		await expectPageSame('a hovered pressed toggle in forced colors');
 	},
 	timeout
 );

@@ -158,4 +158,42 @@
 	.palta-button-group > .palta-separator[data-slot]:has(+ .palta-button:focus-visible) {
 		opacity: 0;
 	}
+
+	/*
+	 * Forced colors drop the group's fill and shadow: the group gets the edge of a Button and its
+	 * buttons none of their own, and the dividers are CanvasText.
+	 */
+	@media (forced-colors: active) {
+		.palta-button-group:is(
+			[data-variant='soft'],
+			[data-variant='primary'],
+			[data-variant='danger']
+		) {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		.palta-button-group.palta-button-group
+			> .palta-button[data-slot][data-variant]:not(:focus-visible) {
+			outline: none;
+		}
+
+		.palta-button-group > .palta-button + .palta-button::before,
+		.palta-button-group > .palta-separator[data-slot] {
+			background-color: CanvasText;
+		}
+	}
+
+	/* A hovered segment draws a Highlight line in place of the tint. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-button-group.palta-button-group
+			> .palta-button[data-slot][data-variant]:hover:not(
+				:focus-visible,
+				[data-disabled],
+				[data-loading]
+			) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
 }

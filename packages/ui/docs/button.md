@@ -35,6 +35,8 @@ Variants: `primary` for the one main action of a view, `soft` for everything els
 
 `danger-soft` is a soft button with its text and icon in `--palta-color-tone-danger-ink-muted`, for a destructive action that stays on the page, such as Delete in a row. Keep `danger` for the button that confirms it. In a soft `Callout` a `danger-soft` Button is drawn in the callout's ink, as a soft one is.
 
+In forced colors every variant but `ghost` has a `CanvasText` edge, `GrayText` when disabled; a hovered button that is not disabled or loading shows a `Highlight` line inside its box, and the focus ring is `CanvasText`, in place of the edge. A disabled button's text is `GrayText`.
+
 ### Icon only
 
 With `icon` and no children the button is square, and it needs `aria-label` or `aria-labelledby`. In development a missing name logs a warning. A snippet `icon`, such as a decorative `Avatar` at `size="sm"`, sets its own size.
@@ -45,7 +47,7 @@ With `icon` and no children the button is square, and it needs `aria-label` or `
 
 ### Disabled
 
-A disabled `<button>` has the native `disabled` attribute and leaves the tab order. With `focusableWhenDisabled` it has `aria-disabled="true"` instead: it stays in the tab order and keeps focus when it turns disabled, as a paging button does on the last page. Its clicks still reach listeners on its ancestors, with `defaultPrevented` set, so an ancestor that acts on clicks checks `event.defaultPrevented`; the button's own `onclick` is not called and a form is not submitted. A disabled link with `focusableWhenDisabled` keeps `tabindex="0"`. In forced colors a disabled button's text is `GrayText`.
+A disabled `<button>` has the native `disabled` attribute and leaves the tab order. With `focusableWhenDisabled` it has `aria-disabled="true"` instead: it stays in the tab order and keeps focus when it turns disabled, as a paging button does on the last page. Its clicks still reach listeners on its ancestors, with `defaultPrevented` set, so an ancestor that acts on clicks checks `event.defaultPrevented`; the button's own `onclick` is not called and a form is not submitted. A disabled link with `focusableWhenDisabled` keeps `tabindex="0"`.
 
 ### Opening a menu or dialog
 
@@ -81,5 +83,7 @@ Under a coarse pointer a Button takes taps over at least 44px each way, centered
 | `ref`     | `HTMLDivElement`                             |          | Bindable                       |
 
 The group renders `role="group"`; give it an `aria-label` naming what the buttons act on. The group draws the fill, the outline, and the shadow, and the buttons inside are transparent segments with dividers between them. A hovered or pressed segment, or one whose menu is open, shows a tint inside the group's edge and keeps its size. Keyboard focus draws the focus ring 2px inside the focused segment, above its neighbors, and hides the dividers and any `Separator` beside it. In a `primary` or `danger` group the ring takes the text color.
+
+In forced colors a group other than `ghost` has one `CanvasText` edge around its buttons; in every group the dividers are `CanvasText`, and a hovered segment shows a `Highlight` line inside its box.
 
 Segments take taps 44px tall on a coarse pointer and keep their own width.

@@ -1,9 +1,9 @@
 import axe from 'axe-core';
 import { expect, test } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { hitsAround, tab } from '../shared.test.utils.js';
-import { resolve } from '../style.test.utils.js';
+import { forcedColors, line, lines, outline, resolve } from '../style.test.utils.js';
 import ButtonGroupHarness from './ButtonGroupHarness.test.svelte';
 
 test('renders a labelled group around its buttons', async () => {
@@ -81,4 +81,25 @@ test('has no axe violations', async () => {
 	const results = await axe.run(container);
 
 	expect(results.violations).toEqual([]);
+});
+
+test('in forced colors a group has a 1px CanvasText edge inside its box, and the dividers between its buttons are CanvasText', async (context) => {
+	const system = await forcedColors(context);
+	await render(ButtonGroupHarness);
+	const group = page.getByRole('group', { name: 'History' }).element();
+	const today = page.getByRole('button', { name: 'Today', exact: true }).element();
+
+	expect(outline(group)).toEqual(line(system('CanvasText')));
+	expect(getComputedStyle(today, '::before').backgroundColor).toBe(system('CanvasText'));
+});
+
+test('in forced colors a hovered button in a group has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(ButtonGroupHarness);
+	const today = page.getByRole('button', { name: 'Today', exact: true });
+
+	await userEvent.hover(today);
+	expect(today.element().matches(':hover')).toBe(true);
+	expect(lines(today.element())).toContainEqual(line(system('Highlight')));
 });

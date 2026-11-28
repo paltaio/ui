@@ -5,13 +5,23 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconClose, iconEdit } from '../../icons/index.js';
 import Input from '../input/Input.svelte';
-import { allSides, hitsAround } from '../shared.test.utils.js';
-import { computed, resolve, settle } from '../style.test.utils.js';
+import { allSides, hitsAround, tab } from '../shared.test.utils.js';
+import {
+	computed,
+	forcedColors,
+	line,
+	lines,
+	outline,
+	resolve,
+	settle
+} from '../style.test.utils.js';
+import ButtonEdges from './ButtonEdges.test.svelte';
 import Button from './Button.svelte';
 import ButtonForm from './ButtonForm.test.svelte';
 import ButtonVariants from './ButtonVariants.test.svelte';
 
 const text = (value: string) => createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
+const named = (name: string) => page.getByRole('button', { name, exact: true });
 
 test('renders a button of type button with default variant and size', async () => {
 	await render(Button, { children: text('Save') });
@@ -415,4 +425,47 @@ test('every variant, size and state has no axe violations', async () => {
 		expect(contrast.incomplete).toEqual([]);
 		expect(contrast.passes[0]?.nodes.length).toBeGreaterThan(0);
 	}
+});
+
+test('in forced colors a primary, soft, danger and danger-soft Button have a 1px CanvasText edge inside the box, a ghost one none, and a focused one only the focus ring', async (context) => {
+	const system = await forcedColors(context);
+	await render(ButtonEdges);
+	const edge = line(system('CanvasText'));
+
+	for (const name of ['Primary', 'Soft', 'Danger', 'Danger soft']) {
+		expect(outline(named(name).element()), name).toEqual(edge);
+	}
+	expect(getComputedStyle(named('Ghost').element()).outlineStyle).toBe('none');
+
+	await tab(named('Primary'));
+	const node = named('Primary').element();
+	expect(outline(node)).toEqual([
+		'solid',
+		computed('outline-width', 'var(--palta-focus-width)', node),
+		computed('outline-offset', 'var(--palta-focus-offset)', node),
+		system('CanvasText')
+	]);
+});
+
+test('in forced colors a hovered ghost or soft Button has a 1px Highlight line inside the box, and a hovered disabled one does not', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(ButtonEdges);
+	const highlight = line(system('Highlight'));
+
+	for (const name of ['Ghost', 'Soft']) {
+		await userEvent.hover(named(name));
+		expect(named(name).element().matches(':hover')).toBe(true);
+		expect(lines(named(name).element()), name).toContainEqual(highlight);
+	}
+	await userEvent.hover(named('Disabled soft'));
+	expect(named('Disabled soft').element().matches(':hover')).toBe(true);
+	expect(lines(named('Disabled soft').element())).not.toContainEqual(highlight);
+});
+
+test('in forced colors a disabled soft Button has a GrayText edge', async (context) => {
+	const system = await forcedColors(context);
+	await render(ButtonEdges);
+
+	expect(outline(named('Disabled soft').element())).toEqual(line(system('GrayText')));
 });
