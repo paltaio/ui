@@ -215,4 +215,28 @@ With `copy`, a copy button for its text sits at the inline end of its first line
 		border-start-start-radius: 0;
 		border-start-end-radius: 0;
 	}
+
+	/*
+	 * Forced colors drop the box shadows that edge these parts and the fill of the extra blocks, so
+	 * they take outlines. A shot draws one once it has loaded and has a height.
+	 */
+	@media (forced-colors: active) {
+		.message[data-author='user'] :global(.body),
+		.message :global(.tool) {
+			outline: 1px solid CanvasText;
+		}
+
+		.shot[data-loaded],
+		.extra > div {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
+
+	@media (forced-colors: active) and (hover: hover) {
+		.message :global(.tool-trigger:hover:not(:focus-visible)) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
 </style>

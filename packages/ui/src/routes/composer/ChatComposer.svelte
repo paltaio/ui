@@ -254,4 +254,12 @@ file picker, simulated uploads, and the messages it sent. The value and the last
 		font-size: var(--palta-text-caption);
 		line-height: var(--palta-leading-caption);
 	}
+
+	/* Forced colors drop the value's fill, so it takes an outline. */
+	@media (forced-colors: active) {
+		pre {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
 </style>

@@ -73,4 +73,11 @@ on. The children get the bindings, for `aria-keyshortcuts`.
 		line-height: var(--palta-leading-caption);
 		font-weight: var(--palta-weight-medium);
 	}
+
+	/* Forced colors drop the ring, a box shadow, so the region takes an outline instead. */
+	@media (forced-colors: active) {
+		.region {
+			outline: 1px solid CanvasText;
+		}
+	}
 </style>

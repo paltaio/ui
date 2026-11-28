@@ -139,4 +139,36 @@ Events tab that stay, with switches for the glide look and the small size.
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
 	}
+
+	/*
+	 * Forced colors drop box shadows, so the panel takes an outline for its ring, and the line
+	 * under the tab row is a 1px CanvasText line. The line sits under the row's parts, so the
+	 * selected tab's line, hover lines and focus rings show whole, and it is gone while the
+	 * panel shows its focus ring.
+	 */
+	@media (forced-colors: active) {
+		.panel {
+			outline: 1px solid CanvasText;
+		}
+
+		.header {
+			isolation: isolate;
+			position: relative;
+		}
+
+		.header::after {
+			z-index: -1;
+			position: absolute;
+			inset-inline: 0;
+			inset-block-end: 0;
+			block-size: 1px;
+			background-color: CanvasText;
+			content: '';
+			pointer-events: none;
+		}
+
+		.panel:has(:global(.palta-tabs-content:focus-visible)) .header::after {
+			content: none;
+		}
+	}
 </style>

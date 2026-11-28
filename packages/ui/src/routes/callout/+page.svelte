@@ -179,4 +179,12 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
+
+	/* Forced colors drop the card's shadow edge, so it takes an outline. */
+	@media (forced-colors: active) {
+		.card {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
 </style>

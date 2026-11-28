@@ -59,7 +59,7 @@ screen opens as a sheet.
 	];
 </script>
 
-<div class="frame">
+<div class="frame" data-ring>
 	<Sidebar.Root
 		shortcut={false}
 		bind:open={shell.sidebarOpen}
@@ -315,5 +315,36 @@ screen opens as a sheet.
 		color: var(--palta-color-content-tertiary);
 		font-family: var(--palta-font-mono);
 		font-variant-numeric: tabular-nums;
+	}
+
+	/*
+	 * Forced colors drop box shadows, so the lines under the page's bar and the details' tab row are
+	 * 1px CanvasText lines instead. They sit under the rows' parts, so the selected tab's line, hover
+	 * lines and focus rings show whole, and the details' line is gone while its panel shows its focus
+	 * ring.
+	 */
+	@media (forced-colors: active) {
+		.bar,
+		.details-header {
+			isolation: isolate;
+			position: relative;
+		}
+
+		.bar::after,
+		.details-header::after {
+			z-index: -1;
+			position: absolute;
+			inset-inline: 0;
+			inset-block-end: 0;
+			block-size: 1px;
+			background-color: CanvasText;
+			content: '';
+			pointer-events: none;
+		}
+
+		:global(.palta-tabs):has(> :global(.palta-tabs-content:focus-visible))
+			> .details-header::after {
+			content: none;
+		}
 	}
 </style>

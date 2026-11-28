@@ -275,7 +275,7 @@
 
 <ComponentPage name="PageHeader" doc="page-header">
 	<Example title="Admin page">
-		<div class="frame">
+		<div class="frame" data-ring>
 			{@render admin('Servers')}
 			<Table.Root aria-label="Servers">
 				<Table.Header>
@@ -299,11 +299,11 @@
 	</Example>
 
 	<Example title="Without a trail">
-		<div class="frame">{@render members()}</div>
+		<div class="frame" data-ring>{@render members()}</div>
 	</Example>
 
 	<Example title="Session">
-		<div class="frame">{@render session('Fix the tooltip gap')}</div>
+		<div class="frame" data-ring>{@render session('Fix the tooltip gap')}</div>
 	</Example>
 
 	<Example title="Long title" align="start">
@@ -311,8 +311,12 @@
 			{#each [720, 528, 500] as width (width)}
 				<div class="sized">
 					<p class="caption">{width}px</p>
-					<div class="frame" style:inline-size={`${width}px`}>{@render admin(longTitle)}</div>
-					<div class="frame" style:inline-size={`${width}px`}>{@render session(longTitle)}</div>
+					<div class="frame" data-ring style:inline-size={`${width}px`}>
+						{@render admin(longTitle)}
+					</div>
+					<div class="frame" data-ring style:inline-size={`${width}px`}>
+						{@render session(longTitle)}
+					</div>
 				</div>
 			{/each}
 		</div>
@@ -321,14 +325,14 @@
 	<Example title="Sticky" align="start">
 		<!-- A tab stop, so the keyboard can scroll it. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="frame scroller" role="region" aria-label="Session log" tabindex="0">
+		<div class="frame scroller" data-ring role="region" aria-label="Session log" tabindex="0">
 			{@render session('Fix the tooltip gap', true)}
 			{#each rows as row (row)}<p class="row">{row}</p>{/each}
 		</div>
 	</Example>
 
 	<Example title="Phone">
-		<div class="frame phone">
+		<div class="frame phone" data-ring>
 			{@render admin('Servers', ['Export', 'Drain all', 'Restart all'])}
 			{@render members()}
 			{@render session('Fix the tooltip gap')}
@@ -338,11 +342,11 @@
 	<Example title="Right to left" align="start">
 		<Config dir="rtl">
 			<div class="column" dir="rtl">
-				<div class="frame">
+				<div class="frame" data-ring>
 					{@render admin('Servers')}
 					{@render session('Fix the tooltip gap')}
 				</div>
-				<div class="frame phone">
+				<div class="frame phone" data-ring>
 					{@render admin('Servers')}
 					{@render session('Fix the tooltip gap')}
 				</div>
@@ -351,7 +355,7 @@
 	</Example>
 
 	<Example title="Beside a sidebar">
-		<div class="frame app">
+		<div class="frame app" data-ring>
 			<Sidebar.Root shortcut={false}>
 				<Sidebar.Panel label="Projects">
 					<Sidebar.Header>
@@ -371,7 +375,7 @@
 	</Example>
 
 	<Example title="Narrow without a trail">
-		<div class="frame phone">
+		<div class="frame phone" data-ring>
 			{@render crowded('Members', [{ label: 'Invite', primary: true }])}
 			{@render crowded('Members', crowdedActions)}
 			{@render crowded(longTitle, [{ label: 'Stop' }], {
@@ -388,26 +392,28 @@
 	</Example>
 
 	<Example title="Title only">
-		<div class="frame"><PageHeader title="Usage" heading={3} /></div>
+		<div class="frame" data-ring><PageHeader title="Usage" heading={3} /></div>
 	</Example>
 
 	<Example title="With tabs">
-		<div class="frame">{@render settings()}</div>
+		<div class="frame" data-ring>{@render settings()}</div>
 	</Example>
 
 	<Example title="Object page">
-		<div class="frame">{@render run()}</div>
+		<div class="frame" data-ring>{@render run()}</div>
 	</Example>
 
 	<Example title="Switching tabs" align="start">
 		<div class="column">
-			<div class="frame">{@render switching(widePage, (href) => (widePage = href))}</div>
-			<div class="frame phone">{@render switching(phonePage, (href) => (phonePage = href))}</div>
+			<div class="frame" data-ring>{@render switching(widePage, (href) => (widePage = href))}</div>
+			<div class="frame phone" data-ring>
+				{@render switching(phonePage, (href) => (phonePage = href))}
+			</div>
 		</div>
 	</Example>
 
 	<Example title="Phone, with tabs">
-		<div class="frame phone">
+		<div class="frame phone" data-ring>
 			{@render settings()}
 			{@render run()}
 		</div>

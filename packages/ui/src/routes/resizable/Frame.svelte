@@ -19,7 +19,7 @@ The box an example renders in, with an optional note under it.
 </script>
 
 {#snippet box()}
-	<div class={['frame', size]} bind:clientHeight={height}>
+	<div class={['frame', size]} data-ring bind:clientHeight={height}>
 		{@render children()}
 	</div>
 {/snippet}

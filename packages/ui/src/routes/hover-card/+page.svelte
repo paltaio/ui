@@ -272,7 +272,7 @@
 	</Example>
 
 	<Example title="Help beside a title">
-		<div class="frame">
+		<div class="frame" data-ring>
 			<PageHeader title="Runs" heading={3}>
 				{#snippet help()}
 					<HoverCard.Root>

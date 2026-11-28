@@ -131,7 +131,7 @@
 	<Example title="Session list in a sidebar">
 		<div class="column">
 			{@render toggle('sessions')}
-			<div class="frame">
+			<div class="frame" data-ring>
 				<Sidebar.Root breakpoint="0px" shortcut={false}>
 					<Sidebar.Panel label="Sessions">
 						<Sidebar.Content>
@@ -436,5 +436,13 @@
 		color: var(--palta-color-content-tertiary);
 		font-size: var(--palta-text-mono);
 		line-height: var(--palta-leading-mono);
+	}
+
+	/* Forced colors drop the panel's fill, so it takes an outline. */
+	@media (forced-colors: active) {
+		.panel {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
 	}
 </style>

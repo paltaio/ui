@@ -362,7 +362,7 @@
 	</Example>
 
 	<Example title="Sidebar row action">
-		<div class="frame">
+		<div class="frame" data-ring>
 			<Sidebar.Root shortcut={false} breakpoint="0px">
 				<Sidebar.Panel label="Hosts">
 					<Sidebar.Content>
@@ -494,5 +494,27 @@
 		margin: 0;
 		padding: var(--palta-space-4);
 		color: var(--palta-color-content-secondary);
+	}
+
+	/*
+	 * Forced colors drop the row lines, inset box shadows, so a 1px CanvasText line takes their
+	 * place.
+	 */
+	@media (forced-colors: active) {
+		th,
+		td {
+			position: relative;
+		}
+
+		th::after,
+		td::after {
+			position: absolute;
+			inset-inline: 0;
+			inset-block-end: 0;
+			block-size: 1px;
+			background-color: CanvasText;
+			content: '';
+			pointer-events: none;
+		}
 	}
 </style>

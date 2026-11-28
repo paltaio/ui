@@ -117,4 +117,26 @@ as `hostsSize` when the page loads.
 		overflow-wrap: anywhere;
 		font-variant-numeric: tabular-nums;
 	}
+
+	/*
+	 * Forced colors drop the row lines, inset box shadows, so a 1px CanvasText line takes their
+	 * place.
+	 */
+	@media (forced-colors: active) {
+		th,
+		td {
+			position: relative;
+		}
+
+		th::after,
+		td::after {
+			position: absolute;
+			inset-inline: 0;
+			inset-block-end: 0;
+			block-size: 1px;
+			background-color: CanvasText;
+			content: '';
+			pointer-events: none;
+		}
+	}
 </style>

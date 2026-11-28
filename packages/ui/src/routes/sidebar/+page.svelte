@@ -387,25 +387,25 @@
 
 <ComponentPage name="Sidebar">
 	<Example title="App shell">
-		<div class="frame">
+		<div class="frame" data-ring>
 			{@render shell(views[0], { hint: true })}
 		</div>
 	</Example>
 
 	<Example title="Collapsed to icons">
-		<div class="frame">
+		<div class="frame" data-ring>
 			{@render shell(views[1], { shortcut: false })}
 		</div>
 	</Example>
 
 	<Example title="Sheet on a narrow screen">
-		<div class="frame narrow">
+		<div class="frame narrow" data-ring>
 			{@render shell(views[2], { shortcut: false, breakpoint: '9999px' })}
 		</div>
 	</Example>
 
 	<Example title="Console shell">
-		<div class="frame console">
+		<div class="frame console" data-ring>
 			<Sidebar.Root
 				bind:open={consoleView.open}
 				bind:sheetOpen={consoleView.sheetOpen}

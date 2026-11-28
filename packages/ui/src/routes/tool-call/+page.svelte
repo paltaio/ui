@@ -88,4 +88,11 @@
 		gap: var(--palta-space-3);
 		padding: var(--palta-space-4);
 	}
+
+	/* Forced colors drop the transcript's box-shadow ring, so it takes an outline. */
+	@media (forced-colors: active) {
+		.examples :global(.transcript) {
+			outline: 1px solid CanvasText;
+		}
+	}
 </style>

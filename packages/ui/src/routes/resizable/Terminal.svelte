@@ -90,4 +90,31 @@ A terminal with a Terminal and an Output tab, filling its panel. A click on a ta
 		font-size: var(--palta-text-mono);
 		line-height: var(--palta-leading-mono);
 	}
+
+	/*
+	 * Forced colors drop box shadows, so the line under the tab row is a 1px CanvasText line. It
+	 * sits under the row's parts, so the selected tab's line, hover lines and focus rings show
+	 * whole, and it is gone while the panel shows its focus ring.
+	 */
+	@media (forced-colors: active) {
+		.header {
+			isolation: isolate;
+			position: relative;
+		}
+
+		.header::after {
+			z-index: -1;
+			position: absolute;
+			inset-inline: 0;
+			inset-block-end: 0;
+			block-size: 1px;
+			background-color: CanvasText;
+			content: '';
+			pointer-events: none;
+		}
+
+		.terminal:has(:global(.palta-tabs-content:focus-visible)) .header::after {
+			content: none;
+		}
+	}
 </style>

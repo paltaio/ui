@@ -68,4 +68,36 @@ lays out the tab list and any buttons in one row over a divider.
 	.panel:has(:global(.palta-tabs-content:focus-visible)) :global(.panel-header) {
 		box-shadow: none;
 	}
+
+	/*
+	 * Forced colors drop box shadows, so the panel takes an outline for its ring, and the line
+	 * under the tab row is a 1px CanvasText line. The line sits under the row's parts, so the
+	 * selected tab's line, hover lines and focus rings show whole, and it is gone while the
+	 * panel shows its focus ring.
+	 */
+	@media (forced-colors: active) {
+		.panel {
+			outline: 1px solid CanvasText;
+		}
+
+		.panel :global(.panel-header) {
+			isolation: isolate;
+			position: relative;
+		}
+
+		.panel :global(.panel-header)::after {
+			z-index: -1;
+			position: absolute;
+			inset-inline: 0;
+			inset-block-end: 0;
+			block-size: 1px;
+			background-color: CanvasText;
+			content: '';
+			pointer-events: none;
+		}
+
+		.panel:has(:global(.palta-tabs-content:focus-visible)) :global(.panel-header)::after {
+			content: none;
+		}
+	}
 </style>

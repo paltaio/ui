@@ -177,7 +177,7 @@
 <ComponentPage name="ScrollArea" doc="scroll-area">
 	<div class="areas">
 		<Example title="A list in a fixed height">
-			<ScrollArea class="frame list" label="Recent events">
+			<ScrollArea class="frame list" data-ring label="Recent events">
 				<ol class="events">
 					{#each events as { time, action, host } (time)}
 						<li>
@@ -191,7 +191,7 @@
 		</Example>
 
 		<Example title="A wide table">
-			<ScrollArea orientation="horizontal" class="frame wide" label="Servers">
+			<ScrollArea orientation="horizontal" class="frame wide" data-ring label="Servers">
 				<table>
 					<thead>
 						<tr>
@@ -214,7 +214,7 @@
 		</Example>
 
 		<Example title="A sidebar">
-			<ScrollArea class="frame sidebar">
+			<ScrollArea class="frame sidebar" data-ring>
 				<nav aria-label="Workspace">
 					<ul>
 						{#each workspace as { icon, label } (label)}
@@ -240,7 +240,7 @@
 		</Example>
 
 		<Example title="Both axes">
-			<ScrollArea orientation="both" class="frame log" label="Backup log">
+			<ScrollArea orientation="both" class="frame log" data-ring label="Backup log">
 				<pre>{log.join('\n')}</pre>
 			</ScrollArea>
 		</Example>
@@ -248,7 +248,7 @@
 		<Example title="When the scrollbar shows">
 			{#each types as type (type)}
 				<figure>
-					<ScrollArea {type} class="frame small" label={`Events, ${type}`}>
+					<ScrollArea {type} class="frame small" data-ring label={`Events, ${type}`}>
 						<ol class="events">
 							{#each events.slice(0, 20) as { time, action } (time)}
 								<li><time>{time}</time><span>{action}</span></li>
@@ -264,6 +264,7 @@
 			<ScrollArea
 				orientation="horizontal"
 				class="frame wide"
+				data-ring
 				viewportClass="snap"
 				label="Snapshots, snapping"
 			>
@@ -280,7 +281,7 @@
 
 		<Example title="Fading edges">
 			<figure>
-				<ScrollArea fade class="frame small" label="Events, fading">
+				<ScrollArea fade class="frame small" data-ring label="Events, fading">
 					<ol class="events">
 						{#each events.slice(0, 20) as { time, action } (time)}
 							<li><time>{time}</time><span>{action}</span></li>
@@ -290,7 +291,7 @@
 				<figcaption><code>fade</code></figcaption>
 			</figure>
 			<figure class="grow">
-				<ScrollArea orientation="horizontal" fade class="frame" label="Snapshots, fading">
+				<ScrollArea orientation="horizontal" fade class="frame" data-ring label="Snapshots, fading">
 					<ul class="cards">
 						{#each { length: 12 }, index (index)}
 							<li>
@@ -306,7 +307,7 @@
 
 		<Example title="Fading, a few pixels over">
 			<figure>
-				<ScrollArea fade class="frame few" label="Events, a few pixels over">
+				<ScrollArea fade class="frame few" data-ring label="Events, a few pixels over">
 					<ol class="events">
 						{#each events.slice(0, 6) as { time, action } (time)}
 							<li><time>{time}</time><span>{action}</span></li>
@@ -316,7 +317,7 @@
 				<figcaption>8px over</figcaption>
 			</figure>
 			<figure>
-				<ScrollArea fade class="frame few" label="Events, a row and 8px over">
+				<ScrollArea fade class="frame few" data-ring label="Events, a row and 8px over">
 					<ol class="events">
 						{#each events.slice(0, 7) as { time, action } (time)}
 							<li><time>{time}</time><span>{action}</span></li>
@@ -329,7 +330,7 @@
 
 		<Example title="Right to left">
 			<div dir="rtl" class="rtl">
-				<ScrollArea orientation="horizontal" type="auto" class="frame" label="Snapshots">
+				<ScrollArea orientation="horizontal" type="auto" class="frame" data-ring label="Snapshots">
 					<ul class="cards">
 						{#each { length: 12 }, index (index)}
 							<li>
@@ -523,5 +524,30 @@
 
 	.cards span {
 		color: var(--palta-color-content-tertiary);
+	}
+
+	/*
+	 * Forced colors drop box shadows: the cards take an outline inside their box, and the line above
+	 * each table row is a 1px CanvasText line.
+	 */
+	@media (forced-colors: active) {
+		.cards li {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		tbody td {
+			position: relative;
+		}
+
+		tbody td::after {
+			position: absolute;
+			inset-inline: 0;
+			inset-block-start: 0;
+			block-size: 1px;
+			background-color: CanvasText;
+			content: '';
+			pointer-events: none;
+		}
 	}
 </style>

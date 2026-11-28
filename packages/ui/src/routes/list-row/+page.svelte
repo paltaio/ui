@@ -183,7 +183,7 @@
 	</Example>
 
 	<Example title="In a sidebar">
-		<div class="frame">
+		<div class="frame" data-ring>
 			<Config {now}>
 				<Sidebar.Root bind:open={sidebarOpen} shortcut={false}>
 					<Sidebar.Panel label="Sessions">
@@ -370,5 +370,12 @@
 
 	.long .rows {
 		inline-size: 100%;
+	}
+
+	/* Forced colors drop the cards' box-shadow ring, so they take an outline. */
+	@media (forced-colors: active) {
+		.card {
+			outline: 1px solid CanvasText;
+		}
 	}
 </style>

@@ -373,4 +373,27 @@
 		justify-content: space-between;
 		gap: var(--palta-space-4);
 	}
+
+	/*
+	 * Forced colors drop the rings of the panels and the grouped list, and the rows' hover fill. The
+	 * panels and the list take an outline, GrayText on a disabled panel, and a hovered row a
+	 * Highlight line inside its box.
+	 */
+	@media (forced-colors: active) {
+		.examples :global(.panel),
+		.tree {
+			outline: 1px solid CanvasText;
+		}
+
+		.examples :global(.panel[data-disabled]) {
+			outline-color: GrayText;
+		}
+	}
+
+	@media (forced-colors: active) and (hover: hover) {
+		.examples :global(.row:hover:not(:disabled, :focus-visible)) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
 </style>

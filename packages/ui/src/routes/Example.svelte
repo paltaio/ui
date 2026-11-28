@@ -2,7 +2,8 @@
 @component
 A titled preview stage on a gallery page. Children are laid out in a wrapping row on a card,
 starting at its top start. With `align="start"`, or when the child is a `.frame`, the stage has no
-box of its own and the demo sits on the page.
+box of its own and the demo sits on the page. In forced colors no stage has a box, and a `.frame`
+with `data-ring`, one that draws a ring, has a 1px outline in its place.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -66,17 +67,26 @@ box of its own and the demo sits on the page.
 		}
 	}
 
-	/* Forced colors drop the box shadows that edge these demos, so the stage keeps its own edge. */
+	/*
+	 * Forced colors would paint the stage's border in a visible system color, so it takes Canvas, a
+	 * system color they leave alone: the 1px stays and nothing moves. A frame marked `data-ring`
+	 * draws a ring, a box shadow, in normal rendering, so it takes an outline in its place, except
+	 * while it shows a focus ring: its own, or that of the viewport of a ScrollArea with `fade`,
+	 * which draws the ring on the frame.
+	 */
 	@media (forced-colors: active) {
-		.stage:is([data-align='start'], :has(> :global(.frame))) {
-			padding: var(--palta-space-12) var(--palta-space-8);
-			border: 1px solid var(--palta-color-border-default);
+		.stage {
+			border-color: Canvas;
 		}
-	}
 
-	@media (forced-colors: active) and (width < 48rem) {
-		.stage:is([data-align='start'], :has(> :global(.frame))) {
-			padding: var(--palta-space-6) var(--palta-space-4);
+		.stage
+			:global(
+				.frame[data-ring]:not(
+						:focus-visible,
+						[data-fade]:has(> .palta-scroll-area-viewport:focus-visible)
+					)
+			) {
+			outline: 1px solid CanvasText;
 		}
 	}
 </style>

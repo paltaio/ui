@@ -100,7 +100,7 @@
 	</Example>
 
 	<Example title="Small, in a sidebar group">
-		<div class="frame">
+		<div class="frame" data-ring>
 			<Sidebar.Root shortcut={false}>
 				<Sidebar.Panel label="Projects">
 					<Sidebar.Content>
@@ -261,5 +261,13 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+
+	/* Forced colors drop the panels' fill, so they take an outline. */
+	@media (forced-colors: active) {
+		.panel {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
 	}
 </style>

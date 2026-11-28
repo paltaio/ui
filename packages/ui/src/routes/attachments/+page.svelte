@@ -310,4 +310,13 @@
 		text-decoration: underline;
 		cursor: pointer;
 	}
+
+	/* Forced colors drop the fills and the shadow edge of these panels, so they take an outline. */
+	@media (forced-colors: active) {
+		.messages > li,
+		.single :global(.picker) {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
 </style>

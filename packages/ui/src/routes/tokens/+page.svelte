@@ -156,4 +156,20 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
+
+	/*
+	 * A swatch shows its token, so forced colors leave it alone, with an outline that shows its box
+	 * on any palette; a bar takes the text color.
+	 */
+	@media (forced-colors: active) {
+		.swatch {
+			forced-color-adjust: none;
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		.bar {
+			background-color: CanvasText;
+		}
+	}
 </style>

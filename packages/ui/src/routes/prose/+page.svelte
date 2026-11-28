@@ -350,4 +350,13 @@
 		min-block-size: var(--palta-leading-body);
 		color: var(--palta-color-content-secondary);
 	}
+
+	/* Forced colors drop the shadow edges of these boxes, so they take an outline. */
+	@media (forced-colors: active) {
+		.value,
+		.sunken {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
 </style>

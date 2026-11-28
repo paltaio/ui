@@ -87,7 +87,7 @@
 	</Example>
 
 	<Example title="In a sidebar">
-		<div class="frame">
+		<div class="frame" data-ring>
 			<Sidebar.Root bind:open shortcut={false} breakpoint="0px">
 				<Sidebar.Panel label="Workspace">
 					<Sidebar.Content>

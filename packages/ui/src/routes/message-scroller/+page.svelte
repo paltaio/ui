@@ -129,4 +129,12 @@
 		background-color: var(--palta-color-surface-base);
 		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
+
+	/* Forced colors drop the box shadow that edges these demos, so they take an outline. */
+	@media (forced-colors: active) {
+		.examples :global(.transcript),
+		.examples :global(.composer) {
+			outline: 1px solid CanvasText;
+		}
+	}
 </style>

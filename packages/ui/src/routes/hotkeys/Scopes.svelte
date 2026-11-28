@@ -149,4 +149,12 @@ backtick toggles the log in the document scope.
 		font-size: var(--palta-text-caption);
 		line-height: var(--palta-leading-caption);
 	}
+
+	/* Forced colors drop the box shadow that edges the notes, so they take an outline. */
+	@media (forced-colors: active) {
+		.notes:not(:focus-visible) {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
 </style>
