@@ -3,7 +3,15 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { allSides, hitsAround, parkMouse, start, tab } from '../shared.test.utils.js';
-import { computed, luminance, resolve, settle } from '../style.test.utils.js';
+import {
+	computed,
+	forcedColors,
+	line,
+	lines,
+	luminance,
+	resolve,
+	settle
+} from '../style.test.utils.js';
 import ToggleGroupHarness from './ToggleGroupHarness.test.svelte';
 import ToggleGroupItem from './ToggleGroupItem.svelte';
 
@@ -371,4 +379,14 @@ test('every state has no axe violations, contrast included, in every theme', asy
 			}
 		}
 	);
+});
+
+test('in forced colors a hovered item that is off has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(ToggleGroupHarness, { value: [] });
+
+	await userEvent.hover(item('Errors'));
+	expect(button('Errors').matches(':hover')).toBe(true);
+	expect(lines(button('Errors'))).toContainEqual(line(system('Highlight')));
 });

@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { focus, frames, messageNode, pasteText, slot } from '../shared.test.utils.js';
-import { contentBox, rect, transitions } from '../style.test.utils.js';
+import { contentBox, forcedColors, rect, transitions } from '../style.test.utils.js';
 import TagInputHarness from './TagInputHarness.test.svelte';
 import TagInputLayoutHarness from './TagInputLayoutHarness.test.svelte';
 
@@ -533,4 +533,19 @@ test('empty, with chips, invalid, disabled and with a chip focused, the field ha
 		contrast: true,
 		prepare: () => focus(remove('backend'))
 	});
+});
+
+test('in forced colors the chips of a disabled field have GrayText text and edges', async (context) => {
+	const system = await forcedColors(context);
+	await render(TagInputHarness, { value: ['frontend', 'backend'], disabled: true });
+	const chips = [...document.querySelectorAll<HTMLElement>('.palta-chip > .palta-badge')];
+
+	expect(chips.length).toBeGreaterThan(0);
+	for (const chip of chips) {
+		const text = chip.querySelector('.palta-chip-text')!;
+		expect.soft(getComputedStyle(text).color, `${text.textContent} text`).toBe(system('GrayText'));
+		expect
+			.soft(getComputedStyle(chip).outlineColor, `${text.textContent} edge`)
+			.toBe(system('GrayText'));
+	}
 });

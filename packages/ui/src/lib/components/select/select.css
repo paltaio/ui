@@ -85,4 +85,12 @@
 		opacity: 0;
 		pointer-events: none;
 	}
+
+	/* Forced colors drop the danger edge: an invalid trigger draws a second line inside its edge. */
+	@media (forced-colors: active) {
+		.palta-select-trigger[aria-invalid='true']:not([data-disabled], :focus-visible)::before {
+			outline: 1px solid CanvasText;
+			outline-offset: -2px;
+		}
+	}
 }

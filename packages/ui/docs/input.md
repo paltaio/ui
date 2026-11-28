@@ -131,6 +131,7 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 - `url` fields take an absolute URL, such as `https://example.com`. When the value is committed, on leaving the field, on Enter, or before a press on a submit button, a bare host such as `example.com`, `example.com/status` or `localhost:3000` gets `https://` in front, and an `input` event updates the bound value before the `change` event goes on. Other values stay as typed: the browser rejects `intranet` or `/status` when the form is checked. A form submitted from a script while the field has focus gets the value as typed. Touch keyboards show their URL layout.
 - On a coarse pointer the text is 16px. On a fine pointer it follows the type scale: `--palta-text-small` at `sm` and `--palta-text-body` at `md`.
 - An autofilled field keeps the theme colors.
+- In forced colors hover turns the edge `Highlight`; an invalid, read-only or disabled field keeps its edge on hover. An invalid field draws a second `CanvasText` line inside its edge, which the focus ring replaces while it has focus, and a disabled field's edge is `GrayText`. The chevron of a native `select` is `CanvasText`, and `GrayText` when disabled.
 
 ## Styling hooks
 

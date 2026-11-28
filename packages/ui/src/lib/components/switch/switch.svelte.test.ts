@@ -4,7 +4,14 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { allSides, frame, hitsAround, parkMouse } from '../shared.test.utils.js';
-import { contrast, luminance, resolve, settle, unregister } from '../style.test.utils.js';
+import {
+	contrast,
+	forcedColors,
+	luminance,
+	resolve,
+	settle,
+	unregister
+} from '../style.test.utils.js';
 import SwitchHarness from './SwitchHarness.test.svelte';
 import { edges, egress, node, root } from './switch.test.utils.js';
 
@@ -459,4 +466,28 @@ test('every state has no axe violations in every theme', async () => {
 		{ disabled: true, checked: true },
 		{ shape: 'pill', checked: true }
 	]);
+});
+
+test('in forced colors the track of a switch that is on is Highlight, and of one that is off is not', async (context) => {
+	const system = await forcedColors(context);
+	await render(SwitchHarness, { reducedMotion: true });
+	const on = page.getByTestId('notify').element();
+	await settle(on);
+	await settle(node());
+
+	expect(getComputedStyle(on).backgroundColor).toBe(system('Highlight'));
+	expect(getComputedStyle(node()).backgroundColor).not.toBe(system('Highlight'));
+});
+
+test('in forced colors a switch that is turned on shows its Highlight track and HighlightText thumb at once', async (context) => {
+	const system = await forcedColors(context);
+	await render(SwitchHarness);
+
+	node().click();
+	await frame();
+	expect(root().dataset.state).toBe('checked');
+	expect.soft(getComputedStyle(node()).backgroundColor, 'track').toBe(system('Highlight'));
+	expect
+		.soft(getComputedStyle(root(), '::after').backgroundColor, 'thumb')
+		.toBe(system('HighlightText'));
 });

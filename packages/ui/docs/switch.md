@@ -99,7 +99,7 @@ An on switch submits its `value`, or `on` without one, under its `name`; an off 
 
 The control is a native checkbox with `role="switch"` and `aria-checked`, so screen readers announce it as a switch that is on or off. Inside a `Field` the label names it, and the description and the error are read with it. Without a `Field`, wrap it in a `<label>` with the text, or set `aria-label`. Name the setting in the label, not the state: the switch says whether it is on.
 
-In forced colors the thumb is `CanvasText`, and `GrayText` when disabled.
+In forced colors the thumb is `CanvasText`, and `GrayText` when disabled; on and enabled, the track is `Highlight` with a `HighlightText` thumb. Hover, invalid and disabled edges of the track are those of `Input`.
 
 ## Styling hooks
 

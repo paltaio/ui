@@ -153,7 +153,7 @@ Each card is a `<label>`, so a click anywhere on it checks its radio. The radio 
 - `aria-invalid="true"` on the root turns the ring of every unchecked radio to `--palta-color-status-danger`. The cards keep their edges and fills.
 - A disabled card keeps its place, with the edge `--palta-color-border-subtle`, disabled text and the not-allowed cursor. A disabled checked card keeps its fill, takes the edge `--palta-color-border-default`, and its radio is filled with `--palta-color-state-selected` and a disabled dot.
 - Focus from the keyboard draws the focus ring 2px outside the card, in `--palta-color-focus-danger` when the group is invalid. The radio draws none.
-- In forced colors the card edge is `CanvasText`, a checked card's edge is `Highlight` and 2px wide, and a disabled card's edge and text are `GrayText`.
+- In forced colors the card edge is `CanvasText`, a checked card's edge is `Highlight` and 2px wide, and a disabled card's edge and text are `GrayText`. In an invalid group every card but the checked one draws a second `CanvasText` line inside its edge, which the focus ring replaces while the card has focus.
 
 ## RadioGroup.Root
 
@@ -201,9 +201,10 @@ In a `card` group the item is always a `<label>` card; see Cards for how its rad
 - An enabled, unchecked radio in a `radio` or `card` group without `aria-invalid` has a `--palta-color-choice-edge` edge, at least 3:1 against every surface. Hover, on a pointer that can hover, turns it to `--palta-color-choice-edge-hover`; a checked radio, and every radio of an invalid group, keeps its edge.
 - Focus from the keyboard draws the focus ring of `Input`. `aria-invalid="true"` on the root turns the edge of every radio to danger and its focus ring to `--palta-color-focus-danger`.
 - A segmented root with `aria-invalid="true"` draws the danger edge around its track, and keyboard focus draws the danger focus ring 2px inside the focused segment. Without `aria-invalid` a segment's ring is `--palta-color-focus`, also 2px inside it.
-- In forced colors a segmented track has a `CanvasText` edge, the checked segment is `Highlight` with `HighlightText`, a disabled segment is `GrayText`, and the focus ring is `CanvasText`, or `HighlightText` on the checked segment.
+- In forced colors a segmented track has a `CanvasText` edge, the checked segment is `Highlight` with `HighlightText`, a hovered unchecked one has a `Highlight` line inside its box, a disabled segment is `GrayText`, and the focus ring is `CanvasText`, or `HighlightText` on the checked segment. An invalid track's edge is 2px wide.
 - In a segmented group, the checked segment is a key raised over the track, in `--palta-color-raised` with `--palta-shadow-raised`, and takes primary text; they fade in over `--palta-duration-quick`, and hover, on a pointer that can hover, gives an unchecked segment a faint fill and primary text. Nothing slides between segments, and the text keeps its weight. A disabled segment keeps its place and its look, with disabled text.
 - A disabled item, or every item of a disabled root, has the disabled look of `Input`, and its label takes `--palta-color-content-disabled`.
+- In forced colors a checked radio has a `Highlight` ring and dot, `GrayText` when disabled, and a disabled item's label is `GrayText`. Hover, invalid and disabled edges are those of `Input`; in a card group the card draws the invalid line in place of its radio.
 
 ## Keyboard
 

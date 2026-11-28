@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { allSides, hitsAround } from '../shared.test.utils.js';
-import { computed, resolve, settle } from '../style.test.utils.js';
+import { computed, forcedColors, resolve, settle } from '../style.test.utils.js';
 import RadioGroupHarness from './RadioGroupHarness.test.svelte';
 import RadioGroupItem from './RadioGroupItem.svelte';
 import RadioGroupSegmentedHarness from './RadioGroupSegmentedHarness.test.svelte';
@@ -363,4 +363,25 @@ test('every segmented state has no axe violations in every theme', async () => {
 		{ error: 'Pick a layout.' },
 		{ value: 'board', disabledItem: 'table', size: 'sm' }
 	]);
+});
+
+test('in forced colors a checked radio has a Highlight ring and dot', async (context) => {
+	const system = await forcedColors(context);
+	await render(RadioGroupHarness, { value: 'low', reducedMotion: true });
+	const node = input('Low');
+	await settle(node);
+	const style = getComputedStyle(node);
+
+	expect([style.borderTopColor, style.color]).toEqual([system('Highlight'), system('Highlight')]);
+	expect(style.backgroundImage).not.toBe('none');
+});
+
+test('in forced colors a radio that is checked shows its Highlight ring at once', async (context) => {
+	const system = await forcedColors(context);
+	await render(RadioGroupHarness);
+	const node = input('Low');
+
+	node.click();
+	expect(node.checked).toBe(true);
+	expect(getComputedStyle(node).borderTopColor).toBe(system('Highlight'));
 });

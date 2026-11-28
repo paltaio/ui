@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { resolve, settle, shownColors } from '../style.test.utils.js';
+import { forcedColors, resolve, settle, shownColors } from '../style.test.utils.js';
 import RadioGroupCardHarness from './RadioGroupCardHarness.test.svelte';
 import { input, radio } from './radio-group.test.utils.js';
 
@@ -222,4 +222,19 @@ test('checking a card moves nothing', async () => {
 	await expect.element(radio('HDD')).toBeChecked();
 	await settle(group);
 	expect(layout()).toEqual(before);
+});
+
+test('in forced colors a checked card radio has a Highlight ring and dot on Canvas', async (context) => {
+	const system = await forcedColors(context);
+	await render(RadioGroupCardHarness, { options: storage, value: 'ssd' });
+	await pointerOffCards();
+	const node = input('SSD');
+	await settle(node);
+	const style = getComputedStyle(node);
+
+	expect([style.borderTopColor, style.color, style.backgroundColor]).toEqual([
+		system('Highlight'),
+		system('Highlight'),
+		system('Canvas')
+	]);
 });

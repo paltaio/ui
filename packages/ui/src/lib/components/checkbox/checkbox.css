@@ -131,6 +131,33 @@
 	}
 
 	/*
+	 * Forced colors drop gradients, so a checked or indeterminate box keeps its marks under
+	 * `forced-color-adjust: none`, in HighlightText on Highlight. Its colors switch at once, since a
+	 * fade passes through colors that are neither state; the marks still draw.
+	 */
+	@media (forced-colors: active) {
+		input.palta-checkbox {
+			transition-duration:
+				0s, 0s, 0s, 0s, calc(var(--palta-checkbox-draw) * 0.4),
+				calc(var(--palta-checkbox-draw) * 0.6), calc(var(--palta-checkbox-draw) * 0.5);
+		}
+
+		input.palta-checkbox:is(:checked, :indeterminate) {
+			forced-color-adjust: none;
+			border-color: Highlight;
+			background-color: Highlight;
+			box-shadow: none;
+			color: HighlightText;
+		}
+
+		input.palta-checkbox:disabled:is(:checked, :indeterminate) {
+			border-color: GrayText;
+			background-color: GrayText;
+			color: Canvas;
+		}
+	}
+
+	/*
 	 * The box takes the pointer 24px each way around its middle, and 44px on a coarse pointer
 	 * outside a label and a Field. Inside a label, the label is the target; in a Field, the area
 	 * runs to the label (field.css) and the label takes the rest.

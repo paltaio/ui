@@ -5,7 +5,15 @@ import { commands, page, server, userEvent, type Locator } from 'vitest/browser'
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { at, focus, frame, parkMouse, press, start, tab } from '../shared.test.utils.js';
-import { fieldRing, outline, settle, transitions } from '../style.test.utils.js';
+import {
+	fieldRing,
+	forcedColors,
+	line,
+	lines,
+	outline,
+	settle,
+	transitions
+} from '../style.test.utils.js';
 import SelectHarness from './SelectHarness.test.svelte';
 import SelectItem from './SelectItem.svelte';
 import { content, highlighted, listbox, option, trigger, value } from './select.test.utils.js';
@@ -822,4 +830,22 @@ test('an open list has no axe violations, contrast included, in every theme', as
 		expect(contrast.incomplete).toEqual([]);
 		await unmount();
 	}
+});
+
+test('in forced colors an invalid trigger draws a second 1px CanvasText line inside its edge', async (context) => {
+	const system = await forcedColors(context);
+	await render(SelectHarness, { error: 'Pick where the hosts run.' });
+	const node = trigger().element();
+
+	expect(outline(node, '::before')).toEqual(line(system('CanvasText'), '-2px'));
+});
+
+test('in forced colors a hovered trigger has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(SelectHarness);
+
+	await userEvent.hover(trigger());
+	expect(trigger().element().matches(':hover')).toBe(true);
+	expect(lines(trigger().element())).toContainEqual(line(system('Highlight')));
 });

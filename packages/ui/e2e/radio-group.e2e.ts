@@ -445,11 +445,14 @@ test.describe('card', () => {
 		await expect(hdd).not.toBeChecked();
 		const layout = async () => [await rect(card), ...(await boxes(card.locator('*')))];
 		const before = await layout();
-		const off = await still(card);
+		// The radio is masked, so only the card itself can tell the two apart.
+		const off = await still(card, [hdd]);
 
 		await hdd.click();
 		await expect(hdd).toBeChecked();
-		expect((await still(card)).equals(off), 'checked and not are the same pixels').toBe(false);
+		expect((await still(card, [hdd])).equals(off), 'checked and not are the same pixels').toBe(
+			false
+		);
 		expect(await layout()).toEqual(before);
 	});
 });

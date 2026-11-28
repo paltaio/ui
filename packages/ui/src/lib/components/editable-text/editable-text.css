@@ -62,6 +62,15 @@
 		}
 	}
 
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-editable-text[data-state='view'][data-edit-on]:hover:not(
+				:has(> .palta-editable-text-preview:focus-visible)
+			) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
+
 	.palta-editable-text-preview,
 	.palta-editable-text-input {
 		grid-area: 1 / 1;

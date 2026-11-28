@@ -126,7 +126,7 @@ The root has `role="toolbar"`; name it with `aria-label` or `aria-labelledby`. E
 
 Keyboard focus draws the focus ring 2px inside the focused item's edge, following its corners.
 
-In forced colors the track has a `CanvasText` edge, an item that is on is `Highlight` with `HighlightText`, a disabled one is `GrayText`, and the focus ring is `CanvasText`, or `HighlightText` on an item that is on.
+In forced colors the track has a `CanvasText` edge, an item that is on is `Highlight` with `HighlightText`, a hovered item that is off has a `Highlight` line inside its box, a disabled one is `GrayText`, and the focus ring is `CanvasText`, or `HighlightText` on an item that is on.
 
 ## Styling hooks
 

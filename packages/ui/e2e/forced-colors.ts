@@ -28,12 +28,13 @@ export const probe = (page: Page, style: string) =>
 
 /**
  * A screenshot of the element at rest: nothing focused, the pointer in the corner of the page and
- * every transition done. The page does not scroll, so two shots of one element line up.
+ * every transition done. The page does not scroll, so two shots of one element line up. The
+ * elements in `mask` are painted over with one flat color.
  */
-export async function still(target: Locator) {
+export async function still(target: Locator, mask: Locator[] = []) {
 	const page = target.page();
 	await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 	await page.mouse.move(0, 0);
 	await waitForAnimations(target);
-	return target.screenshot({ animations: 'disabled' });
+	return target.screenshot({ animations: 'disabled', mask });
 }

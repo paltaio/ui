@@ -64,7 +64,7 @@ Other attributes go to the `<textarea>`.
 - In browsers without `field-sizing: content`, the field keeps its `rows` height and scrolls.
 - In browsers with `field-sizing: content` there is no resize handle. Elsewhere the handle drags vertically only. A disabled or read-only field has none.
 - One row is as tall as a medium `Input` or `Button`.
-- `disabled`, `readonly`, and `aria-invalid="true"` look as they do on `Input`. On a coarse pointer the text is 16px.
+- `disabled`, `readonly`, and `aria-invalid="true"` look as they do on `Input`, in forced colors too. On a coarse pointer the text is 16px.
 
 ## Styling hooks
 

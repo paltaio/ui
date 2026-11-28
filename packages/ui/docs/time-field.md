@@ -78,6 +78,8 @@ The field is a group named by the `Field` label, described by the time it holds,
 
 Hour and minute read left to right in every direction; in a right-to-left page the day period sits on their left when the locale puts it after them.
 
+In forced colors an invalid field draws a second `CanvasText` line inside its edge, which the focus ring replaces while it has focus, and a disabled field's edge is `GrayText`.
+
 ## Styling hooks
 
 - `data-slot="time-field"` on the box, with `data-size`, `data-invalid` and `data-disabled`. The box is an `Input` box as wide as its segments, and draws the focus ring while a segment has focus.

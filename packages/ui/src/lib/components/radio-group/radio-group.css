@@ -225,12 +225,40 @@
 	}
 
 	/*
-	 * Forced colors: a checked card has a 2px Highlight edge and 1px less padding on each side, so
-	 * nothing inside it moves.
+	 * Forced colors drop gradients, so a checked radio keeps its dot under `forced-color-adjust:
+	 * none`: a Highlight ring and dot on Canvas. A checked card has a 2px Highlight edge and 1px less
+	 * padding on each side, so nothing inside it moves. Colors switch at once, since a fade passes
+	 * through colors that are neither state; the dot still grows.
 	 */
 	@media (forced-colors: active) {
+		input.palta-radio {
+			transition-property: background-size;
+			transition-duration: var(--palta-duration-quick);
+		}
+
+		input.palta-radio:checked,
+		.palta-radio-card > input.palta-radio:checked {
+			forced-color-adjust: none;
+			border-color: Highlight;
+			background-color: Canvas;
+			box-shadow: none;
+			color: Highlight;
+		}
+
+		input.palta-radio:checked:disabled,
+		.palta-radio-card > input.palta-radio:checked:disabled {
+			border-color: GrayText;
+			background-color: Canvas;
+			color: GrayText;
+		}
+
+		.palta-radio-group-item:has(> .palta-radio:disabled) {
+			color: GrayText;
+		}
+
 		.palta-radio-card {
 			border-color: CanvasText;
+			transition: none;
 		}
 
 		.palta-radio-card:has(> .palta-radio:checked) {
@@ -247,6 +275,20 @@
 		.palta-radio-card:has(> .palta-radio:disabled)
 			:is(.palta-radio-card-label, .palta-radio-card-description) {
 			color: GrayText;
+		}
+
+		/*
+		 * In an invalid group every card but the checked one draws the inner line input.css gives an
+		 * invalid field; its radio draws none.
+		 */
+		.palta-radio-group[aria-invalid='true']
+			.palta-radio-card:not(:has(> .palta-radio:is(:checked, :focus-visible))) {
+			outline: 1px solid CanvasText;
+			outline-offset: -2px;
+		}
+
+		.palta-radio-group[aria-invalid='true'] .palta-radio-card > input.palta-radio {
+			outline-style: none;
 		}
 	}
 

@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { allSides, hitsAround } from '../shared.test.utils.js';
-import { resolve, settle, unregister } from '../style.test.utils.js';
+import { forcedColors, resolve, settle, unregister } from '../style.test.utils.js';
 import CheckboxHarness from './CheckboxHarness.test.svelte';
 import { drawn, marks, node, rollback } from './checkbox.test.utils.js';
 
@@ -219,4 +219,43 @@ test('every state has no axe violations in every theme', async () => {
 		{ error: 'Required for production hosts.', required: true },
 		{ disabled: true, checked: true }
 	]);
+});
+
+test('in forced colors a checked or indeterminate box is Highlight with HighlightText marks, and a disabled checked one GrayText with Canvas marks', async (context) => {
+	const system = await forcedColors(context);
+	const { rerender } = await render(CheckboxHarness, { checked: true, reducedMotion: true });
+	const look = async () => {
+		await settle(node());
+		const style = getComputedStyle(node());
+		return [style.backgroundColor, style.borderTopColor, style.color];
+	};
+
+	expect(await look(), 'checked').toEqual([
+		system('Highlight'),
+		system('Highlight'),
+		system('HighlightText')
+	]);
+
+	await rerender({ checked: false, indeterminate: true });
+	expect(await look(), 'indeterminate').toEqual([
+		system('Highlight'),
+		system('Highlight'),
+		system('HighlightText')
+	]);
+
+	await rerender({ checked: true, indeterminate: false, disabled: true });
+	expect(await look(), 'disabled').toEqual([
+		system('GrayText'),
+		system('GrayText'),
+		system('Canvas')
+	]);
+});
+
+test('in forced colors a checkbox that is checked shows its Highlight fill at once', async (context) => {
+	const system = await forcedColors(context);
+	await render(CheckboxHarness);
+
+	node().click();
+	expect(node().checked).toBe(true);
+	expect(getComputedStyle(node()).backgroundColor).toBe(system('Highlight'));
 });

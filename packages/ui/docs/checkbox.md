@@ -88,6 +88,7 @@ Other attributes, such as `name`, `value`, `required`, `disabled`, `id`, `aria-d
 - Checking draws the check mark in, the short stroke first, over `--palta-duration-quick`; unchecking erases it in the other order. The dash grows from the start. Under reduced motion the marks show and go at once.
 - An enabled, unchecked box has a `--palta-color-choice-edge` edge, at least 3:1 against every surface. Hover, on a pointer that can hover, turns it to `--palta-color-choice-edge-hover`; a checked, indeterminate, or invalid box keeps its edge. Focus from the keyboard draws the focus ring of `Input`.
 - `aria-invalid="true"` turns the edge of an unchecked box to `--palta-color-status-danger` and the focus ring to `--palta-color-focus-danger`.
+- In forced colors a checked or indeterminate box is `Highlight` with its mark in `HighlightText`, and `GrayText` with a `Canvas` mark when disabled; hover, invalid and disabled edges are those of `Input`.
 
 ## Keyboard
 

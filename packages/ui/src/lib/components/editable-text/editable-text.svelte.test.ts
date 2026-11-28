@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { resolve } from '../style.test.utils.js';
+import { forcedColors, line, lines, resolve } from '../style.test.utils.js';
 import { button, field, preview, root, trigger, two, view } from './editable-text.test.utils.js';
 import EditableTextField from './EditableTextField.svelte';
 import Harness from './EditableTextHarness.test.svelte';
@@ -507,4 +507,14 @@ test('has no axe violations in every theme, in view, editing, and with editOn', 
 		),
 		{ contrast: true }
 	);
+});
+
+test('in forced colors, with editOn, a hovered text has a 1px Highlight line inside its box', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(Harness, { editOn: 'dblclick' });
+
+	await userEvent.hover(view());
+	expect(root().matches(':hover')).toBe(true);
+	expect(lines(root())).toContainEqual(line(system('Highlight')));
 });

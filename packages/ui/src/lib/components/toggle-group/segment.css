@@ -261,4 +261,13 @@
 			background-color: GrayText;
 		}
 	}
+
+	/* A hovered segment that is off draws a Highlight line in place of the hover fill. */
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-segment[aria-pressed='false']:hover:not(:disabled, :focus-visible),
+		.palta-segment-input:hover:not(:checked, :disabled, :focus-visible) {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
+		}
+	}
 }

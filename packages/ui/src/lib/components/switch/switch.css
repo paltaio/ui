@@ -182,6 +182,26 @@
 		.palta-switch:has(> :disabled)::after {
 			background-color: GrayText;
 		}
+
+		/*
+		 * On and enabled, the track is Highlight and the thumb HighlightText. `:is(:hover, *)` gives
+		 * the rule the weight of the hover rule above, so the track stays Highlight on hover. A
+		 * disabled switch keeps the GrayText thumb on and off.
+		 */
+		.palta-switch[data-state='checked'] > input.palta-switch-input:is(:hover, *):not(:disabled) {
+			border-color: Highlight;
+			background-color: Highlight;
+		}
+
+		.palta-switch[data-state='checked']:not(:has(> :disabled))::after {
+			background-color: HighlightText;
+		}
+
+		/* The colors switch at once, since a fade passes through colors that are neither state. */
+		input.palta-switch-input,
+		.palta-switch::after {
+			transition: none;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

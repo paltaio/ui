@@ -222,6 +222,20 @@
 		}
 	}
 
+	@media (forced-colors: active) and (hover: hover) {
+		:is(
+			.palta-input,
+			.palta-textarea,
+			.palta-select,
+			.palta-checkbox,
+			.palta-radio,
+			.palta-switch-input
+		):hover,
+		.palta-editable-text[data-state='editing']:hover {
+			--palta-input-edge: Highlight;
+		}
+	}
+
 	/* The focus ring of a field, which a Select trigger takes too. */
 	.palta-input:has(> .palta-input-control:focus-visible),
 	.palta-textarea:focus-visible,
@@ -304,6 +318,49 @@
 	.palta-input-control:disabled,
 	.palta-select > select:disabled {
 		cursor: not-allowed;
+	}
+
+	/*
+	 * Forced colors paint every edge one color. An invalid field draws a second line inside its
+	 * edge, which the focus ring takes the place of, and a disabled one a GrayText edge. The chevron
+	 * is a mask over the background color, so it takes a system color.
+	 */
+	@media (forced-colors: active) {
+		.palta-input:has(> .palta-input-control[aria-invalid='true']):not(
+				:has(> .palta-input-control:focus-visible)
+			),
+		.palta-textarea[aria-invalid='true']:not(:focus-visible),
+		.palta-select:has(> select[aria-invalid='true']):not(:has(> select:focus-visible)),
+		.palta-checkbox[aria-invalid='true']:not(:focus-visible),
+		.palta-switch-input[aria-invalid='true']:not(:focus-visible),
+		.palta-radio-group[aria-invalid='true'] .palta-radio:not(:focus-visible) {
+			outline: 1px solid CanvasText;
+			outline-offset: -2px;
+		}
+
+		/* The track's edge is its outline, so the second line widens it inward. */
+		.palta-radio-group.palta-segments[aria-invalid='true'] {
+			outline: 2px solid CanvasText;
+			outline-offset: -1px;
+		}
+
+		.palta-input:has(> .palta-input-control:disabled),
+		.palta-textarea:disabled,
+		.palta-select:has(> select:disabled),
+		.palta-checkbox:disabled,
+		.palta-radio:disabled,
+		.palta-switch-input:disabled,
+		.palta-editable-text:has(> .palta-editable-text-input:disabled) {
+			border-color: GrayText;
+		}
+
+		.palta-select::after {
+			background-color: CanvasText;
+		}
+
+		.palta-select:has(> select:disabled)::after {
+			background-color: GrayText;
+		}
 	}
 
 	/* iOS zooms into a focused field whose text is smaller than 16px. */

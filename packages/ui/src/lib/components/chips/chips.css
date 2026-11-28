@@ -290,6 +290,12 @@
 		.palta-chip-remove:disabled {
 			color: GrayText;
 		}
+
+		/* The chips of a disabled field are not disabled controls, so they take GrayText here. */
+		.palta-chip-field:has(> .palta-input-control:disabled) .palta-chip > .palta-badge {
+			outline-color: GrayText;
+			color: GrayText;
+		}
 	}
 
 	/* Forced colors drop the hover fill, so hover takes the system highlight. */

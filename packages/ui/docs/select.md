@@ -236,6 +236,8 @@ With `name`, the value submits with the form under that name, and `form.reset()`
 
 The trigger has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded`, and `aria-controls` pointing at the list while it is in the DOM, and `aria-activedescendant` pointing at the highlighted item while the list is open. The list has `role="listbox"` and the name of the trigger's label: `aria-labelledby` with the trigger's own `aria-labelledby`, or else with the ids of its `<label>` elements, such as the label of a `Field`, or else the trigger's `aria-label`. The text of the trigger is the label of the selected item, the value until that label is known, or the placeholder, so a trigger outside a `Field` needs an `aria-label`. Items have `role="option"` and `aria-selected`; disabled items have `aria-disabled`.
 
+In forced colors a soft trigger has the `CanvasText` edge of a `Button`, a hovered trigger a `Highlight` line inside its box, and an invalid one a `CanvasText` line 1px inside its box, a second line inside the edge of a soft one, which the focus ring replaces while it has focus.
+
 ## Styling hooks
 
 - Trigger: `data-slot="select-trigger"`, `data-variant`, `data-size`, `data-state="open"` or `"closed"`, `data-disabled` while the root is disabled, and `data-placeholder` while no item is selected. The text inside has `data-slot="select-value"`, and the form input `data-slot="select-form-input"`, which renders with the trigger in a `data-slot="select-control"` wrapper.

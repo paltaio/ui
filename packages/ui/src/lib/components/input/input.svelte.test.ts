@@ -5,7 +5,16 @@ import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { allSides, hitsAround } from '../shared.test.utils.js';
 import { iconSearch } from '../../icons/index.js';
-import { computed, fieldRing, outline, resolve, settle, transitions } from '../style.test.utils.js';
+import {
+	computed,
+	fieldRing,
+	forcedColors,
+	line,
+	outline,
+	resolve,
+	settle,
+	transitions
+} from '../style.test.utils.js';
 import CopyEndHarness from './CopyEndHarness.test.svelte';
 import EdgesHarness from './EdgesHarness.test.svelte';
 import Input from './Input.svelte';
@@ -540,4 +549,57 @@ test('a url field keeps a bare host its consumer set when it is focused and left
 
 test('the sizes, states, adornments and number field have no axe violations, contrast included, in every theme', async () => {
 	await expectNoAxe(InputHarness, [{ search: 'nightly' }], { contrast: true });
+});
+
+test('in forced colors an invalid Input, Textarea, native select, Checkbox, Radio and Switch draw a second 1px CanvasText line inside the edge, and a focused Input shows only the focus ring', async (context) => {
+	const system = await forcedColors(context);
+	await render(EdgesHarness, { error: 'Check this field.' });
+	const invalid = line(system('CanvasText'), '-2px');
+
+	for (const kind of ['input', 'textarea', 'select', 'checkbox', 'radio', 'switch'] as const) {
+		expect(outline(edgeNode(kind)), kind).toEqual(invalid);
+	}
+
+	const node = edgeNode('input');
+	await page.getByRole('textbox', { name: 'Name', exact: true }).click();
+	await settle(node);
+	expect(outline(node)).toEqual([
+		'solid',
+		computed('outline-width', 'var(--palta-focus-width)', node),
+		computed('outline-offset', 'var(--palta-focus-offset)', node),
+		system('CanvasText')
+	]);
+});
+
+test('in forced colors a disabled Input has a GrayText edge and an enabled one does not', async (context) => {
+	const system = await forcedColors(context);
+	await render(InputHarness);
+	const disabled = box(field('Group').element());
+	const enabled = box(field('Medium field').element());
+	await settle(disabled);
+
+	expect(getComputedStyle(disabled).borderTopColor).toBe(system('GrayText'));
+	expect(getComputedStyle(enabled).borderTopColor).not.toBe(system('GrayText'));
+});
+
+test('in forced colors a hovered Input has a Highlight edge', async (context) => {
+	const system = await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(InputHarness);
+	const node = box(field('Medium field').element());
+
+	await userEvent.hover(node);
+	expect(node.matches(':hover')).toBe(true);
+	await settle(node);
+	expect(getComputedStyle(node).borderTopColor).toBe(system('Highlight'));
+});
+
+test('in forced colors the chevron of a native select is CanvasText, and GrayText when disabled', async (context) => {
+	const system = await forcedColors(context);
+	await render(EdgesHarness);
+	const node = edgeNode('select');
+
+	expect(getComputedStyle(node, '::after').backgroundColor).toBe(system('CanvasText'));
+	node.querySelector('select')!.disabled = true;
+	expect(getComputedStyle(node, '::after').backgroundColor).toBe(system('GrayText'));
 });

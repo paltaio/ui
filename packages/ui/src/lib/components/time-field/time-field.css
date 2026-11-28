@@ -118,7 +118,6 @@
 	}
 
 	@media (forced-colors: active) {
-		.palta-time-field[data-disabled],
 		.palta-time-field-segment[data-placeholder],
 		.palta-time-field[data-disabled] .palta-time-field-segment {
 			color: GrayText;
@@ -133,6 +132,19 @@
 			forced-color-adjust: none;
 			background-color: Highlight;
 			color: HighlightText;
+		}
+
+		/*
+		 * As in input.css, an invalid box draws a second line inside its edge. A disabled box takes
+		 * GrayText, and its edge follows the text color.
+		 */
+		.palta-input.palta-time-field[data-invalid]:not(:focus-within) {
+			outline: 1px solid CanvasText;
+			outline-offset: -2px;
+		}
+
+		.palta-time-field[data-disabled] {
+			color: GrayText;
 		}
 	}
 }

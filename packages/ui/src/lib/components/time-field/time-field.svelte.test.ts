@@ -1,9 +1,9 @@
 import { tick } from 'svelte';
-import { expect, onTestFinished, test, vi, type TestContext } from 'vitest';
-import { commands, page, server, userEvent } from 'vitest/browser';
+import { expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { press as pointerPress, start } from '../shared.test.utils.js';
-import { resolve } from '../style.test.utils.js';
+import { forcedColors, line, outline, resolve } from '../style.test.utils.js';
 import TimeFieldHarness from './TimeFieldHarness.test.svelte';
 import type { HourCycle, Part } from './clock.js';
 import type { TimeFieldHourCycle } from './types.js';
@@ -264,23 +264,6 @@ test('a segment keeps its size as its value changes, nothing beside it moves, an
 	}
 });
 
-/** Emulates forced colors, or skips the test in WebKit, which does not force colors. */
-async function forcedColors(context: TestContext) {
-	if (server.browser === 'webkit')
-		context.skip('WebKit matches the forced-colors query but does not force colors');
-	onTestFinished(() => commands.emulateForcedColors(false));
-	await commands.emulateForcedColors(true);
-	expect(matchMedia('(forced-colors: active)').matches).toBe(true);
-	return (color: string) => {
-		const probe = document.createElement('span');
-		probe.style.cssText = `color: ${color}; forced-color-adjust: none`;
-		document.body.append(probe);
-		const value = getComputedStyle(probe).color;
-		probe.remove();
-		return value;
-	};
-}
-
 test('in forced colors empty segments are GrayText and set ones are not', async (context) => {
 	const system = await forcedColors(context);
 	await render(TimeFieldHarness, { hourCycle: 12 });
@@ -304,6 +287,13 @@ test('in forced colors the segments and literals of a disabled field are GrayTex
 	expect(literals.length).toBeGreaterThan(0);
 	for (const node of [...segments(), ...literals])
 		expect(getComputedStyle(node).color, node.textContent!).toBe(system('GrayText'));
+});
+
+test('in forced colors an invalid field draws a second 1px CanvasText line inside its edge', async (context) => {
+	const system = await forcedColors(context);
+	await render(TimeFieldHarness, { error: 'Pick a time within opening hours.' });
+
+	expect(outline(box())).toEqual(line(system('CanvasText'), '-2px'));
 });
 
 /**
