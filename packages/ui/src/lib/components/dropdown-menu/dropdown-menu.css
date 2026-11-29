@@ -54,14 +54,6 @@
 		background-color: color-mix(in oklab, var(--palta-color-status-danger) 14%, transparent);
 	}
 
-	/* Forced colors drop the panel's shadow, and a submenu can overlap its parent menu. */
-	@media (forced-colors: active) {
-		.palta-dropdown-menu-content {
-			outline: 1px solid CanvasText;
-			outline-offset: -1px;
-		}
-	}
-
 	/*
 	 * In forced colors a focused danger item draws like any highlighted row. The danger rules above
 	 * outrank the ones in overlay/list.css.

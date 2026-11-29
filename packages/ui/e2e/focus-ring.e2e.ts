@@ -231,6 +231,10 @@ const stop = (
 			// rests on the heading, and as the walk scrolls, other parts pass under it. That line, on a
 			// hovered element other than the focused one, is not a focus ring.
 			const hoverLine = `solid 1px -1px ${resolve('Highlight')}`;
+			// In forced colors a list panel draws a 1px CanvasText edge inside its box. A hover card
+			// opens when its trigger takes focus, so its edge has no rest state; on a panel other than
+			// the focused element, that edge is not a focus ring.
+			const panelEdge = `solid 1px -1px ${resolve('CanvasText')}`;
 			for (const el of document.querySelectorAll('*')) {
 				const before =
 					rest.get(el) ?? (el.contains(focused) || focused.contains(el) ? 'none' : undefined);
@@ -240,6 +244,7 @@ const stop = (
 				const now = `${style.outlineStyle} ${style.outlineWidth} ${style.outlineOffset} ${style.outlineColor}`;
 				if (now === before) continue;
 				if (forced && el !== focused && now === hoverLine && el.matches(':hover')) continue;
+				if (forced && el !== focused && now === panelEdge && el.matches('.palta-list')) continue;
 				drawn.push({ el, path: pathOf(el), style, box: () => el.getBoundingClientRect() });
 			}
 			// A line tab draws its ring on `::before`, a box placed inside the tab by its insets.

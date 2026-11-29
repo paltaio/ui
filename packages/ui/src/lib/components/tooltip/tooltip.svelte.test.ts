@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { frame, hoverStart, start, wait } from '../shared.test.utils.js';
+import { forcedColors, line, outline } from '../style.test.utils.js';
 import TooltipHarness from './TooltipHarness.test.svelte';
 import { button, settled, tab, tooltip } from './tooltip.test.utils.js';
 
@@ -331,6 +332,14 @@ test('unmounting removes the content and every listener it added', async () => {
 	);
 	expect(leaked.map(({ type }) => type)).toEqual([]);
 	expect(new Set(disconnect.mock.contexts)).toEqual(new Set(observe.mock.contexts));
+});
+
+test('in forced colors an open tooltip has a 1px CanvasText outline inside its box', async (context) => {
+	const system = await forcedColors(context);
+	await render(TooltipHarness, { open: true });
+	await expect.element(tooltip()).toBeVisible();
+
+	expect(outline(tooltip().element())).toEqual(line(system('CanvasText')));
 });
 
 test('an open tooltip has no axe violations, contrast included', async () => {

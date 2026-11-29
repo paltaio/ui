@@ -115,4 +115,12 @@
 	.palta-tooltip-content .palta-kbd:first-of-type {
 		margin-inline-start: var(--palta-space-1);
 	}
+
+	/* Forced colors drop the shadow. */
+	@media (forced-colors: active) {
+		.palta-tooltip-content {
+			outline: 1px solid CanvasText;
+			outline-offset: -1px;
+		}
+	}
 }

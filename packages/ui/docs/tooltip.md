@@ -129,6 +129,6 @@ Keep tooltip text short. Put no links or buttons in it: keyboard focus never rea
 ## Styling hooks
 
 - Trigger: `data-state="open"` or `"closed"`; the default `<button>` has `data-slot="tooltip-trigger"`. The default button has no look of its own: no margin, padding, border, or fill, and the font and color of its parent. Disabled, its text is `--palta-color-content-disabled`.
-- Content: `data-slot="tooltip-content"`, `data-state`, `data-side` and `data-align` with the placement after flipping. Its `::before` is the transparent box over the gap to the trigger; leave it unstyled.
+- Content: `data-slot="tooltip-content"`, `data-state`, `data-side` and `data-align` with the placement after flipping. Its `::before` is the transparent box over the gap to the trigger; leave it unstyled. In forced colors it has a 1px `CanvasText` edge inside its box.
 - The content fades in with a few pixels of travel from the trigger's side, and fades out. Under reduced motion both are instant.
 - Closing content runs the empty `palta-tooltip-exit` animation for as long as it closes, and leaves the DOM when it ends. An `animation` set on the content replaces it, and closed content then stays in the DOM: on `[data-state='closed']`, add `palta-tooltip-exit` to your list with the closing duration, as in `animation: my-exit 150ms, palta-tooltip-exit 150ms`.

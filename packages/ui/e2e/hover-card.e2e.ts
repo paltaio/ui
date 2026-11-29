@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames, pass, waitForStillPage } from './animation.js';
 import { countChanges } from './dom.js';
-import { openForced } from './forced-colors.js';
+import { openForced, probe } from './forced-colors.js';
 import { open } from './gallery.js';
 import { center, line, visibleBox } from './geometry.js';
 import { expectInViewport, expectPlaced } from './overlay.js';
@@ -211,7 +211,7 @@ test('cards wrap at their width and stay 8px inside the viewport at 1280 and 390
 	expect((await visibleBox(code)).width).toBeLessThanOrEqual(304.5);
 });
 
-test('forced colors: a term keeps its dotted underline, which turns solid while open, and the card keeps a 1px edge', async ({
+test('forced colors: a term keeps its dotted underline, which turns solid while open, and the card has a 1px CanvasText outline inside its box', async ({
 	page
 }) => {
 	await openForced(page, '/hover-card');
@@ -227,7 +227,8 @@ test('forced colors: a term keeps its dotted underline, which turns solid while 
 	await expect.poll(decoration).toBe('solid');
 	const edge = await shown.evaluate((el) => {
 		const style = getComputedStyle(el);
-		return [style.borderTopWidth, style.borderTopStyle];
+		return [style.outlineWidth, style.outlineStyle, style.outlineOffset, style.outlineColor];
 	});
-	expect(edge).toEqual(['1px', 'solid']);
+	const { color: canvasText } = await probe(page, 'color: CanvasText');
+	expect(edge).toEqual(['1px', 'solid', '-1px', canvasText]);
 });

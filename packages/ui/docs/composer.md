@@ -355,5 +355,5 @@ In forced colors a hovered field's edge is `Highlight`, the placeholder is `Gray
 - Root: `data-slot="composer"`, `data-disabled`, and `data-empty` while the value is empty. Status region: `data-slot="composer-status"`.
 - Input: the box has `data-slot="composer-input"`; the text has `data-slot="composer-editable"`. The query text is a `<span data-slot="composer-query">`.
 - Labels in the text: `data-slot="composer-label"`, with `data-selected` while selected.
-- Picker: `data-slot="composer-picker"`, `data-side` and `data-align`. Options: `data-slot="composer-item"`, `data-value`, `data-highlighted`, and `data-disabled`. Group, group label, and empty row: `data-slot="composer-group"`, `"composer-group-label"`, and `"composer-empty"`. Send: `data-slot="composer-send"`.
+- Picker: `data-slot="composer-picker"`, `data-side` and `data-align`. In forced colors it has a 1px `CanvasText` edge inside its box. Options: `data-slot="composer-item"`, `data-value`, `data-highlighted`, and `data-disabled`. Group, group label, and empty row: `data-slot="composer-group"`, `"composer-group-label"`, and `"composer-empty"`. Send: `data-slot="composer-send"`.
 - Label: `data-slot="label"`, `data-kind`, `data-status`, and `data-selected` in a composer. `--palta-label-max` sets the width at which its text truncates. LabelText: `data-slot="label-text"`.

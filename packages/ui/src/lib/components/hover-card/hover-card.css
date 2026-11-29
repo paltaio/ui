@@ -53,11 +53,4 @@
 			text-decoration-color: var(--palta-color-accent);
 		}
 	}
-
-	/* Forced colors drop the shadow, so a border draws the card's edge. */
-	@media (forced-colors: active) {
-		.palta-hover-card-content {
-			border: 1px solid CanvasText;
-		}
-	}
 }

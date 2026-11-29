@@ -241,7 +241,7 @@ In forced colors a soft trigger has the `CanvasText` edge of a `Button`, a hover
 ## Styling hooks
 
 - Trigger: `data-slot="select-trigger"`, `data-variant`, `data-size`, `data-state="open"` or `"closed"`, `data-disabled` while the root is disabled, and `data-placeholder` while no item is selected. The text inside has `data-slot="select-value"`, and the form input `data-slot="select-form-input"`, which renders with the trigger in a `data-slot="select-control"` wrapper.
-- Content: `data-slot="select-content"`, `data-state`, `data-size` with the size of the trigger, and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, and stacks at `--palta-layer-popover`.
+- Content: `data-slot="select-content"`, `data-state`, `data-size` with the size of the trigger, and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, and stacks at `--palta-layer-popover`. In forced colors it has a 1px `CanvasText` edge inside its box.
 - Items: `data-slot="select-item"`, `data-value`, `data-state="checked"` or `"unchecked"`, `data-highlighted`, and `data-disabled`. The highlighted item is on `--palta-color-state-selected`. The text, detail, and check inside have `data-slot="select-item-text"`, `"select-item-detail"`, and `"select-item-indicator"`.
 - Group, label, and separator: `data-slot="select-group"`, `"select-label"`, and `"select-separator"`.
 - On a coarse pointer, items are as tall as `--palta-row-h`.

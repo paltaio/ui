@@ -1,8 +1,9 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 /*
- * The floating panel behind DropdownMenu, Select, Combobox, Popover, and HoverCard, and the items
- * of the first three.
+ * The floating panel behind DropdownMenu, ContextMenu, Select, Combobox, Popover, HoverCard,
+ * and the Composer picker, and the items of DropdownMenu, ContextMenu, Select, Combobox, and
+ * the picker.
  */
 @layer palta.components {
 	/*
@@ -121,6 +122,14 @@
 
 		[data-rm] .palta-list {
 			--palta-floating-duration: 0ms !important;
+		}
+
+		/* Forced colors drop the panel's shadow. */
+		@media (forced-colors: active) {
+			.palta-list {
+				outline: 1px solid CanvasText;
+				outline-offset: -1px;
+			}
 		}
 	}
 

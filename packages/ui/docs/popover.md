@@ -197,6 +197,6 @@ The content has `role="dialog"`, or `role="listbox"` for a list the trigger driv
 
 ## Styling hooks
 
-- Content: `data-slot="popover-content"`, `data-state` (`open` or `closed`), and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, has `--palta-space-4` of padding, and stacks at `--palta-layer-popover`.
+- Content: `data-slot="popover-content"`, `data-state` (`open` or `closed`), and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, has `--palta-space-4` of padding, and stacks at `--palta-layer-popover`. In forced colors it has a 1px `CanvasText` edge inside its box.
 - Title, description, close button, and the default trigger: `data-slot="popover-title"`, `"popover-description"`, `"popover-close"`, and `"popover-trigger"`. The trigger also has `data-state`. A description right after the title sits closer to it.
 - The default trigger and close button have no look of their own: no margin, padding, border, or fill, and the font and color of their parent. Disabled, their text is `--palta-color-content-disabled`.

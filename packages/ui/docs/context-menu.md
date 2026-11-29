@@ -130,5 +130,5 @@ The content has `role="menu"` and takes its name from `aria-label` or `aria-labe
 
 - Area: `data-context-menu-area`, `"disabled"` when disabled; `data-state="open"` or `"closed"`; `data-touch-press` while a touch or pen press is held on it. The `<div>` adds `data-slot="context-menu-trigger"` and `data-disabled`.
 - Open area: the fill `--palta-color-state-hover`, a `--palta-radius-md` radius, and `box-shadow: inset 0 0 0 1px var(--palta-context-menu-target-edge)`. Every area sets `--palta-context-menu-target-edge`, so a component's own rules can draw the edge. Forced colors drop the shadow, and a 1px `Highlight` outline inside the area's box takes the edge's place.
-- Content: `data-slot="context-menu-content"`, `data-state`, and `data-side` and `data-align` with the corner it ends at.
+- Content: `data-slot="context-menu-content"`, `data-state`, and `data-side` and `data-align` with the corner it ends at. In forced colors it has a 1px `CanvasText` edge inside its box.
 - Items, groups, labels, separators, and submenus have the `DropdownMenu` slots and look.

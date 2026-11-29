@@ -219,4 +219,4 @@ The trigger is named by its text, or by an `aria-label` for a symbol. It has `ar
 ## Styling hooks
 
 - Trigger: `data-slot="hover-card-trigger"`, `data-state` (`open` or `closed`), and `data-underline` while `underline` is on.
-- Content: `data-slot="hover-card-content"`, `data-state`, `data-side` and `data-align` with the placement after flipping, and `data-width`. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, has `--palta-space-3` of padding, and stacks at `--palta-layer-popover`. In forced colors it has a 1px border.
+- Content: `data-slot="hover-card-content"`, `data-state`, `data-side` and `data-align` with the placement after flipping, and `data-width`. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, has `--palta-space-3` of padding, and stacks at `--palta-layer-popover`. In forced colors it has a 1px `CanvasText` edge inside its box.
