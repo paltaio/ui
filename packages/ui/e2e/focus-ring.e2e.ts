@@ -216,6 +216,32 @@ const stop = (
 				}
 				return null;
 			};
+			/**
+			 * What a ring `band` px outside `box` lies on: the first background that paints under the
+			 * middle of each side of the ring, past `el` and its parts, where the four sides agree;
+			 * else the first background from `el`'s parent out. A ring can lie on a fill that is not
+			 * an ancestor's, as an action Button's does on a ListRow's target.
+			 */
+			const backdropAround = (el: Element, box: DOMRect, band: number) => {
+				const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+				const found = new Set(
+					[
+						[box.left - band, middle.y],
+						[box.right + band, middle.y],
+						[middle.x, box.top - band],
+						[middle.x, box.bottom + band]
+					].map(([x, y]) => {
+						for (const n of document.elementsFromPoint(x, y)) {
+							if (el.contains(n)) continue;
+							const color = getComputedStyle(n).backgroundColor;
+							if (paint(color)[3] > 0) return color;
+						}
+						return null;
+					})
+				);
+				const [color] = found;
+				return found.size === 1 && color !== null ? color : backdrop(el.parentElement ?? el);
+			};
 
 			/** The rings to measure: outlines that changed, and one on the focused element's pseudo. */
 			const drawn: {
@@ -224,6 +250,8 @@ const stop = (
 				style: CSSStyleDeclaration;
 				/** The border box the outline is drawn around. */
 				box: () => DOMRect;
+				/** A ring on the focused element's `::before` or `::after`. */
+				onPseudo?: true;
 			}[] = [];
 			const paints = (style: CSSStyleDeclaration) =>
 				style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
@@ -262,15 +290,30 @@ const stop = (
 						focused.clientHeight - inset('top') - inset('bottom')
 					);
 				};
-				drawn.push({ el: focused, path: `${pathOf(focused)}${pseudo}`, style, box });
+				drawn.push({
+					el: focused,
+					path: `${pathOf(focused)}${pseudo}`,
+					style,
+					box,
+					onPseudo: true
+				});
 			}
 
 			const rings: Ring[] = [];
-			for (const { el, path, style, box: measure } of drawn) {
-				// In forced colors a ring is CanvasText, or HighlightText where it lies on Highlight.
+			for (const { el, path, style, box: measure, onPseudo } of drawn) {
 				const offset = parseFloat(style.outlineOffset);
 				const inside = offset < 0;
-				const under = forced ? backdrop(inside ? el : (el.parentElement ?? el)) : null;
+				const out = offset + parseFloat(style.outlineWidth);
+				// Focus scrolls the element only just into view, so the ring is centered first: what
+				// is cut off then stays cut off however far the ancestors scroll.
+				el.scrollIntoView({ block: 'center', inline: 'center' });
+				const box = measure();
+				// In forced colors a ring is CanvasText, or HighlightText where it lies on Highlight.
+				const band = offset + parseFloat(style.outlineWidth) / 2;
+				let under: string | null = null;
+				if (forced && inside) under = backdrop(el);
+				else if (forced && onPseudo) under = backdrop(el.parentElement ?? el);
+				else if (forced) under = backdropAround(el, box, band);
 				const onHighlight = under !== null && under === resolve('Highlight');
 				probe.style.color = forced
 					? onHighlight
@@ -288,11 +331,6 @@ const stop = (
 				if (fill && fillColors.has(fill)) {
 					onFill = { fill, ring: paint(fill, style.outlineColor), under: paint(fill) };
 				}
-				const out = offset + parseFloat(style.outlineWidth);
-				// Focus scrolls the element only just into view, so the ring is centered first: what
-				// is cut off then stays cut off however far the ancestors scroll.
-				el.scrollIntoView({ block: 'center', inline: 'center' });
-				const box = measure();
 				const ring = {
 					left: box.left - out,
 					top: box.top - out,

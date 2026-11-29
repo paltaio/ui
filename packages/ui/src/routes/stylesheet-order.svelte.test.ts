@@ -4,7 +4,8 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { Breadcrumb, TimeField } from '#lib';
 import { at } from '#lib/components/shared.test.utils.js';
-import { forcedColors } from '#lib/components/style.test.utils.js';
+import { control, forcedColors } from '#lib/components/style.test.utils.js';
+import ListRowSelectedHarness from '#lib/components/list-row/ListRowSelectedHarness.test.svelte';
 import { expectSameInReverse, rewriteLibrarySheets } from './order.test.utils.js';
 import GalleryHarness, { type GalleryPageProps } from './GalleryHarness.test.svelte';
 import { pages } from './pages.js';
@@ -162,6 +163,22 @@ test(
 		expect(node.matches(':hover')).toBe(true);
 		expect(getComputedStyle(node).outlineColor).toBe(system('CanvasText'));
 		await expectPageSame('a hovered pressed toggle in forced colors');
+	},
+	timeout
+);
+
+// Toggle's disabled pressed rule ties ListRow's Button face rule, so the order of the two files
+// decides between them unless the face rule leaves pressed Toggles out.
+test(
+	"in forced colors a disabled pressed Toggle in a selected ListRow's end keeps its GrayText fill and Canvas text with the stylesheets in either order",
+	async (context) => {
+		const system = await forcedColors(context);
+		await render(ListRowSelectedHarness);
+		const lock = control('button', 'Lock');
+		const style = getComputedStyle(lock);
+		expect.soft(style.backgroundColor, 'fill').toBe(system('GrayText'));
+		expect.soft(style.color, 'text').toBe(system('Canvas'));
+		await expectSameInReverse('the disabled pressed toggle', { skip: (el) => !lock.contains(el) });
 	},
 	timeout
 );

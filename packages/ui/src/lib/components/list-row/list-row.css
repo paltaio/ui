@@ -401,8 +401,9 @@
 
 	/*
 	 * Forced colors drop the fills, so the selected row is filled with the system highlight, and
-	 * its parts and its focus ring take the highlight's text color. The actions' buttons keep their
-	 * own face over the fill. A disabled row is GrayText.
+	 * its parts and its focus ring take the highlight's text color. Controls in the actions and in
+	 * a plain row's end get the system colors back, on a face of their own. A disabled row is
+	 * GrayText.
 	 */
 	@media (forced-colors: active) {
 		.palta-list-row[data-selected] > .palta-list-row-target,
@@ -410,6 +411,7 @@
 			--palta-list-row-icon: HighlightText;
 			--palta-list-row-detail: HighlightText;
 			--palta-color-focus: HighlightText;
+			--palta-color-focus-danger: HighlightText;
 
 			forced-color-adjust: none;
 			background-color: Highlight;
@@ -438,8 +440,72 @@
 			forced-color-adjust: auto;
 		}
 
-		.palta-list-row[data-selected] > .palta-list-row-actions .palta-button {
+		/* Actions sit on the fill too, so their focus ring takes HighlightText. */
+		.palta-list-row[data-selected] > .palta-list-row-actions {
+			--palta-color-focus: HighlightText;
+		}
+
+		/* Controls in a plain row's end slot get the system colors back, as in actions. */
+		.palta-list-row[data-selected][data-kind='plain']
+			.palta-list-row-end
+			:is(
+				a:where(.palta-button, [href]),
+				button:where(:not(.palta-toggle[aria-pressed='true'])),
+				input:where(:not(.palta-checkbox:is(:checked, :indeterminate), .palta-radio:checked)),
+				select,
+				textarea,
+				.palta-input,
+				.palta-select
+			) {
+			forced-color-adjust: auto;
+		}
+
+		/* A Button takes its face back; a pressed Toggle keeps its own fill. */
+		.palta-list-row[data-selected]
+			:is(.palta-list-row-actions, .palta-list-row-end)
+			.palta-button:where(:not(.palta-toggle[aria-pressed='true'])) {
 			background-color: ButtonFace;
+		}
+
+		/*
+		 * A link Button would take LinkText, or HighlightText without `href`; a disabled Button
+		 * keeps its GrayText.
+		 */
+		.palta-list-row[data-selected]
+			:is(.palta-list-row-actions, .palta-list-row-end)
+			.palta-button:where(:not(.palta-toggle[aria-pressed='true'], [data-disabled])) {
+			color: ButtonText;
+		}
+
+		/* A field box takes its face back, as a Button does. */
+		.palta-list-row[data-selected]
+			.palta-list-row-end
+			:is(.palta-input, .palta-select, .palta-textarea) {
+			background-color: Field;
+			color: FieldText;
+		}
+
+		/* A disabled field takes GrayText; the Field rule above would otherwise give it FieldText. */
+		.palta-list-row[data-selected]
+			.palta-list-row-end
+			:is(
+				.palta-input:has(> .palta-input-control:disabled),
+				.palta-select:has(> select:disabled),
+				.palta-textarea:disabled
+			) {
+			color: GrayText;
+		}
+
+		/* A badge drops its fill and takes HighlightText for its text, icon and edge. */
+		.palta-list-row[data-selected] .palta-list-row-content .palta-badge {
+			outline-color: HighlightText;
+			background-color: transparent;
+			box-shadow: none;
+			color: HighlightText;
+		}
+
+		.palta-list-row[data-selected] .palta-list-row-content .palta-badge .palta-icon {
+			color: HighlightText;
 		}
 
 		.palta-list-row[data-disabled] {

@@ -1,5 +1,5 @@
 import { expect, onTestFinished, type TestContext } from 'vitest';
-import { commands, page, server } from 'vitest/browser';
+import { commands, page, server, type Locator } from 'vitest/browser';
 
 /**
  * Takes the `@property` rules for the custom properties whose names start with `prefix` out of
@@ -78,6 +78,41 @@ export const fieldRing = (color: string, node: Element) => [
 	'2px',
 	resolve(color, node)
 ];
+
+/** The control with `role` whose accessible name is exactly `name`. */
+export const control = (
+	role: 'button' | 'link' | 'checkbox' | 'combobox' | 'textbox',
+	name: string
+) => page.getByRole(role, { name, exact: true }).element() as HTMLElement;
+
+/**
+ * The box that draws a field's edge and fill around its control: `node` or the closest ancestor
+ * that matches `selector`.
+ */
+export function fieldBox(node: Element, selector: string) {
+	const box = node.closest<HTMLElement>(selector);
+	if (!box) throw new Error(`the control has no ${selector} box`);
+	return box;
+}
+
+/**
+ * The text colors of the disabled fields a selected-row harness holds in `scope`, as
+ * `[name, color]`: an Input's control, a Textarea and a native Select's control.
+ */
+export function disabledFieldText(scope: Locator) {
+	const fields = [
+		['disabled Input', 'textbox', 'Branch'],
+		['disabled Textarea', 'textbox', 'Reason'],
+		['disabled Select', 'combobox', 'Mode']
+	] as const;
+	return fields.map(([name, role, label]) => {
+		const field = scope.getByRole(role, { name: label, exact: true }).element();
+		return [name, getComputedStyle(field).color] as const;
+	});
+}
+
+export const adjust = (node: Element) =>
+	getComputedStyle(node).getPropertyValue('forced-color-adjust');
 
 /** The box inside the border and padding of an element, in viewport coordinates. */
 export function contentBox(element: Element) {

@@ -89,6 +89,7 @@
 			--palta-list-row-icon: HighlightText;
 			--palta-list-row-detail: HighlightText;
 			--palta-color-focus: HighlightText;
+			--palta-color-focus-danger: HighlightText;
 
 			forced-color-adjust: none;
 			background-color: Highlight;
@@ -148,7 +149,9 @@
 				button:where(:not(.palta-toggle[aria-pressed='true'])),
 				input:where(:not(.palta-checkbox:is(:checked, :indeterminate), .palta-radio:checked)),
 				select,
-				textarea
+				textarea,
+				.palta-input,
+				.palta-select
 			) {
 			forced-color-adjust: auto;
 		}
@@ -162,14 +165,35 @@
 		}
 
 		/*
-		 * A link Button without `href` would inherit HighlightText; a disabled Button keeps its
-		 * GrayText.
+		 * A link Button would take LinkText, or HighlightText without `href`; a disabled Button
+		 * keeps its GrayText.
 		 */
 		.palta-tree-item[aria-selected='true']
 			> .palta-tree-row
 			.palta-tree-content
 			.palta-button:where(:not(.palta-toggle[aria-pressed='true'], [data-disabled])) {
 			color: ButtonText;
+		}
+
+		/* A field box takes its face back, as a Button does. */
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			.palta-tree-content
+			:is(.palta-input, .palta-select, .palta-textarea) {
+			background-color: Field;
+			color: FieldText;
+		}
+
+		/* A disabled field takes GrayText; the Field rule above would otherwise give it FieldText. */
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			.palta-tree-content
+			:is(
+				.palta-input:has(> .palta-input-control:disabled),
+				.palta-select:has(> select:disabled),
+				.palta-textarea:disabled
+			) {
+			color: GrayText;
 		}
 
 		.palta-tree-item[data-disabled] > .palta-tree-row {

@@ -4,19 +4,25 @@ import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { frame, frames, hoverStart, openContextMenu, targetEdge } from '../shared.test.utils.js';
 import {
+	adjust,
 	computed,
+	control,
+	disabledFieldText,
+	fieldBox,
 	finish,
 	forcedColors,
 	ink,
 	line,
 	lines,
 	near,
+	outline,
 	rect,
 	resolve
 } from '../style.test.utils.js';
 import TableContextHarness from './TableContextHarness.test.svelte';
 import TableHarness, { long } from './TableHarness.test.svelte';
 import TableLinksHarness from './TableLinksHarness.test.svelte';
+import TableSelectedHarness from './TableSelectedHarness.test.svelte';
 import TableSurface from './TableSurface.test.svelte';
 
 const table = () => page.getByRole('table', { name: 'Hosts' });
@@ -343,11 +349,11 @@ test('the header row is --palta-control-md tall; comfortable rows are 36px and c
 			.all()
 			.slice(0, 3)
 			.map((item) => rect(item.element()).height);
-	const control = px('var(--palta-control-md)');
+	const controlHeight = px('var(--palta-control-md)');
 
-	expect(heights()).toEqual([control, 36, 36]);
+	expect(heights()).toEqual([controlHeight, 36, 36]);
 	await rerender({ density: 'compact' });
-	expect(heights()).toEqual([control, control, control]);
+	expect(heights()).toEqual([controlHeight, controlHeight, controlHeight]);
 });
 
 test('on a coarse pointer, comfortable and compact rows are at least --palta-row-h tall', async (context) => {
@@ -781,4 +787,117 @@ test('in forced colors a checked checkbox in a selected row shows its mark', asy
 	// The header checkbox is in no selected row, so its mark proves that ink() counts a drawn mark.
 	expect(await ink(header.element() as HTMLElement), 'header').toBeGreaterThan(0);
 	expect(await ink(checkbox.element() as HTMLElement), 'selected row').toBeGreaterThan(0);
+});
+
+/** A part of the `build` row of `TableSelectedHarness`, found by `selector`. */
+function selectedPart(selector: string) {
+	const node = row('build').element().querySelector<HTMLElement>(selector);
+	if (!node) throw new Error(`the selected row has no ${selector}`);
+	return node;
+}
+
+test('in forced colors the controls of a selected row take forced-color-adjust auto, and a checked Checkbox and a disabled pressed Toggle keep none', async (context) => {
+	await forcedColors(context);
+	await render(TableSelectedHarness);
+
+	for (const [name, node] of [
+		['link Button', control('link', 'Open')],
+		['loading link Button', selectedPart('a.palta-button[data-loading]')],
+		['ghost Button', control('button', 'Actions for build.log')],
+		['unchecked Checkbox', control('checkbox', 'Share build.log')],
+		['Select box', fieldBox(control('combobox', 'Level'), '.palta-select')],
+		['select without a box', control('combobox', 'Format')],
+		['Input box', fieldBox(control('textbox', 'Label'), '.palta-input')],
+		['Textarea', control('textbox', 'Note')]
+	] as const)
+		expect.soft(adjust(node), name).toBe('auto');
+	expect.soft(adjust(control('checkbox', 'Keep build.log')), 'checked Checkbox').toBe('none');
+	expect.soft(adjust(control('button', 'Lock')), 'disabled pressed Toggle').toBe('none');
+});
+
+test('in forced colors the Buttons of a selected row are ButtonText on ButtonFace, a disabled one GrayText on ButtonFace, and a disabled pressed Toggle keeps its GrayText fill and Canvas text', async (context) => {
+	const system = await forcedColors(context);
+	await render(TableSelectedHarness);
+
+	for (const [name, node] of [
+		['ghost', control('button', 'Actions for build.log')],
+		['soft', control('button', 'Retry')],
+		['link', control('link', 'Open')],
+		['loading link', selectedPart('a.palta-button[data-loading]')]
+	] as const) {
+		const style = getComputedStyle(node);
+		expect.soft(style.backgroundColor, `${name} face`).toBe(system('ButtonFace'));
+		expect.soft(style.color, `${name} text`).toBe(system('ButtonText'));
+	}
+	const disabled = getComputedStyle(control('button', 'Delete'));
+	expect.soft(disabled.backgroundColor, 'disabled face').toBe(system('ButtonFace'));
+	expect.soft(disabled.color, 'disabled text').toBe(system('GrayText'));
+	const lock = getComputedStyle(control('button', 'Lock'));
+	expect.soft(lock.backgroundColor, 'disabled pressed Toggle fill').toBe(system('GrayText'));
+	expect.soft(lock.color, 'disabled pressed Toggle text').toBe(system('Canvas'));
+});
+
+test('in forced colors the Input, Select and Textarea boxes in a selected row are Field with FieldText, the options of a select without a box FieldText, and a disabled field has GrayText text', async (context) => {
+	const system = await forcedColors(context);
+	await render(TableSelectedHarness);
+
+	for (const [name, node] of [
+		['Input', fieldBox(control('textbox', 'Label'), '.palta-input')],
+		['Select', fieldBox(control('combobox', 'Level'), '.palta-select')],
+		['Textarea', control('textbox', 'Note')]
+	] as const) {
+		const style = getComputedStyle(node);
+		expect.soft(style.backgroundColor, `${name} fill`).toBe(system('Field'));
+		expect.soft(style.color, `${name} text`).toBe(system('FieldText'));
+	}
+	const option = control('combobox', 'Format').querySelector('option');
+	if (!option) throw new Error('the select has no option');
+	expect.soft(getComputedStyle(option).color, 'option text').toBe(system('FieldText'));
+	for (const [name, text] of disabledFieldText(row('build')))
+		expect.soft(text, `${name} text`).toBe(system('GrayText'));
+});
+
+test('in forced colors an unread dot in a selected row is HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TableSelectedHarness);
+	const dot = row('deploy').element().querySelector('.palta-list-row-unread > .palta-count-dot');
+	if (!dot) throw new Error('the row has no unread dot');
+
+	expect(getComputedStyle(dot).backgroundColor).toBe(system('HighlightText'));
+});
+
+test('in forced colors a focused native Select in a selected row has its ring in HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TableSelectedHarness);
+	const level = page.getByRole('combobox', { name: 'Level', exact: true });
+
+	// Tab from the checkbox before it, so the select takes keyboard focus.
+	control('checkbox', 'Share build.log').focus();
+	await userEvent.tab();
+	await expect.element(level).toHaveFocus();
+	expect(level.element().matches(':focus-visible')).toBe(true);
+	expect(outline(fieldBox(level.element(), '.palta-select'))).toEqual([
+		'solid',
+		'2px',
+		'2px',
+		system('HighlightText')
+	]);
+});
+
+test('in forced colors a focused invalid native Select in a selected row has its ring in HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TableSelectedHarness);
+	const priority = page.getByRole('combobox', { name: 'Priority', exact: true });
+
+	// Tab from the select before it, so the invalid select takes keyboard focus.
+	control('combobox', 'Level').focus();
+	await userEvent.tab();
+	await expect.element(priority).toHaveFocus();
+	expect(priority.element().matches(':focus-visible')).toBe(true);
+	expect(outline(fieldBox(priority.element(), '.palta-select'))).toEqual([
+		'solid',
+		'2px',
+		'2px',
+		system('HighlightText')
+	]);
 });

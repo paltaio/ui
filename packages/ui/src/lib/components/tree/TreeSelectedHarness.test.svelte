@@ -1,15 +1,18 @@
 <!--
 A tree whose one row, selected, holds an unread ListRowContent with a count, a Badge, a ghost
 StatusBadge, a ghost Button, a checked Checkbox, a pressed Toggle, a loading soft link Button, a
-disabled pressed Toggle and a disabled Button.
+disabled pressed Toggle, a disabled Button, an Input, a native Select, an invalid native Select, a
+Textarea, and a disabled Input, Textarea and native Select.
 -->
 <script lang="ts">
 	import { iconMore } from '../../icons/index.js';
 	import Badge from '../badge/Badge.svelte';
 	import Button from '../button/Button.svelte';
 	import Checkbox from '../checkbox/Checkbox.svelte';
+	import Input from '../input/Input.svelte';
 	import ListRowContent from '../list-row/ListRowContent.svelte';
 	import StatusBadge from '../status-badge/StatusBadge.svelte';
+	import Textarea from '../textarea/Textarea.svelte';
 	import Toggle from '../toggle/Toggle.svelte';
 	import * as Tree from './index.js';
 </script>
@@ -27,6 +30,21 @@ disabled pressed Toggle and a disabled Button.
 				<Button size="sm" variant="soft" href="#" loading aria-label="Open build.log">Open</Button>
 				<Toggle size="sm" pressed disabled>Lock</Toggle>
 				<Button size="sm" variant="ghost" disabled>Delete</Button>
+				<Input aria-label="Label" value="nightly" style="inline-size: 6rem" />
+				<span class="palta-select">
+					<select aria-label="Level"><option>Info</option><option>Debug</option></select>
+				</span>
+				<span class="palta-select">
+					<select aria-label="Priority" aria-invalid="true"
+						><option>Low</option><option>High</option></select
+					>
+				</span>
+				<Textarea aria-label="Note" value="Flaky" rows={1} style="inline-size: 6rem" />
+				<Input aria-label="Branch" value="main" disabled style="inline-size: 6rem" />
+				<Textarea aria-label="Reason" value="Stale" rows={1} disabled style="inline-size: 6rem" />
+				<span class="palta-select">
+					<select aria-label="Mode" disabled><option>Fast</option><option>Full</option></select>
+				</span>
 			{/snippet}
 		</Tree.Item>
 	</Tree.Root>

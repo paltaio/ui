@@ -6,12 +6,17 @@ import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { frame, hoverStart, wait } from '../shared.test.utils.js';
 import {
+	adjust,
 	alpha,
+	control,
+	disabledFieldText,
+	fieldBox,
 	forcedColors,
 	ink,
 	lasting,
 	line,
 	lines,
+	outline,
 	resolve,
 	settle
 } from '../style.test.utils.js';
@@ -790,4 +795,50 @@ test('in forced colors a focused pressed Toggle in a selected row has its focus 
 	await expect.element(toggle).toHaveFocus();
 	expect(toggle.element().matches(':focus-visible')).toBe(true);
 	expect(getComputedStyle(toggle.element()).outlineColor).toBe(system('HighlightText'));
+});
+
+test('in forced colors the Input and Select boxes of a selected row take forced-color-adjust auto', async (context) => {
+	await forcedColors(context);
+	await render(TreeSelectedHarness);
+
+	for (const [name, node] of [
+		['Input', fieldBox(control('textbox', 'Label'), '.palta-input')],
+		['Select', fieldBox(control('combobox', 'Level'), '.palta-select')]
+	] as const)
+		expect.soft(adjust(node), name).toBe('auto');
+});
+
+test('in forced colors the Input, Select and Textarea boxes in a selected row are Field with FieldText, and a disabled field has GrayText text', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+
+	for (const [name, node] of [
+		['Input', fieldBox(control('textbox', 'Label'), '.palta-input')],
+		['Select', fieldBox(control('combobox', 'Level'), '.palta-select')],
+		['Textarea', control('textbox', 'Note')]
+	] as const) {
+		const style = getComputedStyle(node);
+		expect.soft(style.backgroundColor, `${name} fill`).toBe(system('Field'));
+		expect.soft(style.color, `${name} text`).toBe(system('FieldText'));
+	}
+	for (const [name, text] of disabledFieldText(page.getByRole('tree')))
+		expect.soft(text, `${name} text`).toBe(system('GrayText'));
+});
+
+test('in forced colors a focused invalid native Select in a selected row has its ring in HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+	const priority = page.getByRole('combobox', { name: 'Priority', exact: true });
+
+	// Tab from the select before it, so the invalid select takes keyboard focus.
+	control('combobox', 'Level').focus();
+	await userEvent.tab();
+	await expect.element(priority).toHaveFocus();
+	expect(priority.element().matches(':focus-visible')).toBe(true);
+	expect(outline(fieldBox(priority.element(), '.palta-select'))).toEqual([
+		'solid',
+		'2px',
+		'2px',
+		system('HighlightText')
+	]);
 });

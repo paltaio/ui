@@ -6,16 +6,23 @@ import { iconStatusDangerFill } from '../../icons/index.js';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { focus, markup, parkMouse, start } from '../shared.test.utils.js';
 import {
+	adjust,
+	alpha,
 	computed,
 	contentBox,
+	control,
+	disabledFieldText,
+	fieldBox,
 	forcedColors,
 	line,
 	lines,
 	opacity,
+	outline,
 	rect,
 	resolve
 } from '../style.test.utils.js';
 import ListRowHarness, { type Row } from './ListRowHarness.test.svelte';
+import ListRowSelectedHarness from './ListRowSelectedHarness.test.svelte';
 
 const long = 'Quarterly report on storage costs across every region and team';
 const word = 'x'.repeat(60);
@@ -509,4 +516,112 @@ test('in forced colors a disabled row and its icon are GrayText', async (context
 
 	expect(color(part('row', 'list-row-title'))).toBe(system('GrayText'));
 	expect(color(svg(part('row', 'list-row-start')))).toBe(system('GrayText'));
+});
+
+test("in forced colors the controls in a selected plain row's end take forced-color-adjust auto, and a checked Checkbox and a disabled pressed Toggle keep none", async (context) => {
+	await forcedColors(context);
+	await render(ListRowSelectedHarness);
+
+	for (const [name, node] of [
+		['ghost Button', control('button', 'Retry backup')],
+		['link Button', control('link', 'Open')],
+		['unchecked Checkbox', control('checkbox', 'Share backup')],
+		['Input box', fieldBox(control('textbox', 'Label'), '.palta-input')],
+		['Select box', fieldBox(control('combobox', 'Level'), '.palta-select')],
+		['select without a box', control('combobox', 'Format')],
+		['Textarea', control('textbox', 'Note')]
+	] as const)
+		expect.soft(adjust(node), name).toBe('auto');
+	expect.soft(adjust(control('checkbox', 'Keep backup')), 'checked Checkbox').toBe('none');
+	expect.soft(adjust(control('button', 'Lock')), 'disabled pressed Toggle').toBe('none');
+});
+
+test("in forced colors the Buttons in a selected row's end and actions are ButtonText on ButtonFace, and a disabled one GrayText on ButtonFace", async (context) => {
+	const system = await forcedColors(context);
+	await render(ListRowSelectedHarness);
+
+	for (const [name, node] of [
+		['ghost in end', control('button', 'Retry backup')],
+		['link in end', control('link', 'Open')],
+		['ghost in actions', control('button', 'Actions for deploy')],
+		['link in actions', control('link', 'Log')]
+	] as const) {
+		const style = getComputedStyle(node);
+		expect.soft(style.backgroundColor, `${name} face`).toBe(system('ButtonFace'));
+		expect.soft(style.color, `${name} text`).toBe(system('ButtonText'));
+	}
+	for (const [name, node] of [
+		['disabled in end', control('button', 'Delete')],
+		['disabled in actions', control('button', 'Archive')]
+	] as const) {
+		const style = getComputedStyle(node);
+		expect.soft(style.backgroundColor, `${name} face`).toBe(system('ButtonFace'));
+		expect.soft(style.color, `${name} text`).toBe(system('GrayText'));
+	}
+});
+
+test("in forced colors the Input, Select and Textarea boxes in a selected plain row's end are Field with FieldText, and a disabled field has GrayText text", async (context) => {
+	const system = await forcedColors(context);
+	await render(ListRowSelectedHarness);
+
+	for (const [name, node] of [
+		['Input', fieldBox(control('textbox', 'Label'), '.palta-input')],
+		['Select', fieldBox(control('combobox', 'Level'), '.palta-select')],
+		['Textarea', control('textbox', 'Note')]
+	] as const) {
+		const style = getComputedStyle(node);
+		expect.soft(style.backgroundColor, `${name} fill`).toBe(system('Field'));
+		expect.soft(style.color, `${name} text`).toBe(system('FieldText'));
+	}
+	for (const [name, text] of disabledFieldText(page.getByTestId('plain')))
+		expect.soft(text, `${name} text`).toBe(system('GrayText'));
+});
+
+test('in forced colors a badge in a selected row has HighlightText text, edge and icon and no fill', async (context) => {
+	const system = await forcedColors(context);
+	await render(ListRowSelectedHarness);
+	const highlightText = system('HighlightText');
+
+	for (const id of ['plain', 'link']) {
+		const badge = part(id, 'list-row-end').querySelector('.palta-badge');
+		if (!badge) throw new Error(`${id} has no badge`);
+		const style = getComputedStyle(badge);
+		expect.soft(style.color, `${id} badge text`).toBe(highlightText);
+		expect.soft(style.outlineColor, `${id} badge edge`).toBe(highlightText);
+		expect.soft(alpha(style.backgroundColor), `${id} badge fill`).toBe(0);
+	}
+	const icon = part('plain', 'list-row-end').querySelector('.palta-status-badge .palta-icon');
+	if (!icon) throw new Error('the status badge has no icon');
+	expect.soft(color(icon), 'status badge icon').toBe(highlightText);
+});
+
+test('in forced colors a focused action Button of a selected link row has its ring in HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(ListRowSelectedHarness);
+	const action = button('Actions for deploy');
+
+	// Tab from the row's link, so the action takes keyboard focus.
+	part('link', 'list-row-target').focus();
+	await userEvent.tab();
+	await expect.element(action).toHaveFocus();
+	expect(action.element().matches(':focus-visible')).toBe(true);
+	expect(getComputedStyle(action.element()).outlineColor).toBe(system('HighlightText'));
+});
+
+test('in forced colors a focused invalid native Select in a selected row has its ring in HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(ListRowSelectedHarness);
+	const priority = page.getByRole('combobox', { name: 'Priority', exact: true });
+
+	// Tab from the select before it, so the invalid select takes keyboard focus.
+	control('combobox', 'Level').focus();
+	await userEvent.tab();
+	await expect.element(priority).toHaveFocus();
+	expect(priority.element().matches(':focus-visible')).toBe(true);
+	expect(outline(fieldBox(priority.element(), '.palta-select'))).toEqual([
+		'solid',
+		'2px',
+		'2px',
+		system('HighlightText')
+	]);
 });

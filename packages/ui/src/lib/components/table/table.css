@@ -755,22 +755,30 @@
 		/*
 		 * A selected cell keeps its Highlight fill, and the text, glyphs, badge edges and focus
 		 * rings in it take HighlightText; the adjust is inherited, so the parts inside keep it too
-		 * and draw no backplate behind their text. Inputs and buttons get the system colors back,
-		 * as in other rows. Important, so HighlightText wins over the colors of the parts inside
-		 * and of the app's styles outside the layers.
+		 * and draw no backplate behind their text. Controls get the system colors back on a face of
+		 * their own, as in a selected Tree row. Important, so HighlightText wins over the colors of
+		 * the parts inside and of the app's styles outside the layers.
 		 */
 		.palta-table > .palta-table-body > .palta-table-row[aria-selected='true'] > * {
+			--palta-color-focus: HighlightText;
+			--palta-color-focus-danger: HighlightText;
+
 			forced-color-adjust: none;
 			background-color: Highlight;
 		}
 
-		/* A checked Checkbox or radio keeps its own forced-colors look, with its mark. */
+		/* A checked Checkbox or radio and a pressed Toggle keep their own forced-colors looks. */
 		.palta-table
 			> .palta-table-body
 			> .palta-table-row[aria-selected='true']
 			:is(
+				a.palta-button,
+				button:where(:not(.palta-toggle[aria-pressed='true'])),
 				input:where(:not(.palta-checkbox:is(:checked, :indeterminate), .palta-radio:checked)),
-				button
+				select,
+				textarea,
+				.palta-input,
+				.palta-select
 			) {
 			forced-color-adjust: auto;
 		}
@@ -780,7 +788,20 @@
 			> .palta-table-body
 			> .palta-table-row[aria-selected='true']
 			> *
-			:not(input, button, button *) {
+			:not(
+				input,
+				button,
+				button *,
+				a.palta-button,
+				a.palta-button *,
+				select,
+				select *,
+				textarea,
+				.palta-input,
+				.palta-input *,
+				.palta-select,
+				.palta-select *
+			) {
 			color: HighlightText !important;
 		}
 
@@ -788,6 +809,54 @@
 			outline-color: HighlightText;
 			background-color: transparent;
 			box-shadow: none;
+		}
+
+		/* A Button takes its face back; a pressed Toggle keeps its own fill. */
+		.palta-table
+			> .palta-table-body
+			> .palta-table-row[aria-selected='true']
+			.palta-button:where(:not(.palta-toggle[aria-pressed='true'])) {
+			background-color: ButtonFace;
+		}
+
+		/*
+		 * A link Button would take LinkText, or HighlightText without `href`; a disabled Button
+		 * keeps its GrayText.
+		 */
+		.palta-table
+			> .palta-table-body
+			> .palta-table-row[aria-selected='true']
+			.palta-button:where(:not(.palta-toggle[aria-pressed='true'], [data-disabled])) {
+			color: ButtonText;
+		}
+
+		/* A field box takes its face back, as a Button does. */
+		.palta-table
+			> .palta-table-body
+			> .palta-table-row[aria-selected='true']
+			:is(.palta-input, .palta-select, .palta-textarea) {
+			background-color: Field;
+			color: FieldText;
+		}
+
+		/* A disabled field takes GrayText; the Field rule above would otherwise give it FieldText. */
+		.palta-table
+			> .palta-table-body
+			> .palta-table-row[aria-selected='true']
+			:is(
+				.palta-input:has(> .palta-input-control:disabled),
+				.palta-select:has(> select:disabled),
+				.palta-textarea:disabled
+			) {
+			color: GrayText;
+		}
+
+		.palta-table
+			> .palta-table-body
+			> .palta-table-row[aria-selected='true']
+			.palta-list-row-unread
+			> .palta-count-dot {
+			background-color: HighlightText;
 		}
 
 		.palta-table > .palta-table-body > .palta-table-row[aria-selected='true'] :focus-visible {
