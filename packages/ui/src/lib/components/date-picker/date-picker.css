@@ -5,6 +5,11 @@
 		color: var(--palta-color-content-tertiary);
 	}
 
+	/* A press anywhere on the trigger targets the button, so WebKit starts Tab from the trigger. */
+	.palta-date-picker-trigger > * {
+		pointer-events: none;
+	}
+
 	/*
 	 * Lifts the popover's width cap to the available width. The panel takes its size from its body
 	 * in the same layout, except while Custom grows it (`data-growing`): then it is sized from
@@ -28,35 +33,39 @@
 		height: var(--palta-date-picker-height);
 	}
 
-	/* A growing panel's transitions, open or closing beside the list's faster fade. */
+	/*
+	 * A growing panel's transitions, open or closing beside the list's faster fade. Its position moves
+	 * with its size, on the same duration and curve: the placement sets `top` and `left` once, from
+	 * the final box, and does not glide while the panel has `data-floating-grow`.
+	 */
 	.palta-date-picker-content[data-growing]:not([data-state='closed']) {
-		transition-property: opacity, scale, width, height;
+		transition-property: opacity, scale, width, height, top, left;
 		transition-duration:
 			var(--palta-floating-duration, var(--palta-duration-menu)),
 			var(--palta-floating-duration, var(--palta-duration-menu)), var(--palta-duration-panel),
-			var(--palta-duration-panel);
+			var(--palta-duration-panel), var(--palta-duration-panel), var(--palta-duration-panel);
 		transition-timing-function:
 			var(--palta-floating-easing, var(--palta-ease-enter)),
 			var(--palta-floating-easing, var(--palta-ease-enter)), var(--palta-ease-standard),
-			var(--palta-ease-standard);
+			var(--palta-ease-standard), var(--palta-ease-standard), var(--palta-ease-standard);
 	}
 
 	.palta-date-picker-content[data-growing][data-state='closed'] {
-		transition-property: opacity, scale, width, height;
+		transition-property: opacity, scale, width, height, top, left;
 		transition-duration:
 			var(--palta-floating-duration, var(--palta-duration-fast)),
 			var(--palta-floating-duration, var(--palta-duration-fast)), var(--palta-duration-panel),
-			var(--palta-duration-panel);
+			var(--palta-duration-panel), var(--palta-duration-panel), var(--palta-duration-panel);
 		transition-timing-function:
 			var(--palta-floating-easing, var(--palta-ease-standard)),
 			var(--palta-floating-easing, var(--palta-ease-standard)), var(--palta-ease-standard),
-			var(--palta-ease-standard);
+			var(--palta-ease-standard), var(--palta-ease-standard), var(--palta-ease-standard);
 	}
 
 	/*
 	 * Ends a growth a little after the size transition, on the body, since the panel's own animations
-	 * are the list's. Its end turns the size transitions off; a 0s animation does not reliably fire
-	 * its events in Chromium.
+	 * are the list's. Its end turns the growth's transitions off; a 0s animation does not reliably
+	 * fire its events in Chromium.
 	 */
 	.palta-date-picker-content[data-growing] > .palta-date-picker-body {
 		animation: palta-date-picker-grow
@@ -81,19 +90,20 @@
 
 	/*
 	 * As wide as its content, up to the available width, and as tall, up to the viewport less the
-	 * 8px the placement keeps on each side. It has the panel's padding, and keeps it when it scrolls a
-	 * focused control into view, so focus rings drawn outside its controls stay inside its box.
+	 * 8px the placement keeps on each side. A control it scrolls into view stops 16px inside its
+	 * edge, so focus rings drawn outside the controls stay inside its box.
+	 *
+	 * The regions stack in one column. Every track is as wide as its content and shrinks only once
+	 * the body reaches the available width.
 	 */
 	.palta-date-picker-body {
 		display: grid;
 		flex: none;
-		align-items: start;
-		gap: var(--palta-space-4);
+		grid-template-columns: minmax(0, max-content);
 		box-sizing: border-box;
 		inline-size: max-content;
 		max-inline-size: var(--palta-floating-available-width, 100vw);
 		max-block-size: calc(100dvh - 2 * var(--palta-space-2));
-		padding: var(--palta-space-4);
 		scroll-padding: var(--palta-space-4);
 		overflow-x: hidden;
 		overflow-y: auto;
@@ -102,19 +112,52 @@
 		scrollbar-color: var(--palta-color-border-strong) var(--palta-color-surface-overlay);
 	}
 
-	/* Wide, the presets are a column at the start of the calendar; compact, a row above it. */
+	/*
+	 * Wide, the presets and the main column share the first row, both as tall as it, and the footer
+	 * spans both columns under them. Without presets the second column is empty and 0 wide.
+	 */
 	.palta-date-picker-content[data-layout='wide'] > .palta-date-picker-body {
-		grid-auto-flow: column;
+		grid-template-columns: repeat(2, minmax(0, max-content));
 	}
 
-	.palta-date-picker-side,
+	/*
+	 * 4px on every side, as a list panel's; with a small Button's 12px every preset label starts
+	 * 16px inside the panel's edge.
+	 */
+	.palta-date-picker-side {
+		min-inline-size: 0;
+		padding: var(--palta-space-1);
+	}
+
 	.palta-date-picker-main {
 		display: flex;
 		flex-direction: column;
-		gap: var(--palta-space-3);
 		min-inline-size: 0;
+		padding: var(--palta-space-4);
 	}
 
+	/*
+	 * With one month a range's custom section has one width per layout, whatever opens inside it:
+	 * wide, the main column is a Popover's width cap; compact, the body is that cap or the trigger's
+	 * width, whichever is wider, within the available width.
+	 */
+	.palta-date-picker-content[data-layout='wide'][data-months='1'] .palta-date-picker-main {
+		inline-size: calc(var(--palta-space-12) * 7);
+	}
+
+	.palta-date-picker-content[data-layout='compact'][data-months] > .palta-date-picker-body {
+		grid-template-columns: minmax(0, 1fr);
+		inline-size: min(
+			var(--palta-floating-available-width, 100vw),
+			max(calc(var(--palta-space-12) * 7), var(--palta-floating-trigger-width, 0px))
+		);
+	}
+
+	.palta-date-picker-content[data-layout='wide'] .palta-date-picker-side + .palta-date-picker-main {
+		border-inline-start: 1px solid var(--palta-color-border-rule);
+	}
+
+	/* A column of rows as wide as the widest. */
 	.palta-date-picker-presets {
 		display: flex;
 		flex-direction: column;
@@ -132,28 +175,54 @@
 		}
 	}
 
-	.palta-date-picker-content[data-layout='compact'] .palta-date-picker-presets {
-		flex-flow: row wrap;
+	/* The presets are rows in the side, so their ring is inside their edge. */
+	.palta-date-picker-presets > .palta-button:focus-visible {
+		outline-offset: var(--palta-focus-offset-inside);
+	}
+
+	/* A range's single month is centered in its column. */
+	.palta-date-picker-content[data-months='1'] .palta-date-picker-main > .palta-calendar {
+		justify-content: center;
 	}
 
 	.palta-date-picker-zone {
-		margin: 0;
+		min-inline-size: 0;
+		margin-block-start: var(--palta-space-2);
+		overflow: hidden;
 		color: var(--palta-color-content-secondary);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
-		overflow-wrap: break-word;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	/* Wide, the column is as wide as its widest preset label or the longest word of the zone line. */
-	.palta-date-picker-content[data-layout='wide'] .palta-date-picker-side {
-		inline-size: min-content;
-	}
-
+	/*
+	 * The times take the main column's width and add nothing to it, so an error or the offset radios
+	 * fit inside it.
+	 */
 	.palta-date-picker-times {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: start;
-		gap: var(--palta-space-3);
+		column-gap: var(--palta-space-6);
+		inline-size: 0;
+		min-inline-size: 100%;
+		margin-block-start: var(--palta-space-4);
+	}
+
+	.palta-date-picker-content[data-months='1'] .palta-date-picker-times {
+		column-gap: var(--palta-space-4);
+	}
+
+	/* Compact, To sits under From, each as wide as the column. */
+	.palta-date-picker-content[data-layout='compact'] .palta-date-picker-times {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: var(--palta-space-4);
+	}
+
+	/* Three classes outrank the TimeField's own width of two, whichever stylesheet loads first. */
+	.palta-input.palta-time-field.palta-date-picker-field {
+		inline-size: 100%;
 	}
 
 	.palta-date-picker-time {
@@ -215,7 +284,26 @@
 		opacity: 0;
 	}
 
-	.palta-date-picker-apply {
-		align-self: flex-end;
+	.palta-date-picker-footer {
+		display: flex;
+		grid-column: 1 / -1;
+		justify-content: flex-end;
+		padding: var(--palta-space-3) var(--palta-space-4);
+		border-block-start: 1px solid var(--palta-color-border-rule);
+	}
+
+	/* A compact picker's preset list: alone in the body, with the list panel's 4px padding. */
+	.palta-popover-content.palta-date-picker-content[data-list] > .palta-date-picker-body {
+		grid-template-columns: minmax(0, 1fr);
+		inline-size: auto;
+		padding: var(--palta-space-1);
+	}
+
+	/* The list is at least the trigger's width, within the room the panel has. */
+	.palta-popover-content.palta-date-picker-content.palta-listbox {
+		min-inline-size: min(
+			var(--palta-floating-available-width, 100vw),
+			var(--palta-floating-trigger-width, 0px)
+		);
 	}
 }

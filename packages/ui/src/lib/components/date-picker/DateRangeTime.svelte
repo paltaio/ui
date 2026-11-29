@@ -90,6 +90,7 @@ for a time its day repeats, or a select of the day's UTC hours in hour steps.
 				<TimeField
 					{...props}
 					size="sm"
+					class="palta-date-picker-field"
 					{disabled}
 					value={field.clock}
 					onValueChange={(value) => field.setClock(value)}

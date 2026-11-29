@@ -217,6 +217,15 @@ const nonText = new Set([
 	'submit'
 ]);
 
+/** Whether an element takes typed text: a text `<input>`, a `<textarea>` or an editing host. */
+export function takesText(element: Element): boolean {
+	if (element instanceof HTMLInputElement) return !nonText.has(element.type);
+	return (
+		element instanceof HTMLTextAreaElement ||
+		(element instanceof HTMLElement && element.isContentEditable)
+	);
+}
+
 /** Whether a key event comes from an `<input>` that takes text, a `<textarea>` or a `<select>`. */
 export function fromTextField(event: Event): boolean {
 	const target = event.composedPath()[0];

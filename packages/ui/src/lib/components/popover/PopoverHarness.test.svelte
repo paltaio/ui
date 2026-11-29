@@ -18,15 +18,17 @@
 		text = '12 runs this week.',
 		contentStyle,
 		button = false,
-		inactive
+		inactive,
+		entry = 'input'
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
 		/**
 		 * `text` holds only text, named by an aria-label; `dialog` puts the filters in a dialog;
-		 * `radios` ends on a radio group; `nested` opens a second popover from the content.
+		 * `radios` ends on a radio group; `nested` opens a second popover from the content; `entry`
+		 * holds one autofocused field that takes text, named "Note".
 		 */
-		scene?: 'filters' | 'text' | 'dialog' | 'radios' | 'nested';
+		scene?: 'filters' | 'text' | 'dialog' | 'radios' | 'nested' | 'entry';
 		/** `default` leaves `to` unset, so the content renders into document.body or the dialog. */
 		into?: 'stage' | 'default';
 		/** Sets autofocus on the Name field. */
@@ -43,6 +45,8 @@
 		button?: boolean;
 		/** Makes the `Button` trigger loading or disabled. */
 		inactive?: 'loading' | 'disabled';
+		/** The autofocused field of the `entry` scene. */
+		entry?: 'input' | 'textarea' | 'editable';
 	} = $props();
 
 	let status: string | undefined = $state();
@@ -83,6 +87,18 @@
 						{speed}
 					</label>
 				{/each}
+			</Popover.Content>
+		{:else if scene === 'entry'}
+			<Popover.Content {duration} {to} aria-label="Note" data-testid="content">
+				{#if entry === 'textarea'}
+					<!-- svelte-ignore a11y_autofocus -->
+					<textarea aria-label="Note" autofocus></textarea>
+				{:else if entry === 'editable'}
+					<!-- svelte-ignore a11y_autofocus -->
+					<div role="textbox" tabindex="0" aria-label="Note" contenteditable="true" autofocus></div>
+				{:else}
+					<Input aria-label="Note" autofocus />
+				{/if}
 			</Popover.Content>
 		{:else if scene === 'nested'}
 			<Popover.Content {duration} {to} aria-label="Hosts" data-testid="content">

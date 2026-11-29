@@ -1,10 +1,10 @@
 import { flushSync } from 'svelte';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { day, dayButton, focusedDay, selectedDays } from '../calendar/calendar.test.utils.js';
 import { focus, frames, parkMouse } from '../shared.test.utils.js';
-import { settle } from '../style.test.utils.js';
+import { near, outline, rect, settle } from '../style.test.utils.js';
 import type { Part } from '../time-field/clock.js';
 import { key, type } from '../time-field/time-field.test.utils.js';
 import DatePickerHarness from './DatePickerHarness.test.svelte';
@@ -50,14 +50,27 @@ async function typeTime(field: Locator, text: string) {
 	await type(text);
 }
 
-/** Opens the range picker and shows its custom section. */
+const presetList = () => page.getByRole('listbox', { name: 'Presets', exact: true });
+const option = (name: string) => page.getByRole('option', { name, exact: true });
+
+/**
+ * Opens the range picker, shows its custom section and waits for the panel to grow, so a press
+ * inside it lands where the element shows: Custom is the last option of the list when the panel
+ * opens on one, else a button in the presets column.
+ */
 async function openCustom() {
 	await rangeTrigger().click();
+	await expect.poll(() => presetList().query() ?? rangePanel().query()).not.toBeNull();
+	if (presetList().query()) await option('Custom').click();
+	else await button('Custom').click();
 	await expect.element(rangePanel()).toBeVisible();
-	await button('Custom').click();
-	await expect.element(button('Custom')).toHaveAttribute('aria-pressed', 'true');
+	await frames(2);
+	await settle(rangePanel().element());
 }
 
+// The preset buttons, their commit rules and their focus are the wide layout's; below 600px the
+// presets are a list the trigger drives, whose tests set the viewport.
+beforeEach(() => page.viewport(1280, 800));
 afterEach(parkMouse);
 
 test("the trigger takes the Field's description, error and required state, and opens on ArrowDown", async () => {
@@ -396,4 +409,596 @@ test('with a Config now that is not a number or after 9999-12-31, Apply is disab
 		await expect.element(button('Apply'), { message: String(now) }).toBeDisabled();
 		picker.unmount();
 	}
+});
+
+test('the zone note shows only with the custom section, in the main column after the times and before the footer', async () => {
+	await render(DatePickerHarness, { kind: 'range', range: { preset: '' } });
+	await rangeTrigger().click();
+	await expect.element(rangePanel()).toBeVisible();
+	const panel = rangePanel().element();
+	const zone = () => panel.querySelector('[data-slot="date-range-picker-zone"]');
+	expect(zone(), 'the zone note with the presets alone').toBeNull();
+
+	await button('Custom').click();
+	await expect.poll(zone, { message: 'the zone note with Custom' }).not.toBeNull();
+	const note = zone()!;
+	const main = panel.querySelector('[data-slot="date-picker-main"]');
+	const times = panel.querySelector('[data-slot="date-range-picker-times"]')!;
+	const footer = panel.querySelector('[data-slot="date-range-picker-footer"]');
+	const follows = (a: Node, b: Node) =>
+		Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) && !a.contains(b);
+	expect(
+		{
+			inMain: main?.contains(note) ?? false,
+			afterTimes: follows(times, note),
+			beforeFooter: footer !== null && follows(note, footer)
+		},
+		'the place of the zone note'
+	).toEqual({ inMain: true, afterTimes: true, beforeFooter: true });
+});
+
+test('a preset focused from the keyboard draws its ring 2px inside, pressed or not', async () => {
+	await render(DatePickerHarness, { kind: 'range', range: { preset: '' } });
+	const ring = (name: string) => {
+		const node = button(name).element();
+		return { visible: node.matches(':focus-visible'), offset: outline(node)[2] };
+	};
+	focus(rangeTrigger());
+	await userEvent.keyboard('{Enter}');
+	await expect.element(button('Any time')).toHaveFocus();
+	await userEvent.tab();
+	await expect.element(button('Custom')).toHaveFocus();
+	expect(ring('Custom'), 'Custom').toEqual({ visible: true, offset: '-2px' });
+	await userEvent.tab({ shift: true });
+	await expect.element(button('Any time')).toHaveFocus();
+	expect(ring('Any time'), 'the pressed preset').toEqual({ visible: true, offset: '-2px' });
+});
+
+/** The inset of every label and note from the start edge of its region. */
+const inset = 16;
+/** The width of the rule at the main column's start edge. */
+const rule = 1;
+
+/**
+ * Where the text of `node` starts and how many line boxes it takes, from a range over each of its
+ * text nodes; empty elements inside it, such as a Button's hit area, are not text.
+ */
+function textLine(node: Element) {
+	const rects: DOMRect[] = [];
+	const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+	for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+		const range = document.createRange();
+		range.selectNodeContents(text);
+		rects.push(...[...range.getClientRects()].filter((box) => box.width > 0));
+	}
+	rects.sort((a, b) => a.top - b.top);
+	let lines = 0;
+	let bottom = -Infinity;
+	for (const box of rects) {
+		if (box.top >= bottom - 1) lines++;
+		bottom = Math.max(bottom, box.bottom);
+	}
+	return { start: Math.min(...rects.map((box) => box.left)), lines };
+}
+
+/**
+ * Opens the range picker's custom section in a viewport `viewportWidth` wide and 800 high, and waits
+ * for it to grow.
+ */
+async function openCustomAt(viewportWidth = 1280) {
+	await page.viewport(viewportWidth, 800);
+	await render(DatePickerHarness, { kind: 'range', range: { preset: '' } });
+	await openCustom();
+	return rangePanel().element();
+}
+
+test("in the wide layout each preset's text starts 16px inside the panel on one line with its end padding equal to its start, and From starts 16px inside the main column", async () => {
+	const panel = await openCustomAt();
+	const panelStart = rect(panel).left;
+	const presets = page.getByRole('group', { name: 'Presets', exact: true }).element();
+	for (const preset of presets.querySelectorAll('button')) {
+		const name = preset.textContent?.trim();
+		const { start, lines } = textLine(preset);
+		near(start - panelStart, inset, `${name}: its text from the panel's start`);
+		expect(lines, `${name}: lines`).toBe(1);
+		const style = getComputedStyle(preset);
+		expect(style.paddingInlineEnd, `${name}: its end padding`).toBe(style.paddingInlineStart);
+	}
+	const mainStart = rect(panel.querySelector('[data-slot="date-picker-main"]')!).left;
+	near(
+		textLine(page.getByText('From', { exact: true }).element()).start,
+		mainStart + rule + inset,
+		"From's text from the main column's start"
+	);
+});
+
+test('in the wide layout the time fields fill their columns, To starts at the second month, and the times sit 16px under the calendar with the zone note 8px under them', async () => {
+	const panel = await openCustomAt();
+	for (const [name, field] of [
+		['From', from()],
+		['To', to()]
+	] as const) {
+		const control = field.element().parentElement!;
+		const column = control.closest('[data-slot="date-range-picker-time"]')!;
+		near(rect(control).width, rect(column).width, `${name}'s width in its column`);
+	}
+	const grids = panel.querySelectorAll('[role="grid"]');
+	expect(grids, 'the months').toHaveLength(2);
+	near(
+		rect(to().element().parentElement!).left,
+		rect(grids[1]).left,
+		"To's start at the second month"
+	);
+
+	const [calendar, times, zone] = [
+		'range-calendar',
+		'date-range-picker-times',
+		'date-range-picker-zone'
+	].map((name) => rect(panel.querySelector(`[data-slot="${name}"]`)!));
+	near(times.top - calendar.bottom, 16, 'the times under the calendar');
+	near(zone.top - times.bottom, 8, 'the zone note under the times');
+});
+
+test('in the wide layout Apply sits in a footer that spans the panel under a 1px rule, 16px before its end', async () => {
+	const panel = await openCustomAt();
+	const footer = panel.querySelector('[data-slot="date-range-picker-footer"]');
+	const apply = button('Apply').element();
+	expect(footer?.contains(apply), 'Apply in the footer').toBe(true);
+	const [panelBox, footerBox] = [rect(panel), rect(footer!)];
+	near(footerBox.left, panelBox.left, "the footer's start at the panel's");
+	near(footerBox.right, panelBox.right, "the footer's end at the panel's");
+	expect(getComputedStyle(footer!).borderTopWidth, 'the rule').toBe('1px');
+	near(panelBox.right - rect(apply).right, inset, "Apply before the panel's end");
+});
+
+test('from 600 to 767px wide the custom range shows one month, beside the presets', async () => {
+	const panel = await openCustomAt(640);
+	const grids = panel.querySelectorAll('[role="grid"]');
+	expect(grids, 'the months').toHaveLength(1);
+	const presets = rect(page.getByRole('group', { name: 'Presets', exact: true }).element());
+	expect(presets.right, 'the presets before the month').toBeLessThanOrEqual(
+		rect(grids[0]).left + 0.5
+	);
+});
+
+test("in the wide layout the presets sit 4px inside their column on every side, and their corners nest in the panel's", async () => {
+	await render(DatePickerHarness, { kind: 'range', range: { preset: '' } });
+	await rangeTrigger().click();
+	await expect.element(rangePanel()).toHaveAttribute('data-layout', 'wide');
+	const panel = rangePanel().element();
+	await frames(2);
+	await settle(panel);
+	const side = panel.querySelector('[data-slot="date-picker-side"]')!;
+	const presets = [...side.querySelectorAll('button')].map(rect);
+	const space = (when: string) => {
+		const sideBox = rect(side);
+		const boxes = [...side.querySelectorAll('button')].map(rect);
+		near(boxes[0].top - sideBox.top, 4, `${when}: above the first preset`, 0.5);
+		near(boxes[0].left - sideBox.left, 4, `${when}: before the first preset`, 0.5);
+		const end = Math.max(...boxes.map((box) => box.right));
+		near(sideBox.right - end, 4, `${when}: after the presets`, 0.5);
+	};
+	space('the presets only');
+	const panelBox = rect(panel);
+	near(presets[0].top - panelBox.top, 4, "the first preset under the panel's top", 0.5);
+	near(
+		panelBox.bottom - presets[presets.length - 1].bottom,
+		4,
+		"the last preset above the panel's bottom",
+		0.5
+	);
+	near(
+		parseFloat(getComputedStyle(side.querySelector('button')!).borderTopLeftRadius),
+		parseFloat(getComputedStyle(panel).borderTopLeftRadius) - 4,
+		"the preset's corner radius, against the panel's less 4px",
+		0.5
+	);
+
+	await button('Custom').click();
+	await expect.element(button('Custom')).toHaveAttribute('aria-pressed', 'true');
+	await frames(2);
+	await settle(panel);
+	space('with Custom');
+});
+
+test('in the compact layout From sits above To, both as wide as the main column content', async () => {
+	for (const [viewportWidth, viewportHeight] of [
+		[390, 844],
+		[320, 568]
+	] as const) {
+		await page.viewport(viewportWidth, viewportHeight);
+		const picker = await render(DatePickerHarness, { kind: 'range', range: { preset: '' } });
+		await openCustom();
+		const panel = rangePanel().element();
+		await expect.element(rangePanel()).toHaveAttribute('data-layout', 'compact');
+		const at = `at ${viewportWidth}`;
+		const main = panel.querySelector('[data-slot="date-picker-main"]')!;
+		const style = getComputedStyle(main);
+		const column = rect(main);
+		const start = column.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+		const end = column.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+		const [fromBox, toBox] = [from(), to()].map((field) => rect(field.element().parentElement!));
+		expect(toBox.top, `${at}: To's top, against From's bottom`).toBeGreaterThanOrEqual(
+			fromBox.bottom - 0.5
+		);
+		for (const [name, box] of [
+			['From', fromBox],
+			['To', toBox]
+		] as const) {
+			near(box.left, start, `${at}: ${name}'s start at the column's content start`, 0.5);
+			near(box.right, end, `${at}: ${name}'s end at the column's content end`, 0.5);
+		}
+		picker.unmount();
+	}
+});
+
+/** The gallery's "Range in minutes" presets, by label; the first key is `''`. */
+const recentPresets = ['Any time', 'Last hour', 'Last 24 hours', 'Last 7 days', 'Last 30 days'].map(
+	(label, index) => ({ key: ['', '1h', '24h', '7d', '30d'][index], label })
+);
+
+/** Sets the viewport to 390 by 844, the compact layout; each test starts at 1280 by 800. */
+const compactViewport = () => page.viewport(390, 844);
+
+/** The id of the option named `name`. */
+const optionId = (name: string) => option(name).element().id;
+
+test('below 600px the trigger opens the presets as a listbox with focus left on it, and from 600px as the dialog', async () => {
+	await compactViewport();
+	const compact = await render(DatePickerHarness, {
+		kind: 'range',
+		range: { preset: '7d' },
+		presets: recentPresets
+	});
+	await expect.element(rangeTrigger()).toHaveAttribute('aria-haspopup', 'listbox');
+	await rangeTrigger().click();
+	await expect.element(presetList()).toBeVisible();
+	expect(
+		page
+			.getByRole('option')
+			.elements()
+			.map((node) => node.textContent?.trim())
+	).toEqual([...recentPresets.map((preset) => preset.label), 'Custom']);
+	await expect.element(option('Last 7 days')).toHaveAttribute('aria-selected', 'true');
+	await expect
+		.element(rangeTrigger())
+		.toHaveAttribute('aria-activedescendant', optionId('Last 7 days'));
+	await expect.element(rangeTrigger()).toHaveFocus();
+	compact.unmount();
+
+	await page.viewport(700, 900);
+	await render(DatePickerHarness, {
+		kind: 'range',
+		range: { preset: '7d' },
+		presets: recentPresets
+	});
+	await expect.element(rangeTrigger()).toHaveAttribute('aria-haspopup', 'dialog');
+	await rangeTrigger().click();
+	await expect.element(rangePanel()).toBeVisible();
+	await expect.element(button('Last 7 days')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('below 600px the keys on the trigger move the highlight through the list without wrapping, and Enter or Space commits it', async () => {
+	await compactViewport();
+	const onValueChange = vi.fn();
+	await render(DatePickerHarness, {
+		kind: 'range',
+		range: { preset: '' },
+		presets: recentPresets,
+		onValueChange
+	});
+	focus(rangeTrigger());
+	await userEvent.keyboard('{Enter}');
+	await expect.element(presetList()).toBeVisible();
+	const highlighted = async (name: string, after: string) => {
+		await expect
+			.element(rangeTrigger(), { message: after })
+			.toHaveAttribute('aria-activedescendant', optionId(name));
+		await expect.element(option(name), { message: after }).toHaveAttribute('data-highlighted', '');
+	};
+	await highlighted('Any time', 'on open');
+	await userEvent.keyboard('{ArrowUp}');
+	await highlighted('Any time', 'Up at the first');
+	await userEvent.keyboard('{ArrowDown}');
+	await highlighted('Last hour', 'Down');
+	await userEvent.keyboard('{End}');
+	await highlighted('Custom', 'End');
+	await userEvent.keyboard('{ArrowDown}');
+	await highlighted('Custom', 'Down at the last');
+	await userEvent.keyboard('{Home}{ArrowDown}');
+	await highlighted('Last hour', 'Home, then Down');
+	await userEvent.keyboard(' ');
+	// Two frames on, a click from the Space's keyup would have opened the panel again.
+	await frames(2);
+	expect(rangeTrigger().element().getAttribute('aria-expanded'), 'after Space').toBe('false');
+	expect(onValueChange).toHaveBeenCalledExactlyOnceWith({ preset: '1h' });
+	await expect.element(rangeTrigger(), { message: 'Space' }).toHaveFocus();
+
+	await userEvent.keyboard('{Enter}');
+	await highlighted('Last hour', 'open again');
+	await userEvent.keyboard('l');
+	await highlighted('Last 24 hours', 'typing l');
+	await userEvent.keyboard('{Enter}');
+	await expect
+		.element(rangeTrigger(), { message: 'Enter' })
+		.toHaveAttribute('aria-expanded', 'false');
+	expect(onValueChange).toHaveBeenLastCalledWith({ preset: '24h' });
+	expect(onValueChange).toHaveBeenCalledTimes(2);
+	await expect.element(output()).toHaveTextContent('{"preset":"24h"}');
+	await expect.element(rangeTrigger(), { message: 'Enter' }).toHaveFocus();
+});
+
+test('below 600px a click on an option commits it and closes the panel, and on the checked option closes it with no change', async () => {
+	await compactViewport();
+	const onValueChange = vi.fn();
+	await render(DatePickerHarness, {
+		kind: 'range',
+		range: { preset: '' },
+		presets: recentPresets,
+		onValueChange
+	});
+	await rangeTrigger().click();
+	await option('Last 7 days').click();
+	await expect.element(rangeTrigger()).toHaveAttribute('aria-expanded', 'false');
+	expect(onValueChange).toHaveBeenCalledExactlyOnceWith({ preset: '7d' });
+	await expect.element(rangeTrigger()).toHaveFocus();
+
+	await rangeTrigger().click();
+	await option('Last 7 days').click();
+	await expect.element(rangeTrigger()).toHaveAttribute('aria-expanded', 'false');
+	expect(onValueChange).toHaveBeenCalledTimes(1);
+});
+
+test('below 600px Custom turns the same panel into the dialog with the custom section, focus on the calendar, by key and by click', async () => {
+	await compactViewport();
+	for (const input of ['key', 'click'] as const) {
+		const picker = await render(DatePickerHarness, {
+			kind: 'range',
+			range: { preset: '' },
+			presets: recentPresets
+		});
+		focus(rangeTrigger());
+		await userEvent.keyboard('{Enter}');
+		await expect.element(presetList()).toBeVisible();
+		const listPanel = presetList().element();
+		if (input === 'key') await userEvent.keyboard('{End}{Enter}');
+		else await option('Custom').click();
+		await expect.element(rangePanel(), { message: input }).toBeVisible();
+		expect(rangePanel().element() === listPanel, `${input}: the same panel`).toBe(true);
+		await expect
+			.element(rangeTrigger(), { message: input })
+			.toHaveAttribute('aria-haspopup', 'dialog');
+		expect(
+			rangeTrigger().element().hasAttribute('aria-activedescendant'),
+			`${input}: aria-activedescendant`
+		).toBe(false);
+		await expect.poll(focusedDay, { message: `${input}: the focused day` }).not.toBeNull();
+		const calendar = rangePanel().element().querySelector('[data-slot="range-calendar"]');
+		expect(calendar?.contains(document.activeElement), `${input}: focus in the calendar`).toBe(
+			true
+		);
+		for (const part of [
+			rangePanel().getByRole('grid'),
+			from(),
+			to(),
+			rangePanel().getByText(/^Times in /),
+			button('Apply')
+		]) {
+			await expect.element(part, { message: input }).toBeVisible();
+		}
+		picker.unmount();
+	}
+});
+
+test("below 600px the list is the trigger's width within the room, and the custom section as wide as the list it grows from", async () => {
+	await compactViewport();
+	const full = await render(DatePickerHarness, {
+		kind: 'range',
+		range: { preset: '' },
+		presets: recentPresets
+	});
+	// The harness trigger fills the 390px viewport, wider than the room the panel has.
+	await rangeTrigger().click();
+	await expect.element(presetList()).toBeVisible();
+	await frames(2);
+	await settle(presetList().element());
+	const room = innerWidth - 16;
+	expect(rect(rangeTrigger().element()).width, "the trigger's width").toBeGreaterThan(room + 0.5);
+	near(rect(presetList().element()).width, room, "the list's width, against the room", 0.5);
+	full.unmount();
+
+	await render(DatePickerHarness, { kind: 'range', range: { preset: '' }, presets: recentPresets });
+	// Wider than a Popover's 336px cap and narrower than the 374px the panel may take at 390.
+	(rangeTrigger().element() as HTMLElement).style.inlineSize = '360px';
+	await rangeTrigger().click();
+	await expect.element(presetList()).toBeVisible();
+	const panel = presetList().element();
+	await frames(2);
+	await settle(panel);
+	const listWidth = rect(panel).width;
+	near(listWidth, 360, "the list's width, against the trigger's", 0.5);
+	await option('Custom').click();
+	await expect.element(rangePanel()).toBeVisible();
+	await frames(2);
+	await settle(rangePanel().element());
+	near(
+		rect(rangePanel().element()).width,
+		listWidth,
+		"the custom section's width, against the list's",
+		0.5
+	);
+});
+
+test('below 600px the list sits 4px under the trigger, its rows 28px high with 4px around them', async () => {
+	for (const [viewportWidth, viewportHeight] of [
+		[390, 844],
+		[320, 568]
+	] as const) {
+		await page.viewport(viewportWidth, viewportHeight);
+		const picker = await render(DatePickerHarness, {
+			kind: 'range',
+			range: { preset: '' },
+			presets: recentPresets
+		});
+		await rangeTrigger().click();
+		await expect.element(presetList()).toBeVisible();
+		const list = presetList().element();
+		await frames(2);
+		await settle(list);
+		const at = `at ${viewportWidth}`;
+		const box = rect(list);
+		const rows = [...list.querySelectorAll('[role="option"]')].map(rect);
+		near(
+			box.top - rect(rangeTrigger().element()).bottom,
+			4,
+			`${at}: the list under the trigger`,
+			0.5
+		);
+		near(rows[0].top - box.top, 4, `${at}: the first row from the list's top`, 0.5);
+		near(rows[0].left - box.left, 4, `${at}: the rows from the list's start`, 0.5);
+		near(box.right - rows[0].right, 4, `${at}: the rows from the list's end`, 0.5);
+		near(
+			box.bottom - rows[rows.length - 1].bottom,
+			4,
+			`${at}: the last row from the list's bottom`,
+			0.5
+		);
+		for (const row of rows) near(row.height, 28, `${at}: a row's height`, 0.5);
+		picker.unmount();
+	}
+});
+
+test.each([
+	{
+		picker: 'range',
+		props: { kind: 'range' as const, range: { preset: '' }, presets: recentPresets },
+		trigger: rangeTrigger,
+		first: 'Any time',
+		next: 'Last hour'
+	},
+	{
+		picker: 'day',
+		props: { value: { preset: '30' } },
+		trigger: dateTrigger,
+		first: '30 days',
+		next: '90 days'
+	}
+])(
+	'below 600px a press on the list outside its options leaves focus on the trigger, and its keys still move the highlight: $picker picker',
+	async ({ props, trigger, first, next }) => {
+		await compactViewport();
+		await render(DatePickerHarness, props);
+		await trigger().click();
+		await expect.element(presetList()).toBeVisible();
+		await frames(2);
+		await settle(presetList().element());
+		await expect.element(option(first)).toHaveAttribute('data-highlighted', '');
+		// 2px under the list's top edge: inside the body's 4px padding, above the first option.
+		const { width } = rect(presetList().element());
+		await userEvent.click(presetList(), { position: { x: width / 2, y: 2 } });
+		await expect.element(presetList(), { message: 'after the press' }).toBeVisible();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect
+			.element(trigger(), { message: 'Down after the press' })
+			.toHaveAttribute('aria-activedescendant', optionId(next));
+		await expect.element(trigger(), { message: 'after the press' }).toHaveFocus();
+	}
+);
+
+test('below 600px Escape closes the list with focus on the trigger, and focus leaving the trigger closes it', async () => {
+	await compactViewport();
+	await render(DatePickerHarness, { kind: 'range', range: { preset: '' }, presets: recentPresets });
+	focus(rangeTrigger());
+	await userEvent.keyboard('{Enter}');
+	await expect.element(presetList()).toBeVisible();
+	await userEvent.keyboard('{Escape}');
+	await expect
+		.element(rangeTrigger(), { message: 'Escape' })
+		.toHaveAttribute('aria-expanded', 'false');
+	await expect.element(rangeTrigger(), { message: 'Escape' }).toHaveFocus();
+
+	await userEvent.keyboard('{Enter}');
+	await expect.element(presetList()).toBeVisible();
+	await userEvent.tab({ shift: true });
+	await expect.element(page.getByRole('textbox', { name: 'Start' })).toHaveFocus();
+	await expect
+		.element(rangeTrigger(), { message: 'Shift+Tab' })
+		.toHaveAttribute('aria-expanded', 'false');
+});
+
+test('below 600px the day picker lists its presets and a last Custom, which shows the calendar in the same panel', async () => {
+	await compactViewport();
+	await render(DatePickerHarness, { value: { preset: '30' } });
+	await dateTrigger().click();
+	await expect.element(presetList()).toBeVisible();
+	expect(
+		page
+			.getByRole('option')
+			.elements()
+			.map((node) => node.textContent?.trim())
+	).toEqual(['30 days', '90 days', '365 days', 'Custom']);
+	const listPanel = presetList().element();
+	await option('Custom').click();
+	await expect.element(datePanel()).toBeVisible();
+	expect(datePanel().element() === listPanel, 'the same panel').toBe(true);
+	await expect.poll(focusedDay, { message: 'the focused day' }).not.toBeNull();
+});
+
+test('below 600px the panel opens on the list whatever the value, with Custom checked for a range or a day, and Custom fills the section or the calendar from the value', async () => {
+	await compactViewport();
+	const checked = () =>
+		page
+			.getByRole('option')
+			.elements()
+			.filter((node) => node.getAttribute('aria-selected') === 'true')
+			.map((node) => node.textContent?.trim());
+
+	const range = await render(DatePickerHarness, {
+		kind: 'range',
+		range: { start: Date.parse('2026-11-03T14:00:00Z'), end: null },
+		presets: recentPresets
+	});
+	await rangeTrigger().click();
+	await expect.element(presetList(), { message: 'a range' }).toBeVisible();
+	expect(checked(), 'a range').toEqual(['Custom']);
+	await option('Custom').click();
+	await expect.element(rangePanel()).toBeVisible();
+	// The start's day in the browser's zone, as YYYY-MM-DD.
+	const startDay = new Intl.DateTimeFormat('en-CA').format(Date.parse('2026-11-03T14:00:00Z'));
+	await expect.poll(selectedDays, { message: 'the range from the value' }).toEqual([startDay]);
+	range.unmount();
+
+	const dated = await render(DatePickerHarness, { value: { day: '2026-11-20' } });
+	await dateTrigger().click();
+	await expect.element(presetList(), { message: 'a day' }).toBeVisible();
+	expect(checked(), 'a day').toEqual(['Custom']);
+	await option('Custom').click();
+	await expect.element(datePanel()).toBeVisible();
+	await expect.poll(focusedDay, { message: 'the calendar on the value' }).toBe('2026-11-20');
+	dated.unmount();
+
+	for (const value of [undefined, { preset: 'none of these' }]) {
+		const name = value ? 'a key no preset has' : 'no value';
+		const picker = await render(DatePickerHarness, {
+			kind: 'range',
+			range: value,
+			presets: recentPresets
+		});
+		await rangeTrigger().click();
+		await expect.element(presetList(), { message: name }).toBeVisible();
+		expect(checked(), name).toEqual([]);
+		await expect
+			.element(rangeTrigger(), { message: name })
+			.toHaveAttribute('aria-activedescendant', optionId('Any time'));
+		picker.unmount();
+	}
+
+	await render(DatePickerHarness, {
+		kind: 'range',
+		range: { start: Date.parse('2026-11-03T14:00:00Z'), end: null },
+		presets: []
+	});
+	await rangeTrigger().click();
+	await expect.element(rangePanel(), { message: 'no presets' }).toBeVisible();
+	expect(presetList().query(), 'no presets: the list').toBeNull();
 });

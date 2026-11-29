@@ -1,8 +1,9 @@
 <!--
 @component
-The popover panel, with `role="dialog"`. While open or closing it renders at the end of `to`, the
-dialog it is in, or `document.body`, placed next to the trigger and kept in view. It is named by
-`Popover.Title`, or else by the `aria-label` passed to it.
+The popover panel, with `role="dialog"`, or `role="listbox"` for a list its trigger drives. While
+open or closing it renders at the end of `to`, the dialog it is in, or `document.body`, placed next
+to the trigger and kept in view. It is named by `Popover.Title`, or else by the `aria-label` passed
+to it.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
@@ -44,6 +45,11 @@ dialog it is in, or `document.body`, placed next to the trigger and kept in view
 		class?: ClassValue;
 		children?: Snippet;
 		ref?: HTMLDivElement | null;
+		/**
+		 * The content's role. A listbox does not move focus when it opens; turned into a dialog while
+		 * open, the content takes focus as it does on open.
+		 */
+		role?: 'dialog' | 'listbox';
 	}
 
 	let {
@@ -56,6 +62,7 @@ dialog it is in, or `document.body`, placed next to the trigger and kept in view
 		class: className,
 		children,
 		ref = $bindable(null),
+		role = 'dialog',
 		...rest
 	}: Props = $props();
 
@@ -66,9 +73,12 @@ dialog it is in, or `document.body`, placed next to the trigger and kept in view
 
 	let placed: { side: PopoverSide; align: PopoverAlign } | null = $state(null);
 
-	// Focus moves in once the content is open in the DOM, also when it opens again while closing.
+	// Focus moves in once the dialog is open in the DOM, also when it opens again while closing and
+	// when a listbox turns into a dialog.
 	$effect(() => {
-		if (popover.open && popover.contentNode) untrack(() => popover.focusOnOpen());
+		if (popover.open && popover.contentNode && role === 'dialog') {
+			untrack(() => popover.focusOnOpen());
+		}
 	});
 
 	const content = presence(
@@ -110,7 +120,7 @@ dialog it is in, or `document.body`, placed next to the trigger and kept in view
 		{@attach content.attach}
 		{@attach popover.attachContent}
 		id={popover.contentId}
-		role="dialog"
+		{role}
 		tabindex="-1"
 		aria-labelledby={popover.titleMounted ? popover.titleId : undefined}
 		aria-describedby={popover.descriptionMounted ? popover.descriptionId : undefined}

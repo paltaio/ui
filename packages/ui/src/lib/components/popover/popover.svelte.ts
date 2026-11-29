@@ -1,10 +1,12 @@
 import { createContext } from 'svelte';
+import { on } from 'svelte/events';
 import type { Direction } from '../../config/context.js';
 import { listenDismiss, type CloseReason } from '../../overlay/dismiss.js';
 import { getLayer, Layer } from '../../overlay/layer.js';
 import { tabEdges } from '../../overlay/tab-edges.js';
 import { tabbables } from '../../focus/tabbable.js';
 import { onTriggerClick } from '../../overlay/trigger.js';
+import { takesText } from '../../keys/shortcut.js';
 
 export interface PopoverOptions {
 	readonly open: boolean;
@@ -28,6 +30,8 @@ export class PopoverState {
 	contentNode: HTMLElement | null = $state(null);
 	titleMounted = $state(false);
 	descriptionMounted = $state(false);
+	/** The last input on the trigger or the content since focus last moved in on open. */
+	#input: 'pointer' | 'key' | null = null;
 
 	/** Call it during component init. */
 	constructor(id: string, options: PopoverOptions) {
@@ -69,13 +73,32 @@ export class PopoverState {
 
 	/**
 	 * Moves focus into the open content: to the first element with `autofocus`, else the first one
-	 * Tab reaches, else the content itself. The content calls it once it is open in the DOM.
+	 * Tab reaches, else the content itself. The content calls it once it is open in the DOM. A text
+	 * field gets the browser's own focus ring; any other target gets none after a pointer press and
+	 * one after a key.
 	 */
 	focusOnOpen() {
 		const node = this.contentNode;
 		if (!node) return;
 		const target = node.querySelector<HTMLElement>('[autofocus]') ?? tabbables(node)[0] ?? node;
-		target.focus({ preventScroll: true });
+		const input = this.#input;
+		this.#input = null;
+		target.focus(
+			input === null || takesText(target)
+				? { preventScroll: true }
+				: { preventScroll: true, focusVisible: input === 'key' }
+		);
+	}
+
+	/** Records whether the last input on `node` was a pointer press or a key. */
+	#trackInput(node: HTMLElement) {
+		const off = [
+			on(node, 'pointerdown', () => (this.#input = 'pointer')),
+			on(node, 'keydown', () => (this.#input = 'key'))
+		];
+		return () => {
+			for (const stop of off) stop();
+		};
 	}
 
 	/** Listeners for the trigger. */
@@ -85,8 +108,10 @@ export class PopoverState {
 			if (this.open) this.hide();
 			else this.show();
 		});
+		const stopInput = this.#trackInput(node);
 		return () => {
 			stop();
+			stopInput();
 			if (this.triggerNode === node) this.triggerNode = null;
 		};
 	};
@@ -103,7 +128,8 @@ export class PopoverState {
 				node,
 				() => this.triggerNode,
 				() => this.open
-			)
+			),
+			this.#trackInput(node)
 		];
 		return () => {
 			for (const stop of off) stop();

@@ -11,9 +11,11 @@ preset keeps its key: the app resolves it.
 	import { warnInvalidDays } from '../calendar/calendar-state.svelte.js';
 	import Calendar from '../calendar/Calendar.svelte';
 	import * as Popover from '../popover/index.js';
+	import DatePickerList from './DatePickerList.svelte';
 	import DatePickerPresets from './DatePickerPresets.svelte';
 	import DatePickerTrigger from './DatePickerTrigger.svelte';
 	import { PickerPanel } from './picker.svelte.js';
+	import { PresetList } from './preset-list.svelte.js';
 	import { knownPreset, presetLabel, readDate, type PickerProps } from './shared.js';
 	import type { DatePickerValue, DatePreset } from './types.js';
 	import './date-picker.css';
@@ -58,6 +60,14 @@ preset keeps its key: the app resolves it.
 		'value.day': value && 'day' in value ? value.day : undefined
 	}));
 
+	/**
+	 * Below the compact breakpoint, a picker with presets opens on their list, whose last option
+	 * turns the panel into the calendar.
+	 */
+	const opensOnList = $derived(compact.below && presets.length > 0);
+	let listMode = $state(false);
+	const listShown = $derived(compact.below && listMode);
+
 	const panel = new PickerPanel({
 		get open() {
 			return open;
@@ -71,6 +81,13 @@ preset keeps its key: the app resolves it.
 		},
 		get trigger() {
 			return ref;
+		},
+		get listShown() {
+			return listShown;
+		},
+		opened() {
+			// Not a $derived: read once on an open from closed, and kept on a reopen while closing.
+			listMode = opensOnList;
 		}
 	});
 
@@ -89,6 +106,24 @@ preset keeps its key: the app resolves it.
 		onValueChange?.(next);
 		panel.finish();
 	}
+
+	const pressedIndex = $derived(
+		day !== undefined ? presets.length : presets.findIndex((preset) => preset.key === pressed)
+	);
+	const listId = $props.id();
+	const list = new PresetList({
+		active: () => open && listShown,
+		selected: () => pressedIndex,
+		choose: (index) => {
+			if (index < presets.length) {
+				pickPreset(presets[index].key);
+				return;
+			}
+			listMode = false;
+			panel.grow();
+		},
+		close: () => panel.close()
+	});
 
 	/** A press on the picked day, which the calendar does not report, closes the panel. */
 	function onclick(event: MouseEvent) {
@@ -109,31 +144,49 @@ preset keeps its key: the app resolves it.
 		placeholder={placeholder ?? config.messages.pickDate}
 		picker="DatePicker"
 		onopen={panel.show}
+		haspopup={(open ? listShown : opensOnList) ? 'listbox' : 'dialog'}
+		activedescendant={open && listShown ? list.core.highlighted?.id : undefined}
+		onlistkey={(event) => list.keydown(event)}
 		class={className}
 	/>
 	<Popover.Content
 		side="bottom"
 		align="start"
-		aria-label={config.messages.chooseDate}
-		class="palta-date-picker-content"
+		role={listShown ? 'listbox' : 'dialog'}
+		aria-label={listShown ? config.messages.presets : config.messages.chooseDate}
+		class={['palta-date-picker-content', listShown && 'palta-listbox']}
+		data-size={listShown ? (trigger.size ?? 'md') : undefined}
+		data-list={listShown ? '' : undefined}
 		data-layout={compact.below ? 'compact' : 'wide'}
+		data-growing={panel.growing ? '' : undefined}
+		data-floating-grow={panel.growing ? '' : undefined}
+		data-floating-follow=""
 	>
-		<div class="palta-date-picker-body" data-slot="date-picker-body">
-			{#if presets.length > 0}
+		<div class="palta-date-picker-body" data-slot="date-picker-body" {@attach panel.body}>
+			{#if listShown}
+				<DatePickerList
+					{list}
+					labels={[...presets.map((preset) => preset.label), config.messages.rangeCustom]}
+					selected={pressedIndex}
+					idBase="{listId}-option"
+				/>
+			{:else if presets.length > 0 && !compact.below}
 				<div class="palta-date-picker-side" data-slot="date-picker-side">
 					<DatePickerPresets {presets} {pressed} target={pressed} onpick={pickPreset} />
 				</div>
 			{/if}
-			<div class="palta-date-picker-main" data-slot="date-picker-main">
-				<Calendar
-					value={day}
-					{min}
-					{max}
-					autofocus={pressed === undefined}
-					onValueChange={pickDay}
-					{onclick}
-				/>
-			</div>
+			{#if !listShown}
+				<div class="palta-date-picker-main" data-slot="date-picker-main">
+					<Calendar
+						value={day}
+						{min}
+						{max}
+						autofocus={pressed === undefined || compact.below}
+						onValueChange={pickDay}
+						{onclick}
+					/>
+				</div>
+			{/if}
 		</div>
 	</Popover.Content>
 </Popover.Root>

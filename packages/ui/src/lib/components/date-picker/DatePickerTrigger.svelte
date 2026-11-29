@@ -22,6 +22,12 @@ calendar icon, the value or the placeholder, and the chevron. It opens the popov
 		/** The picker, which names the trigger's `data-slot` and its development warnings. */
 		picker: 'DatePicker' | 'DateRangePicker';
 		onopen: () => void;
+		/** What the panel holds: the preset list, or the dialog. */
+		haspopup?: 'dialog' | 'listbox';
+		/** The highlighted option while the list shows. */
+		activedescendant?: string;
+		/** The list's keys while it shows; returns whether it took the key. */
+		onlistkey?: (event: KeyboardEvent) => boolean;
 		class?: ClassValue;
 		ref?: HTMLElement | null;
 	}
@@ -31,6 +37,9 @@ calendar icon, the value or the placeholder, and the chevron. It opens the popov
 		placeholder,
 		picker,
 		onopen,
+		haspopup = 'dialog',
+		activedescendant,
+		onlistkey,
 		size = 'md',
 		disabled = false,
 		required = false,
@@ -54,7 +63,13 @@ calendar icon, the value or the placeholder, and the chevron. It opens the popov
 		});
 	}
 
+	/** A click focuses the trigger where the browser does not, so the list's keys reach it. */
+	function onclick(event: MouseEvent) {
+		(event.currentTarget as HTMLElement).focus({ preventScroll: true, focusVisible: false });
+	}
+
 	function onkeydown(event: KeyboardEvent) {
+		if (onlistkey?.(event)) return;
 		if (event.key !== 'ArrowDown' || event.ctrlKey || event.metaKey) return;
 		event.preventDefault();
 		onopen();
@@ -67,6 +82,8 @@ calendar icon, the value or the placeholder, and the chevron. It opens the popov
 			{...props}
 			type="button"
 			role="combobox"
+			aria-haspopup={haspopup}
+			aria-activedescendant={activedescendant}
 			{id}
 			aria-labelledby={labelledBy}
 			aria-describedby={describedBy}
@@ -81,6 +98,7 @@ calendar icon, the value or the placeholder, and the chevron. It opens the popov
 			data-disabled={disabled ? '' : undefined}
 			data-slot={picker === 'DatePicker' ? 'date-picker-trigger' : 'date-range-picker-trigger'}
 			{onkeydown}
+			{onclick}
 		>
 			<Icon icon={iconCalendar} class="palta-date-picker-icon" />
 			<span class="palta-select-value" data-slot="date-picker-value">{text ?? placeholder}</span>

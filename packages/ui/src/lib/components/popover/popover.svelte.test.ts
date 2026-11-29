@@ -411,3 +411,55 @@ test('prefers-reduced-motion makes a set duration 0', async () => {
 	await userEvent.keyboard('{Escape}');
 	await expect.element(content()).not.toBeInTheDocument();
 });
+
+test('content taller than the room on either side keeps its fractional height over the trigger: its bottom is on the viewport less 8px', async () => {
+	const { width, height } = { width: innerWidth, height: innerHeight };
+	onTestFinished(() => page.viewport(width, height));
+	await page.viewport(800, 600);
+	await render(PopoverHarness, {
+		scene: 'text',
+		contentStyle: 'max-block-size: none; block-size: 560.6px'
+	});
+	await open();
+	await frame();
+	await frame();
+	const box = content().element().getBoundingClientRect();
+	// Preconditions: the content is over its trigger on the bottom side, and its height has a
+	// fraction of .5 or more, which a whole-pixel measure rounds up.
+	await expect.element(content()).toHaveAttribute('data-side', 'bottom');
+	expect(box.top).toBeLessThan(trigger().element().getBoundingClientRect().bottom);
+	expect(box.height % 1).toBeGreaterThanOrEqual(0.5);
+	expect(Math.abs(box.bottom - (innerHeight - 8))).toBeLessThan(0.05);
+});
+
+test('Enter opens the popover with a focus ring on its first element; a click on the trigger with focus from the keyboard opens it with none', async () => {
+	await render(PopoverHarness, { scene: 'radios' });
+	const clear = button('Clear');
+	focus(trigger());
+	await userEvent.keyboard('{Enter}');
+	await expect.element(clear).toHaveFocus();
+	expect(clear.element().matches(':focus-visible'), 'a ring after Enter').toBe(true);
+	await userEvent.keyboard('{Escape}');
+	await expect.element(content()).not.toBeInTheDocument();
+
+	focus(trigger());
+	await userEvent.keyboard('{Shift}');
+	await trigger().click();
+	await expect.element(clear).toHaveFocus();
+	expect(clear.element().matches(':focus-visible'), 'a ring after the click').toBe(false);
+});
+
+test.each([
+	['input', 'a text input'],
+	['textarea', 'a textarea'],
+	['editable', 'an editable element']
+] as const)(
+	'a click on the trigger opens the popover with a focus ring on its autofocused field that takes text: %s',
+	async (entry, what) => {
+		await render(PopoverHarness, { scene: 'entry', entry });
+		await trigger().click();
+		const note = page.getByRole('textbox', { name: 'Note' });
+		await expect.element(note).toHaveFocus();
+		expect(note.element().matches(':focus-visible'), `a ring on ${what}`).toBe(true);
+	}
+);

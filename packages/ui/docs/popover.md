@@ -146,9 +146,10 @@ Renders a `<button type="button">` that opens and closes the popover. Other attr
 | `duration`   | `number`                                 |            | Milliseconds of the open and close animations           |
 | `easing`     | `string`                                 |            | CSS easing function of the open and close animations    |
 | `to`         | `HTMLElement \| string`                  |            | Element, or selector, the content renders at the end of |
+| `role`       | `'dialog' \| 'listbox'`                  | `'dialog'` | A listbox does not move focus when it opens             |
 | `ref`        | `HTMLDivElement`                         |            | Bindable                                                |
 
-Renders a `<div role="dialog">` while the popover is open or closing, and nothing while it is closed, so state inside it, such as a typed value, resets on each open. Without `to`, the content renders at the end of the open `Dialog.Content` it is in, so it shows above the dialog's backdrop, or else at the end of `document.body`. Content rendered into `document.body` takes the theme, font, and direction of the page; set `to` to an element inside a `data-theme` or `dir` subtree to keep that subtree's. `start` and `end` follow the direction set on `Config`. Attributes it does not name, such as `aria-label`, `class`, and `style`, go to the `<div>`.
+Renders a `<div role="dialog">`, or `role="listbox"` with that `role`, while the popover is open or closing, and nothing while it is closed, so state inside it, such as a typed value, resets on each open. Without `to`, the content renders at the end of the open `Dialog.Content` it is in, so it shows above the dialog's backdrop, or else at the end of `document.body`. Content rendered into `document.body` takes the theme, font, and direction of the page; set `to` to an element inside a `data-theme` or `dir` subtree to keep that subtree's. `start` and `end` follow the direction set on `Config`. Attributes it does not name, such as `aria-label`, `class`, and `style`, go to the `<div>`.
 
 The content stays 8px inside the viewport and shifts along its side. Above or below the trigger (`top`, `bottom`), it flips to the opposite side when its own side has no room for all of it; with room for all of it on neither side, it takes the roomier side and covers as much of the trigger as it needs, and scrolls inside only when it is taller than the viewport less 16px. Content there that grows while open, such as a form that shows more fields, is placed again the same way, and when it changes side or how far it covers the trigger it glides there over `--palta-duration-panel`. Beside the trigger (`left`, `right`), it flips when its side has no room, takes the roomier side when neither has, and narrows to the room it has; content there that grows while open stays on its side. It is as wide as its content, at most 336px, and never wider than the room it has; a `max-inline-size` set through `class` or `style` replaces both limits, and an `inline-size` sets a width up to them. Above or below the trigger the content is placed by its full height, so give it no height limit of its own: put one on an element inside it, with `flex: none` so the content's column does not shrink it.
 
@@ -182,6 +183,8 @@ Renders a `<button type="button">` that closes the popover and returns focus to 
 | Focus moved outside from script  | Closes the popover; focus stays where it went                                                 |
 | A press outside                  | Closes the popover; focus goes where the press puts it                                        |
 
+The element that takes focus on opening shows no focus ring when the last input on the trigger or the content was a pointer press, and shows one when it was a key. A text field, such as an `Input` with `autofocus`, shows the ring the browser gives it on a click.
+
 Setting `open` to `false` from your code also returns focus to the trigger when it was inside the content.
 
 ## Nesting
@@ -190,7 +193,7 @@ A `Select`, `DropdownMenu`, `Tooltip`, or another `Popover` opened from inside t
 
 ## Accessibility
 
-The content has `role="dialog"`, with `aria-labelledby` pointing at `Popover.Title` and `aria-describedby` at `Popover.Description` when they are present. The trigger has `aria-haspopup="dialog"` and `aria-expanded`, and `aria-controls` points at the content while it is in the DOM. An icon-only trigger needs an `aria-label`.
+The content has `role="dialog"`, or `role="listbox"` for a list the trigger drives with `aria-activedescendant`, which does not move focus when it opens; when the role changes from `listbox` to `dialog` while open, focus moves into the content as it does on open. It has `aria-labelledby` pointing at `Popover.Title` and `aria-describedby` at `Popover.Description` when they are present. The trigger has `aria-haspopup="dialog"` and `aria-expanded`, and `aria-controls` points at the content while it is in the DOM; the trigger of a listbox content sets `aria-haspopup="listbox"` itself, on the element it renders through `child`. An icon-only trigger needs an `aria-label`.
 
 ## Styling hooks
 

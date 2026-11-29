@@ -76,9 +76,10 @@ function origin(side: Side, align: Align, rtl: boolean) {
 }
 
 /**
- * The `fitContent` middleware (`PlaceOptions.fitContent`), before `flip`. Over the trigger it keeps
- * the edge the node grows from: the top edge below the trigger, the bottom edge above it. `gap` is
- * the distance from the trigger.
+ * The `fitContent` middleware (`PlaceOptions.fitContent`), before `flip`. Over the trigger it places
+ * the node by its full height on either side, so its top is where the full content ends up and a
+ * node that is still growing stays in place while its height catches up. `gap` is the distance
+ * from the trigger.
  */
 function fitContent(node: HTMLElement, gap: number): Middleware {
 	return {
@@ -87,10 +88,10 @@ function fitContent(node: HTMLElement, gap: number): Middleware {
 			const [side, align] = split(state.placement);
 			if (side !== 'top' && side !== 'bottom') return {};
 			const { reference, floating } = state.rects;
-			const height = Math.max(
-				floating.height,
-				node.scrollHeight + node.offsetHeight - node.clientHeight
-			);
+			// The scroll measure is in whole pixels: it stands for the height only where it is at least
+			// 1px more than the box's own.
+			const scroll = node.scrollHeight + node.offsetHeight - node.clientHeight;
+			const height = scroll >= floating.height + 1 ? scroll : floating.height;
 			// The first and last y inside the viewport, less the padding.
 			const box = await detectOverflow(state, { padding: collisionPadding });
 			const top = state.y + box.top;
@@ -107,9 +108,14 @@ function fitContent(node: HTMLElement, gap: number): Middleware {
 			const y =
 				side === 'bottom'
 					? Math.max(top, bottom - height)
-					: Math.min(bottom, top + height) - floating.height;
-			// How far over the trigger it moved.
-			return { y, data: { over: Math.abs(y - state.y) } };
+					: Math.min(bottom, top + height) - height;
+			// How far over the trigger it moved, from the full height on both sides, so it stays the
+			// same while the node's own height changes.
+			const over =
+				side === 'bottom'
+					? Math.abs(y - state.y)
+					: Math.abs(y + height - (state.y + floating.height));
+			return { y, data: { over } };
 		}
 	};
 }
@@ -158,19 +164,20 @@ export interface PlaceOptions {
 	overlap?: boolean;
 	/**
 	 * On the top and bottom sides, places the node by its full height, its scroll height plus its
-	 * borders, which the `max-block-size` of its last side and a running size transition do not
-	 * shorten: it moves to the opposite side when it does not fit on its own and fits there, or fits
-	 * on neither and the other side has more room; fitting on neither, with at least as much room on
-	 * its own side, it moves over the trigger as far as its height needs, up to the viewport's far
-	 * edge. It is placed again whenever one of its children changes size. Defaults to `false`,
-	 * where content capped to the room on its side stays there and scrolls.
+	 * borders where that is 1px or more over its box's height, which the `max-block-size` of its
+	 * last side does not shorten: it moves to the opposite side when it does not fit on its own and
+	 * fits there, or fits on neither and the other side has more room; fitting on neither, with at
+	 * least as much room on its own side, it moves over the trigger as far as its height needs, up
+	 * to the viewport's far edge. It is placed again whenever one of its children changes size.
+	 * Defaults to `false`, where content capped to the room on its side stays there and scrolls.
 	 */
 	fitContent?: boolean;
 	/**
 	 * When an update after the first puts the node on another side, or `fitContent` moves it over
 	 * the trigger by another amount while the node has no `data-floating-follow`, it glides there
 	 * from where it was over `--palta-duration-panel` (`palta-list-glide-a` and `-b` in
-	 * `list.css`). Defaults to `false`, where it moves in one frame.
+	 * `list.css`). A node with `data-floating-grow` does not glide: its own transition of `top` and
+	 * `left` moves it. Defaults to `false`, where it moves in one frame.
 	 */
 	glide?: boolean;
 	/** Called with the side and alignment the content ends up at after each update. */
@@ -211,11 +218,14 @@ export function place(
 		offset({ mainAxis: sideOffset, alignmentAxis: alignOffset }),
 		...(options.fitContent ? [fitContent(node, sideOffset)] : []),
 		flip({ padding: collisionPadding }),
-		// Kept beside the trigger; a point has no length the content could stay beside.
+		// Kept beside the trigger; a point has no length the content could stay beside. The limit
+		// holds the cross axis only where shift moves it, with `overlap`: elsewhere the only move on
+		// that axis is `fitContent`'s over the trigger, which the limit would hold at the trigger's
+		// edge until the node had grown past it.
 		shift({
 			padding: collisionPadding,
 			crossAxis: options.overlap === true,
-			limiter: trigger ? limitShift() : undefined
+			limiter: trigger ? limitShift({ crossAxis: options.overlap === true }) : undefined
 		}),
 		size({
 			padding: collisionPadding,
@@ -228,6 +238,30 @@ export function place(
 			}
 		})
 	];
+	// While the node grows (`data-floating-grow`), floating-ui measures it at its final size, its one
+	// element child plus its own borders, so every stage places the grown node and placing it again
+	// during the growth writes the same `left` and `top`.
+	const placing = {
+		...platform,
+		isRTL: () => rtl,
+		async getDimensions(element: Element) {
+			const child = node.firstElementChild;
+			if (
+				element !== node ||
+				!('floatingGrow' in node.dataset) ||
+				node.childElementCount !== 1 ||
+				!child
+			) {
+				return platform.getDimensions(element);
+			}
+			const { width, height } = await platform.getDimensions(child);
+			const style = getComputedStyle(node);
+			return {
+				width: width + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth),
+				height: height + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)
+			};
+		}
+	};
 	let active = true;
 	/** Where the last update put the node, and how far `fitContent` moved it over the trigger. */
 	let last: { side: Side; over: number; x: number; y: number } | null = null;
@@ -236,14 +270,16 @@ export function place(
 			placement,
 			strategy: 'fixed',
 			middleware,
-			platform: { ...platform, isRTL: () => rtl }
+			platform: placing
 		}).then((result) => {
 			if (!active) return;
 			const [placedSide, placedAlign] = split(result.placement);
 			const over: number = result.middlewareData.fitContent?.over ?? 0;
 			const overMoves =
 				Math.abs(last ? last.over - over : 0) >= 1 && !('floatingFollow' in node.dataset);
-			if (options.glide && last && (last.side !== placedSide || overMoves)) {
+			// A growing node moves by its own transition of `top` and `left`, beside its size's.
+			const growing = 'floatingGrow' in node.dataset;
+			if (options.glide && last && !growing && (last.side !== placedSide || overMoves)) {
 				// From where it shows now, a glide still running included, to the new place; each move
 				// alternates the name, which restarts it.
 				const [dx = 0, dy = 0] = gliding(node);

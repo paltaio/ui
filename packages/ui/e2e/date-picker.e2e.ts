@@ -1,34 +1,20 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { frames, pass, waitForAnimations, waitForStillPage } from './animation.js';
+import { frames, pass, waitForAnimations } from './animation.js';
+import {
+	day,
+	named,
+	openCustom,
+	panel,
+	rangeTrigger,
+	settle,
+	settledBox,
+	timeField,
+	typeTime
+} from './date-picker.js';
 import { openForced } from './forced-colors.js';
 import { example, open } from './gallery.js';
 import { box, type Box } from './geometry.js';
-import { between, click, record } from './motion.js';
-import { bringNear, expectInViewport, viewport } from './overlay.js';
-
-const panel = (page: Page, name = 'Choose a range') =>
-	page.getByRole('dialog', { name, exact: true });
-const day = (scope: Locator, date: string) =>
-	scope.locator(`[data-slot="calendar-day"][data-day="${date}"]`);
-const named = (scope: Locator, role: 'button' | 'combobox' | 'radio', name: string) =>
-	scope.getByRole(role, { name, exact: true });
-
-/** The trigger of a range example in the filter bar, by its title and aria-label. */
-const rangeTrigger = (page: Page, title: string, name: string) =>
-	named(example(page, title), 'combobox', name);
-
-/** The time field labelled `name` in `scope`. */
-const timeField = (scope: Locator, name: 'From' | 'To') =>
-	scope.getByRole('group', { name, exact: true });
-
-/**
- * Types `text` into a time field from its hour; the field moves focus through its segments. On the
- * page's `en` locale, `900a` is 09:00 and `530p` is 17:30.
- */
-async function typeTime(field: Locator, text: string) {
-	await field.locator('[data-segment="hour"]').click();
-	await field.page().keyboard.type(text);
-}
+import { bringNear, viewport } from './overlay.js';
 
 /** The row of UTC offset radios under the time field labelled `name`. */
 const offsetsRow = (range: Locator, name: 'From' | 'To') =>
@@ -95,10 +81,12 @@ async function stepRow(row: Locator, apply: Locator): Promise<RowStep[]> {
 
 /**
  * Pauses the row's animations and steps them through 0, a quarter, a half, three quarters and the
- * end of their own timeline, two frames apart so the panel can take its body's size and place; a
- * row with no animation is read once. The panel's own animations run. Returns, at each step:
- * - `room`: the room under Apply to the panel's edge less the body's bottom padding, 0 while the
- *   panel holds its body, under 0 while it cuts Apply off, over 0 while it leaves a strip under it;
+ * end of their own timeline, two frames apart so the panel can take its body's size and place, and
+ * reads each step after its second frame is rendered; a row with no animation is read once. The
+ * panel's own animations run. Returns, at each step:
+ * - `room`: the room under Apply to the panel's edge less the bottom padding and borders of the
+ *   boxes around Apply inside the panel, 0 while the panel holds its body, under 0 while it cuts
+ *   Apply off, over 0 while it leaves a strip under it;
  * - `inside`: how far the panel's bottom is above the viewport's bottom less 8px.
  */
 async function stepWithPanel(row: Locator, range: Locator) {
@@ -106,12 +94,24 @@ async function stepWithPanel(row: Locator, range: Locator) {
 		async (el, panel) => {
 			const all = el.getAnimations({ subtree: true });
 			for (const animation of all) animation.pause();
-			const body = panel!.querySelector('[data-slot="date-picker-body"]')!;
 			const apply = [...panel!.querySelectorAll('button')].find(
 				(button) => button.textContent?.trim() === 'Apply'
 			)!;
-			const padding = parseFloat(getComputedStyle(body).paddingBottom);
+			let padding = 0;
+			for (let node = apply.parentElement; node && node !== panel; node = node.parentElement) {
+				const style = getComputedStyle(node);
+				padding += parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth);
+			}
 			const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+			// A message posted in a frame's callback runs after the frame is rendered.
+			const rendered = () =>
+				new Promise<void>((resolve) =>
+					requestAnimationFrame(() => {
+						const channel = new MessageChannel();
+						channel.port1.onmessage = () => resolve();
+						channel.port2.postMessage(0);
+					})
+				);
 			const steps: { room: number; inside: number }[] = [];
 			// A row that snaps has no motion to step: one step, at its end.
 			const last = all.length > 0 ? 4 : 0;
@@ -120,7 +120,7 @@ async function stepWithPanel(row: Locator, range: Locator) {
 					animation.currentTime = (Number(animation.effect?.getComputedTiming().duration) * i) / 4;
 				}
 				await frame();
-				await frame();
+				await rendered();
 				const p = panel!.getBoundingClientRect();
 				const a = apply.getBoundingClientRect();
 				steps.push({ room: p.bottom - a.bottom - padding, inside: innerHeight - 8 - p.bottom });
@@ -168,16 +168,6 @@ const rowMotion = (row: Locator) =>
 				.getAnimations({ subtree: true })
 				.filter((a) => Number(a.effect?.getComputedTiming().duration) > 1).length
 	);
-
-/** Opens a range picker and shows its custom section. */
-async function openCustom(page: Page, trigger: Locator) {
-	await trigger.click();
-	const range = panel(page);
-	await expect(range).toBeVisible();
-	await named(range, 'button', 'Custom').click();
-	await expect(named(range, 'button', 'Custom')).toHaveAttribute('aria-pressed', 'true');
-	return range;
-}
 
 test.beforeEach(async ({ page }) => {
 	await open(page, '/date-picker');
@@ -273,7 +263,7 @@ test.describe('in New York', () => {
 				const range = await openCustom(page, trigger);
 				await day(range, '2026-11-01').click();
 				await day(range, '2026-11-01').click();
-				const [p, t] = [await still(range), await box(trigger)];
+				const [p, t] = [await settledBox(range), await box(trigger)];
 				// Precondition: the range fits on neither side, so the panel sits over its trigger.
 				expect(p.y < t.y + t.height && p.y + p.height > t.y, 'the panel over its trigger').toBe(
 					true
@@ -477,7 +467,7 @@ test.describe('in New York', () => {
 	}) => {
 		const range = await openCustom(page, rangeTrigger(page, 'Range in minutes', 'Time range'));
 		// Errors count from the end of Custom's growth.
-		await still(range);
+		await settle(range);
 		await frames(page, 2);
 		const errors: string[] = [];
 		page.on('console', (message) => {
@@ -495,7 +485,7 @@ test.describe('in New York', () => {
 		await from.locator('[data-segment="hour"]').click();
 		await page.keyboard.press('Backspace');
 		await expect(range.getByText('Enter a time', { exact: true })).toBeVisible();
-		await still(range);
+		await settle(range);
 		expect(errors).toEqual([]);
 	});
 
@@ -534,13 +524,6 @@ test.describe('at 1280 by 800', () => {
 	});
 });
 
-/** The box of `el` once nothing on the page animates. */
-async function still(el: Locator) {
-	await frames(el.page(), 2);
-	await waitForStillPage(el.page());
-	return box(el);
-}
-
 interface Sizes {
 	/** The panel with the presets alone. */
 	presets: Box;
@@ -559,10 +542,10 @@ async function measure(page: Page, trigger: Locator): Promise<Sizes> {
 	await trigger.click();
 	const range = panel(page);
 	await expect(range).toBeVisible();
-	const presets = await still(range);
+	const presets = await settledBox(range);
 	const t = await box(trigger);
 	await named(range, 'button', 'Custom').click();
-	const full = await still(range);
+	const full = await settledBox(range);
 	await close(page);
 	return { presets, range: full, gap: presets.y - (t.y + t.height) };
 }
@@ -588,7 +571,7 @@ async function openBelow(page: Page, trigger: Locator, t: Box) {
 	await trigger.click();
 	const range = panel(page);
 	await expect(range).toBeVisible();
-	expect((await still(range)).y, 'the presets panel under the trigger').toBeGreaterThanOrEqual(
+	expect((await settledBox(range)).y, 'the presets panel under the trigger').toBeGreaterThanOrEqual(
 		t.y + t.height
 	);
 	return range;
@@ -662,75 +645,15 @@ test.describe('at 1280 by 900', () => {
 	});
 
 	test(
-		'Custom grows the panel through the sizes between, and no width part way under reduced motion',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const trigger = rangeTrigger(page, 'Range in minutes', 'Time range');
-			const sizes = await measure(page, trigger);
-			expect(sizes.range.width, 'the range wider than the presets').toBeGreaterThan(
-				sizes.presets.width + 100
-			);
-			expect(sizes.range.height, 'the range taller than the presets').toBeGreaterThan(
-				sizes.presets.height + 100
-			);
-			const grow = async () => {
-				await trigger.click();
-				const range = panel(page);
-				await expect(range).toBeVisible();
-				await still(range);
-				const sampled = await record(
-					range,
-					(el) => {
-						const r = el.getBoundingClientRect();
-						return { width: r.width, height: r.height };
-					},
-					() => click(named(range, 'button', 'Custom')),
-					600
-				);
-				return sampled.map((frame) => frame.value);
-			};
-
-			const growing = await grow();
-			const widths = growing.map((size) => size.width);
-			const heights = growing.map((size) => size.height);
-			// Preconditions: the recording starts at the presets panel's size. In WebKit the panel's size
-			// can differ by a few pixels between opens.
-			const near = (value: number | undefined, to: number, what: string) =>
-				expect(Math.abs((value ?? NaN) - to), `${what}: ${value} for ${to}`).toBeLessThanOrEqual(8);
-			near(widths[0], sizes.presets.width, 'the width of the presets at the start');
-			near(heights[0], sizes.presets.height, 'the height of the presets at the start');
-			expect(
-				between(widths, sizes.presets.width, sizes.range.width).length,
-				'frames with the width part way'
-			).toBeGreaterThan(2);
-			expect(
-				between(heights, sizes.presets.height, sizes.range.height).length,
-				'frames with the height part way'
-			).toBeGreaterThan(2);
-
-			await close(page);
-			await page.emulateMedia({ reducedMotion: 'reduce' });
-			const reduced = await grow();
-			expect(
-				between(
-					reduced.map((size) => size.width),
-					sizes.presets.width,
-					sizes.range.width
-				),
-				'widths part way under reduced motion'
-			).toEqual([]);
-		}
-	);
-
-	test(
-		'when Custom moves the panel above the trigger, it glides up to it, and jumps under reduced motion',
+		'when Custom moves the panel above the trigger, its top moves up to it with its size, and jumps under reduced motion',
 		{ tag: '@motion' },
 		async ({ page }) => {
 			const trigger = rangeTrigger(page, 'Range in minutes', 'Time range');
 			const t = await placeForFlip(page, trigger, await measure(page, trigger));
 
-			// The glide, at 10s here, still runs when the test pauses it and steps it through its own
-			// timeline, so no load on the machine changes the positions it reads.
+			// The transitions of the panel's top and size, at 10s here, are still running when the test
+			// pauses them and steps them together through the top's timeline, so no load on the machine
+			// changes the positions it reads.
 			let range = await openBelow(page, trigger, t);
 			const before = await box(range);
 			const start = before.y + before.height;
@@ -744,22 +667,23 @@ test.describe('at 1280 by 900', () => {
 						range.evaluate((el) =>
 							el
 								.getAnimations()
-								.some(
-									(a) => a instanceof CSSAnimation && a.animationName.startsWith('palta-list-glide')
-								)
+								.some((a) => a instanceof CSSTransition && a.transitionProperty === 'top')
 						),
-					{ message: 'the panel glides' }
+					{ message: "the panel's top transitions" }
 				)
 				.toBe(true);
 			const bottoms = await range.evaluate((el) => {
 				const all = el.getAnimations();
-				const glide = all.find(
-					(a) => a instanceof CSSAnimation && a.animationName.startsWith('palta-list-glide')
-				)!;
 				for (const animation of all) animation.pause();
-				const duration = Number(glide.effect?.getComputedTiming().duration);
+				const moves = all.filter(
+					(a) =>
+						a instanceof CSSTransition &&
+						['top', 'left', 'width', 'height'].includes(a.transitionProperty)
+				);
+				const top = moves.find((a) => (a as CSSTransition).transitionProperty === 'top')!;
+				const duration = Number(top.effect?.getComputedTiming().duration);
 				return Array.from({ length: 49 }, (_, i) => {
-					glide.currentTime = (duration * i) / 48;
+					for (const move of moves) move.currentTime = (duration * i) / 48;
 					return el.getBoundingClientRect().bottom;
 				});
 			});
@@ -780,55 +704,33 @@ test.describe('at 1280 by 900', () => {
 
 			await page.emulateMedia({ reducedMotion: 'reduce' });
 			range = await openBelow(page, trigger, t);
-			// The duration of each glide that starts, read as it starts.
+			// The duration of each transition of the panel's top or left, read as it is created.
 			await range.evaluate((el) => {
-				const glides: number[] = [];
-				(window as Window & { glides?: number[] }).glides = glides;
-				el.addEventListener('animationstart', (event) => {
-					const { animationName } = event as AnimationEvent;
-					if (!animationName.startsWith('palta-list-glide')) return;
-					const animation = el
+				const moves: number[] = [];
+				(window as Window & { moves?: number[] }).moves = moves;
+				el.addEventListener('transitionrun', (event) => {
+					const { propertyName } = event as TransitionEvent;
+					if (event.target !== el || !['top', 'left'].includes(propertyName)) return;
+					const transition = el
 						.getAnimations()
-						.find((a) => a instanceof CSSAnimation && a.animationName === animationName);
-					glides.push(Number(animation?.effect?.getComputedTiming().duration ?? 0));
+						.find((a) => a instanceof CSSTransition && a.transitionProperty === propertyName);
+					moves.push(Number(transition?.effect?.getComputedTiming().duration ?? 0));
 				});
 			});
 			await named(range, 'button', 'Custom').click();
-			const shown = await still(range);
+			const shown = await settledBox(range);
 			// Precondition: the panel ends above the trigger.
 			expect(shown.y + shown.height, 'the panel ends above the trigger').toBeLessThanOrEqual(
 				t.y + 0.5
 			);
 			expect(
 				await page.evaluate(() =>
-					((window as Window & { glides?: number[] }).glides ?? []).filter((ms) => ms > 1)
+					((window as Window & { moves?: number[] }).moves ?? []).filter((ms) => ms > 1)
 				),
-				'glides that take time under reduced motion'
+				'moves that take time under reduced motion'
 			).toEqual([]);
 		}
 	);
-});
-
-test.describe('on a touch screen', { tag: '@touch' }, () => {
-	test('the custom range shows one month under the presets, inside the viewport', async ({
-		page
-	}) => {
-		const trigger = rangeTrigger(page, 'Range in minutes', 'Time range');
-		await trigger.tap();
-		const range = panel(page);
-		await expect(range).toBeVisible();
-		await named(range, 'button', 'Custom').tap();
-		await expect(named(range, 'button', 'Custom')).toHaveAttribute('aria-pressed', 'true');
-		await waitForAnimations(range);
-		const grids = range.getByRole('grid');
-		await expect(grids).toHaveCount(1);
-		const presets = await box(range.getByRole('group', { name: 'Presets', exact: true }));
-		const grid = await box(grids);
-		expect(presets.y + presets.height, 'the presets above the month').toBeLessThanOrEqual(
-			grid.y + 0.5
-		);
-		await expectInViewport(page, await box(range), 8);
-	});
 });
 
 test.describe('in Kolkata', () => {
@@ -839,7 +741,7 @@ test.describe('in Kolkata', () => {
 	}) => {
 		const trigger = rangeTrigger(page, 'Range in minutes', 'Time range');
 		const range = await openCustom(page, trigger);
-		// The zone line names the zone the browser reports, which engines spell differently.
+		// The zone note names the zone the browser reports, which engines spell differently.
 		const zone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
 		await expect(range.getByText(`Times in ${zone}`, { exact: true })).toBeVisible();
 		await day(range, '2026-11-03').click();

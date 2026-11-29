@@ -13,10 +13,12 @@ no presets. A preset keeps its key: the app resolves it.
 	import Button from '../button/Button.svelte';
 	import RangeCalendar from '../calendar/RangeCalendar.svelte';
 	import * as Popover from '../popover/index.js';
+	import DatePickerList from './DatePickerList.svelte';
 	import DatePickerPresets from './DatePickerPresets.svelte';
 	import DatePickerTrigger from './DatePickerTrigger.svelte';
 	import DateRangeTime from './DateRangeTime.svelte';
-	import { fitPanel, PickerPanel } from './picker.svelte.js';
+	import { PickerPanel } from './picker.svelte.js';
+	import { PresetList } from './preset-list.svelte.js';
 	import { RangeDraft } from './range-draft.svelte.js';
 	import {
 		knownPreset,
@@ -57,6 +59,8 @@ no presets. A preset keeps its key: the app resolves it.
 
 	const config = getConfig();
 	const compact = new Breakpoint('compact');
+	const sidebar = new Breakpoint('sidebar');
+	const months = $derived(compact.below || sidebar.below ? 1 : 2);
 	const current = $derived(readRange(value));
 	const known = $derived(knownPreset(presets, current));
 	const range = $derived(current && 'start' in current ? current : undefined);
@@ -74,22 +78,6 @@ no presets. A preset keeps its key: the app resolves it.
 		});
 	}
 
-	const panel = new PickerPanel({
-		get open() {
-			return open;
-		},
-		setOpen(next) {
-			open = next;
-			onOpenChange?.(next);
-		},
-		get disabled() {
-			return trigger.disabled ?? false;
-		},
-		get trigger() {
-			return ref;
-		}
-	});
-
 	function newDraft() {
 		const zone = browserZone();
 		const draft = new RangeDraft(step, zone, () => instantOrClock(config.now, zone));
@@ -99,7 +87,8 @@ no presets. A preset keeps its key: the app resolves it.
 
 	interface Opening {
 		/**
-		 * Whether the panel opens with Custom pressed: true for a range value. Without presets the
+		 * Whether the panel opens with Custom pressed: true for a range value, except below the
+		 * compact breakpoint with presets, where the panel opens on their list. Without presets the
 		 * custom section shows either way.
 		 */
 		readonly custom: boolean;
@@ -113,7 +102,7 @@ no presets. A preset keeps its key: the app resolves it.
 
 	function opening(): Opening {
 		return {
-			custom: range !== undefined,
+			custom: range !== undefined && !(compact.below && presets.length > 0),
 			target:
 				known !== undefined
 					? { preset: known }
@@ -125,37 +114,42 @@ no presets. A preset keeps its key: the app resolves it.
 	}
 
 	/**
-	 * While Custom grows the panel to the range, its size transitions and a move over the trigger
-	 * glides. At other times it takes its body's size in the same frame, and so does a move over the
-	 * trigger (a change of side still glides), so a row that opens or closes inside it never runs
-	 * past its edge.
-	 */
-	let growing = $state(false);
-
-	/**
 	 * What the panel starts from, read from the value each time it opens from closed, so nothing from
 	 * an earlier open is kept. A closing panel still renders what it showed, and an open before its
 	 * close ends reverses the close and keeps it.
 	 */
 	let session = $state.raw(untrack(opening));
-	/** Whether the body is in the DOM: from an open until the close has ended. */
-	let rendered = false;
-	$effect.pre(() => {
-		if (open && !rendered) {
-			session = untrack(opening);
-			// A close during a growth unmounts the body before its marker ends.
-			growing = false;
+	let custom = $derived(session.custom);
+	const customShown = $derived(custom || presets.length === 0);
+
+	/**
+	 * Below the compact breakpoint the panel holds the preset list until Custom is chosen, which turns
+	 * it into the custom section.
+	 */
+	const listShown = $derived(compact.below && !customShown);
+
+	const panel = new PickerPanel({
+		get open() {
+			return open;
+		},
+		setOpen(next) {
+			open = next;
+			onOpenChange?.(next);
+		},
+		get disabled() {
+			return trigger.disabled ?? false;
+		},
+		get trigger() {
+			return ref;
+		},
+		get listShown() {
+			return listShown;
+		},
+		opened() {
+			session = opening();
 		}
 	});
 
-	function mounted() {
-		rendered = true;
-		return () => {
-			rendered = false;
-		};
-	}
-	let custom = $derived(session.custom);
-	const customShown = $derived(custom || presets.length === 0);
 	const target = $derived(session.target);
 	let draft = $derived(session.draft);
 
@@ -173,15 +167,24 @@ no presets. A preset keeps its key: the app resolves it.
 	function showCustom() {
 		if (customShown) return;
 		custom = true;
-		growing = true;
+		panel.grow();
 		draft = newDraft();
 	}
 
-	function grown(event: AnimationEvent) {
-		if (event.target === event.currentTarget && event.animationName === 'palta-date-picker-grow') {
-			growing = false;
-		}
-	}
+	const opensOnList = $derived(compact.below && presets.length > 0);
+	const knownIndex = $derived(
+		range !== undefined ? presets.length : presets.findIndex((preset) => preset.key === known)
+	);
+	const listId = $props.id();
+	const list = new PresetList({
+		active: () => open && listShown,
+		selected: () => knownIndex,
+		choose: (index) => {
+			if (index === presets.length) showCustom();
+			else pickPreset(presets[index].key);
+		},
+		close: () => panel.close()
+	});
 
 	function apply() {
 		commit({ start: draft.from.value, end: draft.end });
@@ -196,26 +199,35 @@ no presets. A preset keeps its key: the app resolves it.
 		placeholder={placeholder ?? config.messages.pickRange}
 		picker="DateRangePicker"
 		onopen={panel.show}
+		haspopup={(open ? listShown : opensOnList) ? 'listbox' : 'dialog'}
+		activedescendant={open && listShown ? list.core.highlighted?.id : undefined}
+		onlistkey={(event) => list.keydown(event)}
 		class={className}
 	/>
 	<Popover.Content
 		side="bottom"
 		align="start"
-		aria-label={config.messages.chooseRange}
-		class="palta-date-picker-content"
+		role={listShown ? 'listbox' : 'dialog'}
+		aria-label={listShown ? config.messages.presets : config.messages.chooseRange}
+		class={['palta-date-picker-content', listShown && 'palta-listbox']}
+		data-size={listShown ? (trigger.size ?? 'md') : undefined}
+		data-list={listShown ? '' : undefined}
 		data-layout={compact.below ? 'compact' : 'wide'}
-		data-growing={growing ? '' : undefined}
-		data-floating-follow={growing ? undefined : ''}
+		data-months={months}
+		data-growing={panel.growing ? '' : undefined}
+		data-floating-grow={panel.growing ? '' : undefined}
+		data-floating-follow=""
 	>
-		<div
-			class="palta-date-picker-body"
-			data-slot="date-picker-body"
-			{@attach mounted}
-			{@attach fitPanel}
-			onanimationend={grown}
-		>
-			<div class="palta-date-picker-side" data-slot="date-picker-side">
-				{#if presets.length > 0}
+		<div class="palta-date-picker-body" data-slot="date-picker-body" {@attach panel.body}>
+			{#if listShown}
+				<DatePickerList
+					{list}
+					labels={[...presets.map((preset) => preset.label), config.messages.rangeCustom]}
+					selected={knownIndex}
+					idBase="{listId}-option"
+				/>
+			{:else if presets.length > 0 && !compact.below}
+				<div class="palta-date-picker-side" data-slot="date-picker-side">
 					<DatePickerPresets
 						{presets}
 						pressed={customShown ? undefined : known}
@@ -223,20 +235,17 @@ no presets. A preset keeps its key: the app resolves it.
 						onpick={pickPreset}
 						custom={{ pressed: customShown, onclick: showCustom }}
 					/>
-				{/if}
-				<p class="palta-date-picker-zone" data-slot="date-range-picker-zone">
-					{config.messages.timesIn.replace('{zone}', draft.zone)}
-				</p>
-			</div>
+				</div>
+			{/if}
 			{#if customShown}
 				<div class="palta-date-picker-main" data-slot="date-picker-main">
 					<RangeCalendar
 						value={draft.days}
 						onValueChange={(days) => draft.setDays(days)}
-						months={compact.below ? 1 : 2}
+						{months}
 						{min}
 						{max}
-						autofocus={target === 'calendar'}
+						autofocus={target === 'calendar' || compact.below}
 					/>
 					<div class="palta-date-picker-times" data-slot="date-range-picker-times">
 						<DateRangeTime
@@ -254,13 +263,12 @@ no presets. A preset keeps its key: the app resolves it.
 							rangeError={draft.endsBeforeStart ? config.messages.rangeEndBeforeStart : undefined}
 						/>
 					</div>
-					<Button
-						variant="primary"
-						size="sm"
-						class="palta-date-picker-apply"
-						disabled={!draft.canApply}
-						onclick={apply}
-					>
+					<p class="palta-date-picker-zone" data-slot="date-range-picker-zone">
+						{config.messages.timesIn.replace('{zone}', draft.zone)}
+					</p>
+				</div>
+				<div class="palta-date-picker-footer" data-slot="date-range-picker-footer">
+					<Button variant="primary" size="sm" disabled={!draft.canApply} onclick={apply}>
 						{config.messages.apply}
 					</Button>
 				</div>
