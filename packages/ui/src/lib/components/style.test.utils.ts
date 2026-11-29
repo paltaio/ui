@@ -234,11 +234,10 @@ export const lines = (node: Element) =>
 	[undefined, '::before', '::after'].map((pseudo) => outline(node, pseudo));
 
 /**
- * The pixels, as `[r, g, b]`, in a screenshot of `element`, inside its border and `inset` more CSS
- * pixels on each side, that stand apart from the most common color there: a mark drawn over a flat
- * fill.
+ * The RGBA bytes of a screenshot of `element`, row by row, with its size in device pixels and
+ * `scale`, the device pixels per CSS pixel.
  */
-export async function inkPixels(element: HTMLElement, inset = 2) {
+export async function screenshotPixels(element: HTMLElement) {
 	const base64 = await page.screenshot({ element, save: false });
 	const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 	const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
@@ -246,10 +245,19 @@ export async function inkPixels(element: HTMLElement, inset = 2) {
 	const context = canvas.getContext('2d', { willReadFrequently: true });
 	if (!context) throw new Error('no 2d context');
 	context.drawImage(bitmap, 0, 0);
-	const style = getComputedStyle(element);
-	const scale = bitmap.width / element.getBoundingClientRect().width;
-	const edge = Math.ceil((Number.parseFloat(style.borderTopWidth) + inset) * scale);
 	const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+	return { data, width, height, scale: width / element.getBoundingClientRect().width };
+}
+
+/**
+ * The pixels, as `[r, g, b]`, in a screenshot of `element`, inside its border and `inset` more CSS
+ * pixels on each side, that stand apart from the most common color there: a mark drawn over a flat
+ * fill.
+ */
+export async function inkPixels(element: HTMLElement, inset = 2) {
+	const { data, width, height, scale } = await screenshotPixels(element);
+	const style = getComputedStyle(element);
+	const edge = Math.ceil((Number.parseFloat(style.borderTopWidth) + inset) * scale);
 	const pixels: number[][] = [];
 	for (let y = edge; y < height - edge; y++) {
 		for (let x = edge; x < width - edge; x++) {

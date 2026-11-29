@@ -721,18 +721,15 @@
 
 	/* Forced colors drop the inset's shadow edge and paint the hairline's fill as Canvas. */
 	@media (forced-colors: active) {
-		/* The skip link's target shows no ring, so the inset keeps its edge while it has focus. */
-		.palta-sidebar-inset,
-		.palta-sidebar-inset[data-sidebar-skip-target]:focus {
-			outline: 1px solid CanvasText;
-			outline-offset: -1px;
+		/* Content scrolls inside the border, so nothing in the inset paints over its edge. */
+		.palta-sidebar-inset {
+			border: 1px solid CanvasText;
 		}
 
 		/* The sheet layout makes the root this container, and the inset the whole page. */
 		@container palta-sidebar-narrow (inline-size >= 0px) {
-			.palta-sidebar-inset,
-			.palta-sidebar-inset[data-sidebar-skip-target]:focus {
-				outline: none;
+			.palta-sidebar-inset {
+				border: none;
 			}
 		}
 

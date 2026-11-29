@@ -17,6 +17,7 @@
 	} from '../../icons/index.js';
 	import Region from '../../keys/Region.test.svelte';
 	import Button from '../button/Button.svelte';
+	import * as Card from '../card/index.js';
 	import StatusBadge from '../status-badge/StatusBadge.svelte';
 	import * as Sidebar from './index.js';
 
@@ -39,6 +40,7 @@
 		triggerClick,
 		loading = false,
 		height = '480px',
+		cover = false,
 		onAppKey
 	}: {
 		open?: boolean;
@@ -67,6 +69,8 @@
 		loading?: boolean;
 		/** The block size of the root. */
 		height?: string;
+		/** Puts a card with a tall section, then room to scroll it out of view, at the end of the inset. */
+		cover?: boolean;
 		/** Binds `mod+k` inside the panel's content, in the app's scope, reporting here. */
 		onAppKey?: (name: string) => void;
 	} = $props();
@@ -195,6 +199,14 @@
 				></div>
 				<label><input type="checkbox" /> Done</label>
 				<p id="row-note">Builds from main</p>
+				{#if cover}
+					<div style="padding-inline: var(--palta-space-8)">
+						<Card.Root data-testid="cover">
+							<Card.Section style="block-size: 320px" />
+						</Card.Root>
+					</div>
+					<div style="block-size: 1000px"></div>
+				{/if}
 			</Sidebar.Inset>
 		</Sidebar.Root>
 	</div>

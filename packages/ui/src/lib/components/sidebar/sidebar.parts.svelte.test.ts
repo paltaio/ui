@@ -3,6 +3,7 @@ import { on } from 'svelte/events';
 import { describe, expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { frames } from '../shared.test.utils.js';
 import {
 	alpha,
 	computed,
@@ -10,7 +11,7 @@ import {
 	line,
 	lines,
 	near,
-	outline,
+	screenshotPixels,
 	settle
 } from '../style.test.utils.js';
 import SidebarHarness from './SidebarHarness.test.svelte';
@@ -436,7 +437,7 @@ describe('forced colors', () => {
 		expect(lines(link('Overview').element())).toContainEqual(line(system('Highlight')));
 	});
 
-	test('the inset has a 1px CanvasText edge inside its box, and the line of a collapsed group is CanvasText', async (context) => {
+	test('the line of a collapsed group is CanvasText', async (context) => {
 		const system = await forcedColors(context);
 		await render(SidebarHarness, { open: false });
 		await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
@@ -446,8 +447,38 @@ describe('forced colors', () => {
 			.querySelector('.palta-sidebar-group-label');
 		if (!labelRow) throw new Error('the group has no label row');
 
-		expect(outline(page.getByTestId('inset').element())).toEqual(line(system('CanvasText')));
 		expect(getComputedStyle(labelRow, '::after').backgroundColor).toBe(system('CanvasText'));
+	});
+
+	test("a card scrolled across the inset's top edge does not cover it", async (context) => {
+		const system = await forcedColors(context);
+		await render(SidebarHarness, { cover: true });
+		const inset = page.getByTestId('inset').element() as HTMLElement;
+		const card = page.getByTestId('cover').element();
+		inset.scrollTop += box(card).top - box(inset).top + 20;
+		await frames(2);
+		near(box(inset).top - box(card).top, 20, 'the card crosses the top edge by');
+
+		const { data, scale } = await screenshotPixels(inset);
+		const start = Math.ceil((box(card).left - box(inset).left) * scale);
+		const end = Math.floor((box(card).right - box(inset).left) * scale);
+		const canvasText = system('CanvasText');
+		const edge = (canvasText.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+		if (edge.length !== 3) throw new Error(`CanvasText computes to ${canvasText}`);
+
+		let covered = 0;
+		for (let i = start * 4; i < end * 4; i += 4) {
+			if (edge.some((channel, c) => Math.abs(data[i + c] - channel) > 30)) covered++;
+		}
+		expect(end - start, 'device pixels under the card').toBeGreaterThan(0);
+		expect(covered, `of ${end - start} device pixels of the top edge under the card`).toBe(0);
+	});
+
+	test('the inset has no border in the sheet layout', async (context) => {
+		await forcedColors(context);
+		await render(SidebarHarness, { breakpoint: '100000px' });
+
+		expect(getComputedStyle(page.getByTestId('inset').element()).borderTopStyle).toBe('none');
 	});
 
 	test('a hovered group trigger has a 1px Highlight line inside its box', async (context) => {
@@ -459,17 +490,5 @@ describe('forced colors', () => {
 		await userEvent.hover(trigger);
 		expect(trigger.element().matches(':hover')).toBe(true);
 		expect(lines(trigger.element())).toContainEqual(line(system('Highlight')));
-	});
-
-	test('the inset keeps its CanvasText edge while the skip link has moved focus to it', async (context) => {
-		const system = await forcedColors(context);
-		await render(SidebarSkipLinkHarness, { main: false });
-		await page.getByRole('textbox', { name: 'Start' }).click();
-		await userEvent.tab();
-		await userEvent.keyboard('{Enter}');
-		const inset = page.getByTestId('inset');
-		await expect.element(inset).toHaveFocus();
-
-		expect(outline(inset.element())).toEqual(line(system('CanvasText')));
 	});
 });
