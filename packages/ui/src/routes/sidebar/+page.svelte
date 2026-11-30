@@ -560,8 +560,6 @@
 		place-items: center;
 		inline-size: var(--palta-space-5);
 		block-size: var(--palta-space-5);
-		/* Wider than an icon: the negative margin keeps it on the icons' center line. */
-		margin-inline: -2px;
 		font-size: var(--palta-text-caption);
 		line-height: 1;
 		font-weight: var(--palta-weight-strong);

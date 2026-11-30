@@ -70,7 +70,6 @@
 		block-size: 26rem;
 		border-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-surface-base);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.examples :global(.transcript.tall) {
@@ -122,19 +121,18 @@
 		block-size: 36rem;
 	}
 
+	/* A footer under its line. The field's text starts on the messages' 16px inset. */
 	.examples :global(.composer) {
-		padding: var(--palta-space-2);
+		padding: var(--palta-space-2) calc(var(--palta-space-4) - var(--palta-space-3) - 1px);
+		border-block-start: 1px solid var(--palta-color-border-default);
 		border-end-start-radius: var(--palta-radius-md);
 		border-end-end-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-surface-base);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
-	/* Forced colors drop the box shadow that edges these demos, so they take an outline. */
 	@media (forced-colors: active) {
-		.examples :global(.transcript),
 		.examples :global(.composer) {
-			outline: 1px solid CanvasText;
+			border-block-start-color: CanvasText;
 		}
 	}
 </style>

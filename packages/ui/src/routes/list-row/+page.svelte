@@ -2,6 +2,7 @@
 	import {
 		Badge,
 		Button,
+		Card,
 		Config,
 		ListRow,
 		ListRowContent,
@@ -226,54 +227,61 @@
 
 	<Example title="In a card">
 		<div class="cards">
-			<div class="card">
-				<Config {now}>
-					<ListRowList label="Projects">
-						<ListRow
-							href="#web"
-							title="web"
-							description="Storefront and checkout"
-							icon={iconProject}
-						>
-							{#snippet meta()}{@render time(3 * minute)}{/snippet}
-						</ListRow>
-						<ListRow
-							href="#billing"
-							title="billing"
-							description="Invoices and plans"
-							icon={iconProject}
-						>
-							{#snippet meta()}{@render time(2 * hour)}{/snippet}
-						</ListRow>
-						<ListRow
-							href="#docs"
-							title="docs"
-							description="Public documentation"
-							icon={iconProject}
-						>
-							{#snippet meta()}{@render time(4 * day)}{/snippet}
-						</ListRow>
-					</ListRowList>
-				</Config>
-			</div>
-			<div class="card">
-				<ListRow title="Failed runs" description="Email me when a run fails.">
-					{#snippet end()}
-						<Switch bind:checked={notifyFailed} aria-label="Email me when a run fails" />
-					{/snippet}
-				</ListRow>
-				<ListRow title="Waiting sessions" description="Email me when a session waits on me.">
-					{#snippet end()}
-						<Switch bind:checked={notifyWaiting} aria-label="Email me when a session waits on me" />
-					{/snippet}
-				</ListRow>
-				<ListRow title="Plan" description="Renews on the first of each month.">
-					{#snippet end()}<Badge>Team</Badge>{/snippet}
-				</ListRow>
-				<ListRow title="Sessions" description="Sign out of every other device.">
-					{#snippet end()}<Button size="sm">Sign out</Button>{/snippet}
-				</ListRow>
-			</div>
+			<Card.Root>
+				<Card.Section padding="list">
+					<Config {now}>
+						<ListRowList label="Projects">
+							<ListRow
+								href="#web"
+								title="web"
+								description="Storefront and checkout"
+								icon={iconProject}
+							>
+								{#snippet meta()}{@render time(3 * minute)}{/snippet}
+							</ListRow>
+							<ListRow
+								href="#billing"
+								title="billing"
+								description="Invoices and plans"
+								icon={iconProject}
+							>
+								{#snippet meta()}{@render time(2 * hour)}{/snippet}
+							</ListRow>
+							<ListRow
+								href="#docs"
+								title="docs"
+								description="Public documentation"
+								icon={iconProject}
+							>
+								{#snippet meta()}{@render time(4 * day)}{/snippet}
+							</ListRow>
+						</ListRowList>
+					</Config>
+				</Card.Section>
+			</Card.Root>
+			<Card.Root>
+				<Card.Section padding="list">
+					<ListRow title="Failed runs" description="Email me when a run fails.">
+						{#snippet end()}
+							<Switch bind:checked={notifyFailed} aria-label="Email me when a run fails" />
+						{/snippet}
+					</ListRow>
+					<ListRow title="Waiting sessions" description="Email me when a session waits on me.">
+						{#snippet end()}
+							<Switch
+								bind:checked={notifyWaiting}
+								aria-label="Email me when a session waits on me"
+							/>
+						{/snippet}
+					</ListRow>
+					<ListRow title="Plan" description="Renews on the first of each month.">
+						{#snippet end()}<Badge>Team</Badge>{/snippet}
+					</ListRow>
+					<ListRow title="Sessions" description="Sign out of every other device.">
+						{#snippet end()}<Button size="sm">Sign out</Button>{/snippet}
+					</ListRow>
+				</Card.Section>
+			</Card.Root>
 		</div>
 	</Example>
 
@@ -342,16 +350,6 @@
 		inline-size: min(100%, 28rem);
 	}
 
-	.card {
-		display: flex;
-		flex-direction: column;
-		gap: 1px;
-		padding: var(--palta-space-1);
-		border-radius: var(--palta-radius-lg);
-		background-color: var(--palta-color-surface-card);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
-	}
-
 	.long {
 		display: grid;
 		gap: var(--palta-space-3);
@@ -368,12 +366,5 @@
 
 	.long .rows {
 		inline-size: 100%;
-	}
-
-	/* Forced colors drop the cards' box-shadow ring, so they take an outline. */
-	@media (forced-colors: active) {
-		.card {
-			outline: 1px solid CanvasText;
-		}
 	}
 </style>

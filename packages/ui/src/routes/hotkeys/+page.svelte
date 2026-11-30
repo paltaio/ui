@@ -138,17 +138,22 @@
 							<Dialog.Content>
 								<Region
 									title="Edit host"
+									bare
 									onFire={fire('dialog')}
 									bindings={[{ definition: save, run: () => void (editOpen = false) }]}
 								>
 									{#snippet children([saving])}
-										<Dialog.Title>Edit web-01</Dialog.Title>
-										<Field label="Name">
-											{#snippet child({ props })}
-												<Input {...props} value="web-01" />
-											{/snippet}
-										</Field>
-										<div class="buttons">
+										<Dialog.Header>
+											<Dialog.Title>Edit web-01</Dialog.Title>
+										</Dialog.Header>
+										<Dialog.Body>
+											<Field label="Name">
+												{#snippet child({ props })}
+													<Input {...props} value="web-01" />
+												{/snippet}
+											</Field>
+										</Dialog.Body>
+										<Dialog.Footer>
 											<ShortcutButton
 												definition={save}
 												binding={saving}
@@ -157,7 +162,7 @@
 													fired.dialog = save.id;
 												}}
 											/>
-										</div>
+										</Dialog.Footer>
 									{/snippet}
 								</Region>
 							</Dialog.Content>
@@ -170,7 +175,9 @@
 							</Popover.Trigger>
 							<Popover.Content aria-label="Status">
 								<p class="text">web-01 is running. Escape closes this first.</p>
-								<Button size="sm">Restart</Button>
+								<Popover.Footer>
+									<Button size="sm">Restart</Button>
+								</Popover.Footer>
 							</Popover.Content>
 						</Popover.Root>
 					</div>
@@ -264,7 +271,7 @@
 	}
 
 	.text {
-		margin: 0 0 var(--palta-space-2);
+		margin: 0;
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
 	}

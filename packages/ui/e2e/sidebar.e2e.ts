@@ -154,7 +154,7 @@ test.describe('beside the page', () => {
 		expect(frames.filter((f) => f.value !== 256 && f.value !== 48)).toEqual([]);
 	});
 
-	test('collapsed, icons stay on their line; labels name the rows; the rest gives way', async ({
+	test('icons, marks and the avatar start at one inset; collapsed, they stay on their line; labels name the rows; the rest gives way', async ({
 		page
 	}) => {
 		const scope = shell(page);
@@ -171,8 +171,9 @@ test.describe('beside the page', () => {
 				)
 			);
 		const before = await marks(nav);
-		const centers = before.map((b) => center(b).x);
-		for (const x of centers) expect(x, 'icons share one center line').toBeCloseTo(centers[0], 0);
+		const starts = before.map((b) => b.x);
+		for (let i = 0; i < labels.length; i++)
+			expect(starts[i], `${labels[i]} at the icons' start inset`).toBeCloseTo(starts[0], 0);
 
 		await triggerOf(scope).click();
 		await panelWidth(scope, 48);
@@ -183,7 +184,7 @@ test.describe('beside the page', () => {
 				center(before[i]).y,
 				0
 			);
-			expect(center(after[i]).x, `${labels[i]} on the center line`).toBeCloseTo(centers[0], 0);
+			expect(after[i].x, `${labels[i]} at the start inset`).toBeCloseTo(starts[0], 0);
 			expect(after[i].x + after[i].width).toBeLessThanOrEqual(navBox.x + navBox.width);
 		}
 

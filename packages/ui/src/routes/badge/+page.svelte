@@ -74,7 +74,9 @@
 						<Button {...props} variant="ghost" size="sm" icon={flag.icon} aria-label={flag.name} />
 					{/snippet}
 				</HoverCard.Trigger>
-				<HoverCard.Content aria-label={flag.name} width="wide">{flag.text}</HoverCard.Content>
+				<HoverCard.Content aria-label={flag.name} width="wide">
+					<p>{flag.text}</p>
+				</HoverCard.Content>
 			</HoverCard.Root>
 		{/each}
 	</span>

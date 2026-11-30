@@ -68,7 +68,6 @@
 		block-size: 24rem;
 		border-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-surface-base);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.examples :global(.turn) {
@@ -82,12 +81,5 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--palta-space-4);
 		padding: var(--palta-space-4);
-	}
-
-	/* Forced colors drop the transcript's box-shadow ring, so it takes an outline. */
-	@media (forced-colors: active) {
-		.examples :global(.transcript) {
-			outline: 1px solid CanvasText;
-		}
 	}
 </style>

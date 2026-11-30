@@ -73,15 +73,15 @@
 		<p class="text" data-testid="terms-text">
 			Each backup keeps its copies for the <HoverCard.Root
 				><HoverCard.Trigger>retention window</HoverCard.Trigger><HoverCard.Content
-					aria-label="Retention window">{terms.retention}</HoverCard.Content
+					aria-label="Retention window"><p>{terms.retention}</p></HoverCard.Content
 				></HoverCard.Root
 			>, then moves them to <HoverCard.Root
 				><HoverCard.Trigger>cold storage</HoverCard.Trigger><HoverCard.Content
-					aria-label="Cold storage">{terms.cold}</HoverCard.Content
+					aria-label="Cold storage"><p>{terms.cold}</p></HoverCard.Content
 				></HoverCard.Root
 			>. A <HoverCard.Root
 				><HoverCard.Trigger>restore point</HoverCard.Trigger><HoverCard.Content
-					aria-label="Restore point">{terms.restore}</HoverCard.Content
+					aria-label="Restore point"><p>{terms.restore}</p></HoverCard.Content
 				></HoverCard.Root
 			> marks a copy you can return to.
 		</p>
@@ -99,7 +99,7 @@
 							<HoverCard.Root>
 								<HoverCard.Trigger>Retries</HoverCard.Trigger>
 								<HoverCard.Content aria-label="Retries">
-									Times the last run started again after a failure. A run stops after 3.
+									<p>Times the last run started again after a failure. A run stops after 3.</p>
 								</HoverCard.Content>
 							</HoverCard.Root>
 						</Table.Head>
@@ -116,7 +116,7 @@
 											<StatusBadge status="warning">Read only</StatusBadge>
 										</HoverCard.Trigger>
 										<HoverCard.Content aria-label="Read only">
-											Only the owner can change this backup. Others can view and restore it.
+											<p>Only the owner can change this backup. Others can view and restore it.</p>
 										</HoverCard.Content>
 									</HoverCard.Root>
 								{:else}
@@ -127,7 +127,7 @@
 								<HoverCard.Root>
 									<HoverCard.Trigger>{backup.copies}</HoverCard.Trigger>
 									<HoverCard.Content aria-label={`Copies of ${backup.name}`}>
-										{backup.note}
+										<p>{backup.note}</p>
 									</HoverCard.Content>
 								</HoverCard.Root>
 							</Table.Cell>
@@ -145,7 +145,7 @@
 				web-01 <HoverCard.Root>
 					<HoverCard.Trigger underline={false}>Paused</HoverCard.Trigger>
 					<HoverCard.Content aria-label="Paused">
-						Runs are skipped until someone resumes the backup.
+						<p>Runs are skipped until someone resumes the backup.</p>
 					</HoverCard.Content>
 				</HoverCard.Root>
 			</p>
@@ -153,7 +153,7 @@
 				Next run <HoverCard.Root>
 					<HoverCard.Trigger class="muted">estimated</HoverCard.Trigger>
 					<HoverCard.Content aria-label="Estimated">
-						From the average length of the last 10 runs.
+						<p>From the average length of the last 10 runs.</p>
 					</HoverCard.Content>
 				</HoverCard.Root> at 02:00
 			</p>
@@ -200,7 +200,7 @@
 		<p class="text">
 			Deleted backups wait out a <HoverCard.Root
 				><HoverCard.Trigger>grace period</HoverCard.Trigger><HoverCard.Content
-					aria-label="Grace period">{grace}</HoverCard.Content
+					aria-label="Grace period"><p>{grace}</p></HoverCard.Content
 				></HoverCard.Root
 			>.
 		</p>
@@ -211,7 +211,9 @@
 			Paste the <HoverCard.Root>
 				<HoverCard.Trigger>full key</HoverCard.Trigger>
 				<HoverCard.Content aria-label="Full key">
-					The key of this backup: 77e9882b561992f69ce9165c0f3a46d2dab3249ec19b49fc2359af9d94e13948
+					<p>
+						The key of this backup: 77e9882b561992f69ce9165c0f3a46d2dab3249ec19b49fc2359af9d94e13948
+					</p>
 				</HoverCard.Content>
 			</HoverCard.Root> into the restore form.
 		</p>
@@ -222,7 +224,7 @@
 			Max copies: <HoverCard.Root>
 				<HoverCard.Trigger aria-label="No limit">-</HoverCard.Trigger>
 				<HoverCard.Content aria-label="Max copies">
-					No limit is set. Copies are kept until they expire.
+					<p>No limit is set. Copies are kept until they expire.</p>
 				</HoverCard.Content>
 			</HoverCard.Root>
 		</p>
@@ -235,8 +237,10 @@
 				Verify each copy with a <HoverCard.Root>
 					<HoverCard.Trigger class="muted">checksum pass</HoverCard.Trigger>
 					<HoverCard.Content aria-label="Checksum pass">
-						The run reads each copy back and compares its checksum with the source. A copy that
-						fails is written again once; a second failure ends the run as failed.
+						<p>
+							The run reads each copy back and compares its checksum with the source. A copy that
+							fails is written again once; a second failure ends the run as failed.
+						</p>
 					</HoverCard.Content>
 				</HoverCard.Root>
 			</span>
@@ -256,7 +260,7 @@
 					Restores go to a <HoverCard.Root>
 						<HoverCard.Trigger>point in time</HoverCard.Trigger>
 						<HoverCard.Content aria-label="Point in time">
-							Any minute between the oldest and the newest copy.
+							<p>Any minute between the oldest and the newest copy.</p>
 						</HoverCard.Content>
 					</HoverCard.Root> you pick.
 				</p>
@@ -325,7 +329,9 @@
 										{/snippet}
 									</HoverCard.Trigger>
 									<HoverCard.Content aria-label="Scope">
-										The projects a key can reach, and whether it can change them or only read.
+										<p>
+											The projects a key can reach, and whether it can change them or only read.
+										</p>
 									</HoverCard.Content>
 								</HoverCard.Root>
 							</span>

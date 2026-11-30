@@ -146,12 +146,14 @@
 		gap: var(--palta-space-3);
 	}
 
+	/* A dot reaches half its 6px past the end of the icon it marks, which can end the row. */
 	.line {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--palta-space-2) var(--palta-space-4);
 		margin: 0;
+		padding-inline-end: 3px;
 	}
 
 	.frame {

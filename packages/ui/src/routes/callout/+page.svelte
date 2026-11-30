@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Callout, Config, Dialog } from '#lib';
+	import { Button, Callout, Config } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 	import AmongControls from './AmongControls.svelte';
@@ -84,26 +84,8 @@
 
 	<Example title="On surfaces">
 		<div class="stack">
-			<div class="surface canvas"><Tones /></div>
-			<div class="surface card"><Tones /></div>
-			<Dialog.Root>
-				<Dialog.Trigger>
-					{#snippet child({ props })}
-						<Button {...props}>Open in a dialog</Button>
-					{/snippet}
-				</Dialog.Trigger>
-				<Dialog.Content>
-					<Dialog.Title>Callouts in a dialog</Dialog.Title>
-					<Tones />
-					<div class="end">
-						<Dialog.Close>
-							{#snippet child({ props })}
-								<Button {...props}>Close</Button>
-							{/snippet}
-						</Dialog.Close>
-					</div>
-				</Dialog.Content>
-			</Dialog.Root>
+			<Tones />
+			<div class="surface"><Tones /></div>
 		</div>
 	</Example>
 
@@ -155,20 +137,14 @@
 	.surface {
 		padding: var(--palta-space-4);
 		border-radius: var(--palta-radius-lg);
+		background-color: var(--palta-color-surface-base);
 	}
 
-	.canvas {
-		background-color: var(--palta-color-surface-canvas);
-	}
-
-	.card {
-		background-color: var(--palta-color-surface-card);
-		box-shadow: inset 0 0 0 1px var(--palta-color-border-subtle);
-	}
-
-	.end {
-		display: flex;
-		justify-content: flex-end;
+	/* Forced colors drop the fill, so nothing would show why the callouts sit inside it. */
+	@media (forced-colors: active) {
+		.surface {
+			padding: 0;
+		}
 	}
 
 	.visually-hidden {
@@ -178,13 +154,5 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
-	}
-
-	/* Forced colors drop the card's shadow edge, so it takes an outline. */
-	@media (forced-colors: active) {
-		.card {
-			outline: 1px solid CanvasText;
-			outline-offset: -1px;
-		}
 	}
 </style>

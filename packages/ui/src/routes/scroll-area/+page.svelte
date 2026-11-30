@@ -518,7 +518,6 @@
 		padding: var(--palta-space-3);
 		border-radius: var(--palta-radius-md);
 		background-color: var(--palta-color-surface-card);
-		box-shadow: var(--palta-shadow-card);
 		font-size: var(--palta-text-small);
 	}
 
@@ -526,16 +525,8 @@
 		color: var(--palta-color-content-tertiary);
 	}
 
-	/*
-	 * Forced colors drop box shadows: the cards take an outline inside their box, and the line above
-	 * each table row is a 1px CanvasText line.
-	 */
+	/* Forced colors drop box shadows, so the line above each table row is a 1px CanvasText line. */
 	@media (forced-colors: active) {
-		.cards li {
-			outline: 1px solid CanvasText;
-			outline-offset: -1px;
-		}
-
 		tbody td {
 			position: relative;
 		}
