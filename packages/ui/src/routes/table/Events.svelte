@@ -1,4 +1,4 @@
-<!-- An event log: a compact card table whose caption holds its title, a count and a filter. -->
+<!-- An event log: a compact table whose caption holds its title, a count and a filter. -->
 <script lang="ts">
 	import { Select, StatusBadge, Table, type BadgeTone } from '#lib';
 
@@ -72,8 +72,8 @@
 	);
 </script>
 
-<div class="frame">
-	<Table.Root aria-label="Events" density="compact">
+<div class="log">
+	<Table.Root aria-label="Events" density="compact" variant="plain">
 		<Table.Caption>
 			<span class="band">
 				<span class="name">Events</span>
@@ -119,11 +119,24 @@
 </div>
 
 <style>
-	.frame {
+	.log {
 		inline-size: 100%;
 	}
 
-	/* The filter's row is pulled into the caption's line, so a one-line caption stays 40px tall. */
+	/*
+	 * The filter rises out of the caption's line by half the difference to a control's height. The
+	 * caption makes room above it and at its end for that and for the filter's focus ring, which the
+	 * table's scroll viewport would otherwise cut.
+	 */
+	.log :global(.palta-table-caption) {
+		padding-block-start: calc(
+			(var(--palta-control-sm) - var(--palta-leading-small)) / 2 + var(--palta-focus-width) +
+				var(--palta-focus-offset)
+		);
+		padding-inline-end: calc(var(--palta-focus-width) + var(--palta-focus-offset));
+	}
+
+	/* The filter's row is pulled into the caption's line, so it makes a one-line caption no taller. */
 	.band {
 		display: flex;
 		flex-wrap: wrap;
@@ -146,16 +159,16 @@
 		margin-inline-start: auto;
 	}
 
-	.frame :global(.time) {
+	.log :global(.time) {
 		color: var(--palta-color-content-tertiary);
 		font-variant-numeric: tabular-nums;
 	}
 
-	.frame :global(.secondary) {
+	.log :global(.secondary) {
 		color: var(--palta-color-content-secondary);
 	}
 
-	.frame :global(.message) {
+	.log :global(.message) {
 		inline-size: 100%;
 		max-inline-size: 0;
 	}
@@ -166,7 +179,7 @@
 
 	/* Narrow, the level is its glyph alone and the message wraps to the lines it needs. */
 	@media (width < 48rem) {
-		.frame :global(.wide-only) {
+		.log :global(.wide-only) {
 			display: none;
 		}
 
@@ -179,12 +192,12 @@
 			white-space: nowrap;
 		}
 
-		.frame :global(.message) {
+		.log :global(.message) {
 			padding-block: var(--palta-space-2);
 			white-space: normal;
 		}
 
-		.frame :global(:is(.level, .time)) {
+		.log :global(:is(.level, .time)) {
 			inline-size: 1px;
 		}
 
@@ -195,7 +208,7 @@
 			line-height: var(--palta-leading-small);
 		}
 
-		.frame :global(.palta-table-body .palta-table-cell) {
+		.log :global(.palta-table-body .palta-table-cell) {
 			vertical-align: top;
 			padding-block-start: var(--palta-space-2);
 		}

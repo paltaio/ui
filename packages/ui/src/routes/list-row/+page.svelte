@@ -183,7 +183,7 @@
 	</Example>
 
 	<Example title="In a sidebar">
-		<div class="frame" data-ring>
+		<div class="frame" data-ring="sheet">
 			<Config {now}>
 				<Sidebar.Root bind:open={sidebarOpen} shortcut={false}>
 					<Sidebar.Panel label="Sessions">
@@ -322,8 +322,6 @@
 		inline-size: 100%;
 		block-size: 20rem;
 		overflow: hidden;
-		border-radius: var(--palta-radius-lg);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.frame :global(.palta-sidebar-root) {

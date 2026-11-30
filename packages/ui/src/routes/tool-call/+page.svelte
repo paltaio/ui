@@ -11,27 +11,27 @@
 
 <ComponentPage name="ToolCall" doc="tool-call">
 	<div class="examples">
-		<Example title="Statuses" align="start">
+		<Example title="Statuses">
 			<Statuses />
 		</Example>
 
-		<Example title="Approval" align="start">
+		<Example title="Approval">
 			<Approval />
 		</Example>
 
-		<Example title="Long output" align="start">
+		<Example title="Long output">
 			<LongOutput />
 		</Example>
 
-		<Example title="Streaming output" align="start">
+		<Example title="Streaming output">
 			<StreamingOutput />
 		</Example>
 
-		<Example title="In a message" align="start">
+		<Example title="In a message">
 			<InMessage />
 		</Example>
 
-		<Example title="Right to left" align="start">
+		<Example title="Right to left">
 			<Config dir="rtl">
 				<div class="rtl" dir="rtl">
 					<Statuses />

@@ -277,7 +277,7 @@
 	<Example title="Admin page">
 		<div class="frame" data-ring>
 			{@render admin('Servers')}
-			<Table.Root aria-label="Servers">
+			<Table.Root aria-label="Servers" variant="plain">
 				<Table.Header>
 					<Table.Row>
 						<Table.Head>Name</Table.Head>
@@ -306,7 +306,7 @@
 		<div class="frame" data-ring>{@render session('Fix the tooltip gap')}</div>
 	</Example>
 
-	<Example title="Long title" align="start">
+	<Example title="Long title">
 		<div class="column">
 			{#each [720, 528, 500] as width (width)}
 				<div class="sized">
@@ -322,7 +322,7 @@
 		</div>
 	</Example>
 
-	<Example title="Sticky" align="start">
+	<Example title="Sticky">
 		<!-- A tab stop, so the keyboard can scroll it. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="frame scroller" data-ring role="region" aria-label="Session log" tabindex="0">
@@ -339,7 +339,7 @@
 		</div>
 	</Example>
 
-	<Example title="Right to left" align="start">
+	<Example title="Right to left">
 		<Config dir="rtl">
 			<div class="column" dir="rtl">
 				<div class="frame" data-ring>
@@ -355,7 +355,7 @@
 	</Example>
 
 	<Example title="Beside a sidebar">
-		<div class="frame app" data-ring>
+		<div class="frame app" data-ring="sheet">
 			<Sidebar.Root shortcut={false}>
 				<Sidebar.Panel label="Projects">
 					<Sidebar.Header>
@@ -403,7 +403,7 @@
 		<div class="frame" data-ring>{@render run()}</div>
 	</Example>
 
-	<Example title="Switching tabs" align="start">
+	<Example title="Switching tabs">
 		<div class="column">
 			<div class="frame" data-ring>{@render switching(widePage, (href) => (widePage = href))}</div>
 			<div class="frame phone" data-ring>
@@ -424,8 +424,11 @@
 	.frame {
 		inline-size: 100%;
 		max-inline-size: 100%;
-		border-radius: var(--palta-radius-lg);
 		background-color: var(--palta-color-surface-canvas);
+	}
+
+	.frame[data-ring]:not([data-ring='sheet']) {
+		border-radius: var(--palta-radius-lg);
 		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 

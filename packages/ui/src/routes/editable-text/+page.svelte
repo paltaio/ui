@@ -25,7 +25,7 @@
 </script>
 
 <ComponentPage name="EditableText" doc="editable-text">
-	<Example title="Name" align="start">
+	<Example title="Name">
 		<div class="row">
 			<EditableText.Root bind:value={name} bind:editing={renaming} onCommit={saveName}>
 				<EditableText.Field editOn="dblclick" label="Session name" class="text" />
@@ -56,7 +56,7 @@
 		</div>
 	</Example>
 
-	<Example title="Note" align="start">
+	<Example title="Note">
 		<div class="column">
 			<div class="row">
 				<EditableText.Root bind:value={note} bind:editing={noting}>
@@ -78,7 +78,7 @@
 		</div>
 	</Example>
 
-	<Example title="Empty" align="start">
+	<Example title="Empty">
 		<div class="row">
 			<EditableText.Root
 				bind:value={description}
@@ -109,7 +109,7 @@
 		</div>
 	</Example>
 
-	<Example title="Title" align="start">
+	<Example title="Title">
 		<h2 class="title">
 			<EditableText.Root bind:value={title}>
 				<EditableText.Field editOn="dblclick" label="Session title" class="text" />

@@ -62,7 +62,7 @@
 	name="Hotkeys"
 	lines={["import { defineHotkey, hotkey, hotkeyScope, Kbd } from '@paltaio/ui';"]}
 >
-	<Example title="Scopes" align="start">
+	<Example title="Scopes">
 		<div class="example">
 			<Scopes onFire={fire('scopes')} log onToggleLog={() => (logShown = !logShown)} />
 			{#if logShown}
@@ -71,7 +71,7 @@
 		</div>
 	</Example>
 
-	<Example title="Nested" align="start">
+	<Example title="Nested">
 		<div class="example">
 			<Region title="Outer" onFire={fire('nested')} bindings={[{ definition: outer }]}>
 				<Button size="sm">Outer button</Button>
@@ -92,7 +92,7 @@
 		</div>
 	</Example>
 
-	<Example title="Dialog and menu" align="start">
+	<Example title="Dialog and menu">
 		<div class="example">
 			<Region
 				title="Hosts"
@@ -180,7 +180,7 @@
 		</div>
 	</Example>
 
-	<Example title="Settings" align="start">
+	<Example title="Settings">
 		<div class="example">
 			<div class="controls">
 				<Field label="Character keys">
@@ -218,7 +218,7 @@
 		</div>
 	</Example>
 
-	<Example title="Editor" align="start">
+	<Example title="Editor">
 		<div class="example">
 			<Scopes onFire={fire('editor')} notes />
 			{@render log('editor')}

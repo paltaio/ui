@@ -387,13 +387,13 @@
 
 <ComponentPage name="Sidebar">
 	<Example title="App shell">
-		<div class="frame" data-ring>
+		<div class="frame" data-ring="sheet">
 			{@render shell(views[0], { hint: true })}
 		</div>
 	</Example>
 
 	<Example title="Collapsed to icons">
-		<div class="frame" data-ring>
+		<div class="frame" data-ring="sheet">
 			{@render shell(views[1], { shortcut: false })}
 		</div>
 	</Example>
@@ -405,7 +405,7 @@
 	</Example>
 
 	<Example title="Console shell">
-		<div class="frame console" data-ring>
+		<div class="frame console" data-ring="sheet">
 			<Sidebar.Root
 				bind:open={consoleView.open}
 				bind:sheetOpen={consoleView.sheetOpen}
@@ -504,8 +504,6 @@
 		inline-size: 100%;
 		block-size: 36rem;
 		overflow: hidden;
-		border-radius: var(--palta-radius-lg);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	/* With Storage closed and Admin open, the rows run 8px past the end of the content. */
@@ -542,10 +540,13 @@
 		color: var(--palta-color-content-primary);
 	}
 
+	/* In the sheet layout the inset draws no edge, so this frame keeps the window's ring. */
 	.frame.narrow {
 		inline-size: 390px;
 		max-inline-size: 100%;
 		margin-inline: auto;
+		border-radius: var(--palta-radius-lg);
+		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.frame :global(.palta-sidebar-root) {

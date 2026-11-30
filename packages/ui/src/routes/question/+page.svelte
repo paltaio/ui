@@ -31,24 +31,24 @@
 
 <ComponentPage name="Question" imports={['Question']}>
 	<div class="examples">
-		<Example title="Single choice" align="start">
+		<Example title="Single choice">
 			<Demo questions={database} />
 		</Example>
 
-		<Example title="Several questions" align="start">
+		<Example title="Several questions">
 			<Demo questions={several} />
 		</Example>
 
-		<Example title="Previews" align="start">
+		<Example title="Previews">
 			<Demo questions={release} />
 			<Demo questions={notes} preview={notesPreview} />
 		</Example>
 
-		<Example title="From a child agent" align="start">
+		<Example title="From a child agent">
 			<Demo questions={database} source="test-runner" header={childLink} />
 		</Example>
 
-		<Example title="Settled" align="start">
+		<Example title="Settled">
 			<div class="settled">
 				<Question questions={several} status="answered" answers={recorded} />
 				<Question questions={several} status="answered" statusLabel="Answered on another device" />
@@ -57,17 +57,17 @@
 			</div>
 		</Example>
 
-		<Example title="Send errors" align="start">
+		<Example title="Send errors">
 			<Demo questions={several} failFirst otherDevice />
 		</Example>
 
-		<Example title="Narrow" align="start">
+		<Example title="Narrow">
 			<div class="narrow">
 				<Demo questions={several} />
 			</div>
 		</Example>
 
-		<Example title="Right to left" align="start">
+		<Example title="Right to left">
 			<Config dir="rtl">
 				<div class="rtl" dir="rtl">
 					<Demo questions={entries} />

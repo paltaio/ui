@@ -58,7 +58,7 @@
 
 <ComponentPage name="Avatar" imports={['Avatar', 'AvatarGroup']}>
 	{#each ['circle', 'square'] as const as shape (shape)}
-		<Example title={shape === 'circle' ? 'Sizes, circle' : 'Sizes, square'} align="start">
+		<Example title={shape === 'circle' ? 'Sizes, circle' : 'Sizes, square'}>
 			<div class="column">
 				{#each kinds as kind (kind.label)}
 					<div class="row">
@@ -74,7 +74,7 @@
 		</Example>
 	{/each}
 
-	<Example title="Variants" align="start">
+	<Example title="Variants">
 		<div class="variants">
 			{#each variants as variant (variant)}
 				<div class="column">
@@ -97,7 +97,7 @@
 		</div>
 	</Example>
 
-	<Example title="In a list row" align="start">
+	<Example title="In a list row">
 		<ul class="rows" role="list">
 			{#each [ana, marta, sofia] as who (who.name)}
 				<ListRow element="li" href="#members" title={who.name} meta="Member">
@@ -135,7 +135,7 @@
 	</Example>
 
 	<Example title="Presence">
-		<div class="line on-card">
+		<div class="line">
 			{#each sizes as size (size)}
 				<CountAnchor>
 					<Avatar {...ana} {size} />
@@ -153,7 +153,7 @@
 		</div>
 	</Example>
 
-	<Example title="Groups" align="start">
+	<Example title="Groups">
 		<div class="column">
 			{#each sizes as size (size)}
 				<div class="row">
@@ -221,11 +221,5 @@
 		margin: 0;
 		padding: 0;
 		inline-size: min(100%, 24rem);
-	}
-
-	/* The rings around avatars and dots take the card's color. */
-	.on-card {
-		--palta-avatar-ring: var(--palta-color-surface-card);
-		--palta-count-badge-ring: var(--palta-color-surface-card);
 	}
 </style>

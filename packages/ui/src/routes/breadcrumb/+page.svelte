@@ -107,7 +107,7 @@
 		</div>
 	</Example>
 
-	<Example title="Narrow" align="start">
+	<Example title="Narrow">
 		<div class="columns">
 			{@render column('320px')}
 			{@render column('720px')}
@@ -121,7 +121,7 @@
 		</div>
 	</Example>
 
-	<Example title="Right to left" align="start">
+	<Example title="Right to left">
 		<Config dir="rtl">
 			<div class="column" dir="rtl">
 				<Breadcrumb label="Lineage" items={lineage} />
@@ -139,7 +139,7 @@
 		</div>
 	</Example>
 
-	<Example title="Well, narrow" align="start">
+	<Example title="Well, narrow">
 		{@render column('320px', 'well')}
 	</Example>
 

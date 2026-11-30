@@ -162,7 +162,7 @@
 		</div>
 	</Example>
 
-	<Example title="Form" align="start">
+	<Example title="Form">
 		<form class="column" {onsubmit} onreset={() => (submitted = '')}>
 			<Field label="Backups" required>
 				{#snippet child({ props })}
@@ -249,7 +249,7 @@
 		</div>
 	</Example>
 
-	<Example title="Segmented in a form" align="start">
+	<Example title="Segmented in a form">
 		<form
 			class="column"
 			onsubmit={(event) => {

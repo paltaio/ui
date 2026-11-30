@@ -9,23 +9,23 @@
 
 <ComponentPage name="Reasoning" doc="reasoning">
 	<div class="examples">
-		<Example title="Streaming" align="start">
+		<Example title="Streaming">
 			<Streaming />
 		</Example>
 
-		<Example title="From history" align="start">
+		<Example title="From history">
 			<FromHistory />
 		</Example>
 
-		<Example title="Custom label" align="start">
+		<Example title="Custom label">
 			<CustomLabel />
 		</Example>
 
-		<Example title="Manual" align="start">
+		<Example title="Manual">
 			<Streaming auto={false} />
 		</Example>
 
-		<Example title="In a transcript" align="start">
+		<Example title="In a transcript">
 			<Transcript />
 		</Example>
 	</div>

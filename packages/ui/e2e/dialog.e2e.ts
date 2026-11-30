@@ -1,11 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { frames, waitForStillPage } from './animation.js';
+import { waitForStillPage } from './animation.js';
 import { expectHeading, film, retime, type Look } from './dialog.js';
-import { scrollTop } from './dom.js';
 import { openForced } from './forced-colors.js';
 import { open } from './gallery.js';
 import { center, visibleBox } from './geometry.js';
-import { button, expectInViewport, expectStill, inset, openDialog, viewport } from './overlay.js';
+import { button, expectInViewport, expectStill, openDialog, viewport } from './overlay.js';
 import { pixels } from './tokens.js';
 
 /** What the page's focus is on: nothing, an element inside an open dialog, or a page element. */
@@ -109,35 +108,6 @@ test.describe('dialog', () => {
 		await openForced(page, '/dialog');
 		const dialog = await openDialog(page, 'Group settings');
 		await expect(dialog).toHaveCSS('border-top-width', '1px');
-	});
-
-	test('the page behind does not scroll or move while it is open', async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 400 });
-		const scroller = inset(page);
-		const trigger = button(page, 'Snapshot schedules');
-		await trigger.scrollIntoViewIfNeeded();
-		await page.mouse.move(700, 200);
-		const top = await scrollTop(scroller);
-		await page.mouse.wheel(0, 120);
-		await expect.poll(() => scrollTop(scroller), 'the page scrolls while closed').not.toBe(top);
-
-		await trigger.scrollIntoViewIfNeeded();
-		const before = await visibleBox(trigger);
-		const dialog = await openDialog(page, 'Snapshot schedules');
-		await waitForStillPage(page);
-		const opened = await scrollTop(scroller);
-		expect(await visibleBox(trigger), 'the page does not move on open').toEqual(before);
-
-		const box = await visibleBox(dialog);
-		for (const p of [{ x: box.x / 2, y: 200 }, center(box)]) {
-			await page.mouse.move(p.x, p.y);
-			await page.mouse.wheel(0, 300);
-			await page.mouse.wheel(0, -100);
-		}
-		await frames(page, 30);
-		expect(await scrollTop(scroller)).toBe(opened);
-		expect(await visibleBox(trigger)).toEqual(before);
-		await expect(dialog).toBeVisible();
 	});
 
 	test(

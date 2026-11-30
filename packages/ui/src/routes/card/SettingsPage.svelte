@@ -50,7 +50,7 @@
 
 		<div class="group">
 			<h4>Sessions</h4>
-			<Card.Root>
+			<Card.Root variant="flat">
 				<Card.Section padding="none">
 					<Card.Row title="Default model" description="Used when a kit does not name one.">
 						{#snippet control({ props })}
@@ -84,7 +84,7 @@
 
 		<div class="group">
 			<h4>Notifications</h4>
-			<Card.Root>
+			<Card.Root variant="flat">
 				<Card.Section padding="none">
 					<Card.Row
 						title="Sessions waiting on you"
@@ -109,7 +109,7 @@
 
 		<div class="group">
 			<h4>Hub</h4>
-			<Card.Root>
+			<Card.Root variant="flat">
 				<Card.Section padding="none">
 					<Card.Row title="Address" href="#address" value="hub.home.arpa:7443" />
 					<Card.Row
@@ -125,7 +125,7 @@
 
 		<div class="group">
 			<h4>Account</h4>
-			<Card.Root>
+			<Card.Root variant="flat">
 				<Card.Section padding="none">
 					<Card.Row title="Devices" href="#devices" value="4 signed in" />
 					<Card.Row
@@ -160,6 +160,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--palta-space-2);
+	}
+
+	/* The rows' text starts on the header's inset, and their fills reach 8px past it. */
+	.group > :global(.palta-card) {
+		padding-inline: var(--palta-space-4);
 	}
 
 	h4,

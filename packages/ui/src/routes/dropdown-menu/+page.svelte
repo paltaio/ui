@@ -362,7 +362,7 @@
 	</Example>
 
 	<Example title="Sidebar row action">
-		<div class="frame" data-ring>
+		<div class="frame">
 			<Sidebar.Root shortcut={false} breakpoint="0px">
 				<Sidebar.Panel label="Hosts">
 					<Sidebar.Content>
@@ -482,8 +482,6 @@
 		inline-size: 100%;
 		block-size: 22rem;
 		overflow: hidden;
-		border-radius: var(--palta-radius-lg);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.frame :global(.palta-sidebar-root) {

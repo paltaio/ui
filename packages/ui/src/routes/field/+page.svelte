@@ -131,7 +131,7 @@
 	name="Field"
 	imports={['Card', 'Checkbox', 'Config', 'Field', 'Input', 'Select', 'Switch']}
 >
-	<Example title="Validation on blur and submit" align="start">
+	<Example title="Validation on blur and submit">
 		<form class="column" novalidate bind:this={form} {onsubmit}>
 			<Field label="Email" error={errors.email} required>
 				{#snippet child({ props })}
@@ -212,7 +212,7 @@
 		</div>
 	</Example>
 
-	<Example title="Marks" align="start">
+	<Example title="Marks">
 		<div class="surfaces">
 			<div class="surface">
 				<p class="caption">Required marked</p>
@@ -233,7 +233,7 @@
 		</div>
 	</Example>
 
-	<Example title="Disabled with a reason" align="start">
+	<Example title="Disabled with a reason">
 		<div class="surfaces">
 			<div class="surface">
 				<p class="caption">Page</p>

@@ -10,23 +10,23 @@
 
 <ComponentPage name="Message">
 	<div class="examples">
-		<Example title="Chat turns" align="start">
+		<Example title="Chat turns">
 			<ChatTurns />
 		</Example>
 
-		<Example title="Actions on hover" align="start">
+		<Example title="Actions on hover">
 			<HoverActions />
 		</Example>
 
-		<Example title="Streaming" align="start">
+		<Example title="Streaming">
 			<StreamingMessage />
 		</Example>
 
-		<Example title="Editing" align="start">
+		<Example title="Editing">
 			<Editing />
 		</Example>
 
-		<Example title="Agent turn" align="start">
+		<Example title="Agent turn">
 			<AgentTurn />
 		</Example>
 	</div>

@@ -102,7 +102,7 @@
 {/snippet}
 
 <ComponentPage name="Attachments" imports={['Attachment', 'DropZone', 'FileTrigger']}>
-	<Example title="Composer" align="start">
+	<Example title="Composer">
 		<div class="thread">
 			<ul class="messages" aria-label="Messages">
 				{#each messages as message (message.id)}
@@ -179,7 +179,7 @@
 		</div>
 	</Example>
 
-	<Example title="One image" align="start">
+	<Example title="One image">
 		<div class="single">
 			<DropZone
 				class="picker"

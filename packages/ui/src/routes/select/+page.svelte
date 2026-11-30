@@ -221,7 +221,7 @@
 		</div>
 	</Example>
 
-	<Example title="Error in a field" align="start">
+	<Example title="Error in a field">
 		<div class="column">
 			<Field label="Replica region" error={placementError}>
 				{#snippet child({ props })}
@@ -238,7 +238,7 @@
 		</div>
 	</Example>
 
-	<Example title="Form" align="start">
+	<Example title="Form">
 		<form class="column" {onsubmit} onreset={() => (submitted = '')}>
 			<Field label="Region" required>
 				{#snippet child({ props })}

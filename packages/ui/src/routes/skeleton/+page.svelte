@@ -131,7 +131,7 @@
 	<Example title="Session list in a sidebar">
 		<div class="column">
 			{@render toggle('sessions')}
-			<div class="frame" data-ring>
+			<div class="frame">
 				<Sidebar.Root breakpoint="0px" shortcut={false}>
 					<Sidebar.Panel label="Sessions">
 						<Sidebar.Content>
@@ -297,8 +297,6 @@
 	.frame {
 		block-size: 17rem;
 		overflow: hidden;
-		border-radius: var(--palta-radius-lg);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.frame :global(.palta-sidebar-root) {

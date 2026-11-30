@@ -26,7 +26,7 @@
 		"import { Composer } from '@paltaio/ui/composer';"
 	]}
 >
-	<Example title="Composer" align="start">
+	<Example title="Composer">
 		<ChatComposer />
 	</Example>
 
@@ -55,24 +55,24 @@
 		</Message.Root>
 	</Example>
 
-	<Example title="Commands" align="start">
+	<Example title="Commands">
 		<CommandsExample />
 	</Example>
 
-	<Example title="Long value" align="start">
+	<Example title="Long value">
 		<Composer.Root bind:value={long} class="single">
 			<Composer.Input label="Message" />
 		</Composer.Root>
 	</Example>
 
-	<Example title="Disabled" align="start">
+	<Example title="Disabled">
 		<Composer.Root value={disabledValue} disabled class="single">
 			<Composer.Input label="Message" placeholder="Write a message" />
 			<Composer.Send />
 		</Composer.Root>
 	</Example>
 
-	<Example title="Right to left" align="start">
+	<Example title="Right to left">
 		<Config dir="rtl">
 			<div dir="rtl" class="rtl">
 				<ChatComposer label="הודעה" placeholder="כתבו הודעה" sentLabel="נשלח" />

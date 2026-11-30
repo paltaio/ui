@@ -188,7 +188,7 @@
 		'Table'
 	]}
 >
-	<Example title="Transcript" align="start">
+	<Example title="Transcript">
 		<div class="transcript">
 			<ContextMenu.Root>
 				<ContextMenu.Trigger>
@@ -251,7 +251,7 @@
 		</div>
 	</Example>
 
-	<Example title="Table rows" align="start">
+	<Example title="Table rows">
 		<div class="table-frame">
 			<Table.Root aria-label="Hosts">
 				<Table.Header>
@@ -310,7 +310,7 @@
 		</div>
 	</Example>
 
-	<Example title="Disabled area" align="start">
+	<Example title="Disabled area">
 		<ContextMenu.Root>
 			<ContextMenu.Trigger disabled class="host-area">
 				<span class="name">web-03</span>
@@ -322,7 +322,7 @@
 		</ContextMenu.Root>
 	</Example>
 
-	<Example title="File list" align="start">
+	<Example title="File list">
 		<ul class="file-list" bind:this={fileList} tabindex="-1" aria-label="Files">
 			{#each files as file (file.name)}
 				<ContextMenu.Root finalFocus={afterDelete}>
@@ -352,7 +352,7 @@
 		</p>
 	</Example>
 
-	<Example title="List rows" align="start">
+	<Example title="List rows">
 		<ListRowList label="Hosts" class="host-list">
 			{#each hosts as host (host.name)}
 				<ContextMenu.Root>

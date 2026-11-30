@@ -125,11 +125,11 @@
 {/snippet}
 
 <ComponentPage name="Table" imports={['Checkbox', 'DropdownMenu', 'StatusBadge', 'Table']}>
-	<Example title="Card, on an overview page" align="start">
+	<Example title="Card, on an overview page">
 		<Overview />
 	</Example>
 
-	<Example title="Plain, on an admin page" align="start">
+	<Example title="Plain, on an admin page">
 		<AdminPage />
 	</Example>
 
@@ -137,7 +137,7 @@
 		<HostSheet />
 	</Example>
 
-	<Example title="Compact card with a caption, for an event log" align="start">
+	<Example title="Compact, with a caption, for an event log">
 		<Events />
 	</Example>
 
@@ -383,7 +383,7 @@
 		</div>
 	</Example>
 
-	<Example title="Links in cells" align="start">
+	<Example title="Links in cells">
 		<LinksExample />
 	</Example>
 </ComponentPage>

@@ -59,7 +59,7 @@ screen opens as a sheet.
 	];
 </script>
 
-<div class="frame" data-ring>
+<div class="frame" data-ring="sheet">
 	<Sidebar.Root
 		shortcut={false}
 		bind:open={shell.sidebarOpen}
@@ -169,9 +169,7 @@ screen opens as a sheet.
 		inline-size: 100%;
 		block-size: 36rem;
 		overflow: hidden;
-		border-radius: var(--palta-radius-lg);
 		background-color: var(--palta-color-surface-canvas);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.frame :global(.palta-sidebar-root) {

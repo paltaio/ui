@@ -4,26 +4,18 @@ import { example, open } from './gallery.js';
 import { visibleBox } from './geometry.js';
 import { click, expectTurnaround, press } from './motion.js';
 import {
+	addScrollRoom,
 	bringNear,
+	button,
 	expectInViewport,
 	expectPlaced,
 	expectStill,
+	openDialog,
 	sideWithRoom,
 	spin
 } from './overlay.js';
 
-/** Page buttons are found while a dialog makes the page inert. */
-const button = (page: Page, name: string) =>
-	page.getByRole('button', { name, exact: true, includeHidden: true });
-
-async function openPanel(page: Page, trigger: string, name: string) {
-	await button(page, trigger).click();
-	const panel = page.getByRole('dialog', { name });
-	await expect(panel).toBeVisible();
-	return panel;
-}
-
-const openFilters = (page: Page) => openPanel(page, 'Filters', 'Filter hosts');
+const openFilters = (page: Page) => openDialog(page, 'Filters', 'Filter hosts');
 
 const sideOf = (panel: Locator) => panel.getAttribute('data-side');
 
@@ -114,7 +106,7 @@ test.describe('detail card', () => {
 		page
 	}) => {
 		const trigger = button(page, 'Details of run 4812');
-		const panel = await openPanel(page, 'Details of run 4812', 'Run 4812');
+		const panel = await openDialog(page, 'Details of run 4812', 'Run 4812');
 		await expect(panel).toBeFocused();
 		await expect(panel).toHaveAccessibleDescription('Nightly backup, started today at 02:00:14.');
 		await waitForStillPage(page);
@@ -132,7 +124,7 @@ test.describe('detail card', () => {
 
 test.describe('inline rename', () => {
 	test('Save renames, closes, and returns focus to the trigger', async ({ page }) => {
-		const panel = await openPanel(page, 'Rename web-01', 'Rename web-01');
+		const panel = await openDialog(page, 'Rename web-01', 'Rename web-01');
 		await page.keyboard.type('web-09');
 		await page.keyboard.press('Enter');
 		await expect(panel).toHaveCount(0);
@@ -149,7 +141,7 @@ test.describe('placement', () => {
 			async ({ page }) => {
 				const name = side[0].toUpperCase() + side.slice(1);
 				const trigger = button(page, name);
-				const panel = await openPanel(page, name, 'Placement');
+				const panel = await openDialog(page, name, 'Placement');
 				await waitForStillPage(page);
 				const t = await visibleBox(trigger);
 				const p = await visibleBox(panel);
@@ -164,9 +156,10 @@ test.describe('placement', () => {
 
 	test('a panel with no room on its side flips to the other', async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 300 });
+		await addScrollRoom(page);
 		const top = button(page, 'Top');
 		await bringNear(page, top, 'top', 20);
-		let panel = await openPanel(page, 'Top', 'Placement');
+		let panel = await openDialog(page, 'Top', 'Placement');
 		await waitForStillPage(page);
 		expect(await sideWithRoom(page, await visibleBox(top), await visibleBox(panel), 'top', 4)).toBe(
 			'bottom'
@@ -178,7 +171,7 @@ test.describe('placement', () => {
 
 		const bottom = button(page, 'Bottom');
 		await bringNear(page, bottom, 'bottom', 20);
-		panel = await openPanel(page, 'Bottom', 'Placement');
+		panel = await openDialog(page, 'Bottom', 'Placement');
 		await waitForStillPage(page);
 		expect(
 			await sideWithRoom(page, await visibleBox(bottom), await visibleBox(panel), 'bottom', 4)
@@ -198,7 +191,7 @@ test.describe('placement', () => {
 		];
 		for (const [trigger, name] of cases) {
 			await button(page, trigger).scrollIntoViewIfNeeded();
-			const panel = await openPanel(page, trigger, name);
+			const panel = await openDialog(page, trigger, name);
 			await waitForStillPage(page);
 			const p = await visibleBox(panel);
 			await expectInViewport(page, p, 8);

@@ -35,7 +35,7 @@
 </script>
 
 <ComponentPage name="Textarea" imports={['Field', 'Textarea']}>
-	<Example title="Rows" align="start">
+	<Example title="Rows">
 		<div class="column">
 			<Field label="Release notes" description="Starts at 3 lines and grows with the text.">
 				{#snippet child({ props })}
@@ -79,7 +79,7 @@
 		</div>
 	</Example>
 
-	<Example title="Composer" align="start">
+	<Example title="Composer">
 		<div class="composer">
 			<ul class="notes" aria-label="Notes on deploy 4f2a1c">
 				{#each notes as note (note.id)}

@@ -89,7 +89,7 @@
 {/snippet}
 
 <ComponentPage name="Badge" imports={['Badge', 'Button', 'Card', 'HoverCard', 'StatusBadge']}>
-	<Example title="In each table variant" align="start">
+	<Example title="In each table variant">
 		<div class="variants">
 			{#each variants as variant (variant)}
 				<Table.Root aria-label={`Hosts, ${variant}`} {variant}>
@@ -170,7 +170,7 @@
 		<StatusBadge status="disabled">Disabled</StatusBadge>
 	</Example>
 
-	<Example title="States" align="start">
+	<Example title="States">
 		<div class="surfaces sized">
 			{@render stateRows()}
 			<Card.Root>
@@ -181,7 +181,7 @@
 		</div>
 	</Example>
 
-	<Example title="Reasons in a table" align="start">
+	<Example title="Reasons in a table">
 		<div class="wide">
 			<Table.Root aria-label="Jobs" variant="plain">
 				<Table.Header>
@@ -213,7 +213,7 @@
 		</div>
 	</Example>
 
-	<Example title="Reasons on a card" align="start">
+	<Example title="Reasons on a card">
 		<div class="wide">
 			<Card.Root>
 				<Card.Section>
@@ -241,7 +241,7 @@
 		</div>
 	</Example>
 
-	<Example title="Tags, flags and states" align="start">
+	<Example title="Tags, flags and states">
 		<div class="wide surfaces stretch">
 			<Card.Root>
 				<Card.Section>

@@ -1,5 +1,5 @@
 <!--
-A card table paged in place, five hosts a page, with a host count control that keeps the current
+A table paged in place, five hosts a page, with a host count control that keeps the current
 offset. The table keeps a full page's height, so a short page leaves the pager in place.
 -->
 <script lang="ts">
@@ -38,8 +38,8 @@ offset. The table keeps a full page's height, so a short page leaves the pager i
 	onDestroy(() => clearTimeout(timer));
 </script>
 
-<div class="frame">
-	<Table.Root aria-label="Hosts" class="hosts" containerClass="page">
+<div class="demo">
+	<Table.Root aria-label="Hosts" class="hosts" containerClass="page" variant="plain">
 		<Table.Caption>Hosts</Table.Caption>
 		<Table.Header>
 			<Table.Row>
@@ -93,34 +93,35 @@ offset. The table keeps a full page's height, so a short page leaves the pager i
 </div>
 
 <style>
-	.frame {
+	.demo {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--palta-space-3);
 		inline-size: 100%;
 	}
 
-	/* The caption's 40px band, the header row, five body rows and the card's padding under them. */
-	.frame :global(.page) {
+	/* The caption with its space below, the header row and five body rows. */
+	.demo :global(.page) {
 		min-block-size: calc(
-			40px + var(--palta-control-md) + 5 * var(--palta-table-body-row-h) + var(--palta-space-1)
+			var(--palta-leading-small) + var(--palta-space-2) + var(--palta-control-md) + 5 *
+				var(--palta-table-body-row-h)
 		);
 	}
 
 	/* Column widths that do not follow the rows, so a page change moves no column. */
-	.frame :global(.hosts) {
+	.demo :global(.hosts) {
 		table-layout: fixed;
 	}
 
-	.frame :global(.name-column) {
+	.demo :global(.name-column) {
 		inline-size: 40%;
 	}
 
-	.frame :global(.region-column) {
+	.demo :global(.region-column) {
 		inline-size: 25%;
 	}
 
-	.frame :global(.secondary) {
+	.demo :global(.secondary) {
 		color: var(--palta-color-content-secondary);
 		font-variant-numeric: tabular-nums;
 	}

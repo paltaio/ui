@@ -233,31 +233,31 @@
 		'formatDurationLong'
 	]}
 >
-	<Example title="Relative times" align="start">
+	<Example title="Relative times">
 		{@render both(relativeTimes)}
 	</Example>
 
-	<Example title="Locales" align="start">
+	<Example title="Locales">
 		{@render both(localeTimes)}
 	</Example>
 
-	<Example title="With a clock" align="start">
+	<Example title="With a clock">
 		{@render both(withClock)}
 	</Example>
 
-	<Example title="Absolute time" align="start">
+	<Example title="Absolute time">
 		{@render both(absoluteTime)}
 	</Example>
 
-	<Example title="Times in a table" align="start">
+	<Example title="Times in a table">
 		{@render both(table, true)}
 	</Example>
 
-	<Example title="In running text" align="start">
+	<Example title="In running text">
 		{@render both(runningText)}
 	</Example>
 
-	<Example title="Day labels" align="start">
+	<Example title="Day labels">
 		{@render both(dayLabels)}
 	</Example>
 
@@ -285,7 +285,7 @@
 		</dl>
 	</Example>
 
-	<Example title="Durations" align="start">
+	<Example title="Durations">
 		{@render both(durationList)}
 	</Example>
 </ComponentPage>

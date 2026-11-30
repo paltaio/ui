@@ -100,7 +100,7 @@
 	</Example>
 
 	<Example title="Small, in a sidebar group">
-		<div class="frame" data-ring>
+		<div class="frame" data-ring="sheet">
 			<Sidebar.Root shortcut={false}>
 				<Sidebar.Panel label="Projects">
 					<Sidebar.Content>
@@ -215,8 +215,6 @@
 		inline-size: 100%;
 		block-size: 26rem;
 		overflow: hidden;
-		border-radius: var(--palta-radius-lg);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.frame :global(.palta-sidebar-root) {

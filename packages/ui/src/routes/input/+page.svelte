@@ -72,7 +72,7 @@
 		</div>
 	</Example>
 
-	<Example title="States on each surface" align="start">
+	<Example title="States on each surface">
 		<div class="surfaces">
 			<div class="surface">
 				<p class="caption">Page</p>

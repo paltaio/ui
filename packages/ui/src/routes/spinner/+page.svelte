@@ -86,4 +86,12 @@
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
 	}
+
+	/*
+	 * A turning spinner's corners reach past its box while the glyph stays inside it. At the start
+	 * of the page's column they would reach past the column.
+	 */
+	:is(.row, .text) > :global(.palta-spinner) {
+		overflow: clip;
+	}
 </style>

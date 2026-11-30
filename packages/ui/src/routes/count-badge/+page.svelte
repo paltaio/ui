@@ -87,7 +87,7 @@
 	</Example>
 
 	<Example title="In a sidebar">
-		<div class="frame" data-ring>
+		<div class="frame">
 			<Sidebar.Root bind:open shortcut={false} breakpoint="0px">
 				<Sidebar.Panel label="Workspace">
 					<Sidebar.Content>
@@ -158,8 +158,6 @@
 		inline-size: 100%;
 		block-size: 16rem;
 		overflow: hidden;
-		border-radius: var(--palta-radius-lg);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
 	.frame :global(.palta-sidebar-root) {

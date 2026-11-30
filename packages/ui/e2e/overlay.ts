@@ -247,6 +247,14 @@ export function expectAttached(values: Attached[], px = 10, count = 10) {
 	expect(offsets.at(-1), 'scrolled back').toBeCloseTo(0, 0);
 }
 
+/** Appends a viewport's height of empty room to the page's scroller, past its last example. */
+export const addScrollRoom = (page: Page) =>
+	inset(page).evaluate((el) => {
+		const room = document.createElement('div');
+		room.style.cssText = 'flex: none; block-size: 100vh';
+		el.append(room);
+	});
+
 /** Scrolls the page to bring `target` as close as it goes to `distance` pixels from an edge. */
 export async function bringNear(
 	page: Page,

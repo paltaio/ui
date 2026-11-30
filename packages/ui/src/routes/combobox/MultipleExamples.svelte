@@ -156,7 +156,7 @@ The examples of a combobox with `multiple`.
 	</div>
 </Example>
 
-<Example title="Disabled and invalid" align="start">
+<Example title="Disabled and invalid">
 	<div class="column">
 		<Field label="Locked route">
 			{#snippet child({ props })}

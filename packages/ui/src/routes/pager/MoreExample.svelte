@@ -1,5 +1,5 @@
 <!--
-A card table that loads five more events below the ones shown, or fails to. The rows of each load
+A table that loads five more events below the ones shown, or fails to. The rows of each load
 grow in, and the pager moves down with them. The error opens above the table, which moves down as
 it opens.
 -->
@@ -45,7 +45,7 @@ it opens.
 	onDestroy(() => clearTimeout(timer));
 </script>
 
-<div class="frame">
+<div class="demo">
 	<div>
 		<Collapsible.Root open={failed}>
 			<Collapsible.Content hiddenUntilFound={false}>
@@ -54,7 +54,7 @@ it opens.
 				</div>
 			</Collapsible.Content>
 		</Collapsible.Root>
-		<Table.Root aria-label="Events" class="events">
+		<Table.Root aria-label="Events" class="events" variant="plain">
 			<Table.Header>
 				<Table.Row>
 					<Table.Head class="time-column">Time</Table.Head>
@@ -103,7 +103,7 @@ it opens.
 </div>
 
 <style>
-	.frame {
+	.demo {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--palta-space-3);
@@ -119,31 +119,31 @@ it opens.
 	 * Column widths that do not follow the rows, so loaded rows move no column. The message takes
 	 * the rest.
 	 */
-	.frame :global(.events) {
+	.demo :global(.events) {
 		table-layout: fixed;
 	}
 
-	.frame :global(.time-column),
-	.frame :global(.actions-column) {
+	.demo :global(.time-column),
+	.demo :global(.actions-column) {
 		inline-size: 6rem;
 	}
 
-	.frame :global(.source-column) {
+	.demo :global(.source-column) {
 		inline-size: 8rem;
 	}
 
-	.frame :global(.time) {
+	.demo :global(.time) {
 		color: var(--palta-color-content-tertiary);
 		font-variant-numeric: tabular-nums;
 	}
 
-	.frame :global(.secondary) {
+	.demo :global(.secondary) {
 		color: var(--palta-color-content-secondary);
 	}
 
 	/* Narrow, the message takes the room of the source column. */
 	@media (width < 48rem) {
-		.frame :global(.wide-only) {
+		.demo :global(.wide-only) {
 			display: none;
 		}
 	}

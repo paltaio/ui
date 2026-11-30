@@ -141,15 +141,15 @@
 {/snippet}
 
 <ComponentPage name="Card" imports={['Card']}>
-	<Example title="Settings page" align="start">
+	<Example title="Settings page">
 		<SettingsPage />
 	</Example>
 
-	<Example title="Form" align="start">
+	<Example title="Form">
 		{@render form()}
 	</Example>
 
-	<Example title="Rows that navigate" align="start">
+	<Example title="Rows that navigate">
 		<div class="fill">
 			<Card.Root>
 				<Card.Section padding="list">
@@ -170,15 +170,15 @@
 		</div>
 	</Example>
 
-	<Example title="Danger" align="start">
+	<Example title="Danger">
 		{@render danger()}
 	</Example>
 
-	<Example title="States" align="start">
+	<Example title="States">
 		{@render states()}
 	</Example>
 
-	<Example title="Narrow" align="start">
+	<Example title="Narrow">
 		<div class="narrow">
 			{@render form()}
 			{@render danger()}
@@ -186,7 +186,7 @@
 		</div>
 	</Example>
 
-	<Example title="Right to left" align="start">
+	<Example title="Right to left">
 		<Config dir="rtl">
 			<div class="rtl" dir="rtl">
 				{@render form()}
@@ -206,7 +206,7 @@
 		</Config>
 	</Example>
 
-	<Example title="Flat beside surface" align="start">
+	<Example title="Flat beside surface">
 		<div class="compare">
 			<div class="variant">
 				<p class="caption">Flat</p>
@@ -219,11 +219,11 @@
 		</div>
 	</Example>
 
-	<Example title="Flat" align="start">
+	<Example title="Flat">
 		<FlatCards />
 	</Example>
 
-	<Example title="Flat, narrow" align="start">
+	<Example title="Flat, narrow">
 		<div class="narrow flat-narrow">
 			<VariantPage variant="flat" />
 			<FlatCards landmark={false} />

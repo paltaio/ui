@@ -8,11 +8,11 @@
 
 <ComponentPage name="Marker">
 	<div class="examples">
-		<Example title="Notes" align="start">
+		<Example title="Notes">
 			<Notes />
 		</Example>
 
-		<Example title="Dividers" align="start">
+		<Example title="Dividers">
 			<div class="column">
 				<Marker variant="divider" level={3}>Yesterday</Marker>
 				<Marker variant="divider" level={3}>Today</Marker>
@@ -22,11 +22,11 @@
 			</div>
 		</Example>
 
-		<Example title="In a transcript" align="start">
+		<Example title="In a transcript">
 			<Transcript />
 		</Example>
 
-		<Example title="Right to left" align="start">
+		<Example title="Right to left">
 			<Config dir="rtl">
 				<div class="rtl" dir="rtl">
 					<Notes />

@@ -95,7 +95,7 @@
 		</fieldset>
 	</Example>
 
-	<Example title="Error in a field" align="start">
+	<Example title="Error in a field">
 		<div class="column">
 			<Field
 				label="Take a final snapshot"
@@ -129,7 +129,7 @@
 		</div>
 	</Example>
 
-	<Example title="Filter list" align="start">
+	<Example title="Filter list">
 		<div class="surfaces">
 			{@render filterList()}
 			<Card.Root>
@@ -138,7 +138,7 @@
 		</div>
 	</Example>
 
-	<Example title="Form" align="start">
+	<Example title="Form">
 		<form class="column" {onsubmit} onreset={() => (submitted = '')}>
 			<fieldset class="group">
 				<legend>Weekly report</legend>

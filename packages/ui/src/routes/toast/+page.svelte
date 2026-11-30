@@ -87,7 +87,7 @@
 		</Dialog.Root>
 	</Example>
 
-	<Example title="Across pages" align="start">
+	<Example title="Across pages">
 		<p class="note">A toast stays after a sidebar link opens another page.</p>
 	</Example>
 </ComponentPage>

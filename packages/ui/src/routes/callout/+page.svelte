@@ -14,27 +14,27 @@
 </script>
 
 <ComponentPage name="Callout" imports={['Button', 'Callout']}>
-	<Example title="Among controls" align="start">
+	<Example title="Among controls">
 		<AmongControls />
 	</Example>
 
-	<Example title="Tones" align="start">
+	<Example title="Tones">
 		<Tones />
 	</Example>
 
-	<Example title="With actions" align="start">
+	<Example title="With actions">
 		<WithActions />
 	</Example>
 
-	<Example title="Dismissible" align="start">
+	<Example title="Dismissible">
 		<Dismissible />
 	</Example>
 
-	<Example title="Surface" align="start">
+	<Example title="Surface">
 		<Surface />
 	</Example>
 
-	<Example title="Body only" align="start">
+	<Example title="Body only">
 		<div class="stack">
 			<Callout tone="warning">This session is read-only while another device edits it.</Callout>
 			<Callout tone="info">
@@ -46,7 +46,7 @@
 		</div>
 	</Example>
 
-	<Example title="Announced" align="start">
+	<Example title="Announced">
 		<div class="stack">
 			<div class="row">
 				<Button onclick={() => (failed = true)}>Send</Button>
@@ -69,7 +69,7 @@
 		</div>
 	</Example>
 
-	<Example title="Narrow" align="start">
+	<Example title="Narrow">
 		<div class="columns">
 			<div class="column narrow">
 				<WithActions />
@@ -82,7 +82,7 @@
 		</div>
 	</Example>
 
-	<Example title="On surfaces" align="start">
+	<Example title="On surfaces">
 		<div class="stack">
 			<div class="surface canvas"><Tones /></div>
 			<div class="surface card"><Tones /></div>
@@ -107,7 +107,7 @@
 		</div>
 	</Example>
 
-	<Example title="Right to left" align="start">
+	<Example title="Right to left">
 		<Config dir="rtl">
 			<div class="stack" dir="rtl">
 				<WithActions />

@@ -179,7 +179,7 @@
 		<Button variant="soft" href={resolve('/tokens')} disabled>Tokens</Button>
 	</Example>
 
-	<Example title="Danger soft" align="start">
+	<Example title="Danger soft">
 		<div class="surfaces">
 			<div class="column">{@render dangerSoft('plain')}</div>
 			<Card.Root>
@@ -188,7 +188,7 @@
 		</div>
 	</Example>
 
-	<Example title="Dense rows" align="start">
+	<Example title="Dense rows">
 		<div class="surfaces">
 			<div class="column">{@render denseRows()}</div>
 			<Card.Root>
