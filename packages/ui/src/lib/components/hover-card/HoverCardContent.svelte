@@ -8,6 +8,7 @@ is in, or `document.body`, below the trigger at its start edge and kept in view.
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
+	import { setFrame } from '../../frame/frame.svelte.js';
 	import { place, portal, presence, type Align, type Side } from '../../overlay/floating.svelte.js';
 	import { getOverlayHost } from '../../overlay/host.js';
 	import { setLayer } from '../../overlay/layer.js';
@@ -49,6 +50,7 @@ is in, or `document.body`, below the trigger at its start edge and kept in view.
 
 	const card = getHoverCard('HoverCard.Content');
 	setLayer(card.layer);
+	setFrame(() => 'surface');
 	const config = getConfig();
 	const host = getOverlayHost();
 

@@ -1,11 +1,14 @@
 <!--
 @component
 One message in a transcript, as an `<article>` named by its `Message.Author` and `Message.Time`,
-or by `label`.
+or by `label`. A bubble inside a surface Card, a Dialog, a Popover, a HoverCard, a card Table, a
+ToolCall, a Question, a Callout or another bubble draws no edge and takes a CodeBlock's sunken
+fill.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { findFrame, inBox } from '../../frame/frame.svelte.js';
 	import { MessageRootState, setMessageRoot } from './message.svelte.js';
 	import type { MessageAlign, MessageVariant } from './types.js';
 	import { Arrival } from '../../motion/enter.svelte.js';
@@ -44,7 +47,12 @@ or by `label`.
 	const arrival = new Arrival();
 
 	const uid = $props.id();
-	const root = new MessageRootState(`palta-message-${uid}`, () => streaming);
+	const root = new MessageRootState(
+		`palta-message-${uid}`,
+		() => streaming,
+		() => variant === 'bubble'
+	);
+	const frame = findFrame();
 	setMessageRoot(root);
 </script>
 
@@ -63,6 +71,7 @@ or by `label`.
 	data-align={align}
 	data-variant={variant}
 	data-streaming={streaming ? '' : undefined}
+	data-framed={inBox(frame()) ? '' : undefined}
 	aria-label={label || undefined}
 	aria-labelledby={label ? undefined : `${root.authorId} ${root.timeId}`}
 >

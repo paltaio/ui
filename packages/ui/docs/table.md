@@ -59,13 +59,21 @@ Totals in a footer:
 
 ### Card and plain
 
-`variant="card"` puts the table on its own surface: a card with the edge and drop of a `Card`, `--palta-shadow-card` and `--palta-shadow-card-drop`, with the rows 4px inside it and no lines between them. `variant="plain"` draws no surface, for a table on a surface that already frames it, and has lines between the rows.
+`variant="card"` puts the table on its own surface: a card with the edge and drop of a `Card`, `--palta-shadow-card` and `--palta-shadow-card-drop`, with the rows 4px inside it and no lines between them. `variant="plain"` draws no surface and has lines between the rows.
 
-Without `variant`, a table inside `Dialog.Content` (which covers sheets and `AlertDialog.Content`), `Popover.Content` or a surface `Card.Root` is plain, and a table anywhere else is a card. Set `variant` to override it either way, such as a plain table on a page under a `PageHeader`:
+Without `variant`, the place of the table picks it:
+
+- On the page: `card`.
+- In a flat `Card.Root` on the page: `plain`.
+- Inside a box: `plain`. The boxes are a surface `Card.Root`, `Dialog.Content` (sheets and `AlertDialog.Content` too), `Popover.Content`, `HoverCard.Content`, a cell of a card table, a `Callout`, a `ToolCall`, a `Question` and a bubble `Message.Body`.
+
+Set `variant` to choose on the page and in a flat card, such as a plain table under a `PageHeader`:
 
 ```svelte
 <Table.Root variant="plain" aria-label="Hosts">...</Table.Root>
 ```
+
+Inside a box the table is plain whatever `variant` says, so a card never sits inside another box.
 
 The cells of a plain table have 12px of padding at each side. To line the text of the first and last columns up with the text around the table, pull the table out by that padding:
 
@@ -281,7 +289,7 @@ A row can also be the area of a `ContextMenu`, through its trigger's `child`: `<
 </style>
 ```
 
-The header fills with `--palta-table-surface`. A card table sets it to its own fill, `--palta-color-surface-card`; a surface `Card.Root` sets it to `--palta-color-surface-panel`, and `Dialog.Content` and `Popover.Content` to theirs, `--palta-color-surface-overlay`. A plain table elsewhere fills its header with `--palta-color-surface-canvas`; on another surface, set `--palta-table-surface` to that surface's color on the table or an ancestor.
+The header fills with `--palta-table-surface`. A card table sets it to its own fill, `--palta-color-surface-card`; a surface `Card.Root` sets it to `--palta-color-surface-panel`, and `Dialog.Content`, `Popover.Content` and `HoverCard.Content` to theirs, `--palta-color-surface-overlay`. A plain table elsewhere fills its header with `--palta-color-surface-canvas`; on another surface, set `--palta-table-surface` to that surface's color on the table or an ancestor.
 
 ## Table.Root
 

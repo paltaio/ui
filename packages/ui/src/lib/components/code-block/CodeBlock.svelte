@@ -3,12 +3,14 @@
 A block of code in a `<pre><code>`, with a header holding the language label and a copy button.
 Without a language, the header with the copy button sits beside the code. Long lines scroll
 sideways unless `wrap` is set; while the code overflows, the `<pre>` is a named tab stop so the
-keyboard can scroll it.
+keyboard can scroll it. Inside a surface Card, a Dialog, a Popover, a HoverCard, a card Table, a
+ToolCall, a Question, a Callout or a bubble it draws no edge; its fill stays.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
+	import { findFrame, inBox } from '../../frame/frame.svelte.js';
 	import CopyButton from '../copy-button/CopyButton.svelte';
 	import './code-block.css';
 
@@ -39,6 +41,7 @@ keyboard can scroll it.
 	}: Props = $props();
 
 	const config = getConfig();
+	const frame = findFrame();
 	let overflows = $state(false);
 	const name = $derived(
 		language ? config.messages.codeIn.replace('{language}', () => language) : config.messages.code
@@ -63,6 +66,7 @@ keyboard can scroll it.
 	data-slot="code-block"
 	data-language={language || undefined}
 	data-wrap={wrap ? '' : undefined}
+	data-framed={inBox(frame()) ? '' : undefined}
 >
 	{#if language || copy}
 		<div class="palta-code-block-header" data-slot="code-block-header">

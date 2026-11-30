@@ -13,6 +13,11 @@
 			0 1px 0 var(--palta-color-edge-light);
 	}
 
+	/* Inside a box the block is a well: its fill without an edge. */
+	.palta-code-block[data-framed] {
+		box-shadow: none;
+	}
+
 	.palta-code-block-header {
 		display: flex;
 		align-items: center;
@@ -104,7 +109,7 @@
 
 	/* Forced colors drop the shadow edge, so the block draws an outline. */
 	@media (forced-colors: active) {
-		.palta-code-block {
+		.palta-code-block:not([data-framed]) {
 			outline: 1px solid CanvasText;
 			outline-offset: -1px;
 		}

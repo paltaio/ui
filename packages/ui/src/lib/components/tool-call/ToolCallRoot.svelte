@@ -9,6 +9,7 @@ One tool invocation in an agent transcript: a `ToolCall.Trigger` row that opens 
 	import { CollapsibleRootState, setCollapsibleRoot } from '../collapsible/collapsible.svelte.js';
 	import { setToolCallRoot } from './tool-call.svelte.js';
 	import type { ToolCallStatus } from './types.js';
+	import { setFrame } from '../../frame/frame.svelte.js';
 	import { Arrival } from '../../motion/enter.svelte.js';
 	import './tool-call.css';
 	import '../../motion/enter.css';
@@ -43,6 +44,7 @@ One tool invocation in an agent transcript: a `ToolCall.Trigger` row that opens 
 	}: Props = $props();
 
 	const arrival = new Arrival();
+	setFrame(() => 'box');
 
 	const uid = $props.id();
 	/** Set once the reader opens or closes the call, by the trigger or page search. */

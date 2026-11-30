@@ -625,23 +625,12 @@ test('in a flat card a list section puts its rows text on the heading start, 24p
 	);
 });
 
-test('a table in a flat card keeps its own variant, or the plain one of a dialog around the card', async () => {
+test('a table without a variant in a flat card is plain, and plain in a dialog around the card', async () => {
 	const flat = await render(CardHarness, { view: 'table', variant: 'flat' });
-	expect(tableVariant()).toBe('card');
+	expect(tableVariant()).toBe('plain');
 	await flat.unmount();
 
 	await render(CardHarness, { view: 'table', variant: 'flat', inDialog: true });
-	await expect.poll(tableVariant).toBe('plain');
-});
-
-test('a table follows its card when the variant changes after mount: plain on a surface, its own on flat', async () => {
-	const { rerender } = await render(CardHarness, { view: 'table', variant: 'surface' });
-	expect(tableVariant()).toBe('plain');
-
-	await rerender({ view: 'table', variant: 'flat' });
-	await expect.poll(tableVariant).toBe('card');
-
-	await rerender({ view: 'table', variant: 'surface' });
 	await expect.poll(tableVariant).toBe('plain');
 });
 

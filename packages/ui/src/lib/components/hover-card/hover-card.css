@@ -4,6 +4,7 @@
 @layer palta.components {
 	.palta-hover-card-content {
 		--palta-hover-card-width: calc(var(--palta-space-8) * 8);
+		--palta-table-surface: var(--palta-color-surface-overlay);
 
 		inline-size: max-content;
 		max-inline-size: min(

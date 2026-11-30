@@ -1,10 +1,11 @@
 <!--
 @component
 A message in the flow of the page about the state of what the reader is looking at, with up to
-two actions and an optional dismiss button. Screen readers read every tone but neutral as a word
-before the title, or before the body when there is no title. The title is a `<p>` unless
-`heading` asks for a heading. The callout stays until the app removes it, in `onDismiss` or when
-the state behind it changes.
+two actions and an optional dismiss button. Inside a surface Card, a Dialog, a Popover, a
+HoverCard, a card Table, a ToolCall, a Question, another Callout or a bubble it draws no edge; its
+fill stays. Screen readers read every tone but neutral as a word before the title, or before the
+body when there is no title. The title is a `<p>` unless `heading` asks for a heading. The
+callout stays until the app removes it, in `onDismiss` or when the state behind it changes.
 -->
 <script lang="ts">
 	import { DEV } from 'esm-env';
@@ -12,6 +13,7 @@ the state behind it changes.
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { getConfig } from '../../config/context.js';
 	import { focusNear, takeFocus } from '../../focus/after.js';
+	import { findFrame, inBox, setFrame } from '../../frame/frame.svelte.js';
 	import { iconClose } from '../../icons/index.js';
 	import type { IconData } from '../../icons/types.js';
 	import Button from '../button/Button.svelte';
@@ -90,6 +92,8 @@ the state behind it changes.
 	}: (Branch<TitledProps> & { title: string }) | Branch<UntitledProps> = $props();
 
 	const config = getConfig();
+	const frame = findFrame();
+	setFrame(() => 'box');
 	const titleId = $props.id();
 	const glyph = $derived(icon === undefined ? calloutIcons[tone] : icon);
 	const word = $derived(
@@ -130,6 +134,7 @@ the state behind it changes.
 	data-slot="callout"
 	data-tone={tone}
 	data-variant={variant}
+	data-framed={inBox(frame()) ? '' : undefined}
 	data-dismissible={onDismiss ? '' : undefined}
 	data-actions={actions ? '' : undefined}
 	role={alert ? 'alert' : undefined}

@@ -147,6 +147,11 @@
 		tab-size: 4;
 	}
 
+	/* Inside a box a bare pre is a well: its fill without an edge. */
+	:where(.palta-prose[data-framed] pre:not([data-slot])) {
+		box-shadow: none;
+	}
+
 	/* Inside the edge, where an ancestor's overflow cannot clip it. */
 	:where(.palta-prose pre:not([data-slot]):focus-visible) {
 		outline-offset: var(--palta-focus-offset-inside);
@@ -180,7 +185,7 @@
 	 */
 	@media (forced-colors: active) {
 		:where(.palta-prose :not(pre) > code:not([data-slot])),
-		:where(.palta-prose pre:not([data-slot]):not(:focus-visible)) {
+		:where(.palta-prose:not([data-framed]) pre:not([data-slot]):not(:focus-visible)) {
 			outline: 1px solid CanvasText;
 			outline-offset: -1px;
 		}

@@ -17,9 +17,9 @@ ancestors.
 	import { tabbables } from '../../focus/tabbable.js';
 	import { getConfig } from '../../config/context.js';
 	import { iconClose } from '../../icons/index.js';
+	import { setFrame } from '../../frame/frame.svelte.js';
 	import { belowMedia, type BreakpointWidth } from '../../viewport/breakpoint.svelte.js';
 	import Button from '../button/Button.svelte';
-	import { setTableVariant } from '../table/table.svelte.js';
 	import DialogClose from './DialogClose.svelte';
 	import { getDialogRoot } from './dialog.svelte.js';
 	import { SheetSwipe } from './swipe.svelte.js';
@@ -101,7 +101,7 @@ ancestors.
 	const root = getDialogRoot('Dialog.Content');
 	const config = getConfig();
 	setOverlayHost(() => ref);
-	setTableVariant(() => 'plain');
+	setFrame(() => 'surface');
 
 	// A length that is not a token name goes into the query as written, so any CSS length works.
 	// Read with no wait for mount: a dialog mounted open is shown before the next update, and the

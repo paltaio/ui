@@ -68,6 +68,12 @@
 			inset 0 0 0 1px var(--palta-color-border-subtle);
 	}
 
+	/* Inside a box the bubble is a well: a CodeBlock's sunken fill, without an edge. */
+	.palta-message[data-variant='bubble'][data-framed] > .palta-message-body {
+		background-color: var(--palta-color-surface-base);
+		box-shadow: none;
+	}
+
 	.palta-message-streaming {
 		display: block;
 		inline-size: var(--palta-space-2);
@@ -100,7 +106,7 @@
 		}
 
 		/* The bubble's shadow edge drops, so it draws an outline. */
-		.palta-message[data-variant='bubble'] > .palta-message-body {
+		.palta-message[data-variant='bubble']:not([data-framed]) > .palta-message-body {
 			outline: 1px solid CanvasText;
 			outline-offset: -1px;
 		}

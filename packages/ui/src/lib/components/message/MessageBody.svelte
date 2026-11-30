@@ -6,6 +6,7 @@ message streams it ends with a pulsing mark.
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { findFrame, setFrame } from '../../frame/frame.svelte.js';
 	import { getMessageRoot } from './message.svelte.js';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
@@ -17,6 +18,8 @@ message streams it ends with a pulsing mark.
 	let { class: className, children, ref = $bindable(null), ...rest }: Props = $props();
 
 	const root = getMessageRoot('Message.Body');
+	const outer = findFrame();
+	setFrame(() => (root.bubble ? 'box' : outer()));
 </script>
 
 <div bind:this={ref} {...rest} class={['palta-message-body', className]} data-slot="message-body">

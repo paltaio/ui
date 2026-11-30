@@ -8,10 +8,10 @@ to it.
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { setFrame } from '../../frame/frame.svelte.js';
 	import { place, portal, presence } from '../../overlay/floating.svelte.js';
 	import { getOverlayHost } from '../../overlay/host.js';
 	import { setLayer } from '../../overlay/layer.js';
-	import { setTableVariant } from '../table/table.svelte.js';
 	import { getPopover } from './popover.svelte.js';
 	import type { PopoverAlign, PopoverSide } from './types.js';
 	import '../../overlay/list.css';
@@ -68,7 +68,7 @@ to it.
 
 	const popover = getPopover('Popover.Content');
 	setLayer(popover.layer);
-	setTableVariant(() => 'plain');
+	setFrame(() => 'surface');
 	const host = getOverlayHost();
 
 	let placed: { side: PopoverSide; align: PopoverAlign } | null = $state(null);

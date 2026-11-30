@@ -7,14 +7,16 @@ group on a raised surface; `flat` draws it as a heading and space, for the secti
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
-	import { findTableVariant, setTableVariant } from '../table/table.svelte.js';
+	import { findFrame, setFrame } from '../../frame/frame.svelte.js';
 	import type { CardVariant } from './types.js';
 	import './card.css';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class'> {
 		/**
-		 * `surface` draws the raised card, and makes a `Table` in it plain. `flat` draws no surface,
-		 * its parts 24px apart, and leaves a `Table` to the surface around it.
+		 * `surface` draws the raised card, and the boxes in it draw no edge of their own: a `Table`
+		 * in it is plain. `flat` draws no surface, its parts 24px apart; a `Table` in it is plain
+		 * unless it sets `variant="card"`, and inside a box a `Table` in it is plain whatever its
+		 * `variant`.
 		 */
 		variant?: CardVariant;
 		class?: ClassValue;
@@ -30,8 +32,8 @@ group on a raised surface; `flat` draws it as a heading and space, for the secti
 		...rest
 	}: Props = $props();
 
-	const outer = findTableVariant();
-	setTableVariant(() => (variant === 'surface' ? 'plain' : outer()));
+	const outer = findFrame();
+	setFrame(() => (variant === 'surface' ? 'surface' : (outer() ?? 'section')));
 </script>
 
 <div

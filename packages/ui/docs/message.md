@@ -228,6 +228,7 @@ Renders a `<div>` below the body, a row on the message's side.
 
 - `align="end"` puts the header, the body, and the actions at the inline end of the message, which is the right in left-to-right text and the left in right-to-left text. Set `dir` on an element around the messages; `Config`'s `dir` writes nothing to the DOM.
 - A plain body is as wide as the message. A bubble is as wide as its content, at most `--palta-message-bubble-max`, `80%` of the message by default. Set the property on the root or any element around it. A wide code block or table scrolls inside the body and never widens the message.
+- Inside a surface Card, a Dialog, a Popover, a HoverCard, a card Table, a ToolCall, a Question, a Callout or another bubble, a bubble draws no edge and takes the sunken fill of a `CodeBlock`, `--palta-color-surface-base`. A bubble is a box for what it holds: a `CodeBlock`, a bare `Prose` `pre`, a `Callout` or a card `Table` in it draws no edge either.
 - The time's text is `Intl.DateTimeFormat` with the `Config` locale and `format`, and updates when either changes. For a relative time such as "2m ago", use `Time` with `relative` and set `now` on `Config`; see Format.
 - While `streaming` is set, the body ends with a small dot on a line of its own whose opacity pulses. Under reduced motion it stays still.
 - `reveal="hover"` applies where the primary pointer is a mouse or a trackpad and no touch screen is present. There the row is transparent until the pointer is over the message, fading in and out over `--palta-duration-hover`, or until keyboard focus is inside the message, which shows it at once. A click on an action leaves no focus ring, so the row hides again when the pointer leaves. The row keeps its space and its buttons stay in the tab order. Everywhere else it shows at all times.
@@ -241,11 +242,11 @@ No part is a live region or sets `aria-busy`, so streamed text is never read out
 
 The message has no tab stop and handles no keys. Tab moves through the controls inside it in DOM order: header controls, links and code blocks in the body, then the actions. Icon buttons need an `aria-label`, as `Button` requires; the message's name gives them context, as in "Copy" inside "Assistant 2:05 PM".
 
-In forced colors a bubble has a `CanvasText` edge.
+In forced colors a bubble has a `CanvasText` edge, except inside a box (see Behavior).
 
 ## Styling hooks
 
-- Root: `data-slot="message"`, `data-align`, `data-variant`, `data-streaming` while streaming, and `data-entering` while it fades in, in a `MessageScroller` with `motion`. It is a flex column.
+- Root: `data-slot="message"`, `data-align`, `data-variant`, `data-streaming` while streaming, `data-framed` while it sits inside a box, and `data-entering` while it fades in, in a `MessageScroller` with `motion`. It is a flex column.
 - Header: `data-slot="message-header"`. Author: `data-slot="message-author"`, in `--palta-color-content-secondary`. Time: `data-slot="message-time"`, in `--palta-color-content-tertiary` with tabular figures. Both at the caption size.
 - Body: `data-slot="message-body"`. As a bubble it has `--palta-color-surface-card`, an inset top edge and a subtle ring, and `--palta-radius-md`.
 - Streaming mark: `data-slot="message-streaming"`, `aria-hidden`.

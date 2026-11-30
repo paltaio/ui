@@ -3,10 +3,13 @@
 Typographic styles for rendered markdown or other HTML: paragraphs, headings, lists, links,
 tables, quotes, inline code, and code blocks. The consumer sets the column width. A table or bare
 `<pre>` wider than the column scrolls inside its own box and is a tab stop while it overflows.
+Inside a surface Card, a Dialog, a Popover, a HoverCard, a card Table, a ToolCall, a Question, a
+Callout or a bubble a bare `<pre>` draws no edge; its fill stays.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
+	import { findFrame, inBox } from '../../frame/frame.svelte.js';
 	import type { ProseSize } from './types.js';
 	import './prose.css';
 
@@ -26,6 +29,7 @@ tables, quotes, inline code, and code blocks. The consumer sets the column width
 		...rest
 	}: Props = $props();
 
+	const frame = findFrame();
 	const scrollers = 'table:not([data-slot]), pre:not([data-slot])';
 
 	/**
@@ -89,6 +93,7 @@ tables, quotes, inline code, and code blocks. The consumer sets the column width
 	class={['palta-prose', className]}
 	data-slot="prose"
 	data-size={size}
+	data-framed={inBox(frame()) ? '' : undefined}
 >
 	{@render children?.()}
 </div>

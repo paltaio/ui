@@ -127,6 +127,11 @@
 		box-shadow: var(--palta-callout-card-edge), var(--palta-shadow-field);
 	}
 
+	/* Inside a box the callout is a well: its fill without an edge. */
+	.palta-callout[data-framed] {
+		box-shadow: none;
+	}
+
 	/*
 	 * The actions of a soft callout take the tone's fills, with the label in the ink. A soft button
 	 * keeps Button's lit top with a ring in the tone, and a solid one its lit top with a darker rim.
@@ -376,9 +381,12 @@
 		}
 	}
 
-	/* A callout the app focuses keeps the base focus ring in place of the edge. */
+	/*
+	 * A callout the app focuses keeps the base focus ring in place of the edge; one inside a box
+	 * draws no outline.
+	 */
 	@media (forced-colors: active) {
-		.palta-callout:not(:focus-visible) {
+		.palta-callout:not(:focus-visible, [data-framed]) {
 			outline: 1px solid CanvasText;
 			outline-offset: -1px;
 		}

@@ -89,6 +89,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 	import { on } from 'svelte/events';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { getConfig } from '../../config/context.js';
+	import { setFrame } from '../../frame/frame.svelte.js';
 	import { iconStatusDanger } from '../../icons/index.js';
 	import { isComposing } from '../../keys/composition.js';
 	import { hotkeyKeys } from '../../keys/hotkeys.svelte.js';
@@ -174,6 +175,7 @@ answers replaces the form. Renders a `<div role="group">` named by its title and
 	}: Props = $props();
 
 	const config = getConfig();
+	setFrame(() => 'box');
 	const uid = $props.id();
 	const ids = {
 		title: `${uid}-title`,

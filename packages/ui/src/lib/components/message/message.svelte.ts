@@ -5,15 +5,22 @@ export class MessageRootState {
 	readonly authorId: string;
 	readonly timeId: string;
 	readonly #streaming: () => boolean;
+	readonly #bubble: () => boolean;
 
-	constructor(id: string, streaming: () => boolean) {
+	constructor(id: string, streaming: () => boolean, bubble: () => boolean) {
 		this.authorId = `${id}-author`;
 		this.timeId = `${id}-time`;
 		this.#streaming = streaming;
+		this.#bubble = bubble;
 	}
 
 	get streaming() {
 		return this.#streaming();
+	}
+
+	/** Whether the body is a bubble. */
+	get bubble() {
+		return this.#bubble();
 	}
 }
 

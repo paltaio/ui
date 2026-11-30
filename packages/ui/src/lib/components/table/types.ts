@@ -7,5 +7,5 @@ export type TableSort = 'ascending' | 'descending' | 'none';
 /** Inline alignment of a header or cell. `end` also sets tabular numerals. */
 export type TableAlign = 'start' | 'center' | 'end';
 
-/** `card` gives the table its own surface; `plain` lays it on a surface that already frames it. */
+/** `card` gives the table its own surface; `plain` lays it on the surface around it. */
 export type TableVariant = 'card' | 'plain';

@@ -69,7 +69,7 @@ Renders a `<div>`, which gets the attributes it does not name.
 - Lists: indented by `--palta-space-5`, with the markers in the tertiary color and the numbers of an ordered list in tabular digits. A nested list starts `--palta-space-1` below its item's text, and items are `--palta-space-1` apart.
 - Links: in `--palta-color-link`, with a thin, faint underline that turns to the full link color on hover and on keyboard focus, and the focus ring 2px outside the text.
 - Inline code: on a raised chip with a lit top edge, in the mono font at 0.9 times the text around it.
-- `pre`: the sunken surface, lit lower edge, radius, mono font, and terminal text color of a `CodeBlock`. Long lines scroll sideways.
+- `pre`: the sunken surface, lit lower edge, radius, mono font, and terminal text color of a `CodeBlock`. Long lines scroll sideways. Inside a surface Card, a Dialog, a Popover, a HoverCard, a card Table, a ToolCall, a Question, a Callout or a bubble, a bare `pre` draws no edge; its fill stays.
 - `blockquote`: indented, in the secondary color, with a 2px edge in `--palta-color-border-default` at the start.
 - `hr`: a 1px line in `--palta-color-border-strong` that fades out toward both ends.
 - Tables: a hairline under the header and between rows, the header cells in the secondary color and the medium weight, and every cell in tabular digits. The `align` attribute a markdown renderer puts on cells applies. A table wider than the column scrolls sideways inside its own box; no wrapper is needed. Each cell is at least 6em wide, and header text stays on one line, so a squeezed table wraps long text but keeps short values such as dates and names whole.
@@ -81,10 +81,10 @@ A table or `pre` whose content overflows is in the tab order, so the keyboard ca
 
 Headings keep their level from the markdown. In a chat transcript, start the answer's headings below the level of the transcript's own headings when the renderer allows it.
 
-In forced colors inline code and a bare `pre` have a `CanvasText` edge, and an `hr` is a `CanvasText` line.
+In forced colors inline code and a bare `pre` have a `CanvasText` edge, except a `pre` inside a box (see Behavior), and an `hr` is a `CanvasText` line.
 
 ## Styling hooks
 
-- `data-slot="prose"` and `data-size` on the root.
+- `data-slot="prose"`, `data-size`, and `data-framed` while it sits inside a box, on the root.
 - Every rule is in `@layer palta.components` and its selector is wrapped in `:where()`, so it has no specificity apart from the `::marker` pseudo-element of the list marker rules, and any rule of the app overrides it.
 - Custom properties on the root: `--palta-prose-gap` (space between blocks), `--palta-prose-heading-gap` (space above a heading), `--palta-prose-h1-size`, `--palta-prose-h1-leading`, `--palta-prose-h2-size`, and `--palta-prose-h2-leading`.

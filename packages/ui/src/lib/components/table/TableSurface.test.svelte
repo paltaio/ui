@@ -1,14 +1,12 @@
 <!--
-Two tables with sticky headers in an open `Dialog.Content` or `Popover.Content`, or in a
-`Card.Section`: "Unset" without `variant`, and "Card" with `variant="card"`. `selected` selects the
-body row of each.
+A table with a sticky header and no `variant`, "Unset", in an open `Dialog.Content` or
+`Popover.Content`, or in a `Card.Section`. `selected` selects its body row.
 -->
 <script lang="ts">
 	import * as Card from '../card/index.js';
 	import * as Dialog from '../dialog/index.js';
 	import * as Popover from '../popover/index.js';
 	import * as Table from './index.js';
-	import type { TableVariant } from './types.js';
 
 	let {
 		surface,
@@ -16,8 +14,8 @@ body row of each.
 	}: { surface: 'dialog' | 'popover' | 'card'; selected?: boolean } = $props();
 </script>
 
-{#snippet table(name: string, variant?: TableVariant)}
-	<Table.Root aria-label={name} {variant} stickyHeader>
+{#snippet table()}
+	<Table.Root aria-label="Unset" stickyHeader>
 		<Table.Header>
 			<Table.Row>
 				<Table.Head>Name</Table.Head>
@@ -36,23 +34,20 @@ body row of each.
 		<Dialog.Trigger>Hosts</Dialog.Trigger>
 		<Dialog.Content>
 			<Dialog.Title>Hosts</Dialog.Title>
-			{@render table('Unset')}
-			{@render table('Card', 'card')}
+			{@render table()}
 		</Dialog.Content>
 	</Dialog.Root>
 {:else if surface === 'popover'}
 	<Popover.Root open>
 		<Popover.Trigger>Hosts</Popover.Trigger>
 		<Popover.Content aria-label="Hosts">
-			{@render table('Unset')}
-			{@render table('Card', 'card')}
+			{@render table()}
 		</Popover.Content>
 	</Popover.Root>
 {:else}
 	<Card.Root>
 		<Card.Section padding="none">
-			{@render table('Unset')}
-			{@render table('Card', 'card')}
+			{@render table()}
 		</Card.Section>
 	</Card.Root>
 {/if}
