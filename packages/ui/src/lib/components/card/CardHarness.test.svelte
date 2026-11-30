@@ -19,8 +19,8 @@
   `footer`, holding an `sm` button, `save`; then a surface card, `surface-card`, with a title.
 - `list`: a 480px card of `variant`, `card`, with a header, `header`, and a `list` section holding a
   `ListRowList` of two link `ListRow`s, `first-row` and `second-row`.
-- `table`: a card of `variant` with a `none` section holding a `Table` without `variant`, "Webhooks";
-  with `inDialog` the card is in an open `Dialog`.
+- `table`: a card of `variant` with a header titled "Webhooks" and a `none` section holding a
+  `Table` without `variant`, "Webhooks"; with `inDialog` the card is in an open `Dialog`.
 -->
 <script module lang="ts">
 	export interface Row {
@@ -288,6 +288,9 @@
 		{:else if view === 'table'}
 			{#snippet card()}
 				<Card.Root {variant}>
+					<Card.Header>
+						<Card.Title level={3}>Webhooks</Card.Title>
+					</Card.Header>
 					<Card.Section padding="none">
 						<Table.Root aria-label="Webhooks">
 							<Table.Header>

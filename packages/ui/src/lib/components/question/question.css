@@ -4,9 +4,12 @@
 	/*
 	 * No surface of its own: a 1px ring, a step stronger while it waits for the reader. Option rows
 	 * sit one space-1 inside it, and its radius is theirs plus that inset, so the corners nest.
-	 * Everything else lines up on one column, space-2 further in.
+	 * Everything else lines up on one column, space-2 further in. A plain table inside keeps its
+	 * rows inside the content box.
 	 */
 	.palta-question {
+		--palta-table-inset: var(--palta-space-3);
+
 		display: flex;
 		flex-direction: column;
 		min-inline-size: 0;

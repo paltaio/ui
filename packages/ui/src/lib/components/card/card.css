@@ -98,8 +98,18 @@
 		padding-block-start: 0;
 	}
 
+	/*
+	 * A plain table inside keeps its rows inside the content box; in a section without padding it
+	 * starts its text where the card's text starts.
+	 */
 	.palta-card[data-variant='surface'] > .palta-card-section[data-padding='list'] {
+		--palta-table-inset: var(--palta-space-3);
+
 		padding: var(--palta-space-1);
+	}
+
+	.palta-card[data-variant='surface'] > .palta-card-section[data-padding='none'] {
+		--palta-table-inset: var(--palta-space-4);
 	}
 
 	.palta-card-footer {
@@ -344,9 +354,12 @@
 
 	/*
 	 * A default-size ListRow's text starts on the heading's edge, its first title 24px under the part
-	 * above, and its last row's text ends on the card's bottom.
+	 * above, and its last row's text ends on the card's bottom. A plain table inside starts its text
+	 * on the heading's edge too.
 	 */
 	.palta-card[data-variant='flat'] > .palta-card-section[data-padding='list'] {
+		--palta-table-inset: var(--palta-space-3);
+
 		margin-block: calc((var(--palta-leading-body) - var(--palta-row-h)) / 2);
 		margin-inline: calc(-1 * var(--palta-space-3));
 	}

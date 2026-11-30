@@ -24,6 +24,8 @@
 		--palta-callout-pad-inline: calc(
 			var(--palta-callout-inset) + (var(--palta-control-sm) - var(--palta-icon-sm)) / 2
 		);
+		/* A plain table inside keeps its rows inside the content box. */
+		--palta-table-inset: var(--palta-space-3);
 
 		container: palta-callout / inline-size;
 		/*

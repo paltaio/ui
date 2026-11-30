@@ -198,9 +198,13 @@ export type { PagerMode } from './components/pager/types.js';
 export * as Table from './components/table/index.js';
 export type {
 	TableAlign,
+	TableColumnType,
 	TableDensity,
 	TableSort,
-	TableVariant
+	TableStackRole,
+	TableStickyHeader,
+	TableVariant,
+	TableWidth
 } from './components/table/types.js';
 export * as Tree from './components/tree/index.js';
 export type { TreeDensity } from './components/tree/types.js';

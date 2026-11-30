@@ -57,7 +57,10 @@
 		align-self: stretch;
 	}
 
+	/* A plain table inside keeps its rows inside the content box. */
 	.palta-message[data-variant='bubble'] > .palta-message-body {
+		--palta-table-inset: var(--palta-space-3);
+
 		max-inline-size: var(--palta-message-bubble-max, 80%);
 		padding-block: var(--palta-space-2);
 		padding-inline: var(--palta-space-3);

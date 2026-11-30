@@ -13,6 +13,8 @@
 		/* Where the header and footer lines start and end in the end cells of a row. */
 		--palta-table-line-from: 0px;
 		--palta-table-line-to: 0px;
+		/* A table in a cell starts from its cell, whatever inset is set around this one. */
+		--palta-table-inset: 0px;
 
 		inline-size: 100%;
 		border-collapse: separate;
@@ -27,6 +29,36 @@
 	}
 
 	/*
+	 * A plain table's text starts `--palta-table-inset` from its container's content edge, 0 unless
+	 * a parent sets it; the cell padding and the rows' tiles, fills and lines reach into the
+	 * parent's padding.
+	 */
+	.palta-table-container[data-variant='plain'] {
+		margin-inline: calc(var(--palta-table-inset, 0px) - var(--palta-space-3));
+	}
+
+	/* As wide as its content, up to the container, in the automatic table layout. */
+	.palta-table[data-width='content'] {
+		inline-size: auto;
+	}
+
+	/* A card as wide as its table: the container takes its width from the table it holds. */
+	.palta-table-container.palta-scroll-area[data-width='content'] {
+		contain: none;
+		inline-size: fit-content;
+		max-inline-size: 100%;
+	}
+
+	.palta-table-container.palta-scroll-area[data-width='content'][data-variant='plain'] {
+		max-inline-size: calc(100% - 2 * (var(--palta-table-inset, 0px) - var(--palta-space-3)));
+	}
+
+	/* Below 600px of frame, a `stack` table lays out its body rows as items. */
+	.palta-table-frame {
+		container: palta-table / inline-size;
+	}
+
+	/*
 	 * Row heights live on the container, so a class on the container can size it in rows.
 	 * `--palta-table-body-row-h` is the height of a body row for the current pointer type.
 	 */
@@ -37,6 +69,10 @@
 
 	.palta-table-container[data-compact] {
 		--palta-table-row-h: var(--palta-control-md);
+	}
+
+	.palta-table-container[data-two-line] {
+		--palta-table-row-h: 52px;
 	}
 
 	@media (pointer: coarse) {
@@ -95,10 +131,15 @@
 		display: block;
 	}
 
-	/* In the auto table layout a 1px width shrinks the column to its widest content. */
-	:is(.palta-table-head, .palta-table-cell):has(
-		> input.palta-checkbox:only-child,
-		> .palta-table-cell-content > input.palta-checkbox:only-child
+	/*
+	 * In the auto table layout a 1px width shrinks the column to its widest content: a lone
+	 * checkbox, or a lone details button.
+	 */
+	:is(.palta-table-head, .palta-table-cell):where(
+		:has(
+			> :is(input.palta-checkbox, .palta-table-expand):only-child,
+			> .palta-table-cell-content > :is(input.palta-checkbox, .palta-table-expand):only-child
+		)
 	) {
 		inline-size: 1px;
 	}
@@ -203,6 +244,52 @@
 	:is(.palta-table-head, .palta-table-cell)[data-align='end'] {
 		text-align: end;
 		font-variant-numeric: tabular-nums;
+	}
+
+	:is(.palta-table-head, .palta-table-cell):is(
+		[data-type='number'],
+		[data-type='time'],
+		[data-type='id']
+	) {
+		font-variant-numeric: tabular-nums;
+	}
+
+	:is(.palta-table-head, .palta-table-cell)[data-type='id'] {
+		font-family: var(--palta-font-mono);
+		font-size: var(--palta-text-mono);
+		line-height: var(--palta-leading-mono);
+	}
+
+	/* A block's least size raises the column's in the automatic table layout. */
+	.palta-table-head-floor {
+		display: block;
+		min-inline-size: var(--palta-table-head-floor);
+	}
+
+	/*
+	 * Wraps at word boundaries and stops at two lines; the cell around it stays on one line. The
+	 * margin keeps wrapped text off the rows above and below.
+	 */
+	.palta-table-cell-lines {
+		display: block;
+		max-block-size: 2lh;
+		margin-block: var(--palta-space-1);
+		overflow: hidden;
+		overflow-wrap: break-word;
+		white-space: normal;
+	}
+
+	@supports (-webkit-line-clamp: 2) {
+		.palta-table-cell-lines {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+		}
+	}
+
+	/* The label before a stacked cell's value. */
+	.palta-table-cell-label {
+		display: none;
 	}
 
 	:is(.palta-table-head, .palta-table-cell)[data-actions] {
@@ -493,7 +580,16 @@
 			)
 		),
 	.palta-table[data-variant='plain']
-		> .palta-table-body:has(
+		> .palta-table-body
+		> .palta-table-detail:has(
+			+ .palta-table-row:is(
+				[aria-selected='true'],
+				:has([aria-haspopup='menu'][aria-expanded='true']),
+				[data-context-menu-area][data-state='open']
+			)
+		),
+	.palta-table[data-variant='plain']
+		> .palta-table-body:last-of-type:has(
 			> .palta-table-row:last-child:is(
 					[aria-selected='true'],
 					:has([aria-haspopup='menu'][aria-expanded='true'])
@@ -512,7 +608,9 @@
 			~ .palta-table-body > .palta-table-row:first-child[data-context-menu-area][data-state='open']
 		)
 		> .palta-table-row,
-	.palta-table-body:has(> .palta-table-row:last-child[data-context-menu-area][data-state='open'])
+	.palta-table-body:last-of-type:has(
+			> .palta-table-row:last-child[data-context-menu-area][data-state='open']
+		)
 		~ .palta-table-footer
 		> .palta-table-row:first-child {
 		--palta-table-line: transparent;
@@ -526,7 +624,10 @@
 				:has(+ .palta-table-row:hover:not([data-entering]))
 			),
 		.palta-table[data-variant='plain']
-			> .palta-table-body:has(> .palta-table-row:last-child:hover:not([data-entering]))
+			> .palta-table-body
+			> .palta-table-detail:has(+ .palta-table-row:hover:not([data-entering])),
+		.palta-table[data-variant='plain']
+			> .palta-table-body:last-of-type:has(> .palta-table-row:last-child:hover:not([data-entering]))
 			~ .palta-table-footer
 			> .palta-table-row:first-child {
 			--palta-table-line: transparent;
@@ -541,16 +642,25 @@
 	.palta-table[data-sticky-header] > .palta-table-header > .palta-table-row > * {
 		position: sticky;
 		inset-block-start: 0;
-		z-index: 1;
+		z-index: 2;
 		background-color: var(--palta-table-surface, var(--palta-color-surface-canvas));
 	}
 
+	/* Bounded to the viewport under what the page keeps at its top, so the header sticks inside. */
+	.palta-table-container[data-sticky-header='viewport'] {
+		max-block-size: calc(100dvh - var(--palta-table-sticky-top, 0px));
+	}
+
 	/*
-	 * The fade at the top edge would cover the sticky header. Where the browser has scroll-driven
-	 * animations they would set the fade over this rule, so they are off here and every edge keeps
-	 * the plain fade, with its transition.
+	 * The fade at the top edge would cover the sticky header while the rows scroll under it. Where
+	 * the browser has scroll-driven animations they would set the fade over this rule, so they are
+	 * off here and every edge keeps the plain fade, with its transition. A container that does not
+	 * scroll its rows keeps the scroll-driven fades.
 	 */
-	.palta-table-container.palta-scroll-area[data-sticky-header][data-fade]
+	.palta-table-container.palta-scroll-area[data-sticky-header][data-fade]:is(
+			[data-overflow-y-start],
+			[data-overflow-y-end]
+		)
 		> .palta-scroll-area-viewport {
 		--palta-scroll-area-fade-y-start: 0px;
 
@@ -620,6 +730,56 @@
 		color: var(--palta-color-content-primary);
 	}
 
+	/*
+	 * A plain caption starts with the cells' text, with room above it for the focus ring of a
+	 * control in it, inside the scroll viewport.
+	 */
+	.palta-table[data-variant='plain'] > .palta-table-caption {
+		padding: calc(var(--palta-focus-width) + var(--palta-focus-offset)) var(--palta-space-3)
+			var(--palta-space-2);
+	}
+
+	/*
+	 * The focus ring of a small control in a compact row reaches past the row. A plain table keeps
+	 * room for it under its last row, and above its first row when no caption or header comes
+	 * first; a card keeps it in its padding, which the viewport reaches at the bottom.
+	 */
+	.palta-table-container[data-compact] {
+		--palta-table-ring-room: calc(
+			var(--palta-focus-width) + var(--palta-focus-offset) -
+				(var(--palta-control-md) - var(--palta-control-sm)) / 2
+		);
+	}
+
+	.palta-table-container[data-compact][data-variant='plain']
+		> .palta-scroll-area-viewport
+		> .palta-scroll-area-content {
+		padding-block-end: var(--palta-table-ring-room);
+	}
+
+	.palta-table-container[data-compact][data-variant='plain']:not(
+			:has(
+				> .palta-scroll-area-viewport
+					> .palta-scroll-area-content
+					> .palta-table
+					> :is(.palta-table-caption, .palta-table-header)
+			)
+		)
+		> .palta-scroll-area-viewport
+		> .palta-scroll-area-content {
+		padding-block-start: var(--palta-table-ring-room);
+	}
+
+	.palta-table-container[data-compact][data-variant='card'] > .palta-scroll-area-viewport {
+		margin-block-end: calc(-1 * var(--palta-space-1));
+	}
+
+	.palta-table-container[data-compact][data-variant='card']
+		> .palta-scroll-area-viewport
+		> .palta-scroll-area-content {
+		padding-block-end: var(--palta-space-1);
+	}
+
 	.palta-table-sort {
 		display: inline-flex;
 		align-items: center;
@@ -641,7 +801,8 @@
 	}
 
 	/* At the end edge the indicator goes first, so the label lines up with the numbers below. */
-	.palta-table-head[data-align='end'] > .palta-table-sort {
+	.palta-table-head[data-align='end']
+		> :is(.palta-table-sort, .palta-table-head-floor > .palta-table-sort) {
 		flex-direction: row-reverse;
 	}
 
@@ -659,7 +820,10 @@
 	/* An unsorted column shows its indicator on hover and focus, and always without hover. */
 	@media (hover: hover) {
 		.palta-table-head:not([aria-sort='ascending'], [aria-sort='descending'])
-			> .palta-table-sort:not(:hover, :focus-visible)
+			> :is(.palta-table-sort, .palta-table-head-floor > .palta-table-sort):not(
+				:hover,
+				:focus-visible
+			)
 			> .palta-icon {
 			opacity: 0;
 		}
@@ -689,7 +853,7 @@
 			> .palta-table-row:not(:hover:not([data-entering]), :has(:focus-visible))
 			> .palta-table-cell[data-actions]:not(:has(:focus, [aria-expanded='true']))
 			> * {
-			opacity: 0;
+			opacity: var(--palta-table-actions-rest, 0);
 		}
 	}
 
@@ -711,6 +875,476 @@
 	/* The cell already has the block padding of an EmptyState. */
 	.palta-table-empty-cell .palta-table-empty-content > .palta-empty-state {
 		padding-block: 0;
+	}
+
+	/*
+	 * A detail row: one cell across every column, holding the panel that grows and shrinks. The
+	 * padding sits inside the panel, so the row is 0px tall when the panel is. Its content's width
+	 * comes from the table, so wide content never widens the columns.
+	 */
+	.palta-table-detail-cell {
+		position: relative;
+		padding: 0;
+		border: 0;
+		text-align: start;
+		white-space: normal;
+	}
+
+	.palta-table-detail-content {
+		padding-block: var(--palta-space-2);
+		padding-inline: var(--palta-space-3);
+		contain: inline-size;
+	}
+
+	/* Points to the end edge while the detail is closed and down while it is open. */
+	.palta-table-expand > .palta-icon {
+		rotate: -90deg;
+		transition: rotate var(--palta-duration-quick) var(--palta-ease-standard);
+	}
+
+	.palta-table-expand:dir(rtl) > .palta-icon {
+		rotate: 90deg;
+	}
+
+	.palta-table-expand[aria-expanded='true'] > .palta-icon {
+		rotate: 0deg;
+	}
+
+	/* With an open detail, the line under the row is drawn under the detail. */
+	.palta-table[data-variant='plain']
+		> .palta-table-body
+		> .palta-table-row:has(+ .palta-table-detail) {
+		--palta-table-line: transparent;
+	}
+
+	.palta-table[data-variant='plain']
+		> .palta-table-body
+		> .palta-table-detail:not(:last-child)
+		> .palta-table-detail-cell::before {
+		content: '';
+		position: absolute;
+		inset-inline: var(--palta-space-3);
+		inset-block-end: 0;
+		block-size: 1px;
+		background-color: var(--palta-table-line);
+		pointer-events: none;
+	}
+
+	/*
+	 * A group's header row: the label and the count in the header text, on the fill of the surface
+	 * under the table. A group after another starts a step lower.
+	 */
+	.palta-table-group-header {
+		block-size: var(--palta-control-md);
+	}
+
+	.palta-table-group + .palta-table-group > .palta-table-group-header {
+		block-size: calc(var(--palta-control-md) + var(--palta-space-2));
+	}
+
+	.palta-table-group-cell {
+		padding-block: 0;
+		padding-inline: var(--palta-space-3);
+		overflow: hidden;
+		background-color: var(--palta-table-surface, var(--palta-color-surface-canvas));
+		color: var(--palta-color-content-secondary);
+		font-size: var(--palta-text-caption);
+		font-weight: var(--palta-weight-medium);
+		line-height: var(--palta-leading-caption);
+		text-align: start;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		vertical-align: middle;
+	}
+
+	.palta-table-group + .palta-table-group > .palta-table-group-header > .palta-table-group-cell {
+		padding-block-start: var(--palta-space-2);
+	}
+
+	.palta-table-group-count {
+		margin-inline-start: var(--palta-space-2);
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-table-group-label {
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	/*
+	 * While the table's header sticks, a group's header sticks under it, under the header's layer
+	 * and over the rows. Each later one sits at the same offset and paints over the one before.
+	 */
+	.palta-table[data-sticky-header]
+		> .palta-table-group
+		> .palta-table-group-header
+		> .palta-table-group-cell {
+		position: sticky;
+		inset-block-start: var(--palta-control-md);
+		z-index: 1;
+	}
+
+	/*
+	 * The stacked layout of a `stack` table, below 600px of its frame. The row groups are blocks,
+	 * each body row a flex line and every other row a grid box, so no row is a table row. A cell
+	 * with no role and no place is visually hidden, positioned against its row, and stays in the
+	 * accessibility tree.
+	 */
+	@container palta-table (inline-size < 600px) {
+		.palta-table-container.palta-scroll-area[data-stack] {
+			inline-size: auto;
+		}
+
+		.palta-table[data-stack] {
+			display: block;
+			inline-size: 100%;
+			contain: inline-size;
+		}
+
+		.palta-table[data-stack] > .palta-table-caption,
+		.palta-table[data-stack] > :is(.palta-table-header, .palta-table-body, .palta-table-footer) {
+			display: block;
+		}
+
+		.palta-table[data-stack]
+			> :is(.palta-table-header, .palta-table-body, .palta-table-footer)
+			> tr {
+			position: relative;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		/*
+		 * A body row is a wrapping flex line. The first line holds the lone checkbox, the title, the
+		 * actions and the details button; a full-width break of no height ends it. The state and the
+		 * first two facts follow and wrap, so one that does not fit moves to the next line; each
+		 * line, and any later fact, takes a line of its own. A value is cut only when it is wider
+		 * than the item.
+		 */
+		.palta-table[data-stack] > .palta-table-body > .palta-table-row {
+			--palta-table-actions-rest: 1;
+			--palta-table-item-gap: var(--palta-space-1);
+
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--palta-table-item-gap) var(--palta-space-3);
+			block-size: auto;
+			min-block-size: var(--palta-row-h);
+			padding-block: var(--palta-space-2);
+			padding-inline: var(--palta-space-3);
+			border-radius: var(--palta-radius-md);
+		}
+
+		.palta-table[data-stack] > .palta-table-body > .palta-table-row::before {
+			content: '';
+			flex-basis: 100%;
+			order: 5;
+			block-size: 0;
+			margin-block-end: calc(-1 * var(--palta-table-item-gap));
+		}
+
+		.palta-table[data-stack] > .palta-table-body > .palta-table-row > .palta-table-cell {
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-start: 0;
+			inline-size: 1px;
+			block-size: 1px;
+			padding: 0;
+			clip-path: inset(50%);
+			border-radius: 0;
+			background-color: transparent;
+			box-shadow: none;
+			text-align: start;
+		}
+
+		.palta-table[data-stack] > .palta-table-body > .palta-table-row > .palta-table-cell::before,
+		.palta-table[data-stack] > .palta-table-body > .palta-table-row > .palta-table-cell::after {
+			content: none;
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row
+			> .palta-table-cell:where(
+				[data-stack],
+				[data-actions],
+				:has(
+					> :is(input.palta-checkbox, .palta-table-expand):only-child,
+					> .palta-table-cell-content > :is(input.palta-checkbox, .palta-table-expand):only-child
+				)
+			) {
+			position: static;
+			flex: 0 1 auto;
+			order: 6;
+			inline-size: auto;
+			min-inline-size: 0;
+			max-inline-size: 100%;
+			block-size: auto;
+			clip-path: none;
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row
+			> .palta-table-cell:has(
+				> input.palta-checkbox:only-child,
+				> .palta-table-cell-content > input.palta-checkbox:only-child
+			) {
+			flex: none;
+			order: 1;
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row
+			> .palta-table-cell[data-stack='title'] {
+			flex: 1 1 0;
+			order: 2;
+			max-block-size: 2lh;
+			overflow-wrap: break-word;
+			white-space: normal;
+		}
+
+		@supports (-webkit-line-clamp: 2) {
+			.palta-table[data-stack]
+				> .palta-table-body
+				> .palta-table-row
+				> .palta-table-cell[data-stack='title'] {
+				display: -webkit-box;
+				-webkit-box-orient: vertical;
+				-webkit-line-clamp: 2;
+			}
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row
+			> .palta-table-cell[data-actions] {
+			flex: none;
+			order: 3;
+			text-align: end;
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row
+			> .palta-table-cell:has(
+				> .palta-table-expand:only-child,
+				> .palta-table-cell-content > .palta-table-expand:only-child
+			) {
+			flex: none;
+			order: 4;
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row
+			> .palta-table-cell:is(
+				[data-stack='line'],
+				[data-stack='fact'] ~ [data-stack='fact'] ~ [data-stack='fact']
+			) {
+			flex-basis: 100%;
+			order: 7;
+		}
+
+		.palta-table[data-stack] .palta-table-cell-label {
+			display: inline;
+			margin-inline-end: var(--palta-space-1);
+			color: var(--palta-color-content-tertiary);
+			font-size: var(--palta-text-caption);
+		}
+
+		/* The row box draws the tile; the cells draw no fill, corner, line or ring. */
+		@media (hover: hover) {
+			.palta-table[data-stack]
+				> .palta-table-body
+				> .palta-table-row:where(:hover:not([data-entering])) {
+				background-color: var(--palta-color-state-hover);
+			}
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row:where(
+				:has([aria-haspopup='menu'][aria-expanded='true']),
+				[data-context-menu-area][data-state='open']
+			) {
+			background-color: var(--palta-color-state-hover);
+		}
+
+		.palta-table[data-stack] > .palta-table-body > .palta-table-row[aria-selected='true'] {
+			background-color: var(--palta-color-state-selected);
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-state='open']) {
+			box-shadow:
+				var(--palta-table-tile-top),
+				var(--palta-table-tile-bottom),
+				inset var(--palta-table-start-x) 0 0 var(--palta-table-ring),
+				inset calc(-1 * var(--palta-table-start-x)) 0 0 var(--palta-table-ring);
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row[aria-selected='true']
+			+ .palta-table-row[aria-selected='true'] {
+			border-start-start-radius: 0;
+			border-start-end-radius: 0;
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row[aria-selected='true']:has(+ .palta-table-row[aria-selected='true']) {
+			border-end-start-radius: 0;
+			border-end-end-radius: 0;
+		}
+
+		/* Plain draws a line between items, inset as the header line is; it takes no space. */
+		.palta-table[data-stack][data-variant='plain']
+			> .palta-table-body
+			> .palta-table-row:not(:last-child)::after {
+			content: '';
+			position: absolute;
+			inset-inline: var(--palta-space-3);
+			inset-block-end: 0;
+			block-size: 1px;
+			background-color: var(--palta-table-line);
+			pointer-events: none;
+		}
+
+		/*
+		 * The header is one line of the heads that hold a sort button or a checkbox; the others are
+		 * hidden from view and keep their columns' names. Controls wider than the table scroll
+		 * sideways inside the line.
+		 */
+		.palta-table[data-stack] > .palta-table-header > .palta-table-row {
+			display: flex;
+			align-items: center;
+			gap: var(--palta-space-3);
+			block-size: var(--palta-control-md);
+			padding-inline: var(--palta-space-3);
+			overflow: auto hidden;
+			background: linear-gradient(var(--palta-table-line), var(--palta-table-line)) center bottom /
+				calc(100% - 2 * var(--palta-space-3)) 1px no-repeat;
+			scrollbar-width: none;
+		}
+
+		.palta-table[data-stack] > .palta-table-header > .palta-table-row > .palta-table-head {
+			position: static;
+			flex: none;
+			inline-size: auto;
+			padding: 0;
+			border: 0;
+			background: none;
+			overflow: visible;
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-header
+			> .palta-table-row
+			> .palta-table-head:not(:has(.palta-table-sort, input.palta-checkbox)) {
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-start: 0;
+			inline-size: 1px;
+			block-size: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		/* With no control to show, the header row is hidden from view and keeps its heads. */
+		.palta-table[data-stack]
+			> .palta-table-header
+			> .palta-table-row:not(:has(.palta-table-sort, input.palta-checkbox)) {
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			padding: 0;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		.palta-table[data-stack] .palta-table-head-floor {
+			min-inline-size: 0;
+		}
+
+		.palta-table[data-stack][data-sticky-header] > .palta-table-header {
+			position: sticky;
+			inset-block-start: 0;
+			z-index: 2;
+			background-color: var(--palta-table-surface, var(--palta-color-surface-canvas));
+		}
+
+		/* A group's header sticks as its row, inside its group, so it leaves with the last item. */
+		.palta-table[data-stack]
+			> .palta-table-group
+			> .palta-table-group-header
+			> .palta-table-group-cell {
+			position: static;
+			display: flex;
+			align-items: center;
+		}
+
+		.palta-table[data-stack][data-sticky-header] > .palta-table-group > .palta-table-group-header {
+			position: sticky;
+			inset-block-start: var(--palta-control-md);
+			z-index: 1;
+		}
+
+		/*
+		 * A stacked row is as tall as its content, and a grow to an automatic height does not
+		 * interpolate, so a row created with `enter` shows at its full height while its cells fade
+		 * in; its own empty animation lasts as long as the fade, so the mark clears when the fade
+		 * ends. Where the browser can animate to an automatic height, it grows from none.
+		 */
+		.palta-table[data-stack] > .palta-table-body > .palta-table-row[data-entering] {
+			animation: palta-enter-still max(var(--palta-duration-quick), 1ms);
+		}
+
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row[data-entering]
+			> .palta-table-cell
+			> .palta-table-cell-content {
+			max-block-size: none;
+			animation: none;
+		}
+
+		@supports (interpolate-size: allow-keywords) {
+			@media (prefers-reduced-motion: no-preference) {
+				.palta-table[data-stack]
+					> .palta-table-body
+					> .palta-table-row[data-entering]:not([data-rm] *) {
+					interpolate-size: allow-keywords;
+					overflow: clip;
+					animation: palta-table-item-grow max(var(--palta-duration-panel), 1ms)
+						var(--palta-ease-standard);
+				}
+			}
+		}
+
+		/* Under a header row hidden from view, a group's header sticks at the top. */
+		.palta-table[data-stack][data-sticky-header]
+			> .palta-table-header:not(:has(.palta-table-sort, input.palta-checkbox))
+			~ .palta-table-group
+			> .palta-table-group-header {
+			inset-block-start: 0;
+		}
+	}
+
+	@keyframes palta-table-item-grow {
+		from {
+			block-size: 0;
+			min-block-size: 0;
+			padding-block: 0;
+			row-gap: 0;
+		}
 	}
 
 	/*
@@ -914,6 +1548,65 @@
 			> :nth-child(n) {
 			padding-block-end: 1px;
 			border-block-end-style: none;
+		}
+
+		.palta-table-group-cell {
+			border-block-end: 1px solid CanvasText;
+		}
+
+		/*
+		 * Stacked, the row box takes what the cells take in the wide layout: a selected item is
+		 * Highlight with a 1px edge, and plain's lines between items are CanvasText. In a run of
+		 * selected items each edge reaches 1px past the item's end onto the next one's, so the run
+		 * has one 1px edge between items and around it.
+		 */
+		@container palta-table (inline-size < 600px) {
+			.palta-table[data-stack] > .palta-table-body > .palta-table-row > .palta-table-cell {
+				border: 0;
+			}
+
+			.palta-table[data-stack] > .palta-table-body > .palta-table-row[aria-selected='true'] {
+				forced-color-adjust: none;
+				background-color: Highlight;
+				color: HighlightText;
+			}
+
+			.palta-table[data-stack][data-variant='plain']
+				> .palta-table-body
+				> .palta-table-row:not(:last-child)::after {
+				inset-inline: 0;
+				block-size: 0;
+				border-block-end: 1px solid CanvasText;
+				background: none;
+			}
+
+			/* The line above a selected item is its edge. */
+			.palta-table[data-stack][data-variant='plain']
+				> .palta-table-body
+				> .palta-table-row:has(+ .palta-table-row[aria-selected='true'])::after {
+				border-block-end-width: 0;
+			}
+
+			.palta-table[data-stack]
+				> .palta-table-body
+				> .palta-table-row[aria-selected='true']:nth-child(n)::after {
+				content: '';
+				position: absolute;
+				inset: 0;
+				block-size: auto;
+				border: 1px solid CanvasText;
+				border-radius: inherit;
+				background: none;
+				pointer-events: none;
+			}
+
+			.palta-table[data-stack]
+				> .palta-table-body
+				> .palta-table-row[aria-selected='true']:has(
+					+ .palta-table-row[aria-selected='true']
+				):nth-child(n)::after {
+				inset-block-end: -1px;
+			}
 		}
 	}
 }

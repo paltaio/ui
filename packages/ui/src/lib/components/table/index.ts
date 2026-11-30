@@ -7,3 +7,5 @@ export { default as Row } from './TableRow.svelte';
 export { default as Head } from './TableHead.svelte';
 export { default as Cell } from './TableCell.svelte';
 export { default as Empty } from './TableEmpty.svelte';
+export { default as Expand } from './TableExpand.svelte';
+export { default as Group } from './TableGroup.svelte';

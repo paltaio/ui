@@ -37,7 +37,8 @@
 		rows?: number;
 		density?: TableDensity;
 		variant?: TableVariant;
-		stickyHeader?: boolean;
+		/** `null` leaves `stickyHeader` unset, so the table takes its default. */
+		stickyHeader?: boolean | null;
 		sorts?: Partial<Record<Column, TableSort>>;
 		onSort?: (column: Column) => void;
 		/** Names of the hosts selected at the start. */
@@ -116,7 +117,7 @@
 		id="hosts"
 		{density}
 		{variant}
-		{stickyHeader}
+		stickyHeader={stickyHeader ?? undefined}
 		containerClass={bounded ? 'bounded' : undefined}
 	>
 		<Table.Caption>Hosts</Table.Caption>

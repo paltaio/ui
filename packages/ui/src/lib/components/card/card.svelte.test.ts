@@ -12,6 +12,7 @@ import {
 	settle,
 	wrapsPretty
 } from '../style.test.utils.js';
+import { textStart } from '../table/table.test.utils.js';
 import CardHarness, { type Row } from './CardHarness.test.svelte';
 
 const element = (id: string) => page.getByTestId(id).element() as HTMLElement;
@@ -29,9 +30,11 @@ const fill = (node: Element) => getComputedStyle(node).backgroundColor;
 const middle = (box: DOMRect) => box.top + box.height / 2;
 const center = (box: DOMRect) => [box.left + box.width / 2, box.top + box.height / 2] as const;
 const daemons = () => page.getByRole('link', { name: /^Daemons/ });
+const webhooks = () => page.getByRole('table', { name: 'Webhooks' }).element() as HTMLElement;
 /** The variant of the "Webhooks" table. */
-const tableVariant = () =>
-	(page.getByRole('table', { name: 'Webhooks' }).element() as HTMLElement).dataset.variant;
+const tableVariant = () => webhooks().dataset.variant;
+/** Whether the "Webhooks" table's header sticks: `''` when it does, else null. */
+const tableSticky = () => webhooks().getAttribute('data-sticky-header');
 
 const daemonsRow: Row = {
 	id: 'daemons',
@@ -625,13 +628,30 @@ test('in a flat card a list section puts its rows text on the heading start, 24p
 	);
 });
 
-test('a table without a variant in a flat card is plain, and plain in a dialog around the card', async () => {
+test('a table without a variant in a flat card is plain, its text on the card title, and plain in a dialog around the card', async () => {
 	const flat = await render(CardHarness, { view: 'table', variant: 'flat' });
 	expect(tableVariant()).toBe('plain');
+	near(
+		textStart(page.getByRole('cell', { name: 'Build finished' }).element()),
+		textStart(page.getByRole('heading', { name: 'Webhooks' }).element()),
+		'the cell text on the title',
+		0.5
+	);
 	await flat.unmount();
 
 	await render(CardHarness, { view: 'table', variant: 'flat', inDialog: true });
 	await expect.poll(tableVariant).toBe('plain');
+});
+
+test('a table follows its card when the variant changes after mount: its header sticks on a surface, not on flat', async () => {
+	const { rerender } = await render(CardHarness, { view: 'table', variant: 'surface' });
+	expect(tableSticky()).toBe('');
+
+	await rerender({ view: 'table', variant: 'flat' });
+	await expect.poll(tableSticky).toBeNull();
+
+	await rerender({ view: 'table', variant: 'surface' });
+	await expect.poll(tableSticky).toBe('');
 });
 
 test('the title, the description and the title and description of every row kind take text-wrap pretty, or balance where pretty is missing', async () => {

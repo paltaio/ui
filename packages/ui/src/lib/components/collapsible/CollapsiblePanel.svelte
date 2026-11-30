@@ -1,7 +1,6 @@
 <!--
 @component
 The part of a collapsible that opens and closes with `open`, animating its height.
-`Collapsible.Content` renders it for its `Collapsible.Root`; Tree renders it for each branch.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
@@ -26,6 +25,10 @@ The part of a collapsible that opens and closes with `open`, animating its heigh
 		easing?: string;
 		/** Fades the content in and out as its height animates. */
 		fade?: boolean;
+		/** Read when the panel is created: content open from the start grows from no height. */
+		appear?: boolean;
+		/** Called when a close ends and the content hides. */
+		onClosed?: () => void;
 		class?: ClassValue;
 		children?: Snippet;
 		ref?: HTMLDivElement | null;
@@ -39,6 +42,8 @@ The part of a collapsible that opens and closes with `open`, animating its heigh
 		duration,
 		easing,
 		fade = false,
+		appear = false,
+		onClosed,
 		class: className,
 		children,
 		ref = $bindable(null),
@@ -48,10 +53,10 @@ The part of a collapsible that opens and closes with `open`, animating its heigh
 	/** Set from a close until it ends, while the closed content still shows. */
 	let closing = $state(false);
 	/**
-	 * Set while the content is open and done opening: open on the first render, opened by page
-	 * search, or at the end of an open. A close clears it.
+	 * Set while the content is open and done opening: open on the first render without `appear`,
+	 * opened by page search, or at the end of an open. A close clears it.
 	 */
-	let settled = $state(untrack(() => open));
+	let settled = $state(untrack(() => open && !appear));
 	/** Set while the height transition runs. */
 	let animating = $state(false);
 
@@ -73,7 +78,10 @@ The part of a collapsible that opens and closes with `open`, animating its heigh
 	function end() {
 		animating = false;
 		if (open) settled = true;
-		else closing = false;
+		else {
+			closing = false;
+			onClosed?.();
+		}
 	}
 
 	const phases = ['palta-collapsible-open', 'palta-collapsible-close'];

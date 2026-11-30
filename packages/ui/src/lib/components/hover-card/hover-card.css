@@ -2,9 +2,14 @@
 
 /* The panel, its animation, and reduced motion come from overlay/list.css. */
 @layer palta.components {
+	/*
+	 * A plain table inside keeps its rows inside the content box, with a sticky header in the hover
+	 * card's fill.
+	 */
 	.palta-hover-card-content {
 		--palta-hover-card-width: calc(var(--palta-space-8) * 8);
 		--palta-table-surface: var(--palta-color-surface-overlay);
+		--palta-table-inset: var(--palta-space-3);
 
 		inline-size: max-content;
 		max-inline-size: min(

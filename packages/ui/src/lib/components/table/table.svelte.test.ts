@@ -24,19 +24,11 @@ import TableHarness, { long } from './TableHarness.test.svelte';
 import TableLinksHarness from './TableLinksHarness.test.svelte';
 import TableSelectedHarness from './TableSelectedHarness.test.svelte';
 import TableSurface from './TableSurface.test.svelte';
+import { bodyRowHeight, containerOf, layers, transparent, viewportOf } from './table.test.utils.js';
 
 const table = () => page.getByRole('table', { name: 'Hosts' });
-const containerOf = (node: Element) => {
-	const found = node.closest<HTMLElement>('.palta-table-container');
-	if (!found) throw new Error('scroll container not rendered');
-	return found;
-};
 const container = () => containerOf(table().element());
-const viewport = () => {
-	const node = container().querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
-	if (!node) throw new Error('viewport not rendered');
-	return node;
-};
+const viewport = () => viewportOf(table().element());
 const header = (name: string) => page.getByRole('columnheader', { name, exact: true });
 const sortButton = (name: string) => header(name).getByRole('button');
 const row = (name: string) => page.getByTestId(name);
@@ -44,7 +36,6 @@ const color = (value: string) => resolve(value, table().element());
 const px = (value: string) => Number.parseFloat(computed('block-size', value, table().element()));
 const firstCell = (name: string) => (row(name).element() as HTMLTableRowElement).cells[0];
 const fill = (name: string) => getComputedStyle(firstCell(name)).backgroundColor;
-const transparent = 'rgba(0, 0, 0, 0)';
 const padding = (style: CSSStyleDeclaration) => [
 	style.paddingTop,
 	style.paddingRight,
@@ -369,11 +360,12 @@ test('on a coarse pointer, comfortable and compact rows are at least --palta-row
 	expect(rect(row('host-01').element()).height).toBeGreaterThanOrEqual(floor);
 });
 
-test('a table wider than its container scrolls inside it, not the page, and fades the far edge', async () => {
-	await render(TableHarness, { width: 'calc(var(--palta-space-12) * 5)' });
+test('a table wider than its container scrolls inside it, not the page, and fades the far edge, as deep as the content past the edge where scroll-driven animations exist', async () => {
+	await render(TableHarness, { width: 'calc(var(--palta-space-12) * 5)', stickyHeader: null });
 	const view = viewport();
 	const frame = page.getByTestId('frame').element();
 
+	expect(container().dataset.stickyHeader, 'a card table sticks by default').toBe('');
 	expect(view.scrollWidth).toBeGreaterThan(view.clientWidth);
 	expect(rect(container()).width).toBe(frame.clientWidth - 32);
 	expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth);
@@ -384,6 +376,15 @@ test('a table wider than its container scrolls inside it, not the page, and fade
 	view.scrollLeft = view.scrollWidth;
 	await expect.poll(() => container().hasAttribute('data-overflow-x-start')).toBe(true);
 	expect(container().hasAttribute('data-overflow-x-end')).toBe(false);
+
+	if (!CSS.supports('animation-timeline: scroll()')) return;
+	const size = Number.parseFloat(
+		getComputedStyle(container()).getPropertyValue('--palta-scroll-area-fade')
+	);
+	const start = () =>
+		Number.parseFloat(getComputedStyle(view).getPropertyValue('--palta-scroll-area-fade-x-start'));
+	view.scrollLeft = Math.round(size / 2);
+	await expect.poll(() => Math.abs(start() - Math.round(size / 2))).toBeLessThanOrEqual(1);
 });
 
 test('long text ends in an ellipsis at the max width set on the cell', async () => {
@@ -487,12 +488,9 @@ test('a selected row draws the subtle edge at both ends', async () => {
 	] as const) {
 		const subtle = resolve('var(--palta-color-border-subtle)', cell);
 		// The edge at the row's end is the subtle layer offset along the inline axis.
-		const side = getComputedStyle(cell, '::after')
-			.boxShadow.split(/,(?![^(]*\))/)
-			.map((layer) => layer.trim())
-			.filter(
-				(layer) => layer.startsWith(subtle) && !layer.slice(subtle.length).startsWith(' 0px')
-			);
+		const side = layers(getComputedStyle(cell, '::after').boxShadow).filter(
+			(layer) => layer.startsWith(subtle) && !layer.slice(subtle.length).startsWith(' 0px')
+		);
 		expect(side, end).toHaveLength(1);
 	}
 });
@@ -521,9 +519,6 @@ test('a full example has no axe violations in every theme and both variants', as
 	const full = { selected: ['host-02'], onSort: () => {}, sorts: { name: 'ascending' as const } };
 	await expectNoAxe(TableHarness, [full, { ...full, variant: 'plain' }, { rows: 0 }]);
 });
-
-/** The layers of a computed `box-shadow`. */
-const layers = (shadow: string) => shadow.split(/,(?![^(]*\))/).map((layer) => layer.trim());
 
 /** One inset shadow layer as the cell computes it. */
 const inset = (offsets: string, color: string, cell: Element) =>
@@ -579,34 +574,25 @@ test('no line doubles the edge of an open context menu row: body lines, a select
 	expect(getComputedStyle(foot).borderTopColor, 'footer line').toBe(transparent);
 });
 
-/** The height `--palta-table-body-row-h` gives a box inside the scroll container. */
-function bodyRowHeight() {
-	const probe = document.createElement('div');
-	probe.style.position = 'absolute';
-	probe.style.blockSize = 'var(--palta-table-body-row-h)';
-	container().append(probe);
-	const height = rect(probe).height;
-	probe.remove();
-	return height;
-}
-
 test('the scroll container declares the body row height: 36px, --palta-control-md when compact, and the coarse pointer height', async (context) => {
 	onTestFinished(async () => {
 		await commands.emulateTouch(false);
 	});
 	const { rerender } = await render(TableHarness);
-	expect(bodyRowHeight()).toBe(36);
+	expect(bodyRowHeight(table().element())).toBe(36);
 
 	await rerender({ density: 'compact' });
-	expect(bodyRowHeight()).toBe(px('var(--palta-control-md)'));
+	expect(bodyRowHeight(table().element())).toBe(px('var(--palta-control-md)'));
 
 	if (!(await commands.emulateTouch(true)))
 		context.skip('the engine cannot emulate a touch screen');
 	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
 	for (const density of ['comfortable', 'compact'] as const) {
 		await rerender({ density });
-		expect(bodyRowHeight(), density).toBe(rect(row('host-01').element()).height);
-		expect(bodyRowHeight(), density).toBeGreaterThanOrEqual(px('var(--palta-row-h)'));
+		expect(bodyRowHeight(table().element()), density).toBe(rect(row('host-01').element()).height);
+		expect(bodyRowHeight(table().element()), density).toBeGreaterThanOrEqual(
+			px('var(--palta-row-h)')
+		);
 	}
 });
 
