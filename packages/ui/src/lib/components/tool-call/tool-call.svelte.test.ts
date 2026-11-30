@@ -335,6 +335,33 @@ test('a section without code renders its children', async () => {
 	expect(slot('tool-call-output').querySelector('[data-slot="code-block"]')).toBeNull();
 });
 
+test('the input and output code blocks keep their fill and draw no ring inside the call', async () => {
+	await render(ToolCallHarness, { input: '{"path": "src/app.ts"}', output: 'export default {}' });
+	await trigger().click();
+
+	for (const name of ['input', 'output'] as const) {
+		const block = slot(`tool-call-${name}`).querySelector('[data-slot="code-block"]');
+		if (!block) throw new Error(`the ${name} has no code block`);
+		const { boxShadow, backgroundColor } = getComputedStyle(block);
+		expect(boxShadow, `${name} ring`).toBe('none');
+		expect(backgroundColor, `${name} fill`).toBe(
+			computed('background-color', 'var(--palta-color-surface-base)', block)
+		);
+	}
+});
+
+test('in forced colors the input and output code blocks draw no outline inside the call', async (context) => {
+	await forcedColors(context);
+	await render(ToolCallHarness, { input: '{"path": "src/app.ts"}', output: 'export default {}' });
+	await trigger().click();
+
+	for (const name of ['input', 'output'] as const) {
+		const block = slot(`tool-call-${name}`).querySelector('[data-slot="code-block"]');
+		if (!block) throw new Error(`the ${name} has no code block`);
+		expect(getComputedStyle(block).outlineStyle, name).toBe('none');
+	}
+});
+
 test('lines are counted from the string: CRLF is one break, and a break at the end starts no line', async () => {
 	const { rerender } = await render(ToolCallHarness, { output: 'a', outputLines: 1 });
 	await trigger().click();

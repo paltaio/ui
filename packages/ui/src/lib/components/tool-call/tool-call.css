@@ -199,6 +199,17 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
+	/* A well inside the call's ring: the fill stays, the ring goes, in forced colors too. */
+	.palta-tool-call-section > .palta-code-block {
+		box-shadow: none;
+	}
+
+	@media (forced-colors: active) {
+		.palta-tool-call-section > .palta-code-block {
+			outline: none;
+		}
+	}
+
 	/* One height with or without the show-all button, so the button's arrival moves nothing. */
 	.palta-tool-call-section-header {
 		display: flex;

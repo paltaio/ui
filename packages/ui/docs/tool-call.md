@@ -197,4 +197,4 @@ In forced colors the call has a `CanvasText` edge and a hovered trigger a `Highl
 - The denied call's line: `data-slot="tool-call-denial"`.
 - With the field, the reason form takes the width beside Approve; while the actions are narrower than 30rem, Approve, the field, then the form's buttons take a line each.
 - The row is `--palta-control-sm` tall, and at least 44px under a coarse pointer, where actions, the reason field's buttons and box, and the show-all button also take taps 44px tall. The status icon takes the status color of its status. The chevron turns over `--palta-duration-panel`.
-- The root has no surface of its own, only a 1px `--palta-color-border-subtle` ring inside its box and `--palta-radius-md`.
+- The root has no surface of its own, only a 1px `--palta-color-border-subtle` ring inside its box and `--palta-radius-md`. The `CodeBlock` of a section keeps its fill and draws no ring or edge of its own, also in forced colors.
