@@ -177,7 +177,7 @@ Without `duration` and `easing` the list opens over `--palta-duration-menu` with
 | `children` | `Snippet`        |         | The row. Without it the row shows `label`                                                      |
 | `ref`      | `HTMLDivElement` |         | Bindable                                                                                       |
 
-Renders a `<div role="option">` with `aria-selected`, and a check at the end while selected. Every row keeps room for the check, so labels and details line up. The detail is in the tertiary color with tabular digits, and is part of the name of the option but not of its `label`.
+Renders a `<div role="option">` with `aria-selected`, and a check at the end while selected. Every row keeps room for the check, so labels and details line up. The check ends as far from the end of the row as the label starts from its start. The detail is in the tertiary color with tabular digits, and is part of the name of the option but not of its `label`.
 
 ## Select.Group, Select.Label, and Select.Separator
 

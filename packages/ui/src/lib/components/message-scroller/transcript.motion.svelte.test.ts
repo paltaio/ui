@@ -1,12 +1,11 @@
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { frames } from '../shared.test.utils.js';
-import { computed, finish, opacity, seek } from '../style.test.utils.js';
+import { computed, finish, opacity, px, seek } from '../style.test.utils.js';
 import TranscriptHarness from './TranscriptHarness.test.svelte';
 import { arrivals, inside, row } from './transcript.test.utils.js';
 
-/** A length or a time token in pixels or milliseconds, as the page computes it. */
-const px = (token: string) => parseFloat(computed('margin-top', `var(${token})`));
+/** A time token in milliseconds, as the page computes it. */
 const ms = (token: string) => parseFloat(computed('transition-duration', `var(${token})`)) * 1000;
 
 const height = (element: Element) => element.getBoundingClientRect().height;

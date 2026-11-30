@@ -43,6 +43,9 @@ export function computed(property: string, value: string, within?: Element) {
 /** A color as the element computes it, so it compares equal to colors read from computed styles. */
 export const resolve = (color: string, within: Element) => computed('color', color, within);
 
+/** A length token in pixels, as the page computes it. */
+export const px = (token: string) => Number.parseFloat(computed('margin-top', `var(${token})`));
+
 export const rect = (element: Element) => element.getBoundingClientRect();
 
 /** Whether two boxes share more than half a pixel along both axes. */

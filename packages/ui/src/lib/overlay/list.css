@@ -234,12 +234,16 @@
 	}
 
 	.palta-list-option {
-		padding-inline: var(--palta-space-2) var(--palta-space-1);
+		padding-inline: var(--palta-space-2);
 	}
 
 	/* The labels in the list start where the text of a medium control does. */
 	.palta-listbox[data-size='md'] :is(.palta-list-item, .palta-list-label) {
 		padding-inline-start: var(--palta-space-3);
+	}
+
+	.palta-listbox[data-size='md'] .palta-list-option {
+		padding-inline-end: var(--palta-space-3);
 	}
 
 	.palta-list-option-detail {

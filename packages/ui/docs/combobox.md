@@ -278,7 +278,7 @@ Without `duration` and `easing` the list opens over `--palta-duration-menu` with
 | `children` | `Snippet`        |         | The row. Without it the row shows `label`                                                                                      |
 | `ref`      | `HTMLDivElement` |         | Bindable                                                                                                                       |
 
-Renders a `<div role="option">` with `aria-selected`, and a check at the end while selected, or with `multiple` while its value is picked. Rows look like those of `Select`: every row keeps room for the check, so labels and details line up, and the detail is in the tertiary color with tabular digits. The detail is part of the name of the option but not of its `label`, so the filter does not match it. An item the filter leaves out stays in the DOM with `hidden`.
+Renders a `<div role="option">` with `aria-selected`, and a check at the end while selected, or with `multiple` while its value is picked. Rows look like those of `Select`: every row keeps room for the check, so labels and details line up, and the detail is in the tertiary color with tabular digits. The check ends as far from the end of the row as the label starts from its start. The detail is part of the name of the option but not of its `label`, so the filter does not match it. An item the filter leaves out stays in the DOM with `hidden`.
 
 ## Combobox.Group, Combobox.Label, Combobox.Separator, and Combobox.Empty
 
