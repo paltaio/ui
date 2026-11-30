@@ -472,7 +472,7 @@ test('a card is a surface unless flat, and a flat card has no fill, drop, clip o
 	expect(style(root, 'content', '::after')).toBe('none');
 });
 
-test('a flat card puts 24px between its parts, with no inset and no rules, and keeps the title tier', async () => {
+test('a flat card puts 24px between its parts, with no inset and no rule between sections, and keeps the title tier', async () => {
 	await render(CardHarness, { view: 'flat-parts' });
 	const card = rect(element('card'));
 	const [first, second, footer] = ['first', 'second', 'footer'].map((id) => rect(element(id)));
@@ -486,10 +486,24 @@ test('a flat card puts 24px between its parts, with no inset and no rules, and k
 	near(second.top, first.bottom + 24, 'second section top', 0.5);
 	near(footer.top, second.bottom + 24, 'footer top', 0.5);
 	expect(style(element('second'), 'border-block-start-width')).toBe('0px');
-	expect(style(element('footer'), 'border-block-start-width')).toBe('0px');
 	near(rect(element('save')).right, card.right, 'button end', 0.5);
 	near(card.bottom, footer.bottom, 'card bottom', 0.5);
 	expect(tier(title)).toEqual(tier(surfaceTitle));
+});
+
+test('a flat card footer has a 1px rule at its top in the rule color, and its buttons 16px under the rule', async () => {
+	await render(CardHarness, { view: 'flat-parts' });
+	const footer = element('footer');
+
+	expect(
+		['border-block-start-width', 'border-block-start-style'].map((property) =>
+			style(footer, property)
+		)
+	).toEqual(['1px', 'solid']);
+	expect(style(footer, 'border-block-start-color')).toBe(
+		resolve('var(--palta-color-border-rule)', footer)
+	);
+	near(rect(element('save')).top, rect(footer).top + 1 + 16, 'button top', 0.5);
 });
 
 test('in a 320px flat card a long description wraps', async () => {

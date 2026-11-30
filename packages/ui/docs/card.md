@@ -237,7 +237,7 @@ A surface card has no padding of its own; its parts carry a 16px inset. It sits 
 
 A `Table` inside a surface card is plain unless it sets `variant`; a plain table's sticky header fills with `--palta-color-surface-panel`.
 
-A flat card has no fill, edge, drop, radius or clip. Its parts sit 24px apart, with no inset and no rules between them, and it ends at its last part's bottom. A `list` section reaches 12px past the card on both sides and takes back its rows' block padding, so a default-size `ListRow`'s text starts on the title's edge, its first title 24px under the part above, and its last row's text ends on the card's bottom. A `Table` in a flat card keeps its own variant, or the one a surface around the card sets, such as a `Dialog`'s.
+A flat card has no fill, edge, drop, radius or clip. Its parts sit 24px apart, with no inset and no rule between its header and sections, and it ends at its last part's bottom. The footer has a rule above it. A `list` section reaches 12px past the card on both sides and takes back its rows' block padding, so a default-size `ListRow`'s text starts on the title's edge, its first title 24px under the part above, and its last row's text ends on the card's bottom. A `Table` in a flat card keeps its own variant, or the one a surface around the card sets, such as a `Dialog`'s.
 
 ## Card.Header
 
@@ -304,7 +304,7 @@ In a flat card a row has 8px of inline padding and reaches 8px past the card on 
 
 ## Card.Footer
 
-Renders a `<div>` with its children in a row at the inline end that wraps, 8px apart and centered on each other. On a surface it sits under a 1px `--palta-color-border-subtle` rule, 12px above and below and 16px at the inline edges, so with `sm` buttons it is 52px tall; in a flat card it has no rule and no padding, 24px under the content. Text in it is `--palta-text-small` in `--palta-color-content-tertiary`. Takes `ref`.
+Renders a `<div>` with its children in a row at the inline end that wraps, 8px apart and centered on each other. On a surface it sits under a 1px `--palta-color-border-subtle` rule, 12px above and below and 16px at the inline edges, so with `sm` buttons it is 52px tall; in a flat card it sits 24px under the content, under a 1px `--palta-color-border-rule` rule with 16px between the rule and its content, and has no inline padding. Text in it is `--palta-text-small` in `--palta-color-content-tertiary`. Takes `ref`.
 
 ## Accessibility
 

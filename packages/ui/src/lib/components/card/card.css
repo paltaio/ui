@@ -325,15 +325,21 @@
 	}
 
 	/*
-	 * A flat card is a heading and space: its parts 24px apart, with no inset and no rules. Rows keep
-	 * an 8px inset and reach 8px past the card on both sides, so their text starts on the heading's
-	 * edge and a link row's fill and ring have room around it. The first and last rows' block padding
-	 * sits outside the section, so the first row's text starts 24px under the part above.
+	 * A flat card is a heading and space: its parts 24px apart, with no inset, and no rule between
+	 * its parts but the footer's. Rows keep an 8px inset and reach 8px past the card on both sides,
+	 * so their text starts on the heading's edge and a link row's fill and ring have room around it.
+	 * The first and last rows' block padding sits outside the section, so the first row's text starts
+	 * 24px under the part above.
 	 */
 	.palta-card[data-variant='flat'] {
 		display: flex;
 		flex-direction: column;
 		gap: var(--palta-space-6);
+	}
+
+	.palta-card[data-variant='flat'] > .palta-card-footer {
+		padding-block-start: var(--palta-space-4);
+		border-block-start: 1px solid var(--palta-color-border-rule);
 	}
 
 	/*
