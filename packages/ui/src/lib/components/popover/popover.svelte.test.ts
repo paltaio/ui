@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { focus, frame, parkMouse, press, start } from '../shared.test.utils.js';
-import { transitions, wrapsPretty } from '../style.test.utils.js';
+import { near, px, rect, resolve, transitions, wrapsPretty } from '../style.test.utils.js';
 import PopoverHarness from './PopoverHarness.test.svelte';
 import { content, open, trigger } from './popover.test.utils.js';
 
@@ -98,6 +98,50 @@ test('a textarea and an input in the content keep the default wrap', async () =>
 		expect(getComputedStyle(note).getPropertyValue('text-wrap-style'), entry).toBe('auto');
 		await screen.unmount();
 	}
+});
+
+test('a footer, the last child, has a 1px line across the whole content and its actions 8px apart, 12px under the line and over the 16px padding', async () => {
+	await render(PopoverHarness, { scene: 'footer' });
+	await open();
+	const node = content().element();
+	const footer = node.querySelector('[data-slot="popover-footer"]');
+	if (!footer) throw new Error('no footer');
+	expect(node.lastElementChild, 'the last child').toBe(footer);
+	const { borderTopWidth, borderTopStyle, borderTopColor } = getComputedStyle(footer);
+	expect([borderTopWidth, borderTopStyle, borderTopColor], 'the line').toEqual([
+		'1px',
+		'solid',
+		resolve('var(--palta-color-border-default)', footer)
+	]);
+	const [box, line, cancel, rename] = [
+		rect(node),
+		rect(footer),
+		rect(button('Cancel').element()),
+		rect(button('Rename').element())
+	];
+	near(line.left, box.left, 'the line from the start edge', 0.5);
+	near(line.right, box.right, 'the line to the end edge', 0.5);
+	const padding = px('--palta-space-4');
+	near(box.right - rename.right, padding, 'Rename from the end');
+	near(rename.left - cancel.right, px('--palta-space-2'), 'Cancel beside Rename');
+	near(rename.top - (line.top + 1), px('--palta-space-3'), 'the actions under the line');
+	near(box.bottom - rename.bottom, padding, 'the padding under the actions');
+});
+
+test('footer actions too wide for one row wrap, each at the end of its row, 8px apart', async () => {
+	await render(PopoverHarness, {
+		scene: 'footer',
+		actions: 'long',
+		contentStyle: 'max-inline-size: 240px'
+	});
+	await open();
+	const box = rect(content().element());
+	const [keep, rename] = [button('Keep the name'), button('Rename the host')].map((locator) =>
+		rect(locator.element())
+	);
+	near(rename.top - keep.bottom, px('--palta-space-2'), 'Rename on a row under Keep');
+	near(box.right - keep.right, px('--palta-space-4'), 'Keep at the end of its row');
+	near(box.right - rename.right, px('--palta-space-4'), 'Rename at the end of its row');
 });
 
 test('fields fill the width of the content, and a button on its own keeps the width of its label', async () => {

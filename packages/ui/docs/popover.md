@@ -1,6 +1,6 @@
 # Popover
 
-`Popover` opens a panel next to a button for content that is not a menu or a list of options, such as filters over a list, the details of a row, or a small form. It is a non-modal dialog: the rest of the page stays usable, and focus leaving the panel closes it. Its parts are `Popover.Root`, `Popover.Trigger`, `Popover.Content`, `Popover.Title`, `Popover.Description`, and `Popover.Close`.
+`Popover` opens a panel next to a button for content that is not a menu or a list of options, such as filters over a list, the details of a row, or a small form. It is a non-modal dialog: the rest of the page stays usable, and focus leaving the panel closes it. Its parts are `Popover.Root`, `Popover.Trigger`, `Popover.Content`, `Popover.Title`, `Popover.Description`, `Popover.Footer`, and `Popover.Close`.
 
 ```js
 import { Button, Field, Input, Popover, Select } from '@paltaio/ui';
@@ -31,7 +31,7 @@ A filter panel. `Popover.Trigger` renders a `<button>`. To open the popover from
 	</Popover.Trigger>
 	<Popover.Content style="inline-size: 18rem">
 		<Popover.Title>Filter hosts</Popover.Title>
-		<form onsubmit={apply}>
+		<form id="filters" onsubmit={apply}>
 			<Field label="Running">
 				{#snippet child({ props })}
 					<input {...props} type="checkbox" class="palta-checkbox" name="status" value="running" />
@@ -48,11 +48,11 @@ A filter panel. `Popover.Trigger` renders a `<button>`. To open the popover from
 					</Select.Root>
 				{/snippet}
 			</Field>
-			<div class="actions">
-				<Button type="reset">Reset</Button>
-				<Button type="submit" variant="primary">Apply</Button>
-			</div>
 		</form>
+		<Popover.Footer>
+			<Button type="reset" form="filters">Reset</Button>
+			<Button type="submit" form="filters" variant="primary">Apply</Button>
+		</Popover.Footer>
 	</Popover.Content>
 </Popover.Root>
 ```
@@ -85,7 +85,7 @@ A detail card from an icon button in a row. With nothing focusable inside, the p
 </Popover.Root>
 ```
 
-An inline rename form. Without a `Popover.Title`, name the panel with `aria-label`. `autofocus` puts focus on the field when the panel opens. `Popover.Close` takes a `child` snippet the same way as the trigger:
+An inline rename form. Without a `Popover.Title`, name the panel with `aria-label`. `autofocus` puts focus on the field when the panel opens. `Popover.Close` takes a `child` snippet the same way as the trigger. The actions go in `Popover.Footer`, and Save reaches the form through its `form` attribute:
 
 ```svelte
 <Popover.Root bind:open>
@@ -95,21 +95,21 @@ An inline rename form. Without a `Popover.Title`, name the panel with `aria-labe
 		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content aria-label="Rename web-01" style="inline-size: 16rem">
-		<form onsubmit={save}>
+		<form id="rename" onsubmit={save}>
 			<Field label="Name">
 				{#snippet child({ props })}
 					<Input {...props} name="name" bind:value={name} autocomplete="off" autofocus />
 				{/snippet}
 			</Field>
-			<div class="actions">
-				<Popover.Close>
-					{#snippet child({ props })}
-						<Button {...props}>Cancel</Button>
-					{/snippet}
-				</Popover.Close>
-				<Button type="submit" variant="primary">Save</Button>
-			</div>
 		</form>
+		<Popover.Footer>
+			<Popover.Close>
+				{#snippet child({ props })}
+					<Button {...props}>Cancel</Button>
+				{/snippet}
+			</Popover.Close>
+			<Button type="submit" form="rename" variant="primary">Save</Button>
+		</Popover.Footer>
 	</Popover.Content>
 </Popover.Root>
 ```
@@ -161,6 +161,14 @@ Without `duration` and `easing` the popover opens over `--palta-duration-menu` w
 
 `Popover.Title` renders an `<h2>` that names the content. `Popover.Description` renders a `<p>` that describes it, in the secondary color at the small text size. Both are optional; without a title, pass an `aria-label` to `Popover.Content`.
 
+## Popover.Footer
+
+| Prop  | Type             | Default | Notes    |
+| ----- | ---------------- | ------- | -------- |
+| `ref` | `HTMLDivElement` |         | Bindable |
+
+Renders a `<div>`; put it last in `Popover.Content`: the content's actions in a row at the inline end, `--palta-space-2` apart, that wraps onto more rows when they do not fit. A 1px `--palta-color-border-default` line above it runs the full width of the content, with the content's gap above the line and `--palta-space-3` under it. Other attributes go to the `<div>`. Put the dismiss action first and the primary action last; a submit or reset button in the footer reaches a form above it through its `form` attribute, as in the filter panel and the rename form above. The footer is part of what the content scrolls, so in a panel too short for everything it holds, the footer scrolls out of view with the rest; it does not stay in view as `Dialog.Footer` does. A form tall enough to scroll belongs in a `Dialog`.
+
 ## Popover.Close
 
 | Prop    | Type                   | Default | Notes                                                                        |
@@ -197,6 +205,6 @@ The content has `role="dialog"`, or `role="listbox"` for a list the trigger driv
 
 ## Styling hooks
 
-- Content: `data-slot="popover-content"`, `data-state` (`open` or `closed`), and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, has `--palta-space-4` of padding, and stacks at `--palta-layer-popover`. In forced colors it has a 1px `CanvasText` edge inside its box.
-- Title, description, close button, and the default trigger: `data-slot="popover-title"`, `"popover-description"`, `"popover-close"`, and `"popover-trigger"`. The trigger also has `data-state`. A description right after the title sits closer to it.
+- Content: `data-slot="popover-content"`, `data-state` (`open` or `closed`), and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, has `--palta-space-4` of padding, and stacks at `--palta-layer-popover`. In forced colors it has a 1px `CanvasText` edge inside its box, and the footer's line is `CanvasText`.
+- Title, description, footer, close button, and the default trigger: `data-slot="popover-title"`, `"popover-description"`, `"popover-footer"`, `"popover-close"`, and `"popover-trigger"`. The trigger also has `data-state`. A description right after the title sits closer to it.
 - The default trigger and close button have no look of their own: no margin, padding, border, or fill, and the font and color of their parent. Disabled, their text is `--palta-color-content-disabled`.

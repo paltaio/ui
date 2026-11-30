@@ -19,16 +19,18 @@
 		contentStyle,
 		button = false,
 		inactive,
-		entry = 'input'
+		entry = 'input',
+		actions = 'pair'
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
 		/**
 		 * `text` holds only text, named by an aria-label; `dialog` puts the filters in a dialog;
 		 * `radios` ends on a radio group; `nested` opens a second popover from the content; `entry`
-		 * holds one autofocused field that takes text, named "Note".
+		 * holds one autofocused field that takes text, named "Note"; `footer` holds a field and two
+		 * buttons in a footer.
 		 */
-		scene?: 'filters' | 'text' | 'dialog' | 'radios' | 'nested' | 'entry';
+		scene?: 'filters' | 'text' | 'dialog' | 'radios' | 'nested' | 'entry' | 'footer';
 		/** `default` leaves `to` unset, so the content renders into document.body or the dialog. */
 		into?: 'stage' | 'default';
 		/** Sets autofocus on the Name field. */
@@ -39,7 +41,7 @@
 		reducedMotion?: boolean;
 		/** The text of the `text` scene. */
 		text?: string;
-		/** The style attribute of the content in the `text` scene. */
+		/** The style attribute of the content in the `text` and `footer` scenes. */
 		contentStyle?: string;
 		/** Renders the trigger and the close button as `Button`s through `child`. */
 		button?: boolean;
@@ -47,6 +49,8 @@
 		inactive?: 'loading' | 'disabled';
 		/** The autofocused field of the `entry` scene. */
 		entry?: 'input' | 'textarea' | 'editable';
+		/** The buttons of the `footer` scene: Cancel and Rename, or two too wide for one row at 240px. */
+		actions?: 'pair' | 'long';
 	} = $props();
 
 	let status: string | undefined = $state();
@@ -99,6 +103,20 @@
 				{:else}
 					<Input aria-label="Note" autofocus />
 				{/if}
+			</Popover.Content>
+		{:else if scene === 'footer'}
+			<Popover.Content
+				{duration}
+				{to}
+				style={contentStyle}
+				aria-label="Rename"
+				data-testid="content"
+			>
+				<Input aria-label="Name" />
+				<Popover.Footer>
+					<Button>{actions === 'long' ? 'Keep the name' : 'Cancel'}</Button>
+					<Button variant="primary">{actions === 'long' ? 'Rename the host' : 'Rename'}</Button>
+				</Popover.Footer>
 			</Popover.Content>
 		{:else if scene === 'nested'}
 			<Popover.Content {duration} {to} aria-label="Hosts" data-testid="content">

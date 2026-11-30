@@ -57,4 +57,26 @@
 	.palta-popover-content > .palta-popover-title + .palta-popover-description {
 		margin-block-start: calc(var(--palta-space-1) - var(--palta-space-3));
 	}
+
+	/*
+	 * The line runs the content's full width: the negative margins take back the content's inline
+	 * padding, and the footer's own padding puts it back for the actions.
+	 */
+	.palta-popover-footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--palta-space-2);
+		margin-inline: calc(-1 * var(--palta-space-4));
+		padding-block-start: var(--palta-space-3);
+		padding-inline: var(--palta-space-4);
+		border-block-start: 1px solid var(--palta-color-border-default);
+	}
+
+	@media (forced-colors: active) {
+		.palta-popover-footer {
+			border-block-start-color: CanvasText;
+		}
+	}
 }
