@@ -2,7 +2,16 @@ import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frames, parkMouse, start, tab } from '../shared.test.utils.js';
-import { computed, contentBox, near, outline, rect, resolve, settle } from '../style.test.utils.js';
+import {
+	computed,
+	contentBox,
+	near,
+	outline,
+	rect,
+	resolve,
+	settle,
+	wrapsPretty
+} from '../style.test.utils.js';
 import CardHarness, { type Row } from './CardHarness.test.svelte';
 
 const element = (id: string) => page.getByTestId(id).element() as HTMLElement;
@@ -620,4 +629,26 @@ test('a table follows its card when the variant changes after mount: plain on a 
 
 	await rerender({ view: 'table', variant: 'surface' });
 	await expect.poll(tableVariant).toBe('plain');
+});
+
+test('the title, the description and the title and description of every row kind take text-wrap pretty, or balance where pretty is missing', async () => {
+	const header = await render(CardHarness, {
+		view: 'actions',
+		description: 'Calls sent when a run ends.'
+	});
+	wrapsPretty({
+		title: part('header', 'card-title'),
+		description: part('header', 'card-description')
+	});
+	await header.unmount();
+
+	await render(CardHarness, { view: 'rows', rows: kinds });
+	wrapsPretty(
+		Object.fromEntries(
+			kinds.flatMap(({ id }) => [
+				[`${id} title`, part(id, 'card-row-title')],
+				[`${id} description`, part(id, 'card-row-description')]
+			])
+		)
+	);
 });

@@ -258,7 +258,7 @@ Renders an `<h2>` that names the dialog. Every dialog needs one: without a title
 
 ## Dialog.Description
 
-Renders a `<p>` that describes the dialog. Optional.
+Renders a `<p>` that describes the dialog. Optional. Its text wraps so that the last line does not hold one word alone where the browser has `text-wrap: pretty` or `balance`.
 
 ## Dialog.Close
 

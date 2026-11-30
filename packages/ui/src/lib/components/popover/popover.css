@@ -18,6 +18,23 @@
 		line-height: var(--palta-leading-body);
 	}
 
+	/*
+	 * Pretty, or balance where pretty is missing, so the text does not end on one word. Only text
+	 * elements take it, so a field placed straight in the panel does not inherit it. Browsers balance
+	 * only a few lines; past that the text wraps line by line.
+	 */
+	@supports (text-wrap: pretty) {
+		.palta-popover-content :is(p, h1, h2, h3, h4, h5, h6, li, dd, dt) {
+			text-wrap: pretty;
+		}
+	}
+
+	@supports (text-wrap: balance) and (not (text-wrap: pretty)) {
+		.palta-popover-content :is(p, h1, h2, h3, h4, h5, h6, li, dd, dt) {
+			text-wrap: balance;
+		}
+	}
+
 	/* Fields and rows fill the width; a button on its own keeps the width of its label. */
 	.palta-popover-content > .palta-button {
 		align-self: flex-start;

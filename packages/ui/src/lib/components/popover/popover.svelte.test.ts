@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { focus, frame, parkMouse, press, start } from '../shared.test.utils.js';
-import { transitions } from '../style.test.utils.js';
+import { transitions, wrapsPretty } from '../style.test.utils.js';
 import PopoverHarness from './PopoverHarness.test.svelte';
 import { content, open, trigger } from './popover.test.utils.js';
 
@@ -74,6 +74,30 @@ test('long text wraps at 336px, and a max-inline-size set on the content replace
 	await rerender({ contentStyle: 'max-inline-size: 240px' });
 	await open();
 	expect(width()).toBe(240);
+});
+
+test('the title, the description and a paragraph in the content take text-wrap pretty, or balance where pretty is missing', async () => {
+	const filters = await render(PopoverHarness);
+	await open();
+	wrapsPretty({
+		title: content().element().querySelector('[data-slot="popover-title"]'),
+		description: content().element().querySelector('[data-slot="popover-description"]')
+	});
+	await filters.unmount();
+
+	await render(PopoverHarness, { scene: 'text' });
+	await open();
+	wrapsPretty({ paragraph: content().element().querySelector('p') });
+});
+
+test('a textarea and an input in the content keep the default wrap', async () => {
+	for (const entry of ['textarea', 'input'] as const) {
+		const screen = await render(PopoverHarness, { scene: 'entry', entry });
+		await open();
+		const note = page.getByRole('textbox', { name: 'Note' }).element();
+		expect(getComputedStyle(note).getPropertyValue('text-wrap-style'), entry).toBe('auto');
+		await screen.unmount();
+	}
 });
 
 test('fields fill the width of the content, and a button on its own keeps the width of its label', async () => {

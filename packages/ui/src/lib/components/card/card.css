@@ -171,6 +171,28 @@
 		line-height: var(--palta-leading-small);
 	}
 
+	/*
+	 * Pretty, or balance where pretty is missing, so the text does not end on one word.
+	 * Browsers balance only a few lines; past that the text wraps line by line.
+	 */
+	@supports (text-wrap: pretty) {
+		.palta-card-title,
+		.palta-card-description,
+		.palta-card-row-title,
+		.palta-card-row-description {
+			text-wrap: pretty;
+		}
+	}
+
+	@supports (text-wrap: balance) and (not (text-wrap: pretty)) {
+		.palta-card-title,
+		.palta-card-description,
+		.palta-card-row-title,
+		.palta-card-row-description {
+			text-wrap: balance;
+		}
+	}
+
 	.palta-card-row-control {
 		display: flex;
 		grid-column: 2;

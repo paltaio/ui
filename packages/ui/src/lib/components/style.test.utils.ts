@@ -134,6 +134,22 @@ export const near = (a: number, b: number, what: string, tolerance = 1) =>
 	expect(Math.abs(a - b), `${what}: ${a} vs ${b}`).toBeLessThanOrEqual(tolerance);
 
 /**
+ * Fails unless each named element takes text-wrap pretty, or balance where pretty is missing: its
+ * computed `text-wrap-style` is `pretty` where the engine has it, else `balance`, which Chromium,
+ * Firefox and WebKit all have.
+ */
+export function wrapsPretty(nodes: Record<string, Element | null | undefined>) {
+	const expected = CSS.supports('text-wrap', 'pretty') ? 'pretty' : 'balance';
+	const styles = Object.entries(nodes).map(([name, node]) => {
+		if (!node) throw new Error(`no ${name}`);
+		return [name, getComputedStyle(node).getPropertyValue('text-wrap-style')];
+	});
+	expect(Object.fromEntries(styles)).toEqual(
+		Object.fromEntries(styles.map(([name]) => [name, expected]))
+	);
+}
+
+/**
  * Waits for the animations of the element and everything in it to finish, leaving out endless
  * ones such as a spinner's.
  */

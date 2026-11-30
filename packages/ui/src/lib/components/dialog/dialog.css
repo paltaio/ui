@@ -465,6 +465,22 @@
 		color: var(--palta-color-content-secondary);
 	}
 
+	/*
+	 * Pretty, or balance where pretty is missing, so the text does not end on one word.
+	 * Browsers balance only a few lines; past that the text wraps line by line.
+	 */
+	@supports (text-wrap: pretty) {
+		.palta-dialog-description {
+			text-wrap: pretty;
+		}
+	}
+
+	@supports (text-wrap: balance) and (not (text-wrap: pretty)) {
+		.palta-dialog-description {
+			text-wrap: balance;
+		}
+	}
+
 	/* A description right after the title sits closer to it than the content's gap. */
 	:is(.palta-dialog-content, .palta-dialog-header)
 		> .palta-dialog-title

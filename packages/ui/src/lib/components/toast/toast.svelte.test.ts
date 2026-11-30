@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { iconStatusSuccessFill, iconStatusWarningFill } from '../../icons/index.js';
 import { pointer } from '../dialog/dialog.test.utils.js';
 import { frames, markup, slot, wait } from '../shared.test.utils.js';
+import { wrapsPretty } from '../style.test.utils.js';
 import { ToastQueue } from './queue.svelte.js';
 import ToasterHarness from './ToasterHarness.test.svelte';
 
@@ -171,6 +172,18 @@ test('each kind sets data-kind, its icon and the hidden word before the title, a
 			description: undefined
 		}
 	]);
+});
+
+test('the title and the description take text-wrap pretty, or balance where pretty is missing', async () => {
+	const queue = new ToastQueue();
+	await show({ queue });
+	queue.add('Saved', { description: 'The settings apply to every host in the group.' });
+	await expect.poll(() => item('Saved')).toBeDefined();
+	const node = item('Saved')!;
+	wrapsPretty({
+		title: node.querySelector('[data-slot="toast-title"]'),
+		description: node.querySelector('[data-slot="toast-description"]')
+	});
 });
 
 test('under reduced motion a success is still announced', async () => {

@@ -3,16 +3,13 @@ import { afterEach, expect, onTestFinished, test } from 'vitest';
 import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { slot } from '../shared.test.utils.js';
-import { computed, near, rect, resolve } from '../style.test.utils.js';
+import { computed, near, px, rect, resolve, wrapsPretty } from '../style.test.utils.js';
 import DialogPartsHarness from './DialogPartsHarness.test.svelte';
 import type { DialogPart } from './dialog.svelte.js';
 import { dialog, handleSelector } from './dialog.test.utils.js';
 
 const initial = { width: innerWidth, height: innerHeight };
 afterEach(() => page.viewport(initial.width, initial.height));
-
-/** A length token in pixels. */
-const px = (token: string) => Number.parseFloat(computed('inline-size', `var(${token})`));
 
 const heading = () => page.getByRole('heading', { level: 2 }).element();
 const description = () => slot('dialog-description');
@@ -148,6 +145,14 @@ test('header and footer lines in forced colors', async (context) => {
 		const screen = await render(DialogPartsHarness, { set });
 		const lines = [style(part('header')).borderBottomWidth, style(part('footer')).borderTopWidth];
 		expect(lines, set.join(' ')).toEqual([width, width]);
+		await screen.unmount();
+	}
+});
+
+test('the description takes text-wrap pretty, or balance where pretty is missing, in a header and as a plain child', async () => {
+	for (const parts of [true, false]) {
+		const screen = await render(DialogPartsHarness, { parts, long: true });
+		wrapsPretty({ [parts ? 'in a header' : 'plain']: description() });
 		await screen.unmount();
 	}
 });

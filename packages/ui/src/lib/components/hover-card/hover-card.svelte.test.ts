@@ -14,7 +14,7 @@ import {
 	tab,
 	wait
 } from '../shared.test.utils.js';
-import { resolve, settle } from '../style.test.utils.js';
+import { resolve, settle, wrapsPretty } from '../style.test.utils.js';
 import HoverCardHarness from './HoverCardHarness.test.svelte';
 import HoverCardTrigger from './HoverCardTrigger.svelte';
 import {
@@ -162,6 +162,17 @@ test('a press toggles the card; a press on a hover-opened card pins it, and a pi
 	expect(state(quota())).toBe('open');
 	advance(1000);
 	expect(state(quota())).toBe('open');
+});
+
+test('a paragraph in the card takes text-wrap pretty, or balance where pretty is missing, and a button in it keeps the default wrap', async () => {
+	await render(HoverCardHarness);
+	await config().click();
+	await expectOpen(config());
+	wrapsPretty({ paragraph: configCard().element().querySelector('p') });
+	expect(
+		getComputedStyle(button('Options').element()).getPropertyValue('text-wrap-style'),
+		'the Options button'
+	).toBe('auto');
 });
 
 test('a press inside the card pins it', async () => {
