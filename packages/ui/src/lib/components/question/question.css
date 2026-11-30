@@ -33,6 +33,10 @@
 			outline: 1px solid CanvasText;
 			outline-offset: -1px;
 		}
+
+		.palta-question-footer {
+			border-block-start-color: CanvasText;
+		}
 	}
 
 	.palta-question-header {
@@ -98,9 +102,18 @@
 		min-block-size: 0;
 	}
 
+	/*
+	 * While the body unfolds or the form folds, only their height clips: the send row's line reaches
+	 * past them into the root's padding.
+	 */
+	.palta-question-body-inner > .palta-collapsible-content:not([data-settled]) {
+		overflow-x: visible;
+		overflow-y: clip;
+	}
+
 	/* The 1ms floor keeps `animationend`, which clears the mark, firing at 0 ms. */
 	.palta-question[data-entering] > .palta-question-body {
-		overflow: hidden;
+		overflow-y: clip;
 		animation: palta-question-unfold max(var(--palta-duration-panel), 1ms)
 			var(--palta-ease-standard);
 	}
@@ -310,10 +323,18 @@
 		font-weight: var(--palta-weight-regular);
 	}
 
+	/*
+	 * The line runs the question's full width: the negative margins take back the form's and the
+	 * root's inline padding, and the footer's own padding puts them back for the row.
+	 */
 	.palta-question-footer {
 		display: flex;
 		align-items: center;
 		gap: var(--palta-space-2);
+		margin-inline: calc(-1 * (var(--palta-space-1) + var(--palta-space-2)));
+		padding-block-start: var(--palta-space-3);
+		padding-inline: calc(var(--palta-space-1) + var(--palta-space-2));
+		border-block-start: 1px solid var(--palta-color-border-subtle);
 	}
 
 	.palta-question-error {

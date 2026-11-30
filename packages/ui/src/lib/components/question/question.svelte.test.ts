@@ -3,7 +3,16 @@ import { page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { prevented, warnings } from '../../keys/hotkeys.test.utils.js';
 import { focus, frames, slot } from '../shared.test.utils.js';
-import { forcedColors, line, outline } from '../style.test.utils.js';
+import {
+	contentBox,
+	forcedColors,
+	line,
+	near,
+	outline,
+	px,
+	rect,
+	resolve
+} from '../style.test.utils.js';
 import QuestionHarness from './QuestionHarness.test.svelte';
 import type { QuestionItem, QuestionStatus } from './types.js';
 
@@ -500,6 +509,30 @@ test('the actions come before send, and the header content before the status tex
 	expect(
 		link.compareDocumentPosition(slot('question-title')) & Node.DOCUMENT_POSITION_PRECEDING
 	).toBeTruthy();
+});
+
+test('the send row has a 1px line above it from edge to edge of the question, the form gap above the line and 12px under it', async () => {
+	const [viewportWidth, viewportHeight] = [innerWidth, innerHeight];
+	onTestFinished(() => page.viewport(viewportWidth, viewportHeight));
+	await page.viewport(800, 900);
+	await render(QuestionHarness, { questions: [db] });
+	scrollTo(0, 0);
+	const box = rect(root().element());
+	const footer = slot('question-footer');
+	const edge = rect(footer);
+	const { borderTopWidth, borderTopStyle, borderTopColor } = getComputedStyle(footer);
+	const gap = parseFloat(getComputedStyle(slot('question-form')).rowGap);
+
+	expect([borderTopWidth, borderTopStyle]).toEqual(['1px', 'solid']);
+	expect(borderTopColor).toBe(resolve('var(--palta-color-border-subtle)', footer));
+	near(edge.left, box.left, 'line start', 0.5);
+	near(edge.right, box.right, 'line end', 0.5);
+	for (const x of [box.left + 2, box.right - 2]) {
+		expect(document.elementFromPoint(x, edge.top + 0.5), `line at ${x}`).toBe(footer);
+	}
+	near(edge.top, rect(itemNode(db.prompt)).bottom + gap, 'line top', 0.5);
+	near(contentBox(footer).top, edge.top + 1 + px('--palta-space-3'), 'row top', 0.5);
+	near(contentBox(footer).right, box.right - px('--palta-space-3'), 'row end', 0.5);
 });
 
 test('while submitting, Enter and a click on send do not send again, and focus stays on send', async () => {
