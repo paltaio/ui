@@ -4,6 +4,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { iconInbox } from '../../icons/index.js';
 import { expectNoAxe } from '../axe.test.utils.js';
+import { px } from '../style.test.utils.js';
 import EmptyState from './EmptyState.svelte';
 import EmptyStateHarness from './EmptyStateHarness.test.svelte';
 import EmptyStateSidebar from './EmptyStateSidebar.test.svelte';
@@ -122,27 +123,36 @@ test('sm is start-aligned with the icon beside the title, on the center of its f
 	expect(box(icon).top + box(icon).height / 2).toBeCloseTo(box(title).top + firstLine / 2);
 });
 
-test('in a sidebar group the text lines up with the row labels and the icon with the row icons', async () => {
+test('in a sidebar group the text without an icon starts on the group label, and with an icon the text lines up with the row labels and the icon with the row icons', async () => {
 	await render(EmptyStateSidebar);
 	const row = document.querySelector('.palta-sidebar-button') as HTMLElement;
 	const label = box(row.querySelector('.palta-sidebar-label') as Element);
 	const rowIcon = box(row.querySelector('.palta-icon') as Element);
+	const groupLabel = element('text')
+		.closest('.palta-sidebar-group')
+		?.querySelector('.palta-sidebar-group-text');
+	if (!groupLabel) throw new Error('the state is not in a labelled group');
 	const center = (rect: DOMRect) => rect.left + rect.width / 2;
 
-	expect(box(part(element('text'), 'empty-state-title')).left).toBe(label.left);
-	expect(box(part(element('text'), 'empty-state-description')).left).toBe(label.left);
+	expect(box(part(element('text'), 'empty-state-title')).left).toBe(box(groupLabel).left);
+	expect(box(part(element('text'), 'empty-state-description')).left).toBe(box(groupLabel).left);
 	expect(box(part(element('icon'), 'empty-state-title')).left).toBe(label.left);
 	expect(center(box(part(element('icon'), 'icon')))).toBe(center(rowIcon));
 });
 
-test('in a collapsed sidebar it keeps its expanded layout', async () => {
+test('in a sidebar group a small state has a title under the medium size; collapsed, it keeps its expanded layout and fades out', async () => {
 	const { rerender } = await render(EmptyStateSidebar);
-	const expanded = box(element('text'));
+	const state = element('text');
+	expect(state.dataset.size).toBe('sm');
+	const title = part(state, 'empty-state-title');
+	expect(Number.parseFloat(getComputedStyle(title).fontSize)).toBeLessThan(px('--palta-text-body'));
+	const expanded = box(state);
 
 	await rerender({ open: false });
 	await expect.element(page.getByTestId('panel')).toHaveAttribute('data-state', 'collapsed');
-	expect(box(element('text')).width).toBe(expanded.width);
-	expect(box(element('text')).height).toBe(expanded.height);
+	expect(box(state).width).toBe(expanded.width);
+	expect(box(state).height).toBe(expanded.height);
+	expect(getComputedStyle(state).opacity).toBe('0');
 });
 
 test('has no axe violations in every theme', async () => {

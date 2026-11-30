@@ -82,7 +82,7 @@ Show it only once loading has finished. While the data loads, show a skeleton or
 </Sidebar.Group>
 ```
 
-In `Sidebar.Content` or a `Sidebar.Group`, its text lines up with the row labels and its icon with the row icons. While the sidebar is collapsed to icons it fades out with the group labels.
+In `Sidebar.Content` or a `Sidebar.Group`, without an icon its text starts at the inset of the group labels; with an icon, the icon lines up with the row icons and the text with the row labels. While the sidebar is collapsed to icons it fades out with the group labels.
 
 In the `empty` snippet of a `Tree.Item`:
 

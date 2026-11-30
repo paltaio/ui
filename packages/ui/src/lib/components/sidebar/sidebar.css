@@ -615,9 +615,10 @@
 	}
 
 	/*
-	 * A small EmptyState in the content or a group puts its text in line with the row labels and
-	 * its icon in the column of the row icons. It keeps the expanded width while the panel is
-	 * collapsed, so it does not rewrap into a tall column behind the icons.
+	 * A small EmptyState in the content or a group starts its text at the group label's inset; with
+	 * an icon, the icon sits in the column of the row icons and the text in line with the row labels.
+	 * It keeps the expanded width while the panel is collapsed, so it does not rewrap into a tall
+	 * column behind the icons.
 	 */
 	:is(.palta-sidebar-content-body, .palta-sidebar-group-content)
 		> .palta-empty-state[data-size='sm'] {
@@ -626,7 +627,7 @@
 		);
 
 		min-inline-size: calc(var(--palta-measure-sidebar) - 2 * var(--palta-space-2));
-		padding-inline: calc(2 * var(--palta-space-2) + var(--palta-icon-md)) var(--palta-space-2);
+		padding-inline: var(--palta-space-2);
 	}
 
 	:is(.palta-sidebar-content-body, .palta-sidebar-group-content)
