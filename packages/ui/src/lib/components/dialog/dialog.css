@@ -22,7 +22,8 @@
 		--palta-dialog-header-end: 0px;
 		--palta-dialog-header-tabs-end: var(--palta-dialog-header-end);
 		--palta-dialog-footer-start: 0px;
-		--palta-dialog-line: 0px;
+		--palta-dialog-header-line: 0px;
+		--palta-dialog-footer-line: 0px;
 
 		position: fixed;
 		inset: 0;
@@ -95,11 +96,20 @@
 		--palta-dialog-footer-start: var(--palta-space-5);
 	}
 
-	/* With a body, a line parts the header and the footer from it, with space-4 on both sides. */
+	/*
+	 * With a body, a line parts the header and the footer from it, with space-4 on both sides. A
+	 * footer after a header alone has its line too, space-4 under the header's last line.
+	 */
 	.palta-dialog-content[data-parts~='body'] {
 		--palta-dialog-header-end: var(--palta-space-4);
 		--palta-dialog-header-tabs-end: 0px;
-		--palta-dialog-line: 1px;
+		--palta-dialog-header-line: 1px;
+		--palta-dialog-footer-line: 1px;
+	}
+
+	.palta-dialog-content[data-parts~='header'][data-parts~='footer']:not([data-parts~='body']) {
+		--palta-dialog-header-end: var(--palta-space-4);
+		--palta-dialog-footer-line: 1px;
 	}
 
 	/*
@@ -162,7 +172,7 @@
 		flex-direction: column;
 		gap: var(--palta-space-4);
 		padding: var(--palta-space-5) var(--palta-space-5) var(--palta-dialog-header-end);
-		border-block-end: var(--palta-dialog-line) solid var(--palta-color-border-default);
+		border-block-end: var(--palta-dialog-header-line) solid var(--palta-color-border-default);
 	}
 
 	/*
@@ -224,7 +234,7 @@
 		justify-content: flex-end;
 		gap: var(--palta-space-2);
 		padding: var(--palta-dialog-footer-start) var(--palta-space-5) var(--palta-dialog-bottom);
-		border-block-start: var(--palta-dialog-line) solid var(--palta-color-border-default);
+		border-block-start: var(--palta-dialog-footer-line) solid var(--palta-color-border-default);
 	}
 
 	/* The start snippet's items, at the inline start; the actions after it stay at the end. */

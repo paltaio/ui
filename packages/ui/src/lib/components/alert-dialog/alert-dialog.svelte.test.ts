@@ -31,6 +31,32 @@ test('the trigger opens an alertdialog named and described by its parts, with Ca
 	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
 });
 
+test('a header, a body and a footer render in that order inside the content, which stays named and described with Cancel focused', async () => {
+	await render(AlertDialogHarness, { parts: true });
+	await trigger().click();
+	const modal = page.getByRole('alertdialog');
+	await expect.element(modal).toBeVisible();
+	const node = content().element();
+	expect(node.getAttribute('data-parts')).toBe('header body footer');
+	const regions = [
+		...node.querySelectorAll(
+			':scope > :is(.palta-dialog-header, .palta-dialog-body, .palta-dialog-footer)'
+		)
+	];
+	expect(regions.map((region) => region.getAttribute('data-slot'))).toEqual([
+		'dialog-header',
+		'dialog-body',
+		'dialog-footer'
+	]);
+	expect(regions[2].contains(cancel().element()), 'Cancel in the footer').toBe(true);
+	expect(regions[2].contains(action().element()), 'Action in the footer').toBe(true);
+	await expect.element(modal).toHaveAccessibleName('Delete the snapshot?');
+	await expect
+		.element(modal)
+		.toHaveAccessibleDescription('The snapshot and its 3 backups are removed.');
+	await expect.element(cancel()).toHaveFocus();
+});
+
 test('Cancel has focus on open when the Action comes first', async () => {
 	await render(AlertDialogHarness, { actionFirst: true });
 	await trigger().click();

@@ -1,6 +1,6 @@
 # AlertDialog
 
-`AlertDialog` asks the user to confirm an action before it runs, such as deleting a snapshot. It stays open until the user picks an answer or presses Escape. Its parts are `AlertDialog.Root`, `AlertDialog.Trigger`, `AlertDialog.Content`, `AlertDialog.Title`, `AlertDialog.Description`, `AlertDialog.Cancel`, and `AlertDialog.Action`.
+`AlertDialog` asks the user to confirm an action before it runs, such as deleting a snapshot. It stays open until the user picks an answer or presses Escape. Its parts are `AlertDialog.Root`, `AlertDialog.Trigger`, `AlertDialog.Content`, `AlertDialog.Header`, `AlertDialog.Body`, `AlertDialog.Footer`, `AlertDialog.Title`, `AlertDialog.Description`, `AlertDialog.Cancel`, and `AlertDialog.Action`.
 
 ```js
 import { AlertDialog, Button } from '@paltaio/ui';
@@ -16,11 +16,13 @@ import { AlertDialog, Button } from '@paltaio/ui';
 		{/snippet}
 	</AlertDialog.Trigger>
 	<AlertDialog.Content>
-		<AlertDialog.Title>Delete nightly-0412?</AlertDialog.Title>
-		<AlertDialog.Description>
-			The snapshot and its 3 incremental backups are removed.
-		</AlertDialog.Description>
-		<div class="actions">
+		<AlertDialog.Header>
+			<AlertDialog.Title>Delete nightly-0412?</AlertDialog.Title>
+			<AlertDialog.Description>
+				The snapshot and its 3 incremental backups are removed.
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
 			<AlertDialog.Cancel>
 				{#snippet child({ props })}
 					<Button {...props}>Keep snapshot</Button>
@@ -31,7 +33,7 @@ import { AlertDialog, Button } from '@paltaio/ui';
 					<Button {...props} variant="danger" onclick={remove}>Delete</Button>
 				{/snippet}
 			</AlertDialog.Action>
-		</div>
+		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
 ```
@@ -92,18 +94,20 @@ A dialog removed from the page along with its trigger cannot return focus: the e
 
 <AlertDialog.Root bind:open>
 	<AlertDialog.Content {@attach removeOnClose}>
-		<AlertDialog.Title>Delete {target}?</AlertDialog.Title>
-		<AlertDialog.Description>
-			The snapshot and its 3 incremental backups are removed.
-		</AlertDialog.Description>
-		<div class="actions">
+		<AlertDialog.Header>
+			<AlertDialog.Title>Delete {target}?</AlertDialog.Title>
+			<AlertDialog.Description>
+				The snapshot and its 3 incremental backups are removed.
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
 			<AlertDialog.Cancel>...</AlertDialog.Cancel>
 			<AlertDialog.Action>
 				{#snippet child({ props })}
 					<Button {...props} variant="danger" onclick={() => (confirmed = true)}>Delete</Button>
 				{/snippet}
 			</AlertDialog.Action>
-		</div>
+		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
 ```
@@ -142,11 +146,13 @@ To keep the dialog open while the action runs, call `event.preventDefault()` in 
 <AlertDialog.Root bind:open onOpenChange={reset}>
 	...
 	<AlertDialog.Content escapeKeydownBehavior={removing ? 'ignore' : 'close'}>
-		...
+		<AlertDialog.Header>...</AlertDialog.Header>
 		{#if error}
-			<p role="alert">{error}</p>
+			<AlertDialog.Body>
+				<p role="alert">{error}</p>
+			</AlertDialog.Body>
 		{/if}
-		<div class="actions">
+		<AlertDialog.Footer>
 			<AlertDialog.Cancel>
 				{#snippet child({ props })}
 					<Button {...props} disabled={removing}>Cancel</Button>
@@ -159,7 +165,7 @@ To keep the dialog open while the action runs, call `event.preventDefault()` in 
 					</Button>
 				{/snippet}
 			</AlertDialog.Action>
-		</div>
+		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
 ```
@@ -176,6 +182,10 @@ Renders no element.
 ## AlertDialog.Trigger, AlertDialog.Title, AlertDialog.Description
 
 The same parts as `Dialog.Trigger`, `Dialog.Title`, and `Dialog.Description`, with `alert-dialog` in their `data-slot`. The description is required, and so is the title unless the content has an `aria-label`: in development the content logs a warning for each one that is missing.
+
+## AlertDialog.Header, AlertDialog.Body, AlertDialog.Footer
+
+`Dialog.Header`, `Dialog.Body`, and `Dialog.Footer`, with the same props, spacing, and `data-slot` values: the title and description go in the header, any longer text in the body, and Cancel and Action in the footer, whose line sets the actions apart from the header or the body above it.
 
 ## AlertDialog.Content
 
@@ -214,4 +224,5 @@ Name the action in the title and on the Action button, such as "Delete nightly-0
 
 - Content: `data-slot="alert-dialog-content"` and `data-state`; its other styles are those of `Dialog.Content`.
 - Title, description, buttons, and the default trigger: `data-slot="alert-dialog-title"`, `"alert-dialog-description"`, `"alert-dialog-cancel"`, `"alert-dialog-action"`, and `"alert-dialog-trigger"`.
+- Header, body, and footer: `data-slot="dialog-header"`, `"dialog-body"`, and `"dialog-footer"`, with the spacing and lines of the `Dialog` parts.
 - The default trigger, Cancel, and Action buttons have no look of their own: no margin, padding, border, or fill, and the font and color of their parent. Disabled, their text is `--palta-color-content-disabled`.

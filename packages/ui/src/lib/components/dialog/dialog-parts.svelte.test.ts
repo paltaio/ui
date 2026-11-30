@@ -51,8 +51,8 @@ test('body region, close button slot and the size, height and parts marks', asyn
 	expect(marks()).toEqual(['md', 'fit', false]);
 });
 
-test('parts without a body sit as plain children do', async () => {
-	const sets = [['header', 'footer'], ['header'], ['footer']] as const;
+test('a header alone or a footer alone sits as plain children do', async () => {
+	const sets = [['header'], ['footer']] as const;
 	const layout = (set: readonly string[]) => {
 		const box = rect(dialog());
 		const start = (el: Element) => [rect(el).left - box.left, rect(el).top - box.top];
@@ -114,17 +114,43 @@ test('header and footer lines with a body, none without', async () => {
 		await screen.unmount();
 	}
 
-	const withoutBody: DialogPart[][] = [['header', 'footer'], ['header'], ['footer']];
-	for (const set of withoutBody) {
+	const withoutBody: [DialogPart[], string][] = [
+		[['header', 'footer'], '1px'],
+		[['header'], '0px'],
+		[['footer'], '0px']
+	];
+	for (const [set, footerLine] of withoutBody) {
 		const screen = await render(DialogPartsHarness, { set });
 		if (set.includes('header')) {
 			expect(style(part('header')).borderBottomWidth, `${set.join(' ')}: header`).toBe('0px');
 		}
 		if (set.includes('footer')) {
-			expect(style(part('footer')).borderTopWidth, `${set.join(' ')}: footer`).toBe('0px');
+			expect(style(part('footer')).borderTopWidth, `${set.join(' ')}: footer`).toBe(footerLine);
 		}
 		await screen.unmount();
 	}
+});
+
+test('a footer after a header alone draws its line 16px under the description and 16px over its buttons', async () => {
+	await page.viewport(1440, 900);
+	await render(DialogPartsHarness, { set: ['header', 'footer'] });
+	const s4 = px('--palta-space-4');
+	const footer = part('footer');
+	const { borderTopWidth, borderTopStyle, borderTopColor } = style(footer);
+	expect([borderTopWidth, borderTopStyle, borderTopColor], 'the line').toEqual([
+		'1px',
+		'solid',
+		lineColor()
+	]);
+	const line = rect(footer).top;
+	near(line - rect(description()).bottom, s4, 'the line under the description');
+	for (const name of ['Cancel', 'Save'])
+		near(rect(named(name)).top - (line + 1), s4, `${name} under the line`);
+	near(
+		rect(dialog()).bottom - rect(named('Save')).bottom,
+		px('--palta-space-5'),
+		'Save over the end'
+	);
 });
 
 test('header and footer lines in forced colors', async (context) => {
@@ -137,14 +163,14 @@ test('header and footer lines in forced colors', async (context) => {
 		features: [{ name: 'forced-colors', value: 'active' }]
 	});
 	expect(matchMedia('(forced-colors: active)').matches).toBe(true);
-	const cases: [DialogPart[], string][] = [
-		[['header', 'body', 'footer'], '1px'],
-		[['header', 'footer'], '0px']
+	const cases: [DialogPart[], string, string][] = [
+		[['header', 'body', 'footer'], '1px', '1px'],
+		[['header', 'footer'], '0px', '1px']
 	];
-	for (const [set, width] of cases) {
+	for (const [set, header, footer] of cases) {
 		const screen = await render(DialogPartsHarness, { set });
 		const lines = [style(part('header')).borderBottomWidth, style(part('footer')).borderTopWidth];
-		expect(lines, set.join(' ')).toEqual([width, width]);
+		expect(lines, set.join(' ')).toEqual([header, footer]);
 		await screen.unmount();
 	}
 });

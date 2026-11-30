@@ -3,5 +3,8 @@ export { default as Trigger } from '../dialog/DialogTrigger.svelte';
 export { default as Content } from './AlertDialogContent.svelte';
 export { default as Title } from '../dialog/DialogTitle.svelte';
 export { default as Description } from '../dialog/DialogDescription.svelte';
+export { default as Header } from '../dialog/DialogHeader.svelte';
+export { default as Body } from '../dialog/DialogBody.svelte';
+export { default as Footer } from '../dialog/DialogFooter.svelte';
 export { default as Cancel } from './AlertDialogCancel.svelte';
 export { default as Action } from './AlertDialogAction.svelte';

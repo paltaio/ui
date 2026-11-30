@@ -319,12 +319,12 @@ The scroller of `Dialog.Body` is in the tab order while its content overflows an
 
 - Title, description, `Dialog.Close`, and the default trigger: `data-slot="dialog-title"`, `"dialog-description"`, `"dialog-close"`, and `"dialog-trigger"`. The trigger also has `data-state`.
 - Header, body, footer, and the footer's `start`: `data-slot="dialog-header"`, `"dialog-body"` on the body's root, `"dialog-footer"`, and `"dialog-footer-start"`.
-- With a body, a 1px `--palta-color-border-default` line runs along the bottom of the header and the top of the footer, the full width of the dialog, at every scroll position. In forced colors the lines are `CanvasText`. Without a body there are no lines.
-- The header has `--palta-space-5` on the inline sides and the top, `--palta-space-4` between its children, and, with a body, `--palta-space-4` above its line. With a body, a header whose last child is a `Tabs.List` has no bottom padding, so the tab list and the line of the selected tab sit on the header's line.
+- With a body, a 1px `--palta-color-border-default` line runs along the bottom of the header and the top of the footer, the full width of the dialog, at every scroll position. A footer after a header alone has its line too, and the header none. In forced colors the lines are `CanvasText`. A header alone or a footer alone has no line.
+- The header has `--palta-space-5` on the inline sides and the top, `--palta-space-4` between its children, and, with a body or a footer, `--palta-space-4` at its bottom, above the line. With a body, a header whose last child is a `Tabs.List` has no bottom padding, so the tab list and the line of the selected tab sit on the header's line.
 - The body has `--palta-space-5` on the inline sides and `--palta-space-4` above and below, inside its scroller.
 - The body's scroller has `scroll-padding-block: var(--palta-space-4)`, so a control that focus scrolls into view stops clear of the lines.
-- The footer has `--palta-space-5` on the inline sides and the bottom and, with a body, `--palta-space-4` below its line. Its items are centered on the row.
-- Where a part is missing, the space at that edge is a plain dialog's, so content that fits sits as it would without parts.
+- The footer has `--palta-space-5` on the inline sides and the bottom and, with a header or a body, `--palta-space-4` below its line. Its items are centered on the row.
+- Where a part is missing, the space at that edge is a plain dialog's, so a header alone or a footer alone sits as it would without parts.
 - `--palta-dialog-safe-bottom` on the content holds the bottom inset a sheet adds under its last content: `env(safe-area-inset-bottom, 0px)` on a sheet that reaches the bottom of the viewport, `0px` on other dialogs. Content that sets its own end padding, such as a list that scrolls down to the sheet's edge, can add it.
 - While an element inside the dialog that holds a `Dialog.Body` as its direct child, such as a tab panel, has keyboard focus, the body's scroller draws the focus ring in its place.
 - The button of `closeButton`, `data-slot="dialog-close-button"`, sits `--palta-space-4` from the top and the inline end. A title in the header, or right inside the content, ends before it; the description starts below the button and takes the full width.

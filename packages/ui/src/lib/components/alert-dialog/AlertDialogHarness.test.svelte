@@ -14,7 +14,8 @@
 		actionFirst = false,
 		escapeKeydownBehavior,
 		duration,
-		onCloseAutoFocus
+		onCloseAutoFocus,
+		parts = false
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
@@ -31,6 +32,11 @@
 		/** Without it motion is reduced. */
 		duration?: number;
 		onCloseAutoFocus?: (event: Event) => void;
+		/**
+		 * Puts the title and the description in a header, a sentence in a body, and Cancel and
+		 * Action in a footer.
+		 */
+		parts?: boolean;
 	} = $props();
 
 	function act(event: MouseEvent) {
@@ -58,32 +64,46 @@
 			{onCloseAutoFocus}
 			data-testid="content"
 		>
-			{#if title}
-				<AlertDialog.Title>Delete the snapshot?</AlertDialog.Title>
-			{/if}
-			{#if description}
-				<AlertDialog.Description
-					>The snapshot and its 3 backups are removed.</AlertDialog.Description
-				>
-			{/if}
-			{#if button}
-				<AlertDialog.Cancel>
-					{#snippet child({ props })}
-						<Button {...props}>Keep it</Button>
-					{/snippet}
-				</AlertDialog.Cancel>
-				<AlertDialog.Action>
-					{#snippet child({ props })}
-						<Button {...props} variant="danger" onclick={act}>Delete snapshot</Button>
-					{/snippet}
-				</AlertDialog.Action>
+			{#if parts}
+				<AlertDialog.Header>
+					<AlertDialog.Title>Delete the snapshot?</AlertDialog.Title>
+					<AlertDialog.Description
+						>The snapshot and its 3 backups are removed.</AlertDialog.Description
+					>
+				</AlertDialog.Header>
+				<AlertDialog.Body>Hosts restored from it keep their data.</AlertDialog.Body>
+				<AlertDialog.Footer>
+					<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
+					<AlertDialog.Action onclick={act}>Delete snapshot</AlertDialog.Action>
+				</AlertDialog.Footer>
 			{:else}
-				{#if actionFirst}
-					<AlertDialog.Action onclick={act}>Delete snapshot</AlertDialog.Action>
+				{#if title}
+					<AlertDialog.Title>Delete the snapshot?</AlertDialog.Title>
 				{/if}
-				<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
-				{#if !actionFirst}
-					<AlertDialog.Action onclick={act}>Delete snapshot</AlertDialog.Action>
+				{#if description}
+					<AlertDialog.Description
+						>The snapshot and its 3 backups are removed.</AlertDialog.Description
+					>
+				{/if}
+				{#if button}
+					<AlertDialog.Cancel>
+						{#snippet child({ props })}
+							<Button {...props}>Keep it</Button>
+						{/snippet}
+					</AlertDialog.Cancel>
+					<AlertDialog.Action>
+						{#snippet child({ props })}
+							<Button {...props} variant="danger" onclick={act}>Delete snapshot</Button>
+						{/snippet}
+					</AlertDialog.Action>
+				{:else}
+					{#if actionFirst}
+						<AlertDialog.Action onclick={act}>Delete snapshot</AlertDialog.Action>
+					{/if}
+					<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
+					{#if !actionFirst}
+						<AlertDialog.Action onclick={act}>Delete snapshot</AlertDialog.Action>
+					{/if}
 				{/if}
 			{/if}
 		</AlertDialog.Content>
