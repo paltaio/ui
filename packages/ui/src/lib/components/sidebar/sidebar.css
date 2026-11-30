@@ -41,9 +41,12 @@
 		--palta-sidebar-duration: 0ms !important;
 	}
 
-	/* In the sheet the panel fills the dialog, which slides in on its own. */
+	/*
+	 * In the sheet the panel fills the dialog, which slides in on its own, and ends above the
+	 * device's bottom inset, where the dialog's fill runs on.
+	 */
 	.palta-dialog-content.palta-sidebar-sheet {
-		padding: 0;
+		padding: 0 0 var(--palta-dialog-safe-bottom);
 	}
 
 	.palta-sidebar-sheet > .palta-sidebar-panel {

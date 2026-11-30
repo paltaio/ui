@@ -2,7 +2,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { milliseconds } from '../../motion/time.js';
-import { unregister } from '../style.test.utils.js';
+import { contentBox, settle, unregister } from '../style.test.utils.js';
 import { collapseFade } from './resizable.svelte.js';
 import ResizableHarness from './ResizableHarness.test.svelte';
 import ResizableLayout from './ResizableLayout.test.svelte';
@@ -80,6 +80,24 @@ test('below the breakpoint the panel is a sheet from the end edge, and the panel
 	expect(width(panel().element())).toBe(150);
 	await expect.element(state()).toHaveTextContent('unset expanded sheet closed');
 	expect(onSheetOpenChange).toHaveBeenLastCalledWith(false);
+});
+
+test("in the sheet the content ends the bottom safe area's height above the end of the sheet, and the sheet reaches the bottom of the viewport", async () => {
+	const [viewportWidth, viewportHeight] = [innerWidth, innerHeight];
+	onTestFinished(() => page.viewport(viewportWidth, viewportHeight));
+	await page.viewport(390, 844);
+	await render(ResizableHarness, { breakpoint: '600px' });
+	await page.getByRole('button', { name: 'Details' }).click();
+	await expect.element(sheet()).toBeVisible();
+	const dialog = sheet().element() as HTMLElement;
+	dialog.style.setProperty('--palta-dialog-safe-bottom', '30px');
+	await settle(dialog);
+	const edges = box(dialog);
+	const content = dialog.querySelector('[data-slot="resizable-panel-content"]');
+	if (!content) throw new Error('the sheet has no panel content');
+
+	expect(edges.bottom).toBe(innerHeight);
+	await near(() => contentBox(content).bottom, edges.bottom - 30);
 });
 
 test('a vertical group nests in a panel of a horizontal one, and each handle resizes only its own panel', async () => {

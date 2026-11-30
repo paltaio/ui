@@ -126,12 +126,13 @@
 	}
 
 	/*
-	 * In the sheet the content fills the dialog, which slides in on its own. [open] outranks the open
-	 * dialog's gap whichever stylesheet loads first.
+	 * In the sheet the content fills the dialog, which slides in on its own, and ends above the
+	 * device's bottom inset, where the dialog's fill runs on. [open] outranks the open dialog's gap
+	 * whichever stylesheet loads first.
 	 */
 	.palta-dialog-content.palta-resizable-sheet[open] {
 		gap: 0;
-		padding: 0;
+		padding: 0 0 var(--palta-dialog-safe-bottom);
 	}
 
 	.palta-resizable-sheet > .palta-resizable-content {

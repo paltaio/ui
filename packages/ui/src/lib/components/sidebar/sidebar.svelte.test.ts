@@ -6,7 +6,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { slot } from '../shared.test.utils.js';
-import { near } from '../style.test.utils.js';
+import { near, settle } from '../style.test.utils.js';
 import SidebarHarness, { long, restore } from './SidebarHarness.test.svelte';
 import SidebarPageHeaderHarness from './SidebarPageHeaderHarness.test.svelte';
 import SidebarScopeHarness from './SidebarScopeHarness.test.svelte';
@@ -710,6 +710,26 @@ test('right to left, the sheet comes in from the right edge', async () => {
 	const edges = box(sheet().element());
 	expect(edges.right).toBe(innerWidth);
 	expect(edges.left).toBeGreaterThan(0);
+});
+
+test("in the sheet the last row ends the bottom safe area's height above the end of the sheet, and the sheet reaches the bottom of the viewport", async () => {
+	await render(SidebarHarness, { breakpoint: '100000px' });
+	await trigger().click();
+	await expect.element(sheet()).toBeVisible();
+	const dialog = sheet().element() as HTMLElement;
+	dialog.style.setProperty('--palta-dialog-safe-bottom', '30px');
+	await settle(dialog);
+	const edges = box(dialog);
+	const account = box(page.getByRole('button', { name: 'Account', exact: true }).element());
+	const footer = slot('sidebar-footer');
+
+	expect(edges.bottom).toBe(innerHeight);
+	near(
+		account.bottom,
+		edges.bottom - 30 - parseFloat(getComputedStyle(footer).paddingBottom),
+		'last row bottom',
+		0.5
+	);
 });
 
 test('reduced motion collapses at once, even with a duration set', async () => {
