@@ -56,20 +56,24 @@
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content>
-				<Dialog.Title>Edit name</Dialog.Title>
-				<Field label="Name">
-					{#snippet child({ props })}
-						<Input {...props} name="name" value="web-01" />
-					{/snippet}
-				</Field>
-				<div class="actions">
+				<Dialog.Header>
+					<Dialog.Title>Edit name</Dialog.Title>
+				</Dialog.Header>
+				<Dialog.Body>
+					<Field label="Name">
+						{#snippet child({ props })}
+							<Input {...props} name="name" value="web-01" />
+						{/snippet}
+					</Field>
+				</Dialog.Body>
+				<Dialog.Footer>
 					<Dialog.Close>
 						{#snippet child({ props })}
 							<Button {...props}>Close</Button>
 						{/snippet}
 					</Dialog.Close>
 					<Button variant="primary" onclick={() => toast('Name saved')}>Save</Button>
-				</div>
+				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
@@ -93,12 +97,6 @@
 </ComponentPage>
 
 <style>
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
-	}
-
 	.note {
 		color: var(--palta-color-content-secondary);
 	}

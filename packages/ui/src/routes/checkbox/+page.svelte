@@ -140,33 +140,39 @@
 
 	<Example title="Form">
 		<form class="column" {onsubmit} onreset={() => (submitted = '')}>
-			<fieldset class="group">
-				<legend>Weekly report</legend>
-				<Field label="Usage by project">
-					{#snippet child({ props })}
-						<Checkbox {...props} name="report" value="usage" checked />
-					{/snippet}
-				</Field>
-				<Field label="Failed runs">
-					{#snippet child({ props })}
-						<Checkbox {...props} name="report" value="failures" checked />
-					{/snippet}
-				</Field>
-				<Field label="Cost estimate">
-					{#snippet child({ props })}
-						<Checkbox {...props} name="report" value="cost" />
-					{/snippet}
-				</Field>
-			</fieldset>
-			<Field label="I agree to the data retention terms" required>
-				{#snippet child({ props })}
-					<Checkbox {...props} name="terms" value="agreed" />
-				{/snippet}
-			</Field>
-			<div class="actions">
-				<Button type="reset">Reset</Button>
-				<Button type="submit" variant="primary">Save</Button>
-			</div>
+			<Card.Root>
+				<Card.Section>
+					<div class="fields">
+						<fieldset class="group">
+							<legend>Weekly report</legend>
+							<Field label="Usage by project">
+								{#snippet child({ props })}
+									<Checkbox {...props} name="report" value="usage" checked />
+								{/snippet}
+							</Field>
+							<Field label="Failed runs">
+								{#snippet child({ props })}
+									<Checkbox {...props} name="report" value="failures" checked />
+								{/snippet}
+							</Field>
+							<Field label="Cost estimate">
+								{#snippet child({ props })}
+									<Checkbox {...props} name="report" value="cost" />
+								{/snippet}
+							</Field>
+						</fieldset>
+						<Field label="I agree to the data retention terms" required>
+							{#snippet child({ props })}
+								<Checkbox {...props} name="terms" value="agreed" />
+							{/snippet}
+						</Field>
+					</div>
+				</Card.Section>
+				<Card.Footer>
+					<Button size="sm" type="reset">Reset</Button>
+					<Button size="sm" type="submit" variant="primary">Save</Button>
+				</Card.Footer>
+			</Card.Root>
 			<p class="status" role="status">
 				{#if submitted}Submitted <code>{submitted}</code>{/if}
 			</p>
@@ -179,6 +185,11 @@
 		display: grid;
 		gap: var(--palta-space-3);
 		inline-size: min(100%, 20rem);
+	}
+
+	.fields {
+		display: grid;
+		gap: var(--palta-space-3);
 	}
 
 	fieldset {
@@ -221,12 +232,6 @@
 		display: grid;
 		gap: var(--palta-space-2);
 		padding-inline-start: var(--palta-space-6);
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
 	}
 
 	.status {

@@ -204,31 +204,37 @@
 		</ul>
 		<Dialog.Root bind:open={renaming.open}>
 			<Dialog.Content>
-				<Dialog.Title>Rename {renaming.host?.name}</Dialog.Title>
-				<form class="form" onsubmit={save}>
-					<Field label="Name">
-						{#snippet child({ props })}
-							<Input {...props} name="name" bind:value={renaming.draft} autocomplete="off" />
-						{/snippet}
-					</Field>
-					<div class="actions">
+				<Dialog.Header>
+					<Dialog.Title>Rename {renaming.host?.name}</Dialog.Title>
+				</Dialog.Header>
+				<form onsubmit={save}>
+					<Dialog.Body>
+						<Field label="Name">
+							{#snippet child({ props })}
+								<Input {...props} name="name" bind:value={renaming.draft} autocomplete="off" />
+							{/snippet}
+						</Field>
+					</Dialog.Body>
+					<Dialog.Footer>
 						<Dialog.Close>
 							{#snippet child({ props })}
 								<Button {...props}>Cancel</Button>
 							{/snippet}
 						</Dialog.Close>
 						<Button type="submit" variant="primary">Rename</Button>
-					</div>
+					</Dialog.Footer>
 				</form>
 			</Dialog.Content>
 		</Dialog.Root>
 		<AlertDialog.Root bind:open={deleting.open}>
 			<AlertDialog.Content {@attach removeOnClose}>
-				<AlertDialog.Title>Delete {deleting.host?.name}?</AlertDialog.Title>
-				<AlertDialog.Description>
-					The host and its snapshots are removed. Its group keeps running.
-				</AlertDialog.Description>
-				<div class="actions">
+				<AlertDialog.Header>
+					<AlertDialog.Title>Delete {deleting.host?.name}?</AlertDialog.Title>
+					<AlertDialog.Description>
+						The host and its snapshots are removed. Its group keeps running.
+					</AlertDialog.Description>
+				</AlertDialog.Header>
+				<AlertDialog.Footer>
 					<AlertDialog.Cancel>
 						{#snippet child({ props })}
 							<Button {...props}>Keep host</Button>
@@ -239,7 +245,7 @@
 							<Button {...props} variant="danger" onclick={() => (confirmed = true)}>Delete</Button>
 						{/snippet}
 					</AlertDialog.Action>
-				</div>
+				</AlertDialog.Footer>
 			</AlertDialog.Content>
 		</AlertDialog.Root>
 	</Example>
@@ -331,32 +337,36 @@
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content>
-				<Dialog.Title>web-01 settings</Dialog.Title>
-				<Dialog.Description>A new region applies after the next restart.</Dialog.Description>
-				<div class="field">
-					<span class="meta">Region</span>
-					<DropdownMenu.Root>
-						<DropdownMenu.Trigger>
-							{#snippet child({ props })}
-								<Button {...props} icon={iconDown}>{region}</Button>
-							{/snippet}
-						</DropdownMenu.Trigger>
-						<DropdownMenu.Content>
-							<DropdownMenu.RadioGroup bind:value={region}>
-								{#each regions as value (value)}
-									<DropdownMenu.RadioItem {value}>{value}</DropdownMenu.RadioItem>
-								{/each}
-							</DropdownMenu.RadioGroup>
-						</DropdownMenu.Content>
-					</DropdownMenu.Root>
-				</div>
-				<div class="actions">
+				<Dialog.Header>
+					<Dialog.Title>web-01 settings</Dialog.Title>
+					<Dialog.Description>A new region applies after the next restart.</Dialog.Description>
+				</Dialog.Header>
+				<Dialog.Body>
+					<div class="field">
+						<span class="meta">Region</span>
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<Button {...props} icon={iconDown}>{region}</Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content>
+								<DropdownMenu.RadioGroup bind:value={region}>
+									{#each regions as value (value)}
+										<DropdownMenu.RadioItem {value}>{value}</DropdownMenu.RadioItem>
+									{/each}
+								</DropdownMenu.RadioGroup>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+					</div>
+				</Dialog.Body>
+				<Dialog.Footer>
 					<Dialog.Close>
 						{#snippet child({ props })}
 							<Button {...props}>Done</Button>
 						{/snippet}
 					</Dialog.Close>
-				</div>
+				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
@@ -432,17 +442,6 @@
 		font-family: var(--palta-font-sans);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
-	}
-
-	.form {
-		display: grid;
-		gap: var(--palta-space-4);
 	}
 
 	.table-tools {

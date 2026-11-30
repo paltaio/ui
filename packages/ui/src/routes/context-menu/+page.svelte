@@ -385,24 +385,28 @@
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content>
-				<Dialog.Title>Host details</Dialog.Title>
-				<ContextMenu.Root>
-					<ContextMenu.Trigger class="host-area">
-						<span class="name">{hosts[0].name}</span>
-						<span class="meta">{hosts[0].group}, {hosts[0].status}</span>
-						{@render hostButton(hosts[0])}
-					</ContextMenu.Trigger>
-					<ContextMenu.Content aria-label="Actions for web-01">
-						{@render hostItems(hosts[0])}
-					</ContextMenu.Content>
-				</ContextMenu.Root>
-				<div class="actions">
+				<Dialog.Header>
+					<Dialog.Title>Host details</Dialog.Title>
+				</Dialog.Header>
+				<Dialog.Body>
+					<ContextMenu.Root>
+						<ContextMenu.Trigger class="host-area">
+							<span class="name">{hosts[0].name}</span>
+							<span class="meta">{hosts[0].group}, {hosts[0].status}</span>
+							{@render hostButton(hosts[0])}
+						</ContextMenu.Trigger>
+						<ContextMenu.Content aria-label="Actions for web-01">
+							{@render hostItems(hosts[0])}
+						</ContextMenu.Content>
+					</ContextMenu.Root>
+				</Dialog.Body>
+				<Dialog.Footer>
 					<Dialog.Close>
 						{#snippet child({ props })}
 							<Button {...props}>Done</Button>
 						{/snippet}
 					</Dialog.Close>
-				</div>
+				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
@@ -520,11 +524,5 @@
 
 	:global(.host-area) > :global(.palta-button) {
 		margin-inline-start: auto;
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
 	}
 </style>

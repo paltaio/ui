@@ -101,18 +101,20 @@
 		</ul>
 		<AlertDialog.Root bind:open={deletion.open}>
 			<AlertDialog.Content {@attach removeOnClose}>
-				<AlertDialog.Title>Delete {deletion.target}?</AlertDialog.Title>
-				<AlertDialog.Description>
-					The snapshot and its 3 incremental backups are removed. Hosts keep running.
-				</AlertDialog.Description>
-				<div class="actions">
+				<AlertDialog.Header>
+					<AlertDialog.Title>Delete {deletion.target}?</AlertDialog.Title>
+					<AlertDialog.Description>
+						The snapshot and its 3 incremental backups are removed. Hosts keep running.
+					</AlertDialog.Description>
+				</AlertDialog.Header>
+				<AlertDialog.Footer>
 					{@render cancel('Keep snapshot')}
 					<AlertDialog.Action>
 						{#snippet child({ props })}
 							<Button {...props} variant="danger" onclick={() => (confirmed = true)}>Delete</Button>
 						{/snippet}
 					</AlertDialog.Action>
-				</div>
+				</AlertDialog.Footer>
 			</AlertDialog.Content>
 		</AlertDialog.Root>
 	</Example>
@@ -125,14 +127,18 @@
 				{/snippet}
 			</AlertDialog.Trigger>
 			<AlertDialog.Content escapeKeydownBehavior={wait.removing ? 'ignore' : 'close'}>
-				<AlertDialog.Title>Delete all snapshots?</AlertDialog.Title>
-				<AlertDialog.Description>
-					Every snapshot of the group is removed. The dialog stays open until the hosts confirm.
-				</AlertDialog.Description>
+				<AlertDialog.Header>
+					<AlertDialog.Title>Delete all snapshots?</AlertDialog.Title>
+					<AlertDialog.Description>
+						Every snapshot of the group is removed. The dialog stays open until the hosts confirm.
+					</AlertDialog.Description>
+				</AlertDialog.Header>
 				{#if wait.error}
-					<p class="error" role="alert">{wait.error}</p>
+					<AlertDialog.Body>
+						<p class="error" role="alert">{wait.error}</p>
+					</AlertDialog.Body>
 				{/if}
-				<div class="actions">
+				<AlertDialog.Footer>
 					<AlertDialog.Cancel>
 						{#snippet child({ props })}
 							<Button {...props} disabled={wait.removing}>Cancel</Button>
@@ -145,7 +151,7 @@
 							</Button>
 						{/snippet}
 					</AlertDialog.Action>
-				</div>
+				</AlertDialog.Footer>
 			</AlertDialog.Content>
 		</AlertDialog.Root>
 		<Field label="Fail the request">
@@ -182,12 +188,6 @@
 
 	.meta {
 		color: var(--palta-color-content-tertiary);
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
 	}
 
 	.error {

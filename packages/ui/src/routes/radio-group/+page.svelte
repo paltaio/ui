@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Field, RadioGroup, Tooltip } from '#lib';
+	import { Button, Card, Field, RadioGroup, Tooltip } from '#lib';
 	import {
 		iconAlignCenter,
 		iconAlignEnd,
@@ -164,28 +164,34 @@
 
 	<Example title="Form">
 		<form class="column" {onsubmit} onreset={() => (submitted = '')}>
-			<Field label="Backups" required>
-				{#snippet child({ props })}
-					<RadioGroup.Root {...props} name="backups">
-						<RadioGroup.Item value="daily">Daily</RadioGroup.Item>
-						<RadioGroup.Item value="weekly">Weekly</RadioGroup.Item>
-						<RadioGroup.Item value="off">Off</RadioGroup.Item>
-					</RadioGroup.Root>
-				{/snippet}
-			</Field>
-			<Field label="Keep backups for">
-				{#snippet child({ props })}
-					<RadioGroup.Root {...props} value="30d" name="retention" orientation="horizontal">
-						<RadioGroup.Item value="7d">7 days</RadioGroup.Item>
-						<RadioGroup.Item value="30d">30 days</RadioGroup.Item>
-						<RadioGroup.Item value="1y">1 year</RadioGroup.Item>
-					</RadioGroup.Root>
-				{/snippet}
-			</Field>
-			<div class="actions">
-				<Button type="reset">Reset</Button>
-				<Button type="submit" variant="primary">Save</Button>
-			</div>
+			<Card.Root>
+				<Card.Section>
+					<div class="fields">
+						<Field label="Backups" required>
+							{#snippet child({ props })}
+								<RadioGroup.Root {...props} name="backups">
+									<RadioGroup.Item value="daily">Daily</RadioGroup.Item>
+									<RadioGroup.Item value="weekly">Weekly</RadioGroup.Item>
+									<RadioGroup.Item value="off">Off</RadioGroup.Item>
+								</RadioGroup.Root>
+							{/snippet}
+						</Field>
+						<Field label="Keep backups for">
+							{#snippet child({ props })}
+								<RadioGroup.Root {...props} value="30d" name="retention" orientation="horizontal">
+									<RadioGroup.Item value="7d">7 days</RadioGroup.Item>
+									<RadioGroup.Item value="30d">30 days</RadioGroup.Item>
+									<RadioGroup.Item value="1y">1 year</RadioGroup.Item>
+								</RadioGroup.Root>
+							{/snippet}
+						</Field>
+					</div>
+				</Card.Section>
+				<Card.Footer>
+					<Button size="sm" type="reset">Reset</Button>
+					<Button size="sm" type="submit" variant="primary">Save</Button>
+				</Card.Footer>
+			</Card.Root>
 			<p class="status" role="status">
 				{#if submitted}Submitted <code>{submitted}</code>{/if}
 			</p>
@@ -258,28 +264,32 @@
 			}}
 			onreset={() => (submittedEffort = '')}
 		>
-			<Field
-				label="Default effort"
-				required
-				error={defaultEffort ? undefined : 'Pick the effort new runs start with.'}
-			>
-				{#snippet child({ props })}
-					<RadioGroup.Root
-						{...props}
-						variant="segmented"
-						bind:value={defaultEffort}
-						name="default-effort"
+			<Card.Root>
+				<Card.Section>
+					<Field
+						label="Default effort"
+						required
+						error={defaultEffort ? undefined : 'Pick the effort new runs start with.'}
 					>
-						<RadioGroup.Item value="low">Low</RadioGroup.Item>
-						<RadioGroup.Item value="medium">Medium</RadioGroup.Item>
-						<RadioGroup.Item value="high">High</RadioGroup.Item>
-					</RadioGroup.Root>
-				{/snippet}
-			</Field>
-			<div class="actions">
-				<Button type="reset">Reset</Button>
-				<Button type="submit" variant="primary">Save</Button>
-			</div>
+						{#snippet child({ props })}
+							<RadioGroup.Root
+								{...props}
+								variant="segmented"
+								bind:value={defaultEffort}
+								name="default-effort"
+							>
+								<RadioGroup.Item value="low">Low</RadioGroup.Item>
+								<RadioGroup.Item value="medium">Medium</RadioGroup.Item>
+								<RadioGroup.Item value="high">High</RadioGroup.Item>
+							</RadioGroup.Root>
+						{/snippet}
+					</Field>
+				</Card.Section>
+				<Card.Footer>
+					<Button size="sm" type="reset">Reset</Button>
+					<Button size="sm" type="submit" variant="primary">Save</Button>
+				</Card.Footer>
+			</Card.Root>
 			<p class="status" role="status">
 				{#if submittedEffort}Submitted <code>{submittedEffort}</code>{/if}
 			</p>
@@ -432,6 +442,11 @@
 		inline-size: min(100%, 22rem);
 	}
 
+	.fields {
+		display: grid;
+		gap: var(--palta-space-4);
+	}
+
 	/* A radio before its label, with the description under the label. */
 	.option {
 		display: grid;
@@ -468,12 +483,6 @@
 	.narrow {
 		inline-size: 220px;
 		max-inline-size: 100%;
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
 	}
 
 	.status {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Field, Input, TagInput } from '#lib';
+	import { Button, Card, Field, Input, TagInput } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 
@@ -95,19 +95,25 @@
 				saved = JSON.stringify(reviewers);
 			}}
 		>
-			<Field label="Title">
-				{#snippet child({ props })}
-					<Input {...props} value="Quarterly report" />
-				{/snippet}
-			</Field>
-			<Field label="Reviewers">
-				{#snippet child({ props })}
-					<TagInput {...props} bind:value={reviewers} />
-				{/snippet}
-			</Field>
-			<div class="actions">
-				<Button type="submit" variant="primary">Save</Button>
-			</div>
+			<Card.Root>
+				<Card.Section>
+					<div class="fields">
+						<Field label="Title">
+							{#snippet child({ props })}
+								<Input {...props} value="Quarterly report" />
+							{/snippet}
+						</Field>
+						<Field label="Reviewers">
+							{#snippet child({ props })}
+								<TagInput {...props} bind:value={reviewers} />
+							{/snippet}
+						</Field>
+					</div>
+				</Card.Section>
+				<Card.Footer>
+					<Button size="sm" type="submit" variant="primary">Save</Button>
+				</Card.Footer>
+			</Card.Root>
 			<output class="value" aria-label="Saved reviewers">{saved}</output>
 		</form>
 	</Example>
@@ -130,6 +136,11 @@
 		inline-size: min(100%, 24rem);
 	}
 
+	.fields {
+		display: grid;
+		gap: var(--palta-space-4);
+	}
+
 	.row {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
@@ -148,11 +159,6 @@
 	.bar :global(.keywords) {
 		flex: none;
 		inline-size: 14rem;
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
 	}
 
 	.value {

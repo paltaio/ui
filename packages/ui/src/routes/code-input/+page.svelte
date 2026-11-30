@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button, CodeInput, Dialog, Field, Input } from '#lib';
-	import { iconClose, iconServer } from '#lib/icons/index.js';
+	import { iconServer } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 
@@ -22,66 +22,62 @@
 					<Button {...props} icon={iconServer}>Pair a server</Button>
 				{/snippet}
 			</Dialog.Trigger>
-			<Dialog.Content>
-				<div class="heading">
+			<Dialog.Content closeButton>
+				<Dialog.Header>
 					<Dialog.Title>Pair a server</Dialog.Title>
 					<Dialog.Description>
 						Run the pair command on the server, then enter the code it prints.
 					</Dialog.Description>
-				</div>
+				</Dialog.Header>
 				<form
-					class="form"
 					onsubmit={(event) => {
 						event.preventDefault();
 						pair.error = 'The code was already used or has expired.';
 					}}
 				>
-					<Field label="Server address" required>
-						{#snippet child({ props })}
-							<Input
-								{...props}
-								name="address"
-								inputmode="url"
-								autocomplete="url"
-								value="https://build-02.example.net"
-							/>
-						{/snippet}
-					</Field>
-					<Field
-						label="Pairing code"
-						description="8 characters, from the pair command on the server"
-						error={pair.error}
-						required
-					>
-						{#snippet child({ props })}
-							<CodeInput
-								{...props}
-								bind:value={pair.code}
-								onValueChange={() => (pair.error = '')}
-								name="code"
-								charset="base32"
-								length={8}
-								group={4}
-								autocomplete="off"
-							/>
-						{/snippet}
-					</Field>
-					<div class="actions">
+					<Dialog.Body>
+						<div class="form">
+							<Field label="Server address" required>
+								{#snippet child({ props })}
+									<Input
+										{...props}
+										name="address"
+										inputmode="url"
+										autocomplete="url"
+										value="https://build-02.example.net"
+									/>
+								{/snippet}
+							</Field>
+							<Field
+								label="Pairing code"
+								description="8 characters, from the pair command on the server"
+								error={pair.error}
+								required
+							>
+								{#snippet child({ props })}
+									<CodeInput
+										{...props}
+										bind:value={pair.code}
+										onValueChange={() => (pair.error = '')}
+										name="code"
+										charset="base32"
+										length={8}
+										group={4}
+										autocomplete="off"
+									/>
+								{/snippet}
+							</Field>
+						</div>
+					</Dialog.Body>
+					<Dialog.Footer>
 						<Dialog.Close>
 							{#snippet child({ props })}
 								<Button {...props}>Cancel</Button>
 							{/snippet}
 						</Dialog.Close>
 						<Button type="submit" variant="primary" disabled={pair.code.length < 8}>Pair</Button>
-					</div>
+					</Dialog.Footer>
 				</form>
-				<div class="corner">
-					<Dialog.Close>
-						{#snippet child({ props })}
-							<Button {...props} variant="ghost" size="sm" icon={iconClose} aria-label="Close" />
-						{/snippet}
-					</Dialog.Close>
-				</div>
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
@@ -116,28 +112,9 @@
 </ComponentPage>
 
 <style>
-	.heading {
-		display: grid;
-		gap: var(--palta-space-1);
-		/* Room for the close button in the corner. */
-		padding-inline-end: var(--palta-space-8);
-	}
-
-	.corner {
-		position: absolute;
-		inset-block-start: var(--palta-space-4);
-		inset-inline-end: var(--palta-space-4);
-	}
-
 	.form {
 		display: grid;
 		gap: var(--palta-space-4);
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
 	}
 
 	.states {

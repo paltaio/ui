@@ -255,22 +255,26 @@
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content>
-				<Dialog.Title>Restore options</Dialog.Title>
-				<p class="text">
-					Restores go to a <HoverCard.Root>
-						<HoverCard.Trigger>point in time</HoverCard.Trigger>
-						<HoverCard.Content aria-label="Point in time">
-							<p>Any minute between the oldest and the newest copy.</p>
-						</HoverCard.Content>
-					</HoverCard.Root> you pick.
-				</p>
-				<div class="actions">
+				<Dialog.Header>
+					<Dialog.Title>Restore options</Dialog.Title>
+				</Dialog.Header>
+				<Dialog.Body>
+					<p class="text">
+						Restores go to a <HoverCard.Root>
+							<HoverCard.Trigger>point in time</HoverCard.Trigger>
+							<HoverCard.Content aria-label="Point in time">
+								<p>Any minute between the oldest and the newest copy.</p>
+							</HoverCard.Content>
+						</HoverCard.Root> you pick.
+					</p>
+				</Dialog.Body>
+				<Dialog.Footer>
 					<Dialog.Close>
 						{#snippet child({ props })}
 							<Button {...props} autofocus>Done</Button>
 						{/snippet}
 					</Dialog.Close>
-				</div>
+				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
@@ -398,11 +402,6 @@
 
 	.check > :global(input[type='checkbox']) {
 		margin-block-start: calc((var(--palta-leading-small) - var(--palta-icon-md)) / 2);
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
 	}
 
 	.frame {

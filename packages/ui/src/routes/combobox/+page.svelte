@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Combobox, Field, Icon, Select, Spinner } from '#lib';
+	import { Button, Card, Combobox, Field, Icon, Select, Spinner } from '#lib';
 	import { iconChip, iconGpu, iconRam, iconStorage } from '#lib/icons/index.js';
 	import { fold } from '#lib/overlay/list.js';
 	import ComponentPage from '../ComponentPage.svelte';
@@ -310,36 +310,42 @@
 
 	<Example title="Form">
 		<form class="column" {onsubmit} onreset={() => (submitted = '')}>
-			<Field label="Country" required>
-				{#snippet child({ props })}
-					<Combobox.Root name="billing-country">
-						<Combobox.Input {...props} placeholder="Search countries" />
-						<Combobox.Content>
-							{#each countries as item (item.value)}
-								<Combobox.Item value={item.value}>{item.label}</Combobox.Item>
-							{/each}
-							<Combobox.Empty>No country matches.</Combobox.Empty>
-						</Combobox.Content>
-					</Combobox.Root>
-				{/snippet}
-			</Field>
-			<Field label="Time zone" description="Reports are sent at 08:00 in this zone.">
-				{#snippet child({ props })}
-					<Combobox.Root value="Europe/Lisbon" items={zones} name="report-timezone">
-						<Combobox.Input {...props} />
-						<Combobox.Content>
-							{#each zones as zone (zone.value)}
-								<Combobox.Item value={zone.value}>{zone.label}</Combobox.Item>
-							{/each}
-							<Combobox.Empty>No city matches.</Combobox.Empty>
-						</Combobox.Content>
-					</Combobox.Root>
-				{/snippet}
-			</Field>
-			<div class="actions">
-				<Button type="reset">Reset</Button>
-				<Button type="submit" variant="primary">Save</Button>
-			</div>
+			<Card.Root>
+				<Card.Section>
+					<div class="fields">
+						<Field label="Country" required>
+							{#snippet child({ props })}
+								<Combobox.Root name="billing-country">
+									<Combobox.Input {...props} placeholder="Search countries" />
+									<Combobox.Content>
+										{#each countries as item (item.value)}
+											<Combobox.Item value={item.value}>{item.label}</Combobox.Item>
+										{/each}
+										<Combobox.Empty>No country matches.</Combobox.Empty>
+									</Combobox.Content>
+								</Combobox.Root>
+							{/snippet}
+						</Field>
+						<Field label="Time zone" description="Reports are sent at 08:00 in this zone.">
+							{#snippet child({ props })}
+								<Combobox.Root value="Europe/Lisbon" items={zones} name="report-timezone">
+									<Combobox.Input {...props} />
+									<Combobox.Content>
+										{#each zones as zone (zone.value)}
+											<Combobox.Item value={zone.value}>{zone.label}</Combobox.Item>
+										{/each}
+										<Combobox.Empty>No city matches.</Combobox.Empty>
+									</Combobox.Content>
+								</Combobox.Root>
+							{/snippet}
+						</Field>
+					</div>
+				</Card.Section>
+				<Card.Footer>
+					<Button size="sm" type="reset">Reset</Button>
+					<Button size="sm" type="submit" variant="primary">Save</Button>
+				</Card.Footer>
+			</Card.Root>
 			<p class="status" role="status">
 				{#if submitted}Submitted <code>{submitted}</code>{/if}
 			</p>
@@ -387,6 +393,11 @@
 		inline-size: min(100%, 20rem);
 	}
 
+	.fields {
+		display: grid;
+		gap: var(--palta-space-4);
+	}
+
 	.wide {
 		inline-size: min(100%, 28rem);
 	}
@@ -394,12 +405,6 @@
 	.row {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 7rem auto;
-		gap: var(--palta-space-2);
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
 		gap: var(--palta-space-2);
 	}
 

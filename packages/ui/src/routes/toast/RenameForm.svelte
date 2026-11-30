@@ -1,5 +1,5 @@
 <!--
-The body of the Rename dialog. Save and close closes the dialog, waits until this form has
+The content of the Rename dialog. Save and close closes the dialog, waits until this form has
 unmounted, then raises the toast, as code does when a request ends after its dialog is gone.
 -->
 <script lang="ts">
@@ -17,25 +17,21 @@ unmounted, then raises the toast, as code does when a request ends after its dia
 	}
 </script>
 
-<Dialog.Title>Rename</Dialog.Title>
-<Field label="Name">
-	{#snippet child({ props })}
-		<Input {...props} name="name" value="nightly" />
-	{/snippet}
-</Field>
-<div class="actions">
+<Dialog.Header>
+	<Dialog.Title>Rename</Dialog.Title>
+</Dialog.Header>
+<Dialog.Body>
+	<Field label="Name">
+		{#snippet child({ props })}
+			<Input {...props} name="name" value="nightly" />
+		{/snippet}
+	</Field>
+</Dialog.Body>
+<Dialog.Footer>
 	<Dialog.Close>
 		{#snippet child({ props })}
 			<Button {...props}>Cancel</Button>
 		{/snippet}
 	</Dialog.Close>
 	<Button variant="primary" onclick={save}>Save and close</Button>
-</div>
-
-<style>
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
-	}
-</style>
+</Dialog.Footer>

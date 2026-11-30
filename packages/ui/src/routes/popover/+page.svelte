@@ -117,6 +117,7 @@
 	const scheduleDraft = $state({ repeat: 'daily', time: '02:00' });
 	let scheduleOpen = $state(false);
 	const repeatLabel = $derived(repeats.find(({ value }) => value === schedule.repeat)?.label);
+	const id = $props.id();
 </script>
 
 <ComponentPage name="Popover" imports={['Button', 'Field', 'Popover', 'Select']}>
@@ -136,7 +137,7 @@
 					</Popover.Trigger>
 					<Popover.Content style="inline-size: 18rem">
 						<Popover.Title>Filter hosts</Popover.Title>
-						<form class="form" onsubmit={apply}>
+						<form id={`${id}-filter`} class="form" onsubmit={apply}>
 							<fieldset>
 								<legend>Status</legend>
 								{#each statuses as status (status.value)}
@@ -166,16 +167,16 @@
 									</Select.Root>
 								{/snippet}
 							</Field>
-							<div class="actions">
-								<Button
-									onclick={() =>
-										Object.assign(draft, { ...defaults, statuses: [...defaults.statuses] })}
-								>
-									Reset
-								</Button>
-								<Button type="submit" variant="primary">Apply</Button>
-							</div>
 						</form>
+						<Popover.Footer>
+							<Button
+								onclick={() =>
+									Object.assign(draft, { ...defaults, statuses: [...defaults.statuses] })}
+							>
+								Reset
+							</Button>
+							<Button type="submit" form={`${id}-filter`} variant="primary">Apply</Button>
+						</Popover.Footer>
 					</Popover.Content>
 				</Popover.Root>
 				<p class="meta" role="status">{shown.length} of {hosts.length} hosts</p>
@@ -259,7 +260,7 @@
 					{/snippet}
 				</Popover.Trigger>
 				<Popover.Content aria-label={`Rename ${hostName}`} style="inline-size: 16rem">
-					<form class="form" onsubmit={saveName}>
+					<form id={`${id}-rename`} class="form" onsubmit={saveName}>
 						<Field label="Name" error={rename.error}>
 							{#snippet child({ props })}
 								<Input
@@ -272,15 +273,15 @@
 								/>
 							{/snippet}
 						</Field>
-						<div class="actions">
-							<Popover.Close>
-								{#snippet child({ props })}
-									<Button {...props}>Cancel</Button>
-								{/snippet}
-							</Popover.Close>
-							<Button type="submit" variant="primary">Save</Button>
-						</div>
 					</form>
+					<Popover.Footer>
+						<Popover.Close>
+							{#snippet child({ props })}
+								<Button {...props}>Cancel</Button>
+							{/snippet}
+						</Popover.Close>
+						<Button type="submit" form={`${id}-rename`} variant="primary">Save</Button>
+					</Popover.Footer>
 				</Popover.Content>
 			</Popover.Root>
 		</div>
@@ -309,77 +310,82 @@
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content>
-				<Dialog.Title>Backup settings</Dialog.Title>
-				<Dialog.Description>Applies to every host in the storage group.</Dialog.Description>
-				<div class="schedule">
-					<div>
-						<p class="label">Schedule</p>
-						<p class="value">{repeatLabel} at {schedule.time}</p>
-					</div>
-					<Popover.Root
-						bind:open={scheduleOpen}
-						onOpenChange={(open) => {
-							if (open) Object.assign(scheduleDraft, schedule);
-						}}
-					>
-						<Popover.Trigger>
-							{#snippet child({ props })}
-								<Button {...props} size="sm">Change</Button>
-							{/snippet}
-						</Popover.Trigger>
-						<Popover.Content align="end" style="inline-size: 18rem">
-							<Popover.Title>Schedule</Popover.Title>
-							<form
-								class="form"
-								onsubmit={(event) => {
-									event.preventDefault();
-									schedule = { ...scheduleDraft };
-									scheduleOpen = false;
-								}}
-							>
-								<Field label="Repeat">
-									{#snippet child({ props })}
-										<Select.Root bind:value={scheduleDraft.repeat} items={repeats} name="repeat">
-											<Select.Trigger {...props} />
-											<Select.Content>
-												{#each repeats as item (item.value)}
-													<Select.Item value={item.value}>{item.label}</Select.Item>
-												{/each}
-											</Select.Content>
-										</Select.Root>
-									{/snippet}
-								</Field>
-								<Field label="Start at">
-									{#snippet child({ props })}
-										<Select.Root bind:value={scheduleDraft.time} items={times} name="time">
-											<Select.Trigger {...props} />
-											<Select.Content>
-												{#each times as item (item.value)}
-													<Select.Item value={item.value}>{item.label}</Select.Item>
-												{/each}
-											</Select.Content>
-										</Select.Root>
-									{/snippet}
-								</Field>
-								<div class="actions">
+				<Dialog.Header>
+					<Dialog.Title>Backup settings</Dialog.Title>
+					<Dialog.Description>Applies to every host in the storage group.</Dialog.Description>
+				</Dialog.Header>
+				<Dialog.Body>
+					<div class="schedule">
+						<div>
+							<p class="label">Schedule</p>
+							<p class="value">{repeatLabel} at {schedule.time}</p>
+						</div>
+						<Popover.Root
+							bind:open={scheduleOpen}
+							onOpenChange={(open) => {
+								if (open) Object.assign(scheduleDraft, schedule);
+							}}
+						>
+							<Popover.Trigger>
+								{#snippet child({ props })}
+									<Button {...props} size="sm">Change</Button>
+								{/snippet}
+							</Popover.Trigger>
+							<Popover.Content align="end" style="inline-size: 18rem">
+								<Popover.Title>Schedule</Popover.Title>
+								<form
+									id={`${id}-schedule`}
+									class="form"
+									onsubmit={(event) => {
+										event.preventDefault();
+										schedule = { ...scheduleDraft };
+										scheduleOpen = false;
+									}}
+								>
+									<Field label="Repeat">
+										{#snippet child({ props })}
+											<Select.Root bind:value={scheduleDraft.repeat} items={repeats} name="repeat">
+												<Select.Trigger {...props} />
+												<Select.Content>
+													{#each repeats as item (item.value)}
+														<Select.Item value={item.value}>{item.label}</Select.Item>
+													{/each}
+												</Select.Content>
+											</Select.Root>
+										{/snippet}
+									</Field>
+									<Field label="Start at">
+										{#snippet child({ props })}
+											<Select.Root bind:value={scheduleDraft.time} items={times} name="time">
+												<Select.Trigger {...props} />
+												<Select.Content>
+													{#each times as item (item.value)}
+														<Select.Item value={item.value}>{item.label}</Select.Item>
+													{/each}
+												</Select.Content>
+											</Select.Root>
+										{/snippet}
+									</Field>
+								</form>
+								<Popover.Footer>
 									<Popover.Close>
 										{#snippet child({ props })}
 											<Button {...props}>Cancel</Button>
 										{/snippet}
 									</Popover.Close>
-									<Button type="submit" variant="primary">Apply</Button>
-								</div>
-							</form>
-						</Popover.Content>
-					</Popover.Root>
-				</div>
-				<div class="actions">
+									<Button type="submit" form={`${id}-schedule`} variant="primary">Apply</Button>
+								</Popover.Footer>
+							</Popover.Content>
+						</Popover.Root>
+					</div>
+				</Dialog.Body>
+				<Dialog.Footer>
 					<Dialog.Close>
 						{#snippet child({ props })}
 							<Button {...props}>Done</Button>
 						{/snippet}
 					</Dialog.Close>
-				</div>
+				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
@@ -456,12 +462,6 @@
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
 		font-weight: var(--palta-weight-medium);
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
 	}
 
 	.details {

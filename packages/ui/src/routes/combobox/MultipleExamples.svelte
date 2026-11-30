@@ -132,8 +132,10 @@ The examples of a combobox with `multiple`.
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content>
-				<Dialog.Title>Plan a route</Dialog.Title>
-				<div class="column">
+				<Dialog.Header>
+					<Dialog.Title>Plan a route</Dialog.Title>
+				</Dialog.Header>
+				<Dialog.Body>
 					<Field label="Stops" description="In travel order.">
 						{#snippet child({ props })}
 							<Combobox.Root multiple bind:value={planStops} items={airports}>
@@ -142,14 +144,14 @@ The examples of a combobox with `multiple`.
 							</Combobox.Root>
 						{/snippet}
 					</Field>
-					<div class="actions">
-						<Dialog.Close>
-							{#snippet child({ props })}
-								<Button {...props} variant="primary">Save</Button>
-							{/snippet}
-						</Dialog.Close>
-					</div>
-				</div>
+				</Dialog.Body>
+				<Dialog.Footer>
+					<Dialog.Close>
+						{#snippet child({ props })}
+							<Button {...props} variant="primary">Save</Button>
+						{/snippet}
+					</Dialog.Close>
+				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
 		<p class="status" role="status">{stopsText(planStops)}</p>
@@ -218,11 +220,6 @@ The examples of a combobox with `multiple`.
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: start;
 		gap: var(--palta-space-2);
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
 	}
 
 	.status {

@@ -132,59 +132,65 @@
 	imports={['Card', 'Checkbox', 'Config', 'Field', 'Input', 'Select', 'Switch']}
 >
 	<Example title="Validation on blur and submit">
-		<form class="column" novalidate bind:this={form} {onsubmit}>
-			<Field label="Email" error={errors.email} required>
-				{#snippet child({ props })}
-					<Input
-						{...props}
-						type="email"
-						autocomplete="email"
-						bind:value={values.email}
-						onblur={(event) => onblur('email', event)}
-						oninput={() => oninput('email')}
-					/>
-				{/snippet}
-			</Field>
-			<Field
-				label="Password"
-				description="At least 12 characters."
-				error={errors.password}
-				required
-			>
-				{#snippet child({ props })}
-					<Input
-						{...props}
-						type="password"
-						autocomplete="current-password"
-						bind:value={values.password}
-						onblur={(event) => onblur('password', event)}
-						oninput={() => oninput('password')}
-					/>
-				{/snippet}
-			</Field>
-			<Field label="Status page" error={errors.status}>
-				{#snippet child({ props })}
-					<Input
-						{...props}
-						bind:ref={statusField}
-						type="url"
-						autocomplete="url"
-						placeholder="status.example.com"
-						bind:value={values.status}
-						onblur={(event) => onblur('status', event)}
-						oninput={() => oninput('status')}
-					/>
-				{/snippet}
-			</Field>
-			<Field label="Stay signed in on this device">
-				{#snippet child({ props })}
-					<Checkbox {...props} name="remember" />
-				{/snippet}
-			</Field>
-			<div class="actions">
-				<p class="status" role="status">{signedIn ? `Signed in as ${signedIn}.` : ''}</p>
-				<Button type="submit" variant="primary">Sign in</Button>
-			</div>
+		<form class="form" novalidate bind:this={form} {onsubmit}>
+			<Card.Root>
+				<Card.Section>
+					<div class="column">
+						<Field label="Email" error={errors.email} required>
+							{#snippet child({ props })}
+								<Input
+									{...props}
+									type="email"
+									autocomplete="email"
+									bind:value={values.email}
+									onblur={(event) => onblur('email', event)}
+									oninput={() => oninput('email')}
+								/>
+							{/snippet}
+						</Field>
+						<Field
+							label="Password"
+							description="At least 12 characters."
+							error={errors.password}
+							required
+						>
+							{#snippet child({ props })}
+								<Input
+									{...props}
+									type="password"
+									autocomplete="current-password"
+									bind:value={values.password}
+									onblur={(event) => onblur('password', event)}
+									oninput={() => oninput('password')}
+								/>
+							{/snippet}
+						</Field>
+						<Field label="Status page" error={errors.status}>
+							{#snippet child({ props })}
+								<Input
+									{...props}
+									bind:ref={statusField}
+									type="url"
+									autocomplete="url"
+									placeholder="status.example.com"
+									bind:value={values.status}
+									onblur={(event) => onblur('status', event)}
+									oninput={() => oninput('status')}
+								/>
+							{/snippet}
+						</Field>
+						<Field label="Stay signed in on this device">
+							{#snippet child({ props })}
+								<Checkbox {...props} name="remember" />
+							{/snippet}
+						</Field>
+					</div>
+				</Card.Section>
+				<Card.Footer>
+					<p class="status" role="status">{signedIn ? `Signed in as ${signedIn}.` : ''}</p>
+					<Button size="sm" type="submit" variant="primary">Sign in</Button>
+				</Card.Footer>
+			</Card.Root>
 		</form>
 	</Example>
 
@@ -256,19 +262,13 @@
 		inline-size: min(100%, 22rem);
 	}
 
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--palta-space-4);
+	.form {
+		inline-size: min(100%, 22rem);
 	}
 
-	/* The submit button stays at the end, also on a row of its own. */
-	.actions > :global(.palta-button) {
-		margin-inline-start: auto;
-	}
-
+	/* The note starts the footer and the button keeps to its end, also on a row of its own. */
 	.status {
+		margin-inline-end: auto;
 		color: var(--palta-color-content-secondary);
 	}
 

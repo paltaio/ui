@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Field, Icon, Input, Select } from '#lib';
+	import { Button, Card, Field, Icon, Input, Select } from '#lib';
 	import { iconChip, iconGpu, iconRam } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
@@ -240,34 +240,40 @@
 
 	<Example title="Form">
 		<form class="column" {onsubmit} onreset={() => (submitted = '')}>
-			<Field label="Region" required>
-				{#snippet child({ props })}
-					<Select.Root name="region">
-						<Select.Trigger {...props} placeholder="Pick a region" />
-						<Select.Content>
-							{#each regions as item (item.value)}
-								<Select.Item value={item.value}>{item.label}</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
-				{/snippet}
-			</Field>
-			<Field label="Effort" description="Higher effort takes longer per run.">
-				{#snippet child({ props })}
-					<Select.Root value="medium" items={efforts} name="effort">
-						<Select.Trigger {...props} />
-						<Select.Content>
-							{#each efforts as item (item.value)}
-								<Select.Item value={item.value}>{item.label}</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
-				{/snippet}
-			</Field>
-			<div class="actions">
-				<Button type="reset">Reset</Button>
-				<Button type="submit" variant="primary">Save</Button>
-			</div>
+			<Card.Root>
+				<Card.Section>
+					<div class="fields">
+						<Field label="Region" required>
+							{#snippet child({ props })}
+								<Select.Root name="region">
+									<Select.Trigger {...props} placeholder="Pick a region" />
+									<Select.Content>
+										{#each regions as item (item.value)}
+											<Select.Item value={item.value}>{item.label}</Select.Item>
+										{/each}
+									</Select.Content>
+								</Select.Root>
+							{/snippet}
+						</Field>
+						<Field label="Effort" description="Higher effort takes longer per run.">
+							{#snippet child({ props })}
+								<Select.Root value="medium" items={efforts} name="effort">
+									<Select.Trigger {...props} />
+									<Select.Content>
+										{#each efforts as item (item.value)}
+											<Select.Item value={item.value}>{item.label}</Select.Item>
+										{/each}
+									</Select.Content>
+								</Select.Root>
+							{/snippet}
+						</Field>
+					</div>
+				</Card.Section>
+				<Card.Footer>
+					<Button size="sm" type="reset">Reset</Button>
+					<Button size="sm" type="submit" variant="primary">Save</Button>
+				</Card.Footer>
+			</Card.Root>
 			<p class="status" role="status">
 				{#if submitted}Submitted <code>{submitted}</code>{/if}
 			</p>
@@ -299,6 +305,11 @@
 		inline-size: min(100%, 20rem);
 	}
 
+	.fields {
+		display: grid;
+		gap: var(--palta-space-4);
+	}
+
 	.wide {
 		inline-size: min(100%, 24rem);
 	}
@@ -325,12 +336,6 @@
 
 	.spacer {
 		flex: 1;
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--palta-space-2);
 	}
 
 	.status {

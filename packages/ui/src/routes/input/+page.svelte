@@ -173,21 +173,25 @@
 				saved = website;
 			}}
 		>
-			<Field label="Website" description="Leave out https:// if you like.">
-				{#snippet child({ props })}
-					<Input
-						{...props}
-						bind:value={website}
-						type="url"
-						autocomplete="url"
-						placeholder="example.com"
-					/>
-				{/snippet}
-			</Field>
-			<div class="actions">
-				<p class="status" role="status">{saved ? `Saved ${saved}.` : ''}</p>
-				<Button type="submit" variant="primary">Save</Button>
-			</div>
+			<Card.Root>
+				<Card.Section>
+					<Field label="Website" description="Leave out https:// if you like.">
+						{#snippet child({ props })}
+							<Input
+								{...props}
+								bind:value={website}
+								type="url"
+								autocomplete="url"
+								placeholder="example.com"
+							/>
+						{/snippet}
+					</Field>
+				</Card.Section>
+				<Card.Footer>
+					<p class="status" role="status">{saved ? `Saved ${saved}.` : ''}</p>
+					<Button size="sm" type="submit" variant="primary">Save</Button>
+				</Card.Footer>
+			</Card.Root>
 		</form>
 	</Example>
 </ComponentPage>
@@ -226,7 +230,9 @@
 		inline-size: 100%;
 	}
 
+	/* The note starts the footer and the button keeps to its end, also on a row of its own. */
 	.status {
+		margin-inline-end: auto;
 		color: var(--palta-color-content-secondary);
 	}
 
@@ -235,18 +241,6 @@
 		color: var(--palta-color-content-tertiary);
 		font-size: var(--palta-text-small);
 		line-height: var(--palta-leading-small);
-	}
-
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--palta-space-4);
-	}
-
-	/* The submit button stays at the end, also on a row of its own. */
-	.actions > :global(.palta-button) {
-		margin-inline-start: auto;
 	}
 
 	.column :global(.token) {

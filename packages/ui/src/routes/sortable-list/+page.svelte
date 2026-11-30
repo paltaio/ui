@@ -226,23 +226,25 @@
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content>
-				<div class="heading">
+				<Dialog.Header>
 					<Dialog.Title>Table columns</Dialog.Title>
 					<Dialog.Description>The table shows its columns in this order.</Dialog.Description>
-				</div>
-				<SortableList.Root bind:items={columns} key={(column) => column} label="Columns">
-					{#snippet item(column)}
-						<SortableList.Handle label={column} />
-						<span class="label">{column}</span>
-					{/snippet}
-				</SortableList.Root>
-				<div class="actions">
+				</Dialog.Header>
+				<Dialog.Body>
+					<SortableList.Root bind:items={columns} key={(column) => column} label="Columns">
+						{#snippet item(column)}
+							<SortableList.Handle label={column} />
+							<span class="label">{column}</span>
+						{/snippet}
+					</SortableList.Root>
+				</Dialog.Body>
+				<Dialog.Footer>
 					<Dialog.Close>
 						{#snippet child({ props })}
 							<Button {...props}>Done</Button>
 						{/snippet}
 					</Dialog.Close>
-				</div>
+				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
 	</Example>
@@ -328,16 +330,6 @@
 
 	.column :global(.spaced) {
 		gap: var(--palta-space-4);
-	}
-
-	.heading {
-		display: grid;
-		gap: var(--palta-space-1);
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
 	}
 
 	.empty {
