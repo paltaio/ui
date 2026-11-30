@@ -13,12 +13,12 @@
 	import { iconExternal, iconGit } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
-	import { machines } from '../table/hosts.js';
+	import { jobHosts } from '../table/hosts.js';
 	import { flags, pipelines, queue, reasons } from './data.js';
 
 	const variants: TableVariant[] = ['card', 'plain'];
 	const shown = ['build-01', 'gpu-01', 'runner-05', 'edge-03', 'build-04'];
-	const hosts = machines.filter((host) => shown.includes(host.name));
+	const hosts = jobHosts.filter((host) => shown.includes(host.name));
 
 	const jobs = [
 		{ name: 'Nightly build', status: 'progress', label: 'Running' },
@@ -184,7 +184,7 @@
 	</Example>
 
 	<Example title="Reasons in a table">
-		<div class="wide">
+		<div class="wide reasons">
 			<Table.Root aria-label="Jobs" variant="plain">
 				<Table.Header>
 					<Table.Row>
@@ -307,15 +307,26 @@
 </ComponentPage>
 
 <style>
+	/*
+	 * The stage has no padding, so the plain table's text starts 12px in and its rows stay inside
+	 * it; the 24px gap keeps them 12px clear of the card table's ring.
+	 */
 	.variants {
+		--palta-table-inset: var(--palta-space-3);
+
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-		gap: var(--palta-space-5);
+		gap: var(--palta-space-6);
 		inline-size: 100%;
 	}
 
 	.wide {
 		inline-size: 100%;
+	}
+
+	/* The stage has no padding, so the plain table's text starts 12px in and its rows stay inside. */
+	.reasons {
+		--palta-table-inset: var(--palta-space-3);
 	}
 
 	/* Each card takes its content's width, so its start and end space match. */

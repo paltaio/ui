@@ -13,7 +13,6 @@
 		Prose,
 		Sidebar,
 		StatusBadge,
-		Table,
 		type BreadcrumbItem,
 		type NavTabsItem,
 		type PageHeaderVariant
@@ -22,6 +21,7 @@
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 	import { route } from '../route.js';
+	import ServersTable from './ServersTable.svelte';
 
 	const lineage: BreadcrumbItem[] = [
 		{ id: 'planner', label: 'Planner', href: '#planner', status: 'success', statusLabel: 'Done' },
@@ -30,11 +30,6 @@
 	];
 	const longTitle =
 		'Move the nightly release pipelines off the shared build runners and onto the dedicated pool in eu-west before the freeze';
-	const servers = [
-		{ name: 'build-01', region: 'eu-west', sessions: 4 },
-		{ name: 'build-02', region: 'eu-west', sessions: 2 },
-		{ name: 'runner-us-east', region: 'us-east', sessions: 7 }
-	];
 	const crowdedActions = [
 		{ label: 'Export' },
 		{ label: 'Import' },
@@ -88,7 +83,7 @@
 </script>
 
 {#snippet admin(title: string, more: string[] = [])}
-	<PageHeader {title} heading={3} description="Machines that run sessions for this workspace.">
+	<PageHeader {title} heading={3} description="Machines that run jobs for this workspace.">
 		{#snippet context()}
 			<Breadcrumb
 				items={[
@@ -277,24 +272,7 @@
 	<Example title="Admin page">
 		<div class="frame" data-ring>
 			{@render admin('Servers')}
-			<Table.Root aria-label="Servers" variant="plain">
-				<Table.Header>
-					<Table.Row>
-						<Table.Head>Name</Table.Head>
-						<Table.Head>Region</Table.Head>
-						<Table.Head align="end">Sessions</Table.Head>
-					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#each servers as server (server.name)}
-						<Table.Row>
-							<Table.Cell>{server.name}</Table.Cell>
-							<Table.Cell>{server.region}</Table.Cell>
-							<Table.Cell align="end">{server.sessions}</Table.Cell>
-						</Table.Row>
-					{/each}
-				</Table.Body>
-			</Table.Root>
+			<ServersTable />
 		</div>
 	</Example>
 

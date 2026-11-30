@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CodeBlock, CopyButton, Prose } from '#lib';
+	import { Card, CodeBlock, CopyButton, Prose } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 
@@ -239,6 +239,24 @@
 				/>
 			</div>
 			<p class="status">{labelMessage}</p>
+		</div>
+	</Example>
+
+	<Example title="In a surface card">
+		<div class="column">
+			<Card.Root>
+				<Card.Header>
+					<Card.Title level={3}>Restore check</Card.Title>
+				</Card.Header>
+				<Card.Section>
+					<Prose size="small">
+						<p>Check that the last dump reads back:</p>
+						<CodeBlock code="pg_restore --list nightly.dump" />
+						<p>Then list the scratch directory it restores to:</p>
+						<pre><code>ls -la /var/lib/postgresql/restore</code></pre>
+					</Prose>
+				</Card.Section>
+			</Card.Root>
 		</div>
 	</Example>
 </ComponentPage>

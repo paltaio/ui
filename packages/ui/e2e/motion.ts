@@ -83,6 +83,25 @@ export function between(values: number[], a: number, b: number, margin = 1) {
 	return values.filter((value) => value > low + margin && value < high - margin);
 }
 
+/**
+ * Fails on a frame where the value changed by more than a motion of `distance` over `ms` can move
+ * it in the time since the frame before, at up to six times its average speed: a jump. `times`
+ * holds each frame's time in milliseconds.
+ */
+export function expectNoJump(
+	values: number[],
+	times: number[],
+	distance: number,
+	ms: number,
+	label?: string
+) {
+	for (let i = 1; i < values.length; i++) {
+		const reach = (Math.abs(distance) * 6 * (times[i] - times[i - 1])) / ms + 1;
+		const what = label ? `${label}: frame ${i} steps` : `frame ${i} steps`;
+		expect(Math.abs(values[i] - values[i - 1]), what).toBeLessThanOrEqual(reach);
+	}
+}
+
 /** Fails on a value more than half a pixel below the one before it, or below `from` for the first. */
 export function expectRising(values: number[], from = -Infinity) {
 	values.forEach((value, i) => {

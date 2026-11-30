@@ -100,11 +100,11 @@ offset. The table keeps a full page's height, so a short page leaves the pager i
 		inline-size: 100%;
 	}
 
-	/* The caption with its space below, the header row and five body rows. */
+	/* The caption with its space above and below, the header row and five body rows. */
 	.demo :global(.page) {
 		min-block-size: calc(
-			var(--palta-leading-small) + var(--palta-space-2) + var(--palta-control-md) + 5 *
-				var(--palta-table-body-row-h)
+			var(--palta-focus-width) + var(--palta-focus-offset) + var(--palta-leading-small) +
+				var(--palta-space-2) + var(--palta-control-md) + 5 * var(--palta-table-body-row-h)
 		);
 	}
 

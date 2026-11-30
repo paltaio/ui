@@ -1,6 +1,6 @@
 <!--
 An admin page: a PageHeader over a rule, a Callout, a filter and a plain table of hosts with row
-selection, pulled out by the cell padding so its text lines up with the header's.
+selection, its text in line with the header's.
 -->
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
@@ -17,7 +17,7 @@ selection, pulled out by the cell padding so its text lines up with the header's
 		Table
 	} from '#lib';
 	import { iconConsole, iconDelete, iconMore, iconPlus, iconRefresh } from '#lib/icons/index.js';
-	import { machines as hosts } from './hosts.js';
+	import { jobHosts as hosts } from './hosts.js';
 
 	const regions = [
 		{ value: 'all', label: 'All regions' },
@@ -153,11 +153,6 @@ selection, pulled out by the cell padding so its text lines up with the header's
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--palta-space-3);
 		padding: var(--palta-space-4) var(--palta-space-5) var(--palta-space-5);
-	}
-
-	/* The table's text lines up with the header's; its cells carry 12px of padding. */
-	.body :global(.palta-table-container) {
-		margin-inline: calc(-1 * var(--palta-space-3));
 	}
 
 	.toolbar {

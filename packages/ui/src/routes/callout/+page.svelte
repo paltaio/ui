@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Callout, Config } from '#lib';
+	import { Button, Callout, Card, Config, Dialog } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 	import AmongControls from './AmongControls.svelte';
@@ -85,7 +85,38 @@
 	<Example title="On surfaces">
 		<div class="stack">
 			<Tones />
-			<div class="surface"><Tones /></div>
+			<Card.Root>
+				<Card.Header>
+					<Card.Title level={3}>Workspace</Card.Title>
+				</Card.Header>
+				<Card.Section>
+					<Tones />
+				</Card.Section>
+			</Card.Root>
+			<div>
+				<Dialog.Root>
+					<Dialog.Trigger>
+						{#snippet child({ props })}
+							<Button {...props}>Open the workspace status</Button>
+						{/snippet}
+					</Dialog.Trigger>
+					<Dialog.Content>
+						<Dialog.Header>
+							<Dialog.Title>Workspace status</Dialog.Title>
+						</Dialog.Header>
+						<Dialog.Body>
+							<Tones />
+						</Dialog.Body>
+						<Dialog.Footer>
+							<Dialog.Close>
+								{#snippet child({ props })}
+									<Button {...props}>Done</Button>
+								{/snippet}
+							</Dialog.Close>
+						</Dialog.Footer>
+					</Dialog.Content>
+				</Dialog.Root>
+			</div>
 		</div>
 	</Example>
 
@@ -132,19 +163,6 @@
 
 	.wide {
 		inline-size: 720px;
-	}
-
-	.surface {
-		padding: var(--palta-space-4);
-		border-radius: var(--palta-radius-lg);
-		background-color: var(--palta-color-surface-base);
-	}
-
-	/* Forced colors drop the fill, so nothing would show why the callouts sit inside it. */
-	@media (forced-colors: active) {
-		.surface {
-			padding: 0;
-		}
 	}
 
 	.visually-hidden {

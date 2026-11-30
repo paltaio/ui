@@ -1,5 +1,15 @@
 <script lang="ts">
-	import { Button, Checkbox, CodeBlock, Config, CopyButton, Field, Message, Prose } from '#lib';
+	import {
+		Button,
+		Card,
+		Checkbox,
+		CodeBlock,
+		Config,
+		CopyButton,
+		Field,
+		Message,
+		Prose
+	} from '#lib';
 	import { iconEdit, iconRefresh } from '#lib/icons/index.js';
 	import { at, utc } from './times.js';
 
@@ -75,6 +85,22 @@
 					<Prose><p>Thanks</p></Prose>
 				</Message.Body>
 			</Message.Root>
+
+			<Card.Root>
+				<Card.Header>
+					<Card.Title level={3}>Pinned request</Card.Title>
+				</Card.Header>
+				<Card.Section>
+					<Message.Root align="end" variant="bubble" label="You said">
+						<Message.Header>
+							<Message.Time value={at(13, 41)} format={utc} />
+						</Message.Header>
+						<Message.Body>
+							<Prose><p>Keep the nightly build on the arm64 runners until Friday.</p></Prose>
+						</Message.Body>
+					</Message.Root>
+				</Card.Section>
+			</Card.Root>
 		</div>
 	</Config>
 </div>

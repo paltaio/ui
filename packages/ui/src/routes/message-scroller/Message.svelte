@@ -166,11 +166,6 @@ With `copy`, a copy button for its text sits at the inline end of its first line
 		block-size: 9rem;
 	}
 
-	.message :global(.tool) {
-		border-radius: var(--palta-radius-md);
-		box-shadow: 0 0 0 1px var(--palta-color-border-subtle);
-	}
-
 	.message :global(.tool-trigger) {
 		display: flex;
 		align-items: center;
@@ -178,7 +173,7 @@ With `copy`, a copy button for its text sits at the inline end of its first line
 		inline-size: 100%;
 		min-block-size: var(--palta-control-sm);
 		padding-inline: var(--palta-space-2);
-		border-radius: inherit;
+		border-radius: var(--palta-radius-md);
 		color: var(--palta-color-content-secondary);
 		font-family: var(--palta-font-mono);
 		font-size: var(--palta-text-caption);
@@ -212,8 +207,6 @@ With `copy`, a copy button for its text sits at the inline end of its first line
 
 	.message :global(.tool .palta-collapsible-inner > pre) {
 		margin: 0;
-		border-start-start-radius: 0;
-		border-start-end-radius: 0;
 	}
 
 	/*
@@ -221,8 +214,7 @@ With `copy`, a copy button for its text sits at the inline end of its first line
 	 * they take outlines. A shot draws one once it has loaded and has a height.
 	 */
 	@media (forced-colors: active) {
-		.message[data-author='user'] :global(.body),
-		.message :global(.tool) {
+		.message[data-author='user'] :global(.body) {
 			outline: 1px solid CanvasText;
 		}
 

@@ -94,11 +94,6 @@ control, so focus starts on it.
 		font-variant-numeric: tabular-nums;
 	}
 
-	/* The table's text lines up with the sheet's; its cells carry 12px of padding. */
-	:global(.host-sheet .palta-table-container) {
-		margin-inline: calc(-1 * var(--palta-space-3));
-	}
-
 	:global(.host-sheet .title) {
 		max-inline-size: 7rem;
 	}

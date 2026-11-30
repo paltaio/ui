@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { countChanges } from './dom.js';
 import { example, open } from './gallery.js';
-import { between, expectFalling, expectRising, record } from './motion.js';
+import { between, expectFalling, expectNoJump, expectRising, record } from './motion.js';
 import { stepper } from '../src/lib/components/timeline.test.utils.js';
 import { tokenDuration } from './tokens.js';
 
@@ -108,21 +108,6 @@ async function toggleAndSample(
 
 const settled = (values: number[], count = 10) => values.slice(-count);
 
-/**
- * Fails on a frame where the height changed by more than an animation over `ms` can move it in
- * the time since the frame before, at up to six times its average speed: a jump.
- */
-function expectNoJump(
-	{ heights, times }: { heights: number[]; times: number[] },
-	full: number,
-	ms: number
-) {
-	for (let i = 1; i < heights.length; i++) {
-		const reach = (full * 6 * (times[i] - times[i - 1])) / ms + 1;
-		expect(Math.abs(heights[i] - heights[i - 1]), `frame ${i} steps`).toBeLessThanOrEqual(reach);
-	}
-}
-
 test.describe('pointer and keyboard', () => {
 	test.beforeEach(async ({ page }) => {
 		await open(page, '/collapsible');
@@ -167,14 +152,14 @@ test.describe('layout', () => {
 			expectRising(opening.heights);
 			expect(Math.max(...opening.heights)).toBeLessThanOrEqual(full + 0.5);
 			expect(between(opening.heights, 0, full).length, 'frames between').toBeGreaterThan(2);
-			expectNoJump(opening, full, ms);
+			expectNoJump(opening.heights, opening.times, full, ms);
 			for (const t of settled(opening.tops)) expect(t).toBeCloseTo(rest + full, 0);
 
 			const closing = await toggleAndSample(trigger, content, { below, stepped: true });
 			expect(closing.animated).toBe(true);
 			expectFalling(closing.heights, full);
 			expect(between(closing.heights, 0, full).length, 'frames between').toBeGreaterThan(2);
-			expectNoJump(closing, full, ms);
+			expectNoJump(closing.heights, closing.times, full, ms);
 			expect(closing.heights.at(-1)).toBe(0);
 			for (const t of settled(closing.tops)) expect(t).toBe(rest);
 			await expectClosed(content);
@@ -229,7 +214,7 @@ test.describe('layout', () => {
 			expect(between(reopen.heights.slice(r), from, full).length, 'frames between').toBeGreaterThan(
 				0
 			);
-			expectNoJump(reopen, full, ms);
+			expectNoJump(reopen.heights, reopen.times, full, ms);
 			expect(reopen.heights.at(-1)).toBeCloseTo(full, 0);
 			await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
@@ -246,7 +231,7 @@ test.describe('layout', () => {
 			expect(between(reclose.heights.slice(r), 0, from).length, 'frames between').toBeGreaterThan(
 				0
 			);
-			expectNoJump(reclose, full, ms);
+			expectNoJump(reclose.heights, reclose.times, full, ms);
 			expect(reclose.heights.at(-1)).toBe(0);
 			await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 			await expectClosed(content);

@@ -1,10 +1,10 @@
 <!-- An overview page: short tables, each a card under its heading with a link to the full list. -->
 <script lang="ts">
 	import { Button, StatusBadge, Table } from '#lib';
-	import { jobs, machines } from './hosts.js';
+	import { jobs, jobHosts } from './hosts.js';
 
 	const shown = ['build-01', 'gpu-01', 'edge-03', 'build-04'];
-	const hosts = machines.filter((host) => shown.includes(host.name));
+	const hosts = jobHosts.filter((host) => shown.includes(host.name));
 </script>
 
 <div class="overview">
