@@ -58,6 +58,9 @@ export async function serverRendered(page: Page, path: string) {
 export const example = (page: Page, title: string) =>
 	page.getByRole('region', { name: title, exact: true });
 
+/** The root of the gallery's own Sidebar, which holds every page. */
+export const galleryRoot = (page: Page) => page.locator('[data-slot="sidebar-root"]').first();
+
 /** Moves focus out of the examples with a click on the page heading. */
 export async function blur(page: Page) {
 	await page.locator('h1').click();

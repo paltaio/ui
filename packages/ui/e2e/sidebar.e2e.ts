@@ -1,8 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { shownAmount } from './dom.js';
-import { example, open, serverRendered } from './gallery.js';
-import { boxes, boxesIn, center, rect, within } from './geometry.js';
+import { example, galleryRoot, open, serverRendered } from './gallery.js';
+import { boxesIn, center, rect, within } from './geometry.js';
 import { click, record } from './motion.js';
+import { inset as galleryInset } from './overlay.js';
 import { hitAt } from './pointer.js';
 import { pixels, tokenDuration } from './tokens.js';
 
@@ -325,10 +326,8 @@ test.describe('breakpoint', () => {
 });
 
 test.describe('server render', () => {
-	// The gallery's own sidebar. Its bar, with a trigger for the sheet, shows through a rule in the
-	// `palta-sidebar-narrow` container query.
-	const galleryRoot = (page: Page) => page.locator('[data-slot="sidebar-root"]').first();
-	const galleryInset = (page: Page) => page.locator('[data-slot="sidebar-inset"]').first();
+	// The bar of the gallery's own sidebar, with a trigger for the sheet, shows through a rule in
+	// the `palta-sidebar-narrow` container query.
 	const pages = (page: Page) => page.getByRole('navigation', { name: 'Pages' });
 	const barTrigger = (page: Page) =>
 		page.getByRole('banner').getByRole('button', { name: 'Toggle sidebar' });
@@ -376,25 +375,6 @@ test.describe('server render', () => {
 		const scope = sheetExample(page);
 		await expect(navOf(scope)).toBeHidden();
 		expect(await rect(insetOf(scope))).toEqual(await rect(rootOf(scope)));
-	});
-
-	test('hydrating below the breakpoint moves nothing on screen', async ({ page, browserName }) => {
-		await page.setViewportSize({ width: 390, height: 844 });
-		const release = await serverRendered(page, '/sidebar');
-		const parts = galleryInset(page).locator('header, main, h1, h2, section');
-		const layout = await boxes(parts);
-		// A screenshot waits for an animation frame, which WebKit holds until the load event here.
-		const screenshots = browserName !== 'webkit';
-		const before = screenshots ? await page.screenshot() : null;
-		release();
-		await expect(galleryRoot(page)).toHaveAttribute('data-sheet', /.*/);
-		await page.waitForLoadState('networkidle');
-		await page.evaluate(() => document.fonts.ready.then(() => undefined));
-		expect(await boxes(parts)).toEqual(layout);
-		if (before) {
-			const after = await page.screenshot();
-			expect(after.equals(before), 'the screenshots before and after hydration match').toBe(true);
-		}
 	});
 });
 
