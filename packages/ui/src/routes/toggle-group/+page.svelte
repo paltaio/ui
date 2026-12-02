@@ -107,7 +107,7 @@
 	<Example title="Right to left">
 		<div class="column" dir="rtl">
 			<ToggleGroup.Root value={['messages']} size="sm" aria-label="Event types, right to left">
-				{#each types as { value, label, count } (value)}
+				{#each types.slice(0, 3) as { value, label, count } (value)}
 					<ToggleGroup.Item {value}><span>{label}</span>{count}</ToggleGroup.Item>
 				{/each}
 			</ToggleGroup.Root>
