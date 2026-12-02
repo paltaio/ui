@@ -10,6 +10,11 @@
 		user-select: none;
 	}
 
+	/* A press anywhere on the trigger targets the button, so WebKit starts Tab from the trigger. */
+	.palta-select-trigger > * {
+		pointer-events: none;
+	}
+
 	.palta-select-trigger[data-variant='soft'] {
 		inline-size: 100%;
 	}

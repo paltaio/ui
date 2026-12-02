@@ -12,6 +12,7 @@ import {
 	timeField,
 	typeTime
 } from './date-picker.js';
+import { focusedElement } from './dom.js';
 import { openForced, probe } from './forced-colors.js';
 import { example, open } from './gallery.js';
 import { box } from './geometry.js';
@@ -584,14 +585,6 @@ test.describe('Tab after a pointer press', () => {
 	test("after a click on the trigger's text or its padding opens the list, also after Escape, after focus from the keyboard and after a second click, Shift+Tab and Tab move focus as they do from the closed trigger", async ({
 		page
 	}) => {
-		/** The focused element, by its place in the document, and its name. */
-		const focused = () =>
-			page.evaluate(() => {
-				const el = document.activeElement;
-				if (!el || el === document.body) return 'the page';
-				const index = [...document.querySelectorAll('*')].indexOf(el);
-				return `${el.tagName.toLowerCase()} ${index} "${el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 30)}"`;
-			});
 		const sequences: [string, TriggerStep[]][] = [
 			['a click on the text', ['text']],
 			['a click on the padding', ['padding']],
@@ -613,7 +606,7 @@ test.describe('Tab after a pointer press', () => {
 				let trigger = rangeTrigger(page, title, name);
 				await trigger.focus();
 				await page.keyboard.press(key);
-				const expected = await focused();
+				const expected = await focusedElement(page);
 				for (const [how, steps] of sequences) {
 					const what = `${title}, ${key} after ${how}`;
 					await open(page, '/date-picker');
@@ -623,7 +616,7 @@ test.describe('Tab after a pointer press', () => {
 					await page.keyboard.press(key);
 					await expect(trigger, what).toHaveAttribute('aria-expanded', 'false');
 					await expect(pickerPanel(page), what).toHaveCount(0);
-					const now = await focused();
+					const now = await focusedElement(page);
 					if (now !== expected) faults.push(`${what}: focus on ${now}, not ${expected}`);
 				}
 			}

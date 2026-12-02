@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stretchDurations, waitForAnimations } from './animation.js';
 import { highlighted } from './controls.js';
+import { focusedElement } from './dom.js';
 import { openForced, probe } from './forced-colors.js';
 import { example, open } from './gallery.js';
 import { box, center, rect, within } from './geometry.js';
@@ -59,6 +60,82 @@ test.describe('keyboard', () => {
 		await expect(list(page, 'Worker size')).toBeHidden();
 		await expect(next).toHaveText('Medium');
 		await expect(select).toBeFocused();
+	});
+});
+
+test.describe('Tab after a pointer press', () => {
+	/**
+	 * A step on the trigger: a click on its text, its padding or its chevron, focus from the keyboard,
+	 * or Escape.
+	 */
+	type Step = 'text' | 'padding' | 'chevron' | 'keys' | 'Escape';
+
+	const sequences: [string, Step[]][] = [
+		['a click on the text', ['text']],
+		['a click on the padding', ['padding']],
+		['a click on the chevron', ['chevron']],
+		['a click on the text, then Escape', ['text', 'Escape']],
+		['focus from the keyboard, then a click on the text', ['keys', 'text']],
+		['a click, Escape and a click', ['text', 'Escape', 'text']],
+		['a click, Escape, a click and Escape', ['text', 'Escape', 'text', 'Escape']]
+	];
+
+	/** Runs the steps on the trigger, each click opening the list and each Escape closing it. */
+	async function runSteps(select: Locator, listbox: Locator, steps: readonly Step[], what: string) {
+		const page = select.page();
+		for (const step of steps) {
+			if (step === 'keys') {
+				await select.focus();
+				await page.keyboard.press('Shift');
+			} else if (step === 'Escape') {
+				await page.keyboard.press('Escape');
+				await expect(listbox, what).toBeHidden();
+			} else {
+				const part = { text: '[data-slot="select-value"]', chevron: '.palta-select-chevron' };
+				const b = await box(step === 'padding' ? select : select.locator(part[step]));
+				const at = step === 'padding' ? { x: b.x + 2, y: center(b).y } : center(b);
+				await page.mouse.click(at.x, at.y);
+				await expect(listbox, what).toBeVisible();
+			}
+		}
+	}
+
+	test("after clicks on the trigger's text, padding or chevron, also after Escape, focus from the keyboard and a second click, Shift+Tab and Tab move focus as they do from the closed trigger", async ({
+		page
+	}) => {
+		test.setTimeout(240_000);
+		const faults: string[] = [];
+		for (const viewport of [
+			{ width: 390, height: 844 },
+			{ width: 1440, height: 900 }
+		]) {
+			await page.setViewportSize(viewport);
+			for (const [section, name] of [
+				['Basic', 'Region'],
+				['Sizes next to Input and Button', 'Worker size']
+			] as const) {
+				for (const key of ['Shift+Tab', 'Tab']) {
+					await open(page, '/select');
+					await trigger(page, section, name).focus();
+					await page.keyboard.press(key);
+					const expected = await focusedElement(page);
+					for (const [how, steps] of sequences) {
+						const what = `${name} at ${viewport.width}, ${key} after ${how}`;
+						await open(page, '/select');
+						const select = trigger(page, section, name);
+						const listbox = list(page, name);
+						await select.scrollIntoViewIfNeeded();
+						await runSteps(select, listbox, steps, what);
+						await page.keyboard.press(key);
+						await expect(listbox, what).toBeHidden();
+						await expect(select, what).toHaveAttribute('aria-expanded', 'false');
+						const now = await focusedElement(page);
+						if (now !== expected) faults.push(`${what}: focus on ${now}, not ${expected}`);
+					}
+				}
+			}
+		}
+		expect(faults).toEqual([]);
 	});
 });
 

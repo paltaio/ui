@@ -5,11 +5,6 @@
 		color: var(--palta-color-content-tertiary);
 	}
 
-	/* A press anywhere on the trigger targets the button, so WebKit starts Tab from the trigger. */
-	.palta-date-picker-trigger > * {
-		pointer-events: none;
-	}
-
 	/*
 	 * Lifts the popover's width cap to the available width. The panel takes its size from its body
 	 * in the same layout, except while Custom grows it (`data-growing`): then it is sized from

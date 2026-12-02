@@ -35,6 +35,15 @@ export const focusedName = (page: Page) =>
 		return `<${el.tagName.toLowerCase()} data-slot="${el.getAttribute('data-slot') ?? ''}">`;
 	});
 
+/** The focused element, by its place in the document, and its name. */
+export const focusedElement = (page: Page) =>
+	page.evaluate(() => {
+		const el = document.activeElement;
+		if (!el || el === document.body) return 'the page';
+		const index = [...document.querySelectorAll('*')].indexOf(el);
+		return `${el.tagName.toLowerCase()} ${index} "${el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 30)}"`;
+	});
+
 type Counting = Element & { counts?: Record<string, number> };
 
 /**

@@ -100,7 +100,7 @@ A `ghost` trigger in a toolbar, as wide as its label:
 </Select.Root>
 ```
 
-Your own trigger element, from the `child` snippet. Spread `props` onto a `<button>`; `label` is the label of the selected item, or `undefined`:
+Your own trigger element, from the `child` snippet. Spread `props` onto a `<button>`; `label` is the label of the selected item, or `undefined`. Give its child elements `pointer-events: none`, as the default trigger does, or Tab and Shift+Tab in WebKit start from the pressed child:
 
 ```svelte
 <Select.Trigger>
