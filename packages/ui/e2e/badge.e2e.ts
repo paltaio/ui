@@ -1,10 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { example, open } from './gallery.js';
-import { boxesIn, sameBox, visibleBox } from './geometry.js';
+import { boxesIn, center, line, rect, sameBox, visibleBox } from './geometry.js';
+import { mouseThrough } from './pointer.js';
 
 const failedReason =
 	'The install step exited with status 1: 3 packages could not be resolved against the registry mirror, which answered 503 to every request for 10 minutes before the step timed out.';
-const pausedReason = 'Paused by an admin for storage maintenance.';
+const queuedReason =
+	'Waiting for a runner with 8 GB of memory. The next one frees up when the current build ends, in about 12 minutes.';
+const maintenanceReason = 'Paused by an admin during storage maintenance. Resumes when it ends.';
 
 const jobs = (page: Page) =>
 	example(page, 'Reasons in a table').getByRole('table', { name: 'Jobs', exact: true });
@@ -43,11 +46,11 @@ test(
 	}
 );
 
-test("Tab reaches a reason after the one before it and opens its card at once, then moves to the row's action, and Shift+Tab goes back", async ({
+test("Tab goes from a cut reason to the next cut one, passing a reason that fits, opens its card at once, then moves to the row's action, and Shift+Tab goes back", async ({
 	page
 }) => {
 	const trigger = reason(page, failedReason);
-	await reason(page, pausedReason).focus();
+	await reason(page, queuedReason).focus();
 	await page.keyboard.press('Tab');
 	await expect(trigger).toBeFocused();
 	const shown = card(page, 'Failed');
@@ -67,15 +70,17 @@ test("at 390px, Tab to a row's action that the table shows in part leaves the ac
 	page
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	const cancelled = 'Cancelled by its owner.';
-	const viewLog = rowOf(page, cancelled).getByRole('link', { name: 'View log', exact: true });
+	const viewLog = jobs(page)
+		.getByRole('row', { name: /^Log export/ })
+		.getByRole('link', { name: 'View log', exact: true });
 	const viewport = example(page, 'Reasons in a table').locator(
 		'[data-slot="scroll-area-viewport"]'
 	);
+	await rowOf(page, failedReason).getByRole('button', { name: 'Retry', exact: true }).focus();
+	const scrolled = await viewport.evaluate((node) => node.scrollLeft);
 	const [start, port] = [await visibleBox(viewLog), await visibleBox(viewport)];
-	const half = start.x + start.width / 2 - (port.x + port.width);
+	const half = scrolled + start.x + start.width / 2 - (port.x + port.width);
 	await viewport.evaluate((node, left) => (node.scrollLeft = left), half);
-	await reason(page, cancelled).focus();
 	const before = await visibleBox(viewLog);
 	expect(before.x, 'the action starts in view').toBeLessThan(port.x + port.width);
 	expect(before.x + before.width, 'the action ends past the viewport').toBeGreaterThan(
@@ -103,4 +108,50 @@ test("at 390px, Tab to a row's action that the table shows in part leaves the ac
 	expect(action.y + action.height + ring, 'bottom').toBeLessThanOrEqual(
 		shown.y + shown.height + 0.5
 	);
+});
+
+/** Drags the handle by `dx` pixels along its group with the mouse, a frame between moves. */
+async function drag(page: Page, handle: Locator, dx: number) {
+	await handle.scrollIntoViewIfNeeded();
+	const from = center(await rect(handle));
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.down();
+	await mouseThrough(page, line(from, { x: from.x + dx, y: from.y }, 12));
+	await page.mouse.up();
+}
+
+test('narrowing a resizable panel until the lines cut a reason makes it a card trigger, and widening it makes the reason plain again, by drag and by keys', async ({
+	page
+}) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	const panel = example(page, 'Reasons in a resizable panel');
+	const handle = panel.getByRole('separator', { name: 'Resize jobs', exact: true });
+	const slot = panel.locator('[data-slot="status-badge-reason"]', { hasText: maintenanceReason });
+	const trigger = panel.getByRole('button', { name: maintenanceReason, exact: true });
+	const tag = () => slot.evaluate((node) => node.tagName);
+	await expect.poll(tag, { message: 'at the default size' }).toBe('SPAN');
+
+	await drag(page, handle, -160);
+	await expect(trigger, 'narrowed by a drag').toHaveAttribute('data-underline');
+	await expect(trigger).toHaveCSS('text-decoration-line', 'underline');
+	await trigger.click();
+	const shown = card(page, 'Paused');
+	await expect(shown).toBeVisible();
+	await expect(shown).toHaveText(maintenanceReason);
+	await page.keyboard.press('Escape');
+	await expect(shown).toHaveCount(0);
+	// Off the reason, so a resting pointer opens no card.
+	await panel.getByRole('heading', { name: 'Mirror sync', exact: true }).hover();
+
+	await handle.focus();
+	for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
+	await expect.poll(tag, { message: 'widened by the arrow keys' }).toBe('SPAN');
+
+	for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowLeft');
+	await expect.poll(tag, { message: 'narrowed by the arrow keys' }).toBe('BUTTON');
+
+	await drag(page, handle, 160);
+	await expect.poll(tag, { message: 'widened by a drag' }).toBe('SPAN');
+	expect(errors, 'page errors').toEqual([]);
 });

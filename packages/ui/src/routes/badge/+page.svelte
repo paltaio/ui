@@ -15,6 +15,7 @@
 	import Example from '../Example.svelte';
 	import { jobHosts } from '../table/hosts.js';
 	import { flags, pipelines, queue, reasons } from './data.js';
+	import ReasonsPanel from './ReasonsPanel.svelte';
 
 	const variants: TableVariant[] = ['card', 'plain'];
 	const shown = ['build-01', 'gpu-01', 'runner-05', 'edge-03', 'build-04'];
@@ -90,7 +91,10 @@
 	</span>
 {/snippet}
 
-<ComponentPage name="Badge" imports={['Badge', 'Button', 'Card', 'HoverCard', 'StatusBadge']}>
+<ComponentPage
+	name="Badge"
+	imports={['Badge', 'Button', 'Card', 'HoverCard', 'Resizable', 'StatusBadge']}
+>
 	<Example title="In each table variant">
 		<div class="variants">
 			{#each variants as variant (variant)}
@@ -241,6 +245,10 @@
 				</Card.Section>
 			</Card.Root>
 		</div>
+	</Example>
+
+	<Example title="Reasons in a resizable panel">
+		<ReasonsPanel />
 	</Example>
 
 	<Example title="Tags, flags and states">

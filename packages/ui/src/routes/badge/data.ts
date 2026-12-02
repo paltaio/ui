@@ -53,6 +53,17 @@ export const queue: {
 	}
 ];
 
+export const panelJobs: {
+	name: string;
+	state: StatusBadgeState;
+	label: string;
+	reason?: string;
+}[] = [
+	{ name: 'Mirror sync', state: 'attention', label: 'Paused', reason: reasons.maintenance },
+	{ name: 'Dependency update', state: 'failed', label: 'Failed', reason: reasons.failed },
+	{ name: 'Image cleanup', state: 'done', label: 'Done' }
+];
+
 export const flags = {
 	pinned: {
 		icon: iconPin,

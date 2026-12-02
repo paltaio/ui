@@ -159,7 +159,12 @@
 		grid-area: 1 / 1;
 	}
 
-	/* The margin below keeps the reason's focus ring inside a table cell, which clips. */
+	/*
+	 * The margin below keeps the reason's focus ring inside a table cell, which clips. The reason is
+	 * a button while the two lines cut it or while it holds focus or a card that is open or closing,
+	 * and a span otherwise. A span inherits its parent's `text-indent` and the browser's styles set 0
+	 * on a button, so the rule sets 0 for both and they lay out the same lines.
+	 */
 	.palta-status-badge-group > .palta-status-badge-reason {
 		grid-area: 2 / 1;
 		margin: 0 0 calc(var(--palta-focus-width) + var(--palta-focus-offset));
@@ -170,6 +175,7 @@
 		line-height: var(--palta-leading-caption);
 		color: var(--palta-color-content-tertiary);
 		overflow-wrap: anywhere;
+		text-indent: 0;
 	}
 
 	/* On the span: WebKit does not clamp a button. */
