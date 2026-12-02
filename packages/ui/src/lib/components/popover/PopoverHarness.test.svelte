@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Config from '../../config/Config.svelte';
 	import Button from '../button/Button.svelte';
 	import * as Dialog from '../dialog/index.js';
 	import * as DropdownMenu from '../dropdown-menu/index.js';
@@ -6,6 +7,7 @@
 	import * as Select from '../select/index.js';
 	import * as Tooltip from '../tooltip/index.js';
 	import * as Popover from './index.js';
+	import type { PopoverAlign, PopoverSide } from './types.js';
 
 	let {
 		open = $bindable(false),
@@ -20,7 +22,12 @@
 		button = false,
 		inactive,
 		entry = 'input',
-		actions = 'pair'
+		actions = 'pair',
+		side,
+		align,
+		footerNote,
+		dir,
+		room = false
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
@@ -51,6 +58,15 @@
 		entry?: 'input' | 'textarea' | 'editable';
 		/** The buttons of the `footer` scene: Cancel and Rename, or two too wide for one row at 240px. */
 		actions?: 'pair' | 'long';
+		/** The content's side in the `text` and `footer` scenes. */
+		side?: PopoverSide;
+		/** The content's alignment in the `footer` scene. */
+		align?: PopoverAlign;
+		/** A note the `footer` scene puts in the footer's `start`, with `data-testid="note"`. */
+		footerNote?: string;
+		dir?: 'ltr' | 'rtl';
+		/** Puts a viewport's height of space above and below the stage, to scroll the trigger anywhere. */
+		room?: boolean;
 	} = $props();
 
 	let status: string | undefined = $state();
@@ -58,6 +74,10 @@
 
 	const to = $derived(into === 'stage' ? '[data-testid="stage"]' : undefined);
 </script>
+
+{#snippet note()}
+	<span data-testid="note">{footerNote}</span>
+{/snippet}
 
 {#snippet popover()}
 	<Popover.Root bind:open {onOpenChange}>
@@ -74,6 +94,7 @@
 		{/if}
 		{#if scene === 'text'}
 			<Popover.Content
+				{side}
 				{duration}
 				{to}
 				style={contentStyle}
@@ -106,6 +127,8 @@
 			</Popover.Content>
 		{:else if scene === 'footer'}
 			<Popover.Content
+				{side}
+				{align}
 				{duration}
 				{to}
 				style={contentStyle}
@@ -113,7 +136,7 @@
 				data-testid="content"
 			>
 				<Input aria-label="Name" />
-				<Popover.Footer>
+				<Popover.Footer start={footerNote === undefined ? undefined : note}>
 					<Button>{actions === 'long' ? 'Keep the name' : 'Cancel'}</Button>
 					<Button variant="primary">{actions === 'long' ? 'Rename the host' : 'Rename'}</Button>
 				</Popover.Footer>
@@ -174,21 +197,28 @@
 	</Popover.Root>
 {/snippet}
 
-<input aria-label="Start" />
+<Config {dir}>
+	<input aria-label="Start" />
 
-<div data-testid="stage" data-rm={duration === undefined || reducedMotion ? '' : undefined}>
-	{#if scene === 'dialog'}
-		<Dialog.Root open>
-			<Dialog.Content data-testid="dialog">
-				<Dialog.Title>Hosts</Dialog.Title>
-				<div>{@render popover()}</div>
-			</Dialog.Content>
-		</Dialog.Root>
-	{:else}
-		{@render popover()}
-	{/if}
-	<button type="button" style="color: inherit; background: none">After</button>
-</div>
+	<div
+		data-testid="stage"
+		data-rm={duration === undefined || reducedMotion ? '' : undefined}
+		{dir}
+		style:padding-block={room ? '100vh' : undefined}
+	>
+		{#if scene === 'dialog'}
+			<Dialog.Root open>
+				<Dialog.Content data-testid="dialog">
+					<Dialog.Title>Hosts</Dialog.Title>
+					<div>{@render popover()}</div>
+				</Dialog.Content>
+			</Dialog.Root>
+		{:else}
+			{@render popover()}
+		{/if}
+		<button type="button" style="color: inherit; background: none">After</button>
+	</div>
+</Config>
 
 <p data-testid="status">{status ?? ''}</p>
 <p data-testid="sort">{sort}</p>

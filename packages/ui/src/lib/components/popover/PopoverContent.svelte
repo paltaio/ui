@@ -28,6 +28,13 @@ to it.
 		/** Distance from the trigger in pixels. */
 		sideOffset?: number;
 		/**
+		 * Whether the open popover stays on the side it is on, with its edge at the trigger, while
+		 * the trigger holds still: content that grows past the room on that side scrolls. A trigger
+		 * that moves, such as in a scroll, lets it move to the side with room. With `false`, content
+		 * that grows moves to the other side when it fits there.
+		 */
+		keepSide?: boolean;
+		/**
 		 * Milliseconds the popover animates, opening and closing. Defaults to the menu duration to
 		 * open and the fast duration to close. Reduced motion still makes it 0.
 		 */
@@ -56,6 +63,7 @@ to it.
 		side = 'bottom',
 		align = 'start',
 		sideOffset = 4,
+		keepSide = true,
 		duration,
 		easing,
 		to,
@@ -99,6 +107,7 @@ to it.
 			sideOffset,
 			dir: popover.dir,
 			fitContent: true,
+			keepSide,
 			glide: true,
 			onplace(placedSide, placedAlign) {
 				placed = { side: placedSide, align: placedAlign };

@@ -207,6 +207,7 @@ no presets. A preset keeps its key: the app resolves it.
 	<Popover.Content
 		side="bottom"
 		align="start"
+		keepSide={false}
 		role={listShown ? 'listbox' : 'dialog'}
 		aria-label={listShown ? config.messages.presets : config.messages.chooseRange}
 		class={['palta-date-picker-content', listShown && 'palta-listbox']}

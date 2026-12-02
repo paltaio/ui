@@ -3,6 +3,8 @@
 	import { iconEdit, iconFilter, iconStatusInfo } from '#lib/icons/index.js';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import ConfirmAction from './ConfirmAction.svelte';
+	import './rows.css';
 
 	const hosts = [
 		{ name: 'web-01', status: 'running', region: 'eu-west' },
@@ -122,7 +124,7 @@
 
 <ComponentPage name="Popover" imports={['Button', 'Field', 'Popover', 'Select']}>
 	<Example title="Filter panel">
-		<div class="column">
+		<div class="popover-column">
 			<div class="toolbar">
 				<Popover.Root
 					bind:open={filtersOpen}
@@ -179,30 +181,30 @@
 						</Popover.Footer>
 					</Popover.Content>
 				</Popover.Root>
-				<p class="meta" role="status">{shown.length} of {hosts.length} hosts</p>
+				<p class="popover-meta" role="status">{shown.length} of {hosts.length} hosts</p>
 			</div>
-			<ul class="list" aria-label="Hosts">
+			<ul class="popover-list" aria-label="Hosts">
 				{#each shown as host (host.name)}
 					<li>
-						<span class="mono">{host.name}</span>
-						<span class="meta">{host.region}</span>
-						<span class="meta">
+						<span class="popover-mono">{host.name}</span>
+						<span class="popover-meta">{host.region}</span>
+						<span class="popover-meta">
 							{statuses.find(({ value }) => value === host.status)?.label}
 						</span>
 					</li>
 				{:else}
-					<li class="meta">No hosts match. Reset the filters to see them all.</li>
+					<li class="popover-meta">No hosts match. Reset the filters to see them all.</li>
 				{/each}
 			</ul>
 		</div>
 	</Example>
 
 	<Example title="Detail card">
-		<ul class="list" aria-label="Runs">
+		<ul class="popover-list" aria-label="Runs">
 			{#each runs as run (run.id)}
 				<li>
 					<span>{run.job}</span>
-					<span class="meta">{run.status}</span>
+					<span class="popover-meta">{run.status}</span>
 					<Popover.Root>
 						<Popover.Trigger>
 							{#snippet child({ props })}
@@ -239,7 +241,7 @@
 
 	<Example title="Inline rename">
 		<div class="host">
-			<span class="mono">{hostName}</span>
+			<span class="popover-mono">{hostName}</span>
 			<Popover.Root
 				bind:open={rename.open}
 				onOpenChange={(open) => {
@@ -285,6 +287,10 @@
 				</Popover.Content>
 			</Popover.Root>
 		</div>
+	</Example>
+
+	<Example title="Confirm an action">
+		<ConfirmAction />
 	</Example>
 
 	<Example title="Sides">
@@ -392,54 +398,16 @@
 </ComponentPage>
 
 <style>
-	.column {
-		display: grid;
-		gap: var(--palta-space-3);
-		inline-size: min(100%, 24rem);
-	}
-
 	.toolbar {
 		display: flex;
 		align-items: center;
 		gap: var(--palta-space-3);
 	}
 
-	.list {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) max-content max-content;
-		column-gap: var(--palta-space-4);
-		inline-size: min(100%, 24rem);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.list li {
-		display: grid;
-		grid-column: 1 / -1;
-		grid-template-columns: subgrid;
-		align-items: center;
-		min-block-size: var(--palta-row-h);
-	}
-
 	.host {
 		display: flex;
 		align-items: center;
 		gap: var(--palta-space-2);
-	}
-
-	.mono {
-		margin: 0;
-		font-family: var(--palta-font-mono);
-		font-size: var(--palta-text-mono);
-		line-height: var(--palta-leading-mono);
-	}
-
-	.meta {
-		margin: 0;
-		color: var(--palta-color-content-tertiary);
-		font-size: var(--palta-text-small);
-		line-height: var(--palta-leading-small);
 	}
 
 	.form {

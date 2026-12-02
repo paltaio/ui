@@ -60,23 +60,82 @@
 
 	/*
 	 * The line runs the content's full width: the negative margins take back the content's inline
-	 * padding, and the footer's own padding puts it back for the actions.
+	 * and bottom padding, and the footer's own padding puts it back for the actions. It sticks to the
+	 * bottom of the panel, over the content that scrolls under it in a panel capped to its room.
+	 * Sticky offsets count from inside the panel's padding, so the inset takes the padding back too.
 	 */
 	.palta-popover-footer {
+		position: sticky;
+		z-index: 1;
+		inset-block-end: calc(-1 * var(--palta-space-4));
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: flex-end;
 		gap: var(--palta-space-2);
 		margin-inline: calc(-1 * var(--palta-space-4));
-		padding-block-start: var(--palta-space-3);
+		margin-block-end: calc(-1 * var(--palta-space-4));
+		padding-block: var(--palta-space-3) var(--palta-space-4);
 		padding-inline: var(--palta-space-4);
 		border-block-start: 1px solid var(--palta-color-border-default);
+		background-color: var(--palta-color-surface-overlay);
 	}
 
+	/*
+	 * With a start, its items sit at the inline start and the actions in their own group at the
+	 * end, so the actions wrap among themselves and never split around the start.
+	 */
+	.palta-popover-footer-start,
+	.palta-popover-footer-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--palta-space-2);
+	}
+
+	.palta-popover-footer-start {
+		margin-inline-end: auto;
+	}
+
+	.palta-popover-footer-actions {
+		justify-content: flex-end;
+		margin-inline-start: auto;
+	}
+
+	/* Without a start the actions lay out as the footer's own items. */
+	.palta-popover-footer:not(:has(> .palta-popover-footer-start)) > .palta-popover-footer-actions {
+		display: contents;
+	}
+
+	/*
+	 * On a panel whose top edge holds still, below its trigger or beside it aligned to the start, a
+	 * start too wide for the actions' row wraps below them, so the actions keep their place. A footer
+	 * without a start wraps its actions in order.
+	 */
+	.palta-popover-content:is(
+			[data-side='bottom'],
+			[data-side='left'][data-align='start'],
+			[data-side='right'][data-align='start']
+		)
+		.palta-popover-footer:has(> .palta-popover-footer-start) {
+		flex-wrap: wrap-reverse;
+	}
+
+	/*
+	 * The panel's edge in forced colors is its outline, drawn 1px inside its box, and the footer,
+	 * which is positioned and opaque, would paint over it. Here the footer's box stays 1px inside the
+	 * panel's sides and bottom, with corners that nest in the panel's, so the outline shows whole.
+	 */
 	@media (forced-colors: active) {
 		.palta-popover-footer {
+			inset-block-end: calc(1px - var(--palta-space-4));
+			margin-inline: calc(1px - var(--palta-space-4));
+			margin-block-end: calc(1px - var(--palta-space-4));
+			padding-inline: calc(var(--palta-space-4) - 1px);
+			padding-block-end: calc(var(--palta-space-4) - 1px);
 			border-block-start-color: CanvasText;
+			border-end-start-radius: calc(var(--palta-radius-lg) - 1px);
+			border-end-end-radius: calc(var(--palta-radius-lg) - 1px);
 		}
 	}
 }

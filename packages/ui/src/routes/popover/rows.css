@@ -1,0 +1,36 @@
+/* Host and run lists of the popover examples: rows on a shared grid, mono names, muted values. */
+.popover-column {
+	display: grid;
+	gap: var(--palta-space-3);
+	inline-size: min(100%, 24rem);
+}
+
+.popover-list {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content max-content;
+	column-gap: var(--palta-space-4);
+	inline-size: min(100%, 24rem);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.popover-list > li {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	align-items: center;
+	min-block-size: var(--palta-row-h);
+}
+
+.popover-mono {
+	font-family: var(--palta-font-mono);
+	font-size: var(--palta-text-mono);
+	line-height: var(--palta-leading-mono);
+}
+
+.popover-meta {
+	color: var(--palta-color-content-tertiary);
+	font-size: var(--palta-text-small);
+	line-height: var(--palta-leading-small);
+}

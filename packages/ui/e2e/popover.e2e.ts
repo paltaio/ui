@@ -1,12 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stretchDurations, waitForStillPage } from './animation.js';
 import { example, open } from './gallery.js';
-import { visibleBox } from './geometry.js';
-import { click, expectTurnaround, press } from './motion.js';
+import { rect, visibleBox, within } from './geometry.js';
+import { click, expectHeldInEveryFrame, expectTurnaround, press, recordPress } from './motion.js';
 import {
 	addScrollRoom,
 	bringNear,
 	button,
+	expectHeldUnderPress,
 	expectInViewport,
 	expectPlaced,
 	expectStill,
@@ -240,4 +241,133 @@ test.describe('inside a dialog', () => {
 		await expect(dialog.getByText('Every day at 04:00')).toBeVisible();
 		await expect(dialog.getByRole('button', { name: 'Change' })).toBeFocused();
 	});
+});
+
+test.describe('confirm an action', () => {
+	type Host = 'web-01' | 'db-01';
+	const failure = 'The host did not respond. Nothing was restarted.';
+	const section = (page: Page) => example(page, 'Confirm an action');
+	/** The Restart button of a host's row: web-01 is the first row, db-01 the second. */
+	const trigger = (page: Page, host: Host) =>
+		section(page)
+			.getByRole('button', { name: /^Restart/ })
+			.nth(host === 'web-01' ? 0 : 1);
+	const panelOf = (page: Page, host: Host) =>
+		page.getByRole('dialog', { name: `Restart ${host}?` });
+
+	/**
+	 * Checks Fail the request, scrolls the host's trigger `y` pixels from the top of the viewport and
+	 * opens its popover with a click.
+	 */
+	async function openAt(page: Page, host: Host, y: number) {
+		await section(page).getByRole('checkbox', { name: 'Fail the request' }).check();
+		await bringNear(page, trigger(page, host), 'top', y);
+		await expect
+			.poll(async () => Math.abs((await rect(trigger(page, host))).y - y), {
+				message: `the trigger scrolled to ${y}px from the top`
+			})
+			.toBeLessThanOrEqual(1);
+		await trigger(page, host).click();
+		const panel = panelOf(page, host);
+		await expect(panel).toBeVisible();
+		await waitForStillPage(page);
+		return {
+			panel,
+			restart: panel.getByRole('button', { name: 'Restart', exact: true }),
+			note: panel.getByRole('alert')
+		};
+	}
+
+	const bottom = (box: { y: number; height: number }) => box.y + box.height;
+
+	for (const [width, height] of [
+		[1440, 900],
+		[390, 844]
+	] as const) {
+		test(`at ${width}x${height}, below its trigger, the error keeps Restart and the top edge under the pointer and shows below Restart`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height });
+			await addScrollRoom(page);
+			const { panel, restart, note } = await openAt(page, 'web-01', 200);
+			await expect(panel).toHaveAttribute('data-side', 'bottom');
+			await expectHeldUnderPress(restart, panel, 'top', () => expect(note).toHaveText(failure));
+			expect((await rect(note)).y, 'the note under Restart').toBeGreaterThanOrEqual(
+				bottom(await rect(restart)) - 0.5
+			);
+		});
+
+		test(`at ${width}x${height}, above its trigger, the error keeps Restart and the bottom edge under the pointer and shows above Restart`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height });
+			await addScrollRoom(page);
+			const { panel, restart, note } = await openAt(page, 'db-01', height - 150);
+			await expect(panel).toHaveAttribute('data-side', 'top');
+			await expectHeldUnderPress(restart, panel, 'bottom', () => expect(note).toHaveText(failure));
+			expect(bottom(await rect(note)), 'the note over Restart').toBeLessThanOrEqual(
+				(await rect(restart)).y + 0.5
+			);
+		});
+	}
+
+	test('above its trigger with room for the panel but not for the error, it keeps its side, its bottom edge and Restart, and scrolls under its footer', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await addScrollRoom(page);
+		const first = await openAt(page, 'db-01', 500);
+		const opened = await rect(first.panel);
+		const offset = (await rect(trigger(page, 'db-01'))).y - bottom(opened);
+		await page.keyboard.press('Escape');
+		await expect(first.panel).toHaveCount(0);
+
+		// The room above is the panel's height, its distance from the trigger and the 8px kept from
+		// the viewport's edge, and 10px more, which the error outgrows.
+		const { panel, restart, note } = await openAt(page, 'db-01', opened.height + offset + 8 + 10);
+		await expect(panel).toHaveAttribute('data-side', 'top');
+		await expectHeldUnderPress(restart, panel, 'bottom', () => expect(note).toHaveText(failure));
+		await expect(panel).toHaveAttribute('data-side', 'top');
+		expect(
+			await panel.evaluate((el) => el.scrollHeight - el.clientHeight),
+			'the panel scrolls'
+		).toBeGreaterThan(0);
+		const footer = panel.locator('[data-slot="popover-footer"]');
+		expect(within(await rect(footer), await rect(panel)), 'the footer inside the panel').toBe(true);
+	});
+
+	test('opened below its trigger for lack of room above, the error keeps Restart under the pointer and shows below it', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await addScrollRoom(page);
+		const { panel, restart, note } = await openAt(page, 'db-01', 40);
+		await expect(panel).toHaveAttribute('data-side', 'bottom');
+		await expectHeldUnderPress(restart, panel, 'top', () => expect(note).toHaveText(failure));
+		await expect(panel).toHaveAttribute('data-side', 'bottom');
+		expect((await rect(note)).y, 'the note under Restart').toBeGreaterThanOrEqual(
+			bottom(await rect(restart)) - 0.5
+		);
+	});
+
+	test(
+		'the error moves neither Restart nor the held edge in any frame, below and above the trigger',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await addScrollRoom(page);
+			const rows = [
+				['web-01', 200, 'bottom', 'top'],
+				['db-01', 750, 'top', 'bottom']
+			] as const;
+			for (const [host, y, side, edge] of rows) {
+				const { panel, restart, note } = await openAt(page, host, y);
+				await expect(panel).toHaveAttribute('data-side', side);
+				const frames = await recordPress(restart, () => expect(note).toHaveText(failure));
+				expectHeldInEveryFrame(frames, edge);
+				await page.keyboard.press('Escape');
+				await expect(panel).toHaveCount(0);
+			}
+		}
+	);
 });

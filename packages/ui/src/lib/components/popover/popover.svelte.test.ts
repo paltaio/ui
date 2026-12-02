@@ -2,7 +2,7 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
-import { focus, frame, parkMouse, press, start } from '../shared.test.utils.js';
+import { focus, frame, parkMouse, press, slot, start } from '../shared.test.utils.js';
 import { near, px, rect, resolve, transitions, wrapsPretty } from '../style.test.utils.js';
 import PopoverHarness from './PopoverHarness.test.svelte';
 import { content, open, trigger } from './popover.test.utils.js';
@@ -531,3 +531,134 @@ test.each([
 		expect(note.element().matches(':focus-visible'), `a ring on ${what}`).toBe(true);
 	}
 );
+
+/** Sets the viewport's size until the test ends. */
+async function sized(width: number, height: number) {
+	const before = { width: innerWidth, height: innerHeight };
+	onTestFinished(() => page.viewport(before.width, before.height));
+	await page.viewport(width, height);
+}
+
+/**
+ * Scrolls the page so the trigger's top is `y` pixels from the top of the viewport, and back to
+ * the top when the test ends. Needs the harness's `room`.
+ */
+async function bringTriggerTo(y: number) {
+	onTestFinished(() => scrollTo(0, 0));
+	scrollBy(0, rect(trigger().element()).top - y);
+	near(rect(trigger().element()).top, y, 'the trigger scrolled into place');
+	await frame();
+}
+
+test('a footer start renders first, at the inline start, with the actions at the inline end', async () => {
+	const s4 = px('--palta-space-4');
+	const middle = (box: DOMRect) => box.top + box.height / 2;
+	for (const dir of ['ltr', 'rtl'] as const) {
+		const screen = await render(PopoverHarness, {
+			scene: 'footer',
+			footerNote: 'Draft',
+			dir,
+			contentStyle: 'inline-size: 18rem'
+		});
+		await open();
+		const footer = slot('popover-footer');
+		const first = footer.firstElementChild;
+		expect(first?.classList.contains('palta-popover-footer-start'), `${dir}: first`).toBe(true);
+		expect(first?.getAttribute('data-slot'), `${dir}: slot`).toBe('popover-footer-start');
+		expect(first?.contains(page.getByTestId('note').element()), `${dir}: the note in it`).toBe(
+			true
+		);
+		const [box, note, cancel, rename] = [
+			rect(content().element()),
+			rect(first as Element),
+			rect(button('Cancel').element()),
+			rect(button('Rename').element())
+		];
+		const ltr = dir === 'ltr';
+		near(ltr ? note.left - box.left : box.right - note.right, s4, `${dir}: start from the start`);
+		near(ltr ? box.right - rename.right : rename.left - box.left, s4, `${dir}: Rename at the end`);
+		near(
+			ltr ? rename.left - cancel.right : cancel.left - rename.right,
+			px('--palta-space-2'),
+			`${dir}: Cancel beside Rename`
+		);
+		near(middle(note), middle(rename), `${dir}: the start on the actions' row`);
+		await screen.unmount();
+	}
+});
+
+test('a footer note that fits beside Cancel but not beside both actions takes its own row under them, and the actions stay together at the inline end', async () => {
+	await render(PopoverHarness, {
+		scene: 'footer',
+		footerNote: 'Saved 3 minutes ago.',
+		contentStyle: 'inline-size: 18rem'
+	});
+	await open();
+	await expect.element(content()).toHaveAttribute('data-side', 'bottom');
+	const [s2, s4] = [px('--palta-space-2'), px('--palta-space-4')];
+	const [box, note, cancel, rename] = [
+		rect(content().element()),
+		rect(page.getByTestId('note').element()),
+		rect(button('Cancel').element()),
+		rect(button('Rename').element())
+	];
+	const row = box.width - 2 * s4;
+	expect(note.width + s2 + cancel.width, 'the note fits beside Cancel').toBeLessThanOrEqual(row);
+	expect(
+		note.width + 2 * s2 + cancel.width + rename.width,
+		'the note does not fit beside both actions'
+	).toBeGreaterThan(row);
+	near(cancel.top, rename.top, 'Cancel and Rename on one row', 0.5);
+	near(box.right - rename.right, s4, 'Rename at the end', 0.5);
+	near(rename.left - cancel.right, s2, 'Cancel beside Rename', 0.5);
+	expect(note.top, 'the note under the actions').toBeGreaterThanOrEqual(
+		Math.max(cancel.bottom, rename.bottom) - 0.5
+	);
+	near(note.left - box.left, s4, 'the note at the start', 0.5);
+});
+
+test('beside its trigger, a note too long for the footer row wraps below the actions on a panel aligned to the start, above them otherwise', async () => {
+	await sized(1000, 700);
+	const cases = [
+		['right', 'start', 'below'],
+		['right', 'end', 'above']
+	] as const;
+	for (const [side, align, where] of cases) {
+		const name = `${side} ${align}`;
+		const screen = await render(PopoverHarness, {
+			scene: 'footer',
+			side,
+			align,
+			room: true,
+			footerNote: 'The host did not respond. Nothing was restarted.',
+			contentStyle: 'inline-size: 18rem'
+		});
+		await bringTriggerTo(350);
+		await open();
+		await expect.element(content(), { message: name }).toHaveAttribute('data-side', side);
+		await expect.element(content(), { message: name }).toHaveAttribute('data-align', align);
+		const note = rect(page.getByTestId('note').element());
+		const actions = [rect(button('Cancel').element()), rect(button('Rename').element())];
+		if (where === 'below') {
+			const last = Math.max(...actions.map((box) => box.bottom));
+			expect(note.top, `${name}: the note under the actions`).toBeGreaterThanOrEqual(last - 0.5);
+		} else {
+			const first = Math.min(...actions.map((box) => box.top));
+			expect(note.bottom, `${name}: the note over the actions`).toBeLessThanOrEqual(first + 0.5);
+		}
+		await screen.unmount();
+	}
+});
+
+test('an open panel whose trigger scrolls to where its side has no room moves to the other side', async () => {
+	await sized(1000, 700);
+	await render(PopoverHarness, { scene: 'text', side: 'top', room: true });
+	await bringTriggerTo(350);
+	await open();
+	await expect.element(content()).toHaveAttribute('data-side', 'top');
+	await bringTriggerTo(30);
+	await expect.element(content()).toHaveAttribute('data-side', 'bottom');
+	await expect
+		.poll(() => rect(content().element()).top - rect(trigger().element()).bottom)
+		.toBeGreaterThanOrEqual(0);
+});

@@ -138,20 +138,21 @@ Renders a `<button type="button">` that opens and closes the popover. Other attr
 
 ## Popover.Content
 
-| Prop         | Type                                     | Default    | Notes                                                   |
-| ------------ | ---------------------------------------- | ---------- | ------------------------------------------------------- |
-| `side`       | `'top' \| 'right' \| 'bottom' \| 'left'` | `'bottom'` | Flips to the opposite side when there is no room        |
-| `align`      | `'start' \| 'center' \| 'end'`           | `'start'`  | Alignment along the side                                |
-| `sideOffset` | `number`                                 | `4`        | Distance from the trigger in pixels                     |
-| `duration`   | `number`                                 |            | Milliseconds of the open and close animations           |
-| `easing`     | `string`                                 |            | CSS easing function of the open and close animations    |
-| `to`         | `HTMLElement \| string`                  |            | Element, or selector, the content renders at the end of |
-| `role`       | `'dialog' \| 'listbox'`                  | `'dialog'` | A listbox does not move focus when it opens             |
-| `ref`        | `HTMLDivElement`                         |            | Bindable                                                |
+| Prop         | Type                                     | Default    | Notes                                                            |
+| ------------ | ---------------------------------------- | ---------- | ---------------------------------------------------------------- |
+| `side`       | `'top' \| 'right' \| 'bottom' \| 'left'` | `'bottom'` | Flips to the opposite side when there is no room                 |
+| `align`      | `'start' \| 'center' \| 'end'`           | `'start'`  | Alignment along the side                                         |
+| `sideOffset` | `number`                                 | `4`        | Distance from the trigger in pixels                              |
+| `keepSide`   | `boolean`                                | `true`     | Keeps the open content on its side while the trigger holds still |
+| `duration`   | `number`                                 |            | Milliseconds of the open and close animations                    |
+| `easing`     | `string`                                 |            | CSS easing function of the open and close animations             |
+| `to`         | `HTMLElement \| string`                  |            | Element, or selector, the content renders at the end of          |
+| `role`       | `'dialog' \| 'listbox'`                  | `'dialog'` | A listbox does not move focus when it opens                      |
+| `ref`        | `HTMLDivElement`                         |            | Bindable                                                         |
 
 Renders a `<div role="dialog">`, or `role="listbox"` with that `role`, while the popover is open or closing, and nothing while it is closed, so state inside it, such as a typed value, resets on each open. Without `to`, the content renders at the end of the open `Dialog.Content` it is in, so it shows above the dialog's backdrop, or else at the end of `document.body`. Content rendered into `document.body` takes the theme, font, and direction of the page; set `to` to an element inside a `data-theme` or `dir` subtree to keep that subtree's. `start` and `end` follow the direction set on `Config`. Attributes it does not name, such as `aria-label`, `class`, and `style`, go to the `<div>`.
 
-The content stays 8px inside the viewport and shifts along its side. Above or below the trigger (`top`, `bottom`), it flips to the opposite side when its own side has no room for all of it; with room for all of it on neither side, it takes the roomier side and covers as much of the trigger as it needs, and scrolls inside only when it is taller than the viewport less 16px. Content there that grows while open, such as a form that shows more fields, is placed again the same way, and when it changes side or how far it covers the trigger it glides there over `--palta-duration-panel`. Beside the trigger (`left`, `right`), it flips when its side has no room, takes the roomier side when neither has, and narrows to the room it has; content there that grows while open stays on its side. It is as wide as its content, at most 336px, and never wider than the room it has; a `max-inline-size` set through `class` or `style` replaces both limits, and an `inline-size` sets a width up to them. Above or below the trigger the content is placed by its full height, so give it no height limit of its own: put one on an element inside it, with `flex: none` so the content's column does not shrink it.
+The content stays 8px inside the viewport and shifts along its side. Above or below the trigger (`top`, `bottom`), it flips to the opposite side when its own side has no room for all of it; with room for all of it on neither side, it takes the roomier side and covers as much of the trigger as it needs, and scrolls inside only when it is taller than the viewport less 16px. Once open, with `keepSide`, the content stays on the side it is on, with its edge at the trigger, while the trigger holds still: content that grows, such as a form that shows more fields or an error, grows away from the trigger, and past the room on that side it is capped to it and scrolls. Above the trigger its bottom edge holds, below it its top edge. When the trigger moves, such as in a scroll, the content is placed again from its `side`, and may flip and glide there. Content placed over its trigger, or that has `keepSide={false}`, is placed again the same way as on open when it grows, and when it changes side or how far it covers the trigger it glides there over `--palta-duration-panel`. Beside the trigger (`left`, `right`), it flips when its side has no room, takes the roomier side when neither has, and narrows to the room it has; content there that grows while open stays on its side. It is as wide as its content, at most 336px, and never wider than the room it has; a `max-inline-size` set through `class` or `style` replaces both limits, and an `inline-size` sets a width up to them. Above or below the trigger the content is placed by its full height, so give it no height limit of its own: put one on an element inside it, with `flex: none` so the content's column does not shrink it.
 
 The content is a flex column with `--palta-space-3` between its children. Fields, forms, and other blocks fill its width; a `Button` placed straight in it keeps the width of its label. Its paragraphs, headings, and list items, the title and the description among them, wrap so that the last line does not hold one word alone where the browser has `text-wrap: pretty` or `balance`; put text set straight into the content in a `<p>`.
 
@@ -163,11 +164,35 @@ Without `duration` and `easing` the popover opens over `--palta-duration-menu` w
 
 ## Popover.Footer
 
-| Prop  | Type             | Default | Notes    |
-| ----- | ---------------- | ------- | -------- |
-| `ref` | `HTMLDivElement` |         | Bindable |
+| Prop    | Type             | Default | Notes                                                                               |
+| ------- | ---------------- | ------- | ----------------------------------------------------------------------------------- |
+| `start` | `Snippet`        |         | Rendered first, at the inline start of the row, with the actions grouped at the end |
+| `ref`   | `HTMLDivElement` |         | Bindable                                                                            |
 
-Renders a `<div>`; put it last in `Popover.Content`: the content's actions in a row at the inline end, `--palta-space-2` apart, that wraps onto more rows when they do not fit. A 1px `--palta-color-border-default` line above it runs the full width of the content, with the content's gap above the line and `--palta-space-3` under it. Other attributes go to the `<div>`. Put the dismiss action first and the primary action last; a submit or reset button in the footer reaches a form above it through its `form` attribute, as in the filter panel and the rename form above. The footer is part of what the content scrolls, so in a panel too short for everything it holds, the footer scrolls out of view with the rest; it does not stay in view as `Dialog.Footer` does. A form tall enough to scroll belongs in a `Dialog`.
+Renders a `<div>`; put it last in `Popover.Content`: the content's actions in a row at the inline end, `--palta-space-2` apart, that wraps onto more rows when they do not fit. A 1px `--palta-color-border-default` line above it runs the full width of the content, with the content's gap above the line and `--palta-space-3` under it. Other attributes go to the `<div>`. Put the dismiss action first and the primary action last; a submit or reset button in the footer reaches a form above it through its `form` attribute, as in the filter panel and the rename form above.
+
+The footer sticks to the bottom of the content, with the content's background: in a panel capped to the room it has, the content above it scrolls under it and the footer stays in view. A form tall enough to scroll belongs in a `Dialog`.
+
+An action outside the pair, or a note on the actions such as the error of the last try, goes in `start`, whose items sit at the inline start of the row, `--palta-space-2` apart. With `start`, the actions are laid out as a group of their own at the inline end, so they stay together. A note too wide to share the row with the group takes its own row: below the actions on content below its trigger or beside it with `align="start"`, and above them on content above its trigger. In those placements the actions keep their place. Put the error of an action there, not above the footer, so the button just pressed stays under the pointer. Content without an `inline-size` widens for the note, which can move the actions, so give content whose note changes while open an `inline-size`:
+
+```svelte
+<Popover.Content side="top" align="end" style="inline-size: 18rem">
+	<Popover.Title>Restart web-01?</Popover.Title>
+	<Popover.Description>Open sessions on the host end.</Popover.Description>
+	<Popover.Footer start={error ? note : undefined}>
+		<Popover.Close>
+			{#snippet child({ props })}
+				<Button {...props}>Cancel</Button>
+			{/snippet}
+		</Popover.Close>
+		<Button variant="primary" loading={pending} onclick={restart}>Restart</Button>
+	</Popover.Footer>
+</Popover.Content>
+
+{#snippet note()}
+	<p class="error" role="alert">{error}</p>
+{/snippet}
+```
 
 ## Popover.Close
 
@@ -206,5 +231,5 @@ The content has `role="dialog"`, or `role="listbox"` for a list the trigger driv
 ## Styling hooks
 
 - Content: `data-slot="popover-content"`, `data-state` (`open` or `closed`), and `data-side` and `data-align` with the placement after flipping. It is on `--palta-color-surface-overlay` with `--palta-shadow-popover` and `--palta-radius-lg`, has `--palta-space-4` of padding, and stacks at `--palta-layer-popover`. In forced colors it has a 1px `CanvasText` edge inside its box, and the footer's line is `CanvasText`.
-- Title, description, footer, close button, and the default trigger: `data-slot="popover-title"`, `"popover-description"`, `"popover-footer"`, `"popover-close"`, and `"popover-trigger"`. The trigger also has `data-state`. A description right after the title sits closer to it.
+- Title, description, footer, the footer's `start` and its group of actions, close button, and the default trigger: `data-slot="popover-title"`, `"popover-description"`, `"popover-footer"`, `"popover-footer-start"`, `"popover-footer-actions"`, `"popover-close"`, and `"popover-trigger"`. The actions are always in that group, and it lays them out only with `start`; without it the group has `display: contents` and the actions lay out as the footer's own items. The trigger also has `data-state`. A description right after the title sits closer to it.
 - The default trigger and close button have no look of their own: no margin, padding, border, or fill, and the font and color of their parent. Disabled, their text is `--palta-color-content-disabled`.

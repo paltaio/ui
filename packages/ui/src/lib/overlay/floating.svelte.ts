@@ -9,6 +9,7 @@ import {
 	platform,
 	shift,
 	size,
+	type ClientRectObject,
 	type Middleware,
 	type Placement,
 	type VirtualElement
@@ -120,6 +121,22 @@ function fitContent(node: HTMLElement, gap: number): Middleware {
 	};
 }
 
+/** Where the node's bottom edge is, in the coordinates of its containing block. */
+const bottomEdge: Middleware = {
+	name: 'bottomEdge',
+	fn: ({ y, rects }) => ({ data: { end: y + rects.floating.height } })
+};
+
+/** Whether two boxes are within half a pixel of each other on every edge. */
+function sameBox(a: ClientRectObject, b: ClientRectObject) {
+	return (
+		Math.abs(a.x - b.x) < 0.5 &&
+		Math.abs(a.y - b.y) < 0.5 &&
+		Math.abs(a.width - b.width) < 0.5 &&
+		Math.abs(a.height - b.height) < 0.5
+	);
+}
+
 /** The offset a running glide moves the node by now, in pixels: its computed `translate`. */
 function gliding(node: HTMLElement) {
 	const translate = getComputedStyle(node).translate;
@@ -173,6 +190,16 @@ export interface PlaceOptions {
 	 */
 	fitContent?: boolean;
 	/**
+	 * With `fitContent`, an update after the first, with the trigger's box where it was at the last
+	 * update, keeps the node on the side and alignment it was placed at, with its edge at the
+	 * trigger: it neither moves to the other side nor over the trigger, and `flip` does not run.
+	 * Content taller than the room on that side is capped to it by
+	 * `--palta-floating-available-height` and scrolls. An update after the trigger moved, or after
+	 * one that put the node over the trigger, places it as without `keepSide`. A node above its
+	 * trigger is placed by `bottom` instead of `top`. Defaults to `false`.
+	 */
+	keepSide?: boolean;
+	/**
 	 * When an update after the first puts the node on another side, or `fitContent` moves it over
 	 * the trigger by another amount while the node has no `data-floating-follow`, it glides there
 	 * from where it was over `--palta-duration-panel` (`palta-list-glide-a` and `-b` in
@@ -214,10 +241,8 @@ export function place(
 	const triggerWidth = trigger !== null && options.triggerWidth !== false;
 	const placement: Placement = align === 'center' ? side : `${side}-${align}`;
 	const rtl = dir === 'rtl';
-	const middleware = [
-		offset({ mainAxis: sideOffset, alignmentAxis: alignOffset }),
-		...(options.fitContent ? [fitContent(node, sideOffset)] : []),
-		flip({ padding: collisionPadding }),
+	const keepSide = options.fitContent === true && options.keepSide === true;
+	const inView = [
 		// Kept beside the trigger; a point has no length the content could stay beside. The limit
 		// holds the cross axis only where shift moves it, with `overlap`: elsewhere the only move on
 		// that axis is `fitContent`'s over the trigger, which the limit would hold at the trigger's
@@ -238,6 +263,16 @@ export function place(
 			}
 		})
 	];
+	const offsets = offset({ mainAxis: sideOffset, alignmentAxis: alignOffset });
+	const middleware = [
+		offsets,
+		...(options.fitContent ? [fitContent(node, sideOffset)] : []),
+		flip({ padding: collisionPadding }),
+		...inView,
+		...(keepSide ? [bottomEdge] : [])
+	];
+	/** With `keepSide`, on the side it is on, with no move to the other side or over the trigger. */
+	const heldMiddleware = [offsets, ...inView, bottomEdge];
 	// While the node grows (`data-floating-grow`), floating-ui measures it at its final size, its one
 	// element child plus its own borders, so every stage places the grown node and placing it again
 	// during the growth writes the same `left` and `top`.
@@ -263,13 +298,26 @@ export function place(
 		}
 	};
 	let active = true;
-	/** Where the last update put the node, and how far `fitContent` moved it over the trigger. */
-	let last: { side: Side; over: number; x: number; y: number } | null = null;
+	/**
+	 * Where the last update put the node, how far `fitContent` moved it over the trigger, and the
+	 * trigger's box at that update, with `keepSide`.
+	 */
+	let last: {
+		placement: Placement;
+		over: number;
+		x: number;
+		y: number;
+		box: ClientRectObject | null;
+	} | null = null;
 	const update = () => {
+		// With `keepSide`, the placement it keeps while the trigger holds still.
+		const box = keepSide ? reference.getBoundingClientRect() : null;
+		const held =
+			box && last?.box && last.over < 1 && sameBox(box, last.box) ? last.placement : null;
 		computePosition(reference, node, {
-			placement,
+			placement: held ?? placement,
 			strategy: 'fixed',
-			middleware,
+			middleware: held ? heldMiddleware : middleware,
 			platform: placing
 		}).then((result) => {
 			if (!active) return;
@@ -279,7 +327,8 @@ export function place(
 				Math.abs(last ? last.over - over : 0) >= 1 && !('floatingFollow' in node.dataset);
 			// A growing node moves by its own transition of `top` and `left`, beside its size's.
 			const growing = 'floatingGrow' in node.dataset;
-			if (options.glide && last && !growing && (last.side !== placedSide || overMoves)) {
+			const sideMoves = last !== null && split(last.placement)[0] !== placedSide;
+			if (options.glide && last && !growing && (sideMoves || overMoves)) {
 				// From where it shows now, a glide still running included, to the new place; each move
 				// alternates the name, which restarts it.
 				const [dx = 0, dy = 0] = gliding(node);
@@ -289,9 +338,19 @@ export function place(
 				);
 				node.dataset.glide = node.dataset.glide === 'a' ? 'b' : 'a';
 			}
-			last = { side: placedSide, over, x: result.x, y: result.y };
+			last = { placement: result.placement, over, x: result.x, y: result.y, box };
 			node.style.left = `${result.x}px`;
-			node.style.top = `${result.y}px`;
+			// With `keepSide`, a node above its trigger is placed by its bottom edge, so content that
+			// grows before the next update grows upward and the edge at the trigger holds. `100%` of
+			// `bottom` is the height of the containing block `top` counts from.
+			const end: number | undefined = result.middlewareData.bottomEdge?.end;
+			if (keepSide && placedSide === 'top' && end !== undefined) {
+				node.style.top = 'auto';
+				node.style.bottom = `calc(100% - ${end}px)`;
+			} else {
+				node.style.top = `${result.y}px`;
+				node.style.bottom = '';
+			}
 			node.style.transformOrigin = origin(placedSide, placedAlign, rtl);
 			onplace(placedSide, placedAlign);
 			for (const other of placed) {
