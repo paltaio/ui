@@ -1,9 +1,14 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 @layer palta.components {
+	/*
+	 * The turning icon's corners reach past its box while the glyph stays inside it, so the root
+	 * clips them and adds no overflow to its container.
+	 */
 	.palta-spinner {
 		display: inline-flex;
 		vertical-align: middle;
+		overflow: clip;
 	}
 
 	/*

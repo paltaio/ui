@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { frames } from '../shared.test.utils.js';
 import Spinner from './Spinner.svelte';
 import SpinnerAnchorHarness from './SpinnerAnchorHarness.test.svelte';
+import SpinnerEdgeHarness from './SpinnerEdgeHarness.test.svelte';
 import SpinnerHarness from './SpinnerHarness.test.svelte';
 
 const violations = async (container: HTMLElement) => (await axe.run(container)).violations;
@@ -76,6 +77,15 @@ test('a turning spinner at the top of a scrolled view leaves the view where it i
 	await rerender({ grow: 100 });
 	await frames(2);
 	expect(scroller.scrollTop).toBe(before);
+});
+
+test('a spinner an eighth of a turn in, at the inline end of a box that scrolls, adds no overflow to it', async () => {
+	await render(SpinnerEdgeHarness);
+	const box = page.getByTestId('box').element() as HTMLElement;
+	const [turn] = box.querySelector('[data-slot="spinner"] [data-slot="icon"]')!.getAnimations();
+
+	expect(turn.effect?.getComputedTiming().progress, 'turn').toBeCloseTo(1 / 8);
+	expect(box.scrollWidth).toBe(box.clientWidth);
 });
 
 test('merges class values after its own class', async () => {
