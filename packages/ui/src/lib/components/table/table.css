@@ -13,8 +13,9 @@
 		/* Where the header and footer lines start and end in the end cells of a row. */
 		--palta-table-line-from: 0px;
 		--palta-table-line-to: 0px;
-		/* A table in a cell starts from its cell, whatever inset is set around this one. */
+		/* A table in a cell starts and ends in its cell, whatever is set around this one. */
 		--palta-table-inset: 0px;
+		--palta-table-reach-end: 0px;
 
 		inline-size: 100%;
 		border-collapse: separate;
@@ -37,6 +38,26 @@
 		margin-inline: calc(var(--palta-table-inset, 0px) - var(--palta-space-3));
 	}
 
+	/*
+	 * A plain table with no footer reaches `--palta-table-reach-end` past its parent's content box at
+	 * the block end, so its last row's tile ends that far into the parent's padding. The hook is set
+	 * on the table's container, or on the frame of a `stack` table, and is 0 unless set. A compact
+	 * table adds its ring room, which stays under the last row.
+	 */
+	.palta-table-container[data-variant='plain']:not(
+			:has(
+				> .palta-scroll-area-viewport
+					> .palta-scroll-area-content
+					> .palta-table
+					> .palta-table-footer
+			)
+		) {
+		margin-block-end: calc(
+			-1 * var(--palta-table-reach-end, 0px) -
+				min(var(--palta-table-reach-end, 0px), var(--palta-table-ring-room, 0px))
+		);
+	}
+
 	/* As wide as its content, up to the container, in the automatic table layout. */
 	.palta-table[data-width='content'] {
 		inline-size: auto;
@@ -56,6 +77,14 @@
 	/* Below 600px of frame, a `stack` table lays out its body rows as items. */
 	.palta-table-frame {
 		container: palta-table / inline-size;
+	}
+
+	/*
+	 * The frame passes the block-end reach set on it to its container, over a reset of its
+	 * descendants such as a surface Card section's.
+	 */
+	.palta-table-frame > .palta-table-container {
+		--palta-table-reach-end: inherit;
 	}
 
 	/*

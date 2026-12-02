@@ -91,6 +91,20 @@
 		padding: var(--palta-space-4);
 	}
 
+	/*
+	 * A plain table that is the section's last child reaches into its block-end padding as far as
+	 * into its inline padding, so its last row's tile ends 4px above the section's end. A table
+	 * inside that child keeps the padding.
+	 */
+	.palta-card[data-variant='surface'] > .palta-card-section[data-padding='md'] > :last-child {
+		--palta-table-reach-end: var(--palta-space-3);
+	}
+
+	:where(.palta-card[data-variant='surface'] > .palta-card-section[data-padding='md'] > :last-child)
+		* {
+		--palta-table-reach-end: 0px;
+	}
+
 	/* The header runs into the section under it. */
 	.palta-card[data-variant='surface']
 		> .palta-card-header

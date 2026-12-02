@@ -6,6 +6,7 @@ import { hoverStart, tab } from '../shared.test.utils.js';
 import { contentBox, near, rect } from '../style.test.utils.js';
 import TableFramedHarness, { type FramedParent } from './TableFramedHarness.test.svelte';
 import TableInsetHarness from './TableInsetHarness.test.svelte';
+import TableReachHarness from './TableReachHarness.test.svelte';
 import {
 	containerOf,
 	px,
@@ -182,4 +183,51 @@ test("a keyboard-focused button in the last row of a compact table keeps its who
 		}
 		await screen.unmount();
 	}
+});
+
+test("a compact plain table that ends a surface Card's md section ends its last row 4px above the card's bottom, with its scroll viewport 2px below the row", async () => {
+	await render(TableInsetHarness, { parent: 'card-md', variant: 'plain', density: 'compact' });
+	const card = rect(page.getByTestId('card').element());
+	const tile = rect(row('host-03'));
+
+	near(card.bottom - tile.bottom, 4, 'row to card bottom', 0.5);
+	near(rect(viewportOf(table('Hosts'))).bottom - tile.bottom, 2, 'row to viewport bottom', 0.5);
+});
+
+test("a plain table inside the last child of a surface Card's md section, or one with a footer that ends it, keeps no block-end margin", async () => {
+	const rows = {
+		'table ending a wrapper that ends the section': 'wrapper',
+		'table ending a column followed by a paragraph': 'column',
+		'table with a footer that ends the section': 'footer'
+	} as const;
+	const margins: Record<string, string> = {};
+	for (const [name, end] of Object.entries(rows)) {
+		const screen = await render(TableReachHarness, { end });
+		margins[name] = getComputedStyle(containerOf(table('Hosts'))).marginBlockEnd;
+		await screen.unmount();
+	}
+
+	expect(margins).toEqual(Object.fromEntries(Object.keys(rows).map((name) => [name, '0px'])));
+});
+
+test('a plain table in a cell of a plain table that reaches past its parent keeps no block-end margin', async () => {
+	await render(TableReachHarness, { end: 'nested' });
+
+	expect(getComputedStyle(containerOf(table('Outer'))).marginBlockEnd, 'outer').not.toBe('0px');
+	expect(getComputedStyle(containerOf(table('Hosts'))).marginBlockEnd, 'inner').toBe('0px');
+});
+
+test('a compact plain table outside a Card keeps no block-end margin', async () => {
+	await render(TableInsetHarness, { variant: 'plain', density: 'compact' });
+
+	expect(getComputedStyle(containerOf(table('Hosts'))).marginBlockEnd).toBe('0px');
+});
+
+test("a stack table that is not stacked and ends a surface Card's md section ends its last row 4px above the card's bottom", async () => {
+	await render(TableReachHarness, { end: 'stack' });
+	const node = table('Hosts');
+	const card = rect(page.getByTestId('card').element());
+
+	expect(getComputedStyle(node).display, 'not stacked').toBe('table');
+	near(card.bottom - rect(row('host-03')).bottom, 4, 'row to card bottom', 0.5);
 });

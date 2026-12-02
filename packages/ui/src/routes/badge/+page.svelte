@@ -255,28 +255,6 @@
 		<div class="wide surfaces stretch">
 			<Card.Root>
 				<Card.Section>
-					<div class="pipelines-table">
-						<Table.Root aria-label="Pipelines">
-							<Table.Header>
-								<Table.Row>
-									<Table.Head>Pipeline</Table.Head>
-									<Table.Head>Tags</Table.Head>
-									<Table.Head>State</Table.Head>
-								</Table.Row>
-							</Table.Header>
-							<Table.Body>
-								{#each pipelines as pipeline (pipeline.name)}
-									<Table.Row>
-										<Table.Cell>{@render pipelineName(pipeline)}</Table.Cell>
-										<Table.Cell>{@render pipelineTags(pipeline)}</Table.Cell>
-										<Table.Cell>
-											<StatusBadge state={pipeline.state}>{pipeline.label}</StatusBadge>
-										</Table.Cell>
-									</Table.Row>
-								{/each}
-							</Table.Body>
-						</Table.Root>
-					</div>
 					<ul class="pipelines-list" aria-label="Pipelines">
 						{#each pipelines as pipeline (pipeline.name)}
 							<li>
@@ -288,6 +266,26 @@
 							</li>
 						{/each}
 					</ul>
+					<Table.Root aria-label="Pipelines" containerClass="pipelines-table">
+						<Table.Header>
+							<Table.Row>
+								<Table.Head>Pipeline</Table.Head>
+								<Table.Head>Tags</Table.Head>
+								<Table.Head>State</Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each pipelines as pipeline (pipeline.name)}
+								<Table.Row>
+									<Table.Cell>{@render pipelineName(pipeline)}</Table.Cell>
+									<Table.Cell>{@render pipelineTags(pipeline)}</Table.Cell>
+									<Table.Cell>
+										<StatusBadge state={pipeline.state}>{pipeline.label}</StatusBadge>
+									</Table.Cell>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
 				</Card.Section>
 			</Card.Root>
 			<Card.Root>
@@ -401,25 +399,20 @@
 		}
 	}
 
-	/* The cells' text lines up with the card's; the cells carry 12px of padding. */
-	.pipelines-table :global(.palta-table-container) {
-		margin-inline: calc(-1 * var(--palta-space-3));
-	}
-
 	/*
 	 * In forced colors a table's lines run the full row, so the table keeps the card's inset and
 	 * its outer cells drop their padding: the lines and the text both start 16px in.
 	 */
 	@media (forced-colors: active) {
-		.pipelines-table :global(.palta-table-container) {
+		.wide :global(.pipelines-table) {
 			margin-inline: 0;
 		}
 
-		.pipelines-table :global(.palta-table-row > :first-child) {
+		.wide :global(.pipelines-table .palta-table-row > :first-child) {
 			padding-inline-start: 0;
 		}
 
-		.pipelines-table :global(.palta-table-row > :last-child) {
+		.wide :global(.pipelines-table .palta-table-row > :last-child) {
 			padding-inline-end: 0;
 		}
 	}
@@ -479,7 +472,7 @@
 			grid-template-columns: repeat(3, max-content);
 		}
 
-		.pipelines-table {
+		.wide :global(.pipelines-table) {
 			display: none;
 		}
 
