@@ -65,7 +65,7 @@ An option's `preview` shows under it while the option is checked, in a `CodeBloc
 
 ### Header and actions
 
-The `header` snippet adds content to the header row before the status text, such as a link to the agent that asks or a fixed expiry time. The `actions` snippet adds buttons before the send button while the question is pending:
+The `header` snippet adds content to the header row before the status text, such as a link to the agent that asks or a fixed expiry time. A part of the header that does not fit on its line moves whole to a new line, and the status ends at the inline end of the line it is on. The title and the status wrap so that the last line does not hold one word alone where the browser has `text-wrap-style: pretty` or `balance`. The `actions` snippet adds buttons before the send button while the question is pending:
 
 ```svelte
 <Question questions={items} status={ask.status} source="test-runner" onSubmit={send}>

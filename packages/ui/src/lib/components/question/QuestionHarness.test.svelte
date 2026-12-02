@@ -4,7 +4,8 @@ harness holds `value` in its own state, so a rerender that leaves it out keeps t
 answers; a `value` passed in replaces them.
 `customPreview` renders option previews through a snippet of the harness; `extras` fills the
 header and actions snippets. `locale` and `hotkeys` go to a `Config` around the Question. With
-`onAppKey`, the header binds `mod+j` in the app's own scope.
+`onAppKey`, the header binds `mod+j` in the app's own scope. `width` sets the width of the frame
+around the Question, 480px by default.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -31,7 +32,8 @@ header and actions snippets. `locale` and `hotkeys` go to a `Config` around the 
 		shortcuts,
 		active,
 		hotkeys,
-		onAppKey
+		onAppKey,
+		width = 480
 	}: {
 		questions: QuestionItem[];
 		status?: QuestionStatus;
@@ -50,6 +52,7 @@ header and actions snippets. `locale` and `hotkeys` go to a `Config` around the 
 		active?: boolean;
 		hotkeys?: ConfigProps['hotkeys'];
 		onAppKey?: (name: string) => void;
+		width?: number;
 	} = $props();
 
 	let value: QuestionAnswers = $state(untrack(() => given ?? {}));
@@ -76,7 +79,10 @@ header and actions snippets. `locale` and `hotkeys` go to a `Config` around the 
 <input aria-label="Start" />
 
 <Config {locale} {hotkeys}>
-	<div style="inline-size: 480px; padding: 16px; background-color: var(--palta-color-surface-base)">
+	<div
+		style:inline-size={`${width}px`}
+		style="padding: 16px; background-color: var(--palta-color-surface-base)"
+	>
 		<Question
 			{questions}
 			{status}

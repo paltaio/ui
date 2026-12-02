@@ -42,11 +42,18 @@
 		}
 	}
 
+	/*
+	 * A part that does not fit beside the ones before it moves whole to a new line. The block
+	 * padding keeps a one-line header with a small control at the medium control's height, and puts
+	 * half the difference between the two heights above the first line and below the last.
+	 */
 	.palta-question-header {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--palta-space-2);
+		gap: 0 var(--palta-space-2);
 		min-block-size: var(--palta-control-md);
+		padding-block: calc((var(--palta-control-md) - var(--palta-control-sm)) / 2);
 		padding-inline: var(--palta-space-2);
 		color: var(--palta-color-content-secondary);
 		font-size: var(--palta-text-caption);
@@ -88,6 +95,24 @@
 		margin-inline-start: auto;
 		color: var(--palta-color-content-tertiary);
 		text-align: end;
+	}
+
+	/*
+	 * Pretty, or balance where pretty is missing, so a title or status wider than a line does not
+	 * end on one word.
+	 */
+	@supports (text-wrap-style: pretty) {
+		.palta-question-title,
+		.palta-question-status {
+			text-wrap-style: pretty;
+		}
+	}
+
+	@supports (text-wrap-style: balance) and (not (text-wrap-style: pretty)) {
+		.palta-question-title,
+		.palta-question-status {
+			text-wrap-style: balance;
+		}
 	}
 
 	/*

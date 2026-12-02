@@ -511,6 +511,43 @@ test('the actions come before send, and the header content before the status tex
 	).toBeTruthy();
 });
 
+test('in a narrow frame the status moves whole to a line of its own below the title and ends at the header end', async () => {
+	await render(QuestionHarness, {
+		questions: [db],
+		source: 'test-runner',
+		extras: true,
+		width: 300
+	});
+	const header = slot('question-header');
+	const title = slot('question-title');
+	const status = slot('question-status');
+	const lineHeight = Number.parseFloat(getComputedStyle(header).lineHeight);
+	const inset = (px('--palta-control-md') - px('--palta-control-sm')) / 2;
+	const parts = [...header.children].map(rect);
+
+	near(rect(title).height, lineHeight, 'title height');
+	expect(rect(status).top, 'status below the title').toBeGreaterThanOrEqual(rect(title).bottom);
+	near(rect(status).right, contentBox(header).right, 'status end');
+	near(Math.min(...parts.map((box) => box.top)) - rect(header).top, inset, 'space above');
+	near(rect(header).bottom - Math.max(...parts.map((box) => box.bottom)), inset, 'space below');
+});
+
+test('in a wide frame the header is one row as tall as a medium control, its parts centered', async () => {
+	await render(QuestionHarness, {
+		questions: [db],
+		source: 'test-runner',
+		extras: true,
+		width: 640
+	});
+	const header = slot('question-header');
+	const middle = (node: Element) => rect(node).top + rect(node).height / 2;
+
+	near(rect(header).height, px('--palta-control-md'), 'header height');
+	for (const part of header.children) {
+		near(middle(part), middle(header), `${part.getAttribute('data-slot') ?? part.tagName} middle`);
+	}
+});
+
 test('the send row has a 1px line above it from edge to edge of the question, the form gap above the line and 12px under it', async () => {
 	const [viewportWidth, viewportHeight] = [innerWidth, innerHeight];
 	onTestFinished(() => page.viewport(viewportWidth, viewportHeight));
