@@ -2,11 +2,11 @@ import type { ComponentProps } from 'svelte';
 import { afterEach, expect, onTestFinished, test } from 'vitest';
 import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { slot } from '../shared.test.utils.js';
+import { frames, slot } from '../shared.test.utils.js';
 import { computed, near, px, rect, resolve, wrapsPretty } from '../style.test.utils.js';
 import DialogPartsHarness from './DialogPartsHarness.test.svelte';
 import type { DialogPart } from './dialog.svelte.js';
-import { dialog, handleSelector } from './dialog.test.utils.js';
+import { content, dialog, handleSelector } from './dialog.test.utils.js';
 
 const initial = { width: innerWidth, height: innerHeight };
 afterEach(() => page.viewport(initial.width, initial.height));
@@ -288,6 +288,42 @@ test('footer start snippet', async () => {
 		near(middle(cancel), middle(save), `${dir}: Cancel on the row`);
 		await screen.unmount();
 	}
+});
+
+test('a footer note that fits beside Cancel but not beside both actions takes its own row over them, and the actions stay together at the inline end', async () => {
+	await page.viewport(390, 844);
+	await render(DialogPartsHarness, { footerNote: 'Applies after the next restart.' });
+	const [s2, s5] = [px('--palta-space-2'), px('--palta-space-5')];
+	const [box, note, cancel, save] = [
+		rect(dialog()),
+		rect(page.getByTestId('note').element()),
+		rect(named('Cancel')),
+		rect(named('Save'))
+	];
+	const row = box.width - 2 * s5;
+	expect(note.width + s2 + cancel.width, 'the note fits beside Cancel').toBeLessThanOrEqual(row);
+	expect(
+		note.width + 2 * s2 + cancel.width + save.width,
+		'the note does not fit beside both actions'
+	).toBeGreaterThan(row);
+	near(cancel.top, save.top, 'Cancel and Save on one row', 0.5);
+	near(box.right - save.right, s5, 'Save at the end', 0.5);
+	near(save.left - cancel.right, s2, 'Cancel beside Save', 0.5);
+	expect(note.bottom, 'the note over the actions').toBeLessThanOrEqual(
+		Math.min(cancel.top, save.top) + 0.5
+	);
+	near(note.left - box.left, s5, 'the note at the start', 0.5);
+});
+
+test('a footer start that appears while the primary action has focus leaves the same button focused', async () => {
+	const screen = await render(DialogPartsHarness);
+	const save = named('Save') as HTMLElement;
+	save.focus();
+	expect(document.activeElement, 'Save has focus').toBe(save);
+	await screen.rerender({ footerNote: 'Applies after the next restart.' });
+	await expect.element(page.getByTestId('note')).toBeInTheDocument();
+	expect(save.isConnected, 'the same Save button').toBe(true);
+	expect(document.activeElement, 'focus on it').toBe(save);
 });
 
 test('footer buttons that do not fit one row at 390px', async () => {
@@ -582,4 +618,117 @@ test('a nested dialog with parts makes no wrapper', async () => {
 
 	await render(DialogPartsHarness, { height: 'fixed', holder: 'nested' });
 	expect(look()).toEqual(empty);
+});
+
+/** How far the dialog's middle is below the viewport's, in pixels. */
+const offCenter = () => {
+	const box = rect(dialog());
+	return box.top + box.height / 2 - innerHeight / 2;
+};
+
+/** The distance from the dialog's bottom edge to the viewport's. */
+const fromBottom = () => innerHeight - rect(dialog()).bottom;
+
+/** Resizes the viewport and waits for the page to take the new size. */
+async function resize(width: number, height: number) {
+	await page.viewport(width, height);
+	await expect.poll(() => [innerWidth, innerHeight]).toEqual([width, height]);
+	await frames(2);
+}
+
+test('a centered dialog opens with its middle on the viewport, and opens again centered for the height it has then', async () => {
+	for (const [width, height] of [
+		[1440, 900],
+		[390, 844]
+	] as const) {
+		await resize(width, height);
+		const screen = await render(DialogPartsHarness);
+		await frames(2);
+		near(offCenter(), 0, `${width}px, mounted open`);
+		const opened = rect(dialog()).height;
+		await screen.rerender({ rows: 12 });
+		await expect.poll(() => rect(dialog()).height).toBeGreaterThan(opened + 100);
+
+		await screen.rerender({ open: false });
+		await expect.element(content()).not.toBeInTheDocument();
+		await screen.rerender({ open: true });
+		await expect.element(content()).toHaveAttribute('data-state', 'open');
+		await frames(2);
+		near(offCenter(), 0, `${width}px, opened again with 12 rows`);
+		await screen.unmount();
+	}
+});
+
+test('a held dialog grows up to 32px from the top of the viewport, then its body scrolls with the footer in place', async () => {
+	await resize(1440, 600);
+	const screen = await render(DialogPartsHarness);
+	await frames(2);
+	const [save, bottom] = [rect(named('Save')), rect(dialog()).bottom];
+	await screen.rerender({ rows: 60 });
+	const view = inBody('viewport');
+	await expect
+		.poll(() => view.scrollHeight - view.clientHeight, { message: 'the body scrolls' })
+		.toBeGreaterThan(100);
+	near(rect(dialog()).bottom, bottom, 'the bottom edge', 0.5);
+	near(rect(named('Save')).top, save.top, 'Save: top edge', 0.5);
+	near(rect(named('Save')).bottom, save.bottom, 'Save: bottom edge', 0.5);
+	near(rect(dialog()).top, px('--palta-space-8'), 'the top at the limit', 0.5);
+});
+
+test('on a viewport resize a held dialog keeps its bottom edge where a centered dialog of its opening height sits, at least 32px from the bottom', async () => {
+	await resize(1440, 900);
+	const screen = await render(DialogPartsHarness);
+	await frames(2);
+	const opened = rect(dialog()).height;
+	await screen.rerender({ rows: 8 });
+	await expect.poll(() => rect(dialog()).height).toBeGreaterThan(opened + 50);
+	const limit = px('--palta-space-8');
+	for (const height of [700, 1000, Math.round(opened) + 40]) {
+		await resize(1440, height);
+		near(fromBottom(), Math.max(limit, (height - opened) / 2), `${height}px: the bottom edge`, 0.5);
+		expect(rect(dialog()).top, `${height}px: the top`).toBeGreaterThanOrEqual(limit - 0.5);
+	}
+});
+
+test('a fixed-height dialog, a sheet and a dialog opened as a sheet are not held, and the fixed one centers again on a resize', async () => {
+	const held = () => dialog().hasAttribute('data-anchored');
+	await resize(1440, 900);
+	let screen = await render(DialogPartsHarness, { height: 'fixed' });
+	await frames(2);
+	expect(held(), 'fixed').toBe(false);
+	await resize(1440, 700);
+	near(offCenter(), 0, 'fixed, after the resize');
+	await screen.unmount();
+
+	screen = await render(DialogPartsHarness, { side: 'right' });
+	await frames(2);
+	expect(held(), 'side sheet').toBe(false);
+	await screen.unmount();
+
+	await resize(600, 800);
+	await render(DialogPartsHarness, { sheetBelow: '40rem' });
+	await frames(2);
+	expect(dialog().getAttribute('data-side'), 'opened as a sheet').toBe('bottom');
+	await resize(700, 800);
+	await expect.poll(() => dialog().getAttribute('data-side')).toBeNull();
+	await frames(2);
+	expect(held(), 'turned centered').toBe(false);
+	near(offCenter(), 0, 'turned centered');
+});
+
+test('a held dialog that turns into a sheet sits on the bottom edge, and is held at its opening height again when it turns back', async () => {
+	await resize(700, 800);
+	const screen = await render(DialogPartsHarness, { sheetBelow: '40rem' });
+	await frames(2);
+	const opened = rect(dialog()).height;
+	await screen.rerender({ rows: 8 });
+	await expect.poll(() => rect(dialog()).height).toBeGreaterThan(opened + 50);
+
+	await resize(600, 800);
+	await expect.poll(() => dialog().getAttribute('data-side')).toBe('bottom');
+	near(rect(dialog()).bottom, innerHeight, 'the sheet on the bottom edge', 0.5);
+
+	await resize(700, 800);
+	await expect.poll(() => dialog().getAttribute('data-side')).toBeNull();
+	near(fromBottom(), Math.max(px('--palta-space-8'), (800 - opened) / 2), 'held again', 0.5);
 });

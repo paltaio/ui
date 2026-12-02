@@ -335,3 +335,67 @@ export const ring = (loc: Locator) =>
 			shadow: s.boxShadow
 		};
 	});
+
+/** What a frame of `recordPress` holds: the middle of the button and the panel's top and bottom. */
+interface Pressed {
+	x: number;
+	y: number;
+	top: number;
+	bottom: number;
+}
+
+/**
+ * Records, in every frame from just before a click on the middle of `target` until 300ms after
+ * `settled` resolves, the middle of `target`, which its pressed scale does not
+ * move, and the top and bottom of the dialog or popover panel around it.
+ */
+export async function recordPress(target: Locator, settled: () => Promise<unknown>) {
+	const page = target.page();
+	const box = await target.boundingBox();
+	if (!box) throw new Error('the button is not visible');
+	const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	return record(
+		target,
+		(el): Pressed => {
+			const button = el.getBoundingClientRect();
+			const panel = el.closest('dialog, [data-slot="popover-content"]')?.getBoundingClientRect();
+			return {
+				x: button.x + button.width / 2,
+				y: button.y + button.height / 2,
+				top: panel ? panel.top : NaN,
+				bottom: panel ? panel.bottom : NaN
+			};
+		},
+		async () => {
+			await page.mouse.click(at.x, at.y);
+			await settled();
+		},
+		300
+	);
+}
+
+/**
+ * Fails on a frame from `recordPress` where the button's middle or the panel's `edge` is more than
+ * half a pixel from where it was before the press, on a frame with no panel around the button
+ * (the recording measures the element pressed, which is detached once the button mounts again),
+ * and when 10 frames or fewer were recorded.
+ */
+export function expectHeldInEveryFrame(frames: Frame<Pressed>[], edge: 'top' | 'bottom') {
+	const [rest] = frames;
+	if (!rest) throw new Error('no frames recorded');
+	const lost = frames.find(({ value }) => !Number.isFinite(value[edge]));
+	expect(lost, 'a frame with no panel around the button').toBeUndefined();
+	const moved = frames
+		.map(({ t, value }) => ({
+			t: Math.round(t),
+			x: value.x - rest.value.x,
+			y: value.y - rest.value.y,
+			[edge]: value[edge] - rest.value[edge]
+		}))
+		.filter((frame) => [frame.x, frame.y, frame[edge]].some((d) => Math.abs(d) > 0.5));
+	expect(
+		moved.slice(0, 3),
+		`${moved.length} frames where the button or the panel's ${edge} edge moved, the first ones`
+	).toEqual([]);
+	expect(frames.length, 'frames recorded').toBeGreaterThan(10);
+}

@@ -1,6 +1,6 @@
 <!--
-An open dialog with a title, a description, rows of text or fields and two buttons, in parts or as
-plain children.
+A dialog, open unless `open` is false, with a title, a description, rows of text or fields and two
+buttons, in parts or as plain children.
 -->
 <script lang="ts">
 	import { Button, Dialog, Tabs } from '#lib';
@@ -10,6 +10,7 @@ plain children.
 	import type { DialogHeight, DialogSide, DialogSize } from './types.js';
 
 	let {
+		open = $bindable(true),
 		parts = true,
 		set = ['header', 'body', 'footer'],
 		size,
@@ -30,12 +31,14 @@ plain children.
 		focusDialog = false,
 		actions = 'pair',
 		footerStart = false,
+		footerNote,
 		safeBottom = false,
 		holder,
 		duration,
 		dir,
 		messages
 	}: {
+		open?: boolean;
 		/** Puts the content in a header, a body and a footer; without it the parts are plain children. */
 		parts?: boolean;
 		/** The parts, or the content of each as plain children. */
@@ -73,6 +76,8 @@ plain children.
 		actions?: 'pair' | 'long';
 		/** Gives the footer a `start` snippet. */
 		footerStart?: boolean;
+		/** A note the footer's `start` holds, with `data-testid="note"`, in place of `footerStart`'s. */
+		footerNote?: string;
 		/** Sets the content's `--palta-dialog-safe-bottom` to 30px. */
 		safeBottom?: boolean;
 		/** Puts an element after the parts, empty or holding an open dialog with parts. */
@@ -130,9 +135,13 @@ plain children.
 	<Button>Reset</Button>
 {/snippet}
 
+{#snippet note()}
+	<span data-testid="note">{footerNote}</span>
+{/snippet}
+
 <Config {messages}>
 	<div data-rm={duration === undefined ? '' : undefined} {dir}>
-		<Dialog.Root open>
+		<Dialog.Root bind:open>
 			<Dialog.Content
 				{size}
 				{height}
@@ -223,7 +232,7 @@ plain children.
 						<Dialog.Body {label} {focusable}>{@render content()}</Dialog.Body>
 					{/if}
 					{#if set.includes('footer')}
-						<Dialog.Footer start={footerStart ? reset : undefined}
+						<Dialog.Footer start={footerNote !== undefined ? note : footerStart ? reset : undefined}
 							>{@render buttons()}</Dialog.Footer
 						>
 					{/if}

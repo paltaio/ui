@@ -64,6 +64,21 @@
 	}
 
 	/*
+	 * An open centered dialog that fits its content keeps its bottom edge where centering put it at
+	 * the height it opened at, --palta-dialog-open-height, so content that grows moves its top edge
+	 * up, to the space-8 limit. Both lengths are percentages of the viewport's height, so on a
+	 * resize the edge goes where a centered dialog of that height sits.
+	 */
+	.palta-dialog-content[data-anchored] {
+		--palta-dialog-end: max(var(--palta-space-8), (100% - var(--palta-dialog-open-height)) / 2);
+
+		inset-block-start: auto;
+		inset-block-end: var(--palta-dialog-end);
+		max-block-size: calc(100% - var(--palta-space-8) - var(--palta-dialog-end));
+		margin-block: 0;
+	}
+
+	/*
 	 * With a header, body or footer the parts hold the padding. The body takes the height left and
 	 * is the only part that scrolls; the dialog scrolls only once the body has shrunk to nothing.
 	 */
@@ -237,13 +252,30 @@
 		border-block-start: var(--palta-dialog-footer-line) solid var(--palta-color-border-default);
 	}
 
-	/* The start snippet's items, at the inline start; the actions after it stay at the end. */
-	.palta-dialog-footer-start {
+	/*
+	 * With a start, its items sit at the inline start and the actions in their own group at the
+	 * end, so the actions wrap among themselves and never split around the start.
+	 */
+	.palta-dialog-footer-start,
+	.palta-dialog-footer-actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--palta-space-2);
+	}
+
+	.palta-dialog-footer-start {
 		margin-inline-end: auto;
+	}
+
+	.palta-dialog-footer-actions {
+		justify-content: flex-end;
+		margin-inline-start: auto;
+	}
+
+	/* Without a start the actions lay out as the footer's own items. */
+	.palta-dialog-footer:not(:has(> .palta-dialog-footer-start)) > .palta-dialog-footer-actions {
+		display: contents;
 	}
 
 	/* Later in the DOM than the header, so it stays above it and takes its clicks. */
@@ -480,13 +512,15 @@
 	 * Browsers balance only a few lines; past that the text wraps line by line.
 	 */
 	@supports (text-wrap: pretty) {
-		.palta-dialog-description {
+		.palta-dialog-description,
+		.palta-dialog-footer-start p {
 			text-wrap: pretty;
 		}
 	}
 
 	@supports (text-wrap: balance) and (not (text-wrap: pretty)) {
-		.palta-dialog-description {
+		.palta-dialog-description,
+		.palta-dialog-footer-start p {
 			text-wrap: balance;
 		}
 	}

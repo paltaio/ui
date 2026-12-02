@@ -1,8 +1,8 @@
 <!--
 @component
 The bottom of the dialog, as a `<div>`: a row of actions at the inline end that wraps when they do
-not fit, after the optional `start` snippet at the inline start. It stays in view while
-`Dialog.Body` scrolls.
+not fit, after the optional `start` snippet at the inline start. With `start`, the actions are laid
+out as a group of their own. It stays in view while `Dialog.Body` scrolls.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -34,5 +34,8 @@ not fit, after the optional `start` snippet at the inline start. It stays in vie
 	{#if start}
 		<div class="palta-dialog-footer-start" data-slot="dialog-footer-start">{@render start()}</div>
 	{/if}
-	{@render children?.()}
+	<!-- Always rendered, so a start that comes and goes does not mount the actions again. -->
+	<div class="palta-dialog-footer-actions" data-slot="dialog-footer-actions">
+		{@render children?.()}
+	</div>
 </div>

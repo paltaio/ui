@@ -47,9 +47,13 @@
 		};
 	}
 
-	/** A request from before the dialog last opened or closed no longer changes it. */
-	function reset() {
+	/**
+	 * A request from before the dialog last opened or closed no longer changes it. A close leaves
+	 * the content as it is through the exit; an open starts clear.
+	 */
+	function reset(open: boolean) {
 		request++;
+		if (!open) return;
 		wait.removing = false;
 		wait.error = '';
 	}

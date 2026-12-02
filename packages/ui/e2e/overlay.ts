@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { visibleBox, type Box, type Point } from './geometry.js';
+import { waitForStillPage } from './animation.js';
+import { center, rect, sameBox, visibleBox, type Box, type Point } from './geometry.js';
+import { hitAt } from './pointer.js';
 
 /** Finds page buttons also while a dialog makes the page inert. */
 export const button = (page: Page, name: string) =>
@@ -290,4 +292,36 @@ export async function sideWithRoom(
 	}[side];
 	const needed = (side === 'top' || side === 'bottom' ? panel.height : panel.width) + offset;
 	return room >= needed ? side : opposites[side];
+}
+
+/**
+ * Clicks `target` with the mouse at its middle, waits for `settled` and for the page to hold
+ * still. Fails unless `target` kept its box and `panel` its `edge`, within half a pixel, and the
+ * element under the click point is still `target` or inside it. Returns the panel's box before
+ * and after.
+ */
+export async function expectHeldUnderPress(
+	target: Locator,
+	panel: Locator,
+	edge: 'top' | 'bottom',
+	settled: () => Promise<unknown>
+) {
+	const page = target.page();
+	const pressed = await rect(target);
+	const before = await rect(panel);
+	const at = center(pressed);
+	await page.mouse.click(at.x, at.y);
+	await settled();
+	await waitForStillPage(page);
+	const after = await rect(panel);
+	const now = await rect(target);
+	expect(
+		sameBox(now, pressed, 0.5),
+		`the pressed button: ${JSON.stringify(pressed)} then ${JSON.stringify(now)}`
+	).toBe(true);
+	const y = (box: Box) => (edge === 'top' ? box.y : box.y + box.height);
+	const moved = y(after) - y(before);
+	expect(Math.abs(moved), `the panel's ${edge} edge moved ${moved}px`).toBeLessThanOrEqual(0.5);
+	expect(await hitAt(target, at), 'the pressed button is under the press point').toBe(true);
+	return { before, after };
 }

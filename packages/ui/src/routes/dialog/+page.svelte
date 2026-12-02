@@ -63,10 +63,25 @@
 		}
 	];
 
-	let settingsOpen = $state(false);
+	/** The settings dialog, its save error, and whether a save is set to fail. */
+	const settings = $state({ open: false, error: '', fail: false });
+
+	function saveSettings(event: SubmitEvent) {
+		event.preventDefault();
+		if (!settings.fail) {
+			settings.open = false;
+			return;
+		}
+		settings.error =
+			'The group was not saved: 2 of the 6 hosts did not respond. Try again in a minute.';
+	}
 	let addOpen = $state(false);
 	const uid = $props.id();
 </script>
+
+{#snippet saveError()}
+	<p class="error" role="alert">{settings.error}</p>
+{/snippet}
 
 {#snippet cancel(label: string)}
 	<Dialog.Close>
@@ -78,7 +93,12 @@
 
 <ComponentPage name="Dialog" imports={['Button', 'Dialog']}>
 	<Example title="Settings form">
-		<Dialog.Root bind:open={settingsOpen}>
+		<Dialog.Root
+			bind:open={settings.open}
+			onOpenChange={(open) => {
+				if (open) settings.error = '';
+			}}
+		>
 			<Dialog.Trigger>
 				{#snippet child({ props })}
 					<Button {...props} icon={iconSettings}>Group settings</Button>
@@ -90,14 +110,7 @@
 					<Dialog.Description>Applies to the 6 hosts in the group.</Dialog.Description>
 				</Dialog.Header>
 				<Dialog.Body>
-					<form
-						id="{uid}-settings"
-						class="form"
-						onsubmit={(event) => {
-							event.preventDefault();
-							settingsOpen = false;
-						}}
-					>
+					<form id="{uid}-settings" class="form" onsubmit={saveSettings}>
 						<Field label="Name" required>
 							{#snippet child({ props })}
 								<Input {...props} name="name" value="web" />
@@ -119,12 +132,17 @@
 						</Field>
 					</form>
 				</Dialog.Body>
-				<Dialog.Footer>
+				<Dialog.Footer start={settings.error ? saveError : undefined}>
 					{@render cancel('Cancel')}
 					<Button type="submit" form="{uid}-settings" variant="primary">Save</Button>
 				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
+		<Field label="Fail the save">
+			{#snippet child({ props })}
+				<input {...props} type="checkbox" class="palta-checkbox" bind:checked={settings.fail} />
+			{/snippet}
+		</Field>
 	</Example>
 
 	<Example title="Long content">
@@ -289,6 +307,10 @@
 	.form {
 		display: grid;
 		gap: var(--palta-space-4);
+	}
+
+	.error {
+		color: var(--palta-color-status-danger);
 	}
 
 	.prose {

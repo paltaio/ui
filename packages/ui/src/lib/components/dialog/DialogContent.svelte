@@ -124,8 +124,20 @@ ancestors.
 	let held: HTMLElement | null = null;
 	/** Takes the dialog out of the list of open modal dialogs. */
 	let leave: (() => void) | null = null;
+	/**
+	 * The border-box block size, in pixels, a centered dialog that fits its content had when it
+	 * opened, `null` until it is read or once the dialog has closed.
+	 */
+	let openHeight: number | null = $state(null);
+	/** Reads `openHeight` in its first callback, then stops. */
+	let opening: ResizeObserver | null = null;
+	/** While its bottom edge is held where it opened: centered and fitting its content. */
+	const anchored = $derived(openHeight !== null && edge === undefined && height === 'fit');
 	// Unmounting while open or closing takes the dialog out of the list too.
-	onDestroy(() => leave?.());
+	onDestroy(() => {
+		leave?.();
+		opening?.disconnect();
+	});
 
 	const sheet = new SheetSwipe({
 		get side() {
@@ -144,7 +156,24 @@ ancestors.
 		opener = active instanceof HTMLElement && active !== document.body ? active : null;
 		node.showModal();
 		leave = openModal(node);
+		// Untracked: `attach` shows a dialog mounted open, and a change of these must not run it again.
+		if (untrack(() => edge === undefined && height === 'fit')) readOpenHeight(node);
 		focusFirst(node);
+	}
+
+	/**
+	 * The first callback comes after layout and before the first paint of the open dialog, once the
+	 * parts have registered, so it reads the height the dialog is first drawn at. Transforms of the
+	 * opening transition do not change `borderBoxSize`.
+	 */
+	function readOpenHeight(node: HTMLDialogElement) {
+		opening = new ResizeObserver(([entry]) => {
+			opening?.disconnect();
+			opening = null;
+			const size = entry?.borderBoxSize[0];
+			if (size) openHeight = size.blockSize;
+		});
+		opening.observe(node);
 	}
 
 	/**
@@ -179,6 +208,9 @@ ancestors.
 		phase = 'closed';
 		node.inert = false;
 		held = null;
+		opening?.disconnect();
+		opening = null;
+		openHeight = null;
 		leave?.();
 		leave = null;
 		const event = new Event('closeautofocus', { cancelable: true });
@@ -341,6 +373,7 @@ ancestors.
 		data-side={edge}
 		data-size={size}
 		data-height={height}
+		data-anchored={anchored ? '' : undefined}
 		data-parts={root.partKinds}
 		data-close-button={closeButton ? '' : undefined}
 		data-dragging={root.open && sheet.dragging ? '' : undefined}
@@ -349,6 +382,7 @@ ancestors.
 		style:--palta-dialog-release={root.open ? sheet.settleEasing : sheet.exitEasing}
 		style:translate={root.open ? sheet.translate : null}
 		style:--palta-dialog-fade={root.open ? sheet.fade : null}
+		style:--palta-dialog-open-height={openHeight === null ? null : `${openHeight}px`}
 	>
 		{#if grabBar}
 			<div class="palta-dialog-handle" data-slot={`${root.slot}-handle`} aria-hidden="true"></div>

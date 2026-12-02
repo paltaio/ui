@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { waitForStillPage } from './animation.js';
 import { open } from './gallery.js';
 import { visibleBox } from './geometry.js';
-import { expectStill } from './overlay.js';
+import { expectHeldInEveryFrame, recordPress } from './motion.js';
+import { expectHeldUnderPress, expectStill } from './overlay.js';
 
 /** Page buttons are found while a dialog makes the page inert. */
 const button = (page: Page, name: string) =>
@@ -109,6 +110,8 @@ test.describe('action that waits', () => {
 		await expect(button(page, 'Delete all snapshots')).toBeFocused();
 	});
 
+	const failure = 'The hosts did not confirm. No snapshot was deleted.';
+
 	test('a failed action shows its error in the dialog, which stays open and can try again', async ({
 		page
 	}) => {
@@ -119,7 +122,7 @@ test.describe('action that waits', () => {
 		await action.click();
 		await expect(cancel).toBeDisabled();
 		const error = dialog.getByRole('alert');
-		await expect(error).toHaveText('The hosts did not confirm. No snapshot was deleted.');
+		await expect(error).toHaveText(failure);
 		await expect(cancel).toBeEnabled();
 		await expect(dialog).toBeVisible();
 
@@ -132,4 +135,56 @@ test.describe('action that waits', () => {
 		await expect(dialog).toHaveCount(0);
 		await expect(button(page, 'Delete all snapshots')).toBeFocused();
 	});
+
+	for (const [width, height] of [
+		[1440, 900],
+		[390, 844]
+	] as const) {
+		test(`at ${width}x${height} the error keeps Delete all and the bottom edge under the pointer, and the top moves up`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height });
+			await failToggle(page).check();
+			const dialog = await openWait(page);
+			await waitForStillPage(page);
+			const action = dialog.getByRole('button', { name: 'Delete all' });
+			const { before, after } = await expectHeldUnderPress(action, dialog, 'bottom', () =>
+				expect(dialog.getByRole('alert')).toHaveText(failure)
+			);
+			expect(after.height - before.height, 'the error made the dialog taller').toBeGreaterThan(5);
+		});
+	}
+
+	test('pressed again, the error goes while the action runs: the top moves down, the bottom edge and Delete all stay', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await failToggle(page).check();
+		const dialog = await openWait(page);
+		const action = dialog.getByRole('button', { name: 'Delete all' });
+		const error = dialog.getByRole('alert');
+		await action.click();
+		await expect(error).toHaveText(failure);
+		await waitForStillPage(page);
+		const { before, after } = await expectHeldUnderPress(action, dialog, 'bottom', () =>
+			expect(error).toHaveCount(0)
+		);
+		await expect(dialog.getByRole('button', { name: 'Cancel' }), 'the action runs').toBeDisabled();
+		expect(before.height - after.height, 'the dialog got shorter').toBeGreaterThan(5);
+	});
+
+	test(
+		'a failed action moves neither Delete all nor the bottom edge in any frame',
+		{ tag: '@motion' },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await failToggle(page).check();
+			const dialog = await openWait(page);
+			await waitForStillPage(page);
+			const frames = await recordPress(dialog.getByRole('button', { name: 'Delete all' }), () =>
+				expect(dialog.getByRole('alert')).toHaveText(failure)
+			);
+			expectHeldInEveryFrame(frames, 'bottom');
+		}
+	);
 });

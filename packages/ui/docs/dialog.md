@@ -228,14 +228,14 @@ Renders a vertical `ScrollArea` that takes the height the header and the footer 
 
 ## Dialog.Footer
 
-| Prop    | Type             | Default | Notes                                          |
-| ------- | ---------------- | ------- | ---------------------------------------------- |
-| `start` | `Snippet`        |         | Rendered first, at the inline start of the row |
-| `ref`   | `HTMLDivElement` |         | Bindable                                       |
+| Prop    | Type             | Default | Notes                                                                               |
+| ------- | ---------------- | ------- | ----------------------------------------------------------------------------------- |
+| `start` | `Snippet`        |         | Rendered first, at the inline start of the row, with the actions grouped at the end |
+| `ref`   | `HTMLDivElement` |         | Bindable                                                                            |
 
 Renders a `<div>` that holds the dialog's actions in a row at the inline end, with `--palta-space-2` between them. It stays in view while the body scrolls. Other attributes go to the `<div>`.
 
-Put the dismiss action, such as `Cancel` in a `Dialog.Close`, first and the primary action last. A destructive action takes the primary's place, as a `Button` with `variant="danger"`. An action that is neither, or a note on the actions such as a count of unsaved changes, goes in `start`, whose items sit at the inline start of the row, `--palta-space-2` apart, while the actions stay at the end:
+Put the dismiss action, such as `Cancel` in a `Dialog.Close`, first and the primary action last. A destructive action takes the primary's place, as a `Button` with `variant="danger"`. An action that is neither, or a note on the actions such as a count of unsaved changes, goes in `start`, whose items sit at the inline start of the row, `--palta-space-2` apart. With `start`, the actions are laid out as a group of their own at the inline end, so they stay together: a `start` too wide to share the row with the whole group takes its own row above it:
 
 ```svelte
 <Dialog.Footer>
@@ -250,7 +250,7 @@ Put the dismiss action, such as `Cancel` in a `Dialog.Close`, first and the prim
 </Dialog.Footer>
 ```
 
-Items that do not fit on one row wrap whole onto the next, in the same order and at the inline end, with `--palta-space-2` between rows; a button keeps its width and its label stays on one line.
+Items that do not fit on one row wrap whole onto the next, in the same order, the actions at the inline end inside their group and a `start` at the inline start, with `--palta-space-2` between rows; a button keeps its width and its label stays on one line. A note in `start` set in a `<p>` wraps so that its last line does not hold one word alone where the browser has `text-wrap: pretty` or `balance`.
 
 ## Dialog.Title
 
@@ -274,7 +274,9 @@ Renders a `<button type="button">` that closes the dialog. A click handler on it
 - The content is a native `<dialog>` opened with `showModal()`. It sits in the browser's top layer, above every other element whatever their `z-index`, and the rest of the page is inert: it takes no clicks, focus, or page search until the dialog closes.
 - The `<dialog>` renders where `Dialog.Content` is placed, so it takes the theme, font, and `dir` of its ancestors, such as a `data-theme` set on a section.
 - On open, focus stays on the dialog itself when `Dialog.Content` has `autofocus`. Otherwise it moves to the first element inside with an `autofocus` attribute that takes focus, so one in a hidden panel or a disabled field is passed over, else to the first element in the tab order, in DOM order, skipping the viewport of a `ScrollArea` that holds tab stops, else to the dialog itself. A scroller out of the tab order, such as the viewport of a `ScrollArea` that does not overflow, never takes it, in any browser. On close focus returns to the element that had it before, or to the trigger.
-- With a header, body, or footer, the header and the footer never shrink, and the body takes the height left, down to nothing, and scrolls its content. With `height="fit"` the dialog is as tall as its content up to its limit, and past it the body scrolls; as the body's content changes, a centered dialog centers again and a bottom sheet's top edge moves. With `height="fixed"`, changing tabs, or anything else in the body, does not move the header or the footer. Once the header and the footer do not fit together, the whole dialog scrolls them, or, when an element such as a form holds them, that element does.
+- With a header, body, or footer, the header and the footer never shrink, and the body takes the height left, down to nothing, and scrolls its content. With `height="fit"` the dialog is as tall as its content up to its limit, and past it the body scrolls; as the content changes, a bottom sheet's top edge moves. With `height="fixed"`, changing tabs, or anything else in the body, does not move the header or the footer. Once the header and the footer do not fit together, the whole dialog scrolls them, or, when an element such as a form holds them, that element does.
+- A centered dialog with `height="fit"`, one that opens with no `side` and not below `sheetBelow`, opens centered and then keeps its bottom edge where it opened: content that grows, such as an error shown after a failed save, moves its top edge up, and content that shrinks moves it down, so the footer and the button just pressed in it stay under the pointer. Put the error of an action in the body or in the footer's `start`.
+- The top edge of such a dialog stops `--palta-space-8` from the top of the viewport; past that the body scrolls with the header and the footer in place, or, without parts, the whole dialog scrolls. On a viewport resize the bottom edge goes where a centered dialog of the opening height sits, at least `--palta-space-8` from the bottom. Each open centers the dialog for the height it has then; opening again while it closes keeps the height it opened at. A dialog that turns into a sheet while open follows the sheet's rules, and takes its opening height again when it turns back; one that opens as a sheet and turns centered is centered on every change. Content that changes at the top, such as a tab list over panels of different heights or a search over its results, moves with the top edge: give that dialog `height="fixed"`, which keeps one height and stays centered.
 - `onCloseAutoFocus` runs once per close, after the dialog has left the top layer and the page takes input again, before the dialog returns focus. When it runs, the browser has already tried to return focus to the element focused before opening. After `event.preventDefault()` the dialog moves no focus. The event is never dispatched, so its `target` is `null`. Opening the dialog again during its closing animation cancels the close, and `onCloseAutoFocus` is not called. Removing an open or closing `Dialog.Content` does not call it.
 - Tab from the last focusable element inside moves focus to the first, and Shift+Tab from the first to the last, so focus stays in the dialog while it is open.
 - Escape, a press on the backdrop, `Dialog.Close`, and setting `open` to `false` close the dialog. With nested dialogs, Escape and the backdrop close only the topmost one.
@@ -311,6 +313,7 @@ The scroller of `Dialog.Body` is in the tab order while its content overflows an
   - `data-side` on a sheet, also below `sheetBelow`;
   - `data-size`: `md` or `lg`;
   - `data-height`: `fit` or `fixed`;
+  - `data-anchored` while a centered dialog keeps its bottom edge where it opened, with the height it opened at, in pixels, inline in `--palta-dialog-open-height`;
   - `data-parts`: the kinds of part inside it, in the order `header body footer`, such as `"header footer"`;
   - `data-close-button` with `closeButton`;
   - `data-dragging` while a drag moves a sheet.
@@ -318,7 +321,7 @@ The scroller of `Dialog.Body` is in the tab order while its content overflows an
   The backdrop is its `::backdrop`. While a drag moves a sheet, its `translate` is set inline.
 
 - Title, description, `Dialog.Close`, and the default trigger: `data-slot="dialog-title"`, `"dialog-description"`, `"dialog-close"`, and `"dialog-trigger"`. The trigger also has `data-state`.
-- Header, body, footer, and the footer's `start`: `data-slot="dialog-header"`, `"dialog-body"` on the body's root, `"dialog-footer"`, and `"dialog-footer-start"`.
+- Header, body, footer, the footer's `start`, and its group of actions: `data-slot="dialog-header"`, `"dialog-body"` on the body's root, `"dialog-footer"`, `"dialog-footer-start"`, and `"dialog-footer-actions"`. The actions are always in that group, and it lays them out only with `start`; without it the group has `display: contents` and the actions lay out as the footer's own items.
 - With a body, a 1px `--palta-color-border-default` line runs along the bottom of the header and the top of the footer, the full width of the dialog, at every scroll position. A footer after a header alone has its line too, and the header none. In forced colors the lines are `CanvasText`. A header alone or a footer alone has no line.
 - The header has `--palta-space-5` on the inline sides and the top, `--palta-space-4` between its children, and, with a body or a footer, `--palta-space-4` at its bottom, above the line. With a body, a header whose last child is a `Tabs.List` has no bottom padding, so the tab list and the line of the selected tab sit on the header's line.
 - The body has `--palta-space-5` on the inline sides and `--palta-space-4` above and below, inside its scroller.

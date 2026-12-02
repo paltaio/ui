@@ -2,9 +2,16 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { waitForStillPage } from './animation.js';
 import { expectHeading, film, retime, type Look } from './dialog.js';
 import { openForced } from './forced-colors.js';
-import { open } from './gallery.js';
+import { example, open } from './gallery.js';
 import { center, visibleBox } from './geometry.js';
-import { button, expectInViewport, expectStill, openDialog, viewport } from './overlay.js';
+import {
+	button,
+	expectHeldUnderPress,
+	expectInViewport,
+	expectStill,
+	openDialog,
+	viewport
+} from './overlay.js';
 import { pixels } from './tokens.js';
 
 /** What the page's focus is on: nothing, an element inside an open dialog, or a page element. */
@@ -298,6 +305,29 @@ test.describe('dialog', () => {
 		await expect(sheet).toHaveCount(0);
 		await expect(button(page, 'Right')).toBeFocused();
 	});
+});
+
+test.describe('a save that fails', () => {
+	for (const [width, height] of [
+		[1440, 900],
+		[390, 844]
+	] as const) {
+		test(`at ${width}x${height} the error keeps Save and the bottom edge under the pointer, and the top moves up`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height });
+			await example(page, 'Settings form').getByRole('checkbox', { name: 'Fail the save' }).check();
+			const dialog = await openDialog(page, 'Group settings');
+			await waitForStillPage(page);
+			const save = dialog.getByRole('button', { name: 'Save', exact: true });
+			const { before, after } = await expectHeldUnderPress(save, dialog, 'bottom', () =>
+				expect(dialog.getByRole('alert')).toHaveText(
+					'The group was not saved: 2 of the 6 hosts did not respond. Try again in a minute.'
+				)
+			);
+			expect(after.height - before.height, 'the error made the dialog taller').toBeGreaterThan(5);
+		});
+	}
 });
 
 test.describe('nested dialogs', () => {

@@ -213,6 +213,7 @@ Each renders a `<button type="button">` that closes the dialog after the click h
 - The Behavior section of `Dialog` applies, except that an alert dialog has no sheet and a press on the backdrop does not close it.
 - Escape closes it, as Cancel does, unless `escapeKeydownBehavior` is `'ignore'`.
 - Focus starts on Cancel, so pressing Enter right after the dialog opens takes the safe answer.
+- It keeps its bottom edge where it opened, as `Dialog`'s Behavior describes, so an error shown in `AlertDialog.Body` moves only its top edge.
 
 ## Accessibility
 
@@ -222,7 +223,7 @@ Name the action in the title and on the Action button, such as "Delete nightly-0
 
 ## Styling hooks
 
-- Content: `data-slot="alert-dialog-content"` and `data-state`; its other styles are those of `Dialog.Content`.
+- Content: `data-slot="alert-dialog-content"`, `data-state`, and `data-anchored`; its other styles are those of `Dialog.Content`.
 - Title, description, buttons, and the default trigger: `data-slot="alert-dialog-title"`, `"alert-dialog-description"`, `"alert-dialog-cancel"`, `"alert-dialog-action"`, and `"alert-dialog-trigger"`.
 - Header, body, and footer: `data-slot="dialog-header"`, `"dialog-body"`, and `"dialog-footer"`, with the spacing and lines of the `Dialog` parts.
 - The default trigger, Cancel, and Action buttons have no look of their own: no margin, padding, border, or fill, and the font and color of their parent. Disabled, their text is `--palta-color-content-disabled`.
