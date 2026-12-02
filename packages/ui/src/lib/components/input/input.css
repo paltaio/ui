@@ -361,6 +361,12 @@
 		.palta-select:has(> select:disabled)::after {
 			background-color: GrayText;
 		}
+
+		/* The control inherits its text color, which Firefox takes from the box's CanvasText. */
+		.palta-input-control:disabled,
+		.palta-select > select:disabled {
+			color: GrayText;
+		}
 	}
 
 	/* iOS zooms into a focused field whose text is smaller than 16px. */

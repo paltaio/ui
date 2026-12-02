@@ -603,3 +603,15 @@ test('in forced colors the chevron of a native select is CanvasText, and GrayTex
 	node.querySelector('select')!.disabled = true;
 	expect(getComputedStyle(node, '::after').backgroundColor).toBe(system('GrayText'));
 });
+
+test('in forced colors a disabled Input and a disabled native select have GrayText text', async (context) => {
+	const system = await forcedColors(context);
+	await render(EdgesHarness);
+	const input = field('Name').element() as HTMLInputElement;
+	const select = edgeNode('select').querySelector('select')!;
+	input.disabled = true;
+	select.disabled = true;
+
+	expect.soft(getComputedStyle(input).color, 'Input').toBe(system('GrayText'));
+	expect.soft(getComputedStyle(select).color, 'select').toBe(system('GrayText'));
+});
