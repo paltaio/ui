@@ -3,7 +3,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
 import Button from '../button/Button.svelte';
-import { computed, fieldRing, outline } from '../style.test.utils.js';
+import { computed, fieldRing, forcedColors, outline } from '../style.test.utils.js';
 import Textarea from './Textarea.svelte';
 import TextareaCases from './TextareaCases.test.svelte';
 import TextareaHarness from './TextareaHarness.test.svelte';
@@ -159,6 +159,19 @@ test('focus, disabled, read-only and invalid look as they do on Input', async ()
 	);
 	await userEvent.click(release);
 	expect(outline(field('Release notes'))).toEqual(fieldRing('var(--palta-color-focus)', release));
+});
+
+test('in forced colors the placeholder is GrayText', async (context) => {
+	const system = await forcedColors(context);
+	const { rerender } = await render(Textarea, {
+		'aria-label': 'Notes',
+		placeholder: 'What changed'
+	});
+	const placeholder = () => getComputedStyle(notes().element(), '::placeholder').color;
+
+	expect(placeholder(), 'enabled').toBe(system('GrayText'));
+	await rerender({ disabled: true });
+	expect(placeholder(), 'disabled').toBe(system('GrayText'));
 });
 
 test('on a coarse pointer the text is 16px, on a fine pointer it follows the type scale', async (context) => {

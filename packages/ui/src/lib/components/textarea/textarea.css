@@ -43,4 +43,16 @@
 			line-height: var(--palta-leading-heading);
 		}
 	}
+
+	/*
+	 * In forced colors the placeholder is GrayText in every engine, enabled or disabled; Firefox would
+	 * draw it in the field's text color at partial alpha. The disabled selector matches the
+	 * specificity of the disabled placeholder rule in input.css, which loads before this file.
+	 */
+	@media (forced-colors: active) {
+		.palta-textarea::placeholder,
+		.palta-textarea:disabled::placeholder {
+			color: GrayText;
+		}
+	}
 }
