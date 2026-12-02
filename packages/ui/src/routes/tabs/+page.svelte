@@ -123,7 +123,7 @@
 						</Tabs.List>
 					</div>
 					<Tabs.Content value="overview">
-						<p class="summary">Metrics need the monitoring agent on this host.</p>
+						<p class="summary">Metrics need the monitoring agent.</p>
 					</Tabs.Content>
 					<Tabs.Content value="logs">
 						<p class="summary">Logs for db-01, last 15 minutes</p>

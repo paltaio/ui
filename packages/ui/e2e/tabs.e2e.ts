@@ -382,6 +382,21 @@ test.describe('layout', () => {
 		expect(within(content, button), 'the button holds its icon and label').toBe(true);
 		expect(within(button, await rect(region)), 'the button is inside the example').toBe(true);
 	});
+
+	test('the note in the Disabled tab panel stays on one line at 1440 and 390px wide', async ({
+		page
+	}) => {
+		const note = example(page, 'Disabled tab').getByRole('tabpanel').locator('p');
+		for (const width of [1440, 390]) {
+			await page.setViewportSize({ width, height: 900 });
+			const lines = await note.evaluate((el) => {
+				const range = document.createRange();
+				range.selectNodeContents(el);
+				return range.getClientRects().length;
+			});
+			expect(lines, `${width}px`).toBe(1);
+		}
+	});
 });
 
 test.describe('forced colors', () => {
