@@ -197,7 +197,7 @@ Focus stays on the trigger while the list is open, and the trigger takes every k
 | Escape                               |                                                                     | Closes the list without changing the value                              |
 | Tab, Shift+Tab                       |                                                                     | Closes the list without changing the value, and moves focus on          |
 
-Opening from the keyboard highlights the selected item, or else the first enabled one. Opening with the pointer highlights only the selected item, and nothing while none is selected. The list, and only the list, scrolls to the highlighted item. Disabled items are skipped. Typed letters add up for half a second, and a space typed among them is part of the search; the same letter typed again goes on to the next item that starts with it.
+Enter and Space act on a fresh press, not on the repeats of a held key. Opening from the keyboard highlights the selected item, or else the first enabled one. Opening with the pointer highlights only the selected item, and nothing while none is selected. The list, and only the list, scrolls to the highlighted item. Disabled items are skipped. Typed letters add up for half a second, and a space typed among them is part of the search; the same letter typed again goes on to the next item that starts with it.
 
 ## Behavior
 

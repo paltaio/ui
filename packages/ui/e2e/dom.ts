@@ -69,3 +69,18 @@ export async function countChanges(target: Locator, attribute: string, value: st
 			return count;
 		}, key);
 }
+
+/** Records, from now on, each new text of the element. Resolves to a function that reads them. */
+export async function textChanges(target: Locator) {
+	const texts = await target.evaluateHandle((el) => {
+		const seen: string[] = [];
+		let last = el.textContent;
+		new MutationObserver(() => {
+			if (el.textContent === last) return;
+			last = el.textContent;
+			seen.push(last ?? '');
+		}).observe(el, { subtree: true, childList: true, characterData: true });
+		return seen;
+	});
+	return () => texts.evaluate((seen) => [...seen]);
+}

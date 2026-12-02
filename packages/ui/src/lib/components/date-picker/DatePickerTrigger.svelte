@@ -69,6 +69,11 @@ calendar icon, the value or the placeholder, and the chevron. It opens the popov
 	}
 
 	function onkeydown(event: KeyboardEvent) {
+		// A held key repeats its keydown: a repeat neither chooses in the list nor clicks the trigger.
+		if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+			event.preventDefault();
+			return;
+		}
 		if (onlistkey?.(event)) return;
 		if (event.key !== 'ArrowDown' || event.ctrlKey || event.metaKey) return;
 		event.preventDefault();

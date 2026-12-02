@@ -190,20 +190,20 @@ export class SelectState {
 		const printable = key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
 
 		if (!this.open) {
-			if (
+			const opens =
 				key === 'Enter' ||
 				key === 'ArrowDown' ||
 				key === 'ArrowUp' ||
-				(key === ' ' && !this.#typeahead.typing)
-			) {
-				event.preventDefault();
-				this.show();
-			} else if (printable) {
-				event.preventDefault();
+				(key === ' ' && !this.#typeahead.typing);
+			if (!opens && !printable) return;
+			event.preventDefault();
+			// A held key repeats its keydown; only the first one opens the list.
+			if (event.repeat) return;
+			if (!opens) {
 				this.#typeahead.type(key);
 				this.#searchOnOpen = true;
-				this.show();
 			}
+			this.show();
 			return;
 		}
 
@@ -256,7 +256,7 @@ export class SelectState {
 
 		if (key === 'Enter' || (key === ' ' && !this.#typeahead.typing)) {
 			event.preventDefault();
-			if (current) this.choose(current);
+			if (current && !event.repeat) this.choose(current);
 			return;
 		}
 

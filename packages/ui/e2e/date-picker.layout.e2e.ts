@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { frames } from './animation.js';
 import {
 	chooseCustom,
 	day,
@@ -12,7 +13,8 @@ import {
 	timeField,
 	typeTime
 } from './date-picker.js';
-import { focusedElement } from './dom.js';
+import { holdKey } from './controls.js';
+import { countChanges, focusedElement, textChanges } from './dom.js';
 import { openForced, probe } from './forced-colors.js';
 import { example, open } from './gallery.js';
 import { box } from './geometry.js';
@@ -620,6 +622,114 @@ test.describe('Tab after a pointer press', () => {
 					if (now !== expected) faults.push(`${what}: focus on ${now}, not ${expected}`);
 				}
 			}
+		}
+		expect(faults).toEqual([]);
+	});
+});
+
+test.describe('held keys with the preset list showing', () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+
+	/** The compact pickers with presets: the example's title and the trigger's name. */
+	const pickers = [
+		['Range in minutes', 'Time range'],
+		['Expiry', 'Expires']
+	] as const;
+
+	/** Whether the trigger's panel shows the preset list once nothing on the page animates. */
+	async function isOpen(trigger: Locator) {
+		const page = trigger.page();
+		await settle(trigger);
+		await frames(page, 2);
+		const expanded = await trigger.getAttribute('aria-expanded');
+		const panels = await pickerPanel(page).count();
+		expect(panels, `the panels while aria-expanded is ${expanded}`).toBe(
+			expanded === 'true' ? 1 : 0
+		);
+		if (expanded === 'true') await expect(presetList(page)).toBeVisible();
+		return expanded === 'true';
+	}
+
+	/** The trigger of a picker, and the readout of its value. */
+	const parts = (page: Page, title: string, name: string) => ({
+		trigger: rangeTrigger(page, title, name),
+		output: example(page, title).locator('output')
+	});
+
+	test('after Home and Arrow Down, Space or Enter held chooses once and leaves the panel closed, however it opened', async ({
+		page
+	}) => {
+		const faults: string[] = [];
+		for (const [title, name] of pickers) {
+			for (const key of [' ', 'Enter']) {
+				for (const how of ['a click', 'Enter', 'Space']) {
+					const what = `${title}, ${key === ' ' ? 'Space' : key} held after opening by ${how}`;
+					await open(page, '/date-picker');
+					const { trigger, output } = parts(page, title, name);
+					await trigger.scrollIntoViewIfNeeded();
+					if (how === 'a click') {
+						await clickText(trigger);
+					} else {
+						await trigger.focus();
+						await page.keyboard.press(how === 'Enter' ? 'Enter' : ' ');
+					}
+					await expect(presetList(page), what).toBeVisible();
+					await page.keyboard.press('Home');
+					await page.keyboard.press('ArrowDown');
+					const values = await textChanges(output);
+					const opens = await countChanges(trigger, 'aria-expanded', 'true');
+					await holdKey(page, key);
+					if (await isOpen(trigger)) faults.push(`${what}: the panel is open after the release`);
+					const seen = await values();
+					if (seen.length !== 1) faults.push(`${what}: values ${JSON.stringify(seen)}`);
+					const opened = await opens();
+					if (opened > 0) faults.push(`${what}: ${opened} reopens after the choice`);
+				}
+			}
+		}
+		expect(faults).toEqual([]);
+	});
+
+	test('on the closed trigger, Enter held opens the panel once, keeps it open and chooses nothing', async ({
+		page
+	}) => {
+		const faults: string[] = [];
+		for (const [title, name] of pickers) {
+			await open(page, '/date-picker');
+			const { trigger, output } = parts(page, title, name);
+			await trigger.scrollIntoViewIfNeeded();
+			const values = await textChanges(output);
+			const opens = await countChanges(trigger, 'aria-expanded', 'true');
+			await trigger.focus();
+			await holdKey(page, 'Enter');
+			if (!(await isOpen(trigger))) faults.push(`${title}: the panel is closed after the release`);
+			const seen = await values();
+			if (seen.length > 0) faults.push(`${title}: values ${JSON.stringify(seen)}`);
+			const opened = await opens();
+			if (opened !== 1) faults.push(`${title}: the panel opened ${opened} times, not once`);
+		}
+		expect(faults).toEqual([]);
+	});
+
+	test('on the closed trigger, Space held opens the panel once, on release, and chooses nothing', async ({
+		page
+	}) => {
+		const faults: string[] = [];
+		for (const [title, name] of pickers) {
+			await open(page, '/date-picker');
+			const { trigger, output } = parts(page, title, name);
+			await trigger.scrollIntoViewIfNeeded();
+			const values = await textChanges(output);
+			const opens = await countChanges(trigger, 'aria-expanded', 'true');
+			await trigger.focus();
+			await holdKey(page, ' ', async () => {
+				if ((await opens()) > 0) faults.push(`${title}: the panel opened before the release`);
+			});
+			if (!(await isOpen(trigger))) faults.push(`${title}: the panel is closed after the release`);
+			const seen = await values();
+			if (seen.length > 0) faults.push(`${title}: values ${JSON.stringify(seen)}`);
+			const opened = await opens();
+			if (opened !== 1) faults.push(`${title}: the panel opened ${opened} times, not once`);
 		}
 		expect(faults).toEqual([]);
 	});

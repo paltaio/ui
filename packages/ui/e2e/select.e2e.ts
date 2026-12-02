@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { stretchDurations, waitForAnimations } from './animation.js';
-import { highlighted } from './controls.js';
-import { focusedElement } from './dom.js';
+import { frames, stretchDurations, waitForAnimations, waitForStillPage } from './animation.js';
+import { highlighted, holdKey } from './controls.js';
+import { countChanges, focusedElement, textChanges } from './dom.js';
 import { openForced, probe } from './forced-colors.js';
 import { example, open } from './gallery.js';
 import { box, center, rect, within } from './geometry.js';
@@ -60,6 +60,78 @@ test.describe('keyboard', () => {
 		await expect(list(page, 'Worker size')).toBeHidden();
 		await expect(next).toHaveText('Medium');
 		await expect(select).toBeFocused();
+	});
+});
+
+test.describe('held keys', () => {
+	const choices = [
+		['Basic', 'Region', 'eu-central'],
+		['Icons and details', 'Instance type', 'Memory']
+	] as const;
+
+	/** Whether the trigger's list is open once nothing on the page animates. */
+	async function isOpen(select: Locator) {
+		const page = select.page();
+		await frames(page, 2);
+		await waitForStillPage(page);
+		await frames(page, 2);
+		const expanded = await select.getAttribute('aria-expanded');
+		const lists = await page.getByRole('listbox').count();
+		expect(lists, `the lists while aria-expanded is ${expanded}`).toBe(expanded === 'true' ? 1 : 0);
+		return expanded === 'true';
+	}
+
+	test('after Home and Arrow Down, Space held chooses the second item once and leaves the list closed, however it opened', async ({
+		page
+	}) => {
+		const faults: string[] = [];
+		for (const [section, name, second] of choices) {
+			for (const how of ['a click', 'Enter', 'Space']) {
+				const what = `${name}, opened by ${how}`;
+				await open(page, '/select');
+				const select = trigger(page, section, name);
+				const value = select.locator('[data-slot="select-value"]');
+				if (how === 'a click') {
+					await select.click();
+				} else {
+					await select.focus();
+					await page.keyboard.press(how === 'Enter' ? 'Enter' : ' ');
+				}
+				await expect(list(page, name), what).toBeVisible();
+				await page.keyboard.press('Home');
+				await page.keyboard.press('ArrowDown');
+				const values = await textChanges(value);
+				const opens = await countChanges(select, 'aria-expanded', 'true');
+				await holdKey(page, ' ');
+				if (await isOpen(select)) faults.push(`${what}: the list is open after the release`);
+				const seen = await values();
+				if (seen.join() !== second) faults.push(`${what}: values ${JSON.stringify(seen)}`);
+				const opened = await opens();
+				if (opened > 0) faults.push(`${what}: ${opened} reopens after the choice`);
+			}
+		}
+		expect(faults).toEqual([]);
+	});
+
+	test('on the closed trigger, Space held opens the list once and chooses nothing', async ({
+		page
+	}) => {
+		const faults: string[] = [];
+		for (const [section, name] of choices) {
+			const select = trigger(page, section, name);
+			const values = await textChanges(select.locator('[data-slot="select-value"]'));
+			const opens = await countChanges(select, 'aria-expanded', 'true');
+			await select.focus();
+			await holdKey(page, ' ');
+			if (!(await isOpen(select))) faults.push(`${name}: the list is closed after the release`);
+			const seen = await values();
+			if (seen.length > 0) faults.push(`${name}: values ${JSON.stringify(seen)}`);
+			const opened = await opens();
+			if (opened !== 1) faults.push(`${name}: the list opened ${opened} times, not once`);
+			await page.keyboard.press('Escape');
+			await expect(list(page, name), name).toBeHidden();
+		}
+		expect(faults).toEqual([]);
 	});
 });
 
