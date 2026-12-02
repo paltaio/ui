@@ -1,19 +1,24 @@
 <!--
 Two selected rows. A plain row whose `end` holds a StatusBadge, a ghost Button, a link Button, a
 disabled Button, a disabled pressed Toggle, a checked and an unchecked Checkbox, an Input, a native
-Select, an invalid native Select, a select without the field box, a Textarea, and a disabled Input,
-Textarea and native Select. A link row with a Badge in `end`, and a ghost Button, a link Button and
-a disabled Button in `actions`.
+Select, an invalid native Select, a select without the field box, a Textarea, a disabled Input,
+Textarea and native Select, an Input with a Button in its end, a ButtonGroup, a ToggleGroup with its
+last item pressed, a segmented RadioGroup with nothing checked, and a text link in a color of its
+own. A link row with a Badge in `end`, and a ghost Button, a link Button and a disabled Button in
+`actions`.
 -->
 <script lang="ts">
-	import { iconMore } from '../../icons/index.js';
+	import { iconClose, iconMore } from '../../icons/index.js';
 	import Badge from '../badge/Badge.svelte';
 	import Button from '../button/Button.svelte';
+	import ButtonGroup from '../button-group/ButtonGroup.svelte';
 	import Checkbox from '../checkbox/Checkbox.svelte';
 	import Input from '../input/Input.svelte';
+	import * as RadioGroup from '../radio-group/index.js';
 	import StatusBadge from '../status-badge/StatusBadge.svelte';
 	import Textarea from '../textarea/Textarea.svelte';
 	import Toggle from '../toggle/Toggle.svelte';
+	import * as ToggleGroup from '../toggle-group/index.js';
 	import ListRow from './ListRow.svelte';
 </script>
 
@@ -42,6 +47,24 @@ a disabled Button in `actions`.
 		<span class="palta-select">
 			<select aria-label="Mode" disabled><option>Fast</option><option>Full</option></select>
 		</span>
+		<Input aria-label="Filter" value="error" style="inline-size: 8rem">
+			{#snippet end()}
+				<Button variant="ghost" icon={iconClose} aria-label="Clear filter" />
+			{/snippet}
+		</Input>
+		<ButtonGroup aria-label="Pages" size="sm">
+			<Button>Previous</Button>
+			<Button>Next</Button>
+		</ButtonGroup>
+		<ToggleGroup.Root value={['wrapped']} size="sm" aria-label="View">
+			<ToggleGroup.Item value="raw">Raw</ToggleGroup.Item>
+			<ToggleGroup.Item value="wrapped">Wrapped</ToggleGroup.Item>
+		</ToggleGroup.Root>
+		<RadioGroup.Root variant="segmented" size="sm" aria-label="Scope">
+			<RadioGroup.Item value="file">File</RadioGroup.Item>
+			<RadioGroup.Item value="folder">Folder</RadioGroup.Item>
+		</RadioGroup.Root>
+		<a class="app-link" href="#backup-details">Details</a>
 	</span>
 {/snippet}
 
@@ -70,3 +93,10 @@ a disabled Button in `actions`.
 		data-testid="link"
 	/>
 </div>
+
+<style>
+	/* An app's own link color, outside the library's cascade layers. */
+	.app-link {
+		color: rgb(0 160 0);
+	}
+</style>

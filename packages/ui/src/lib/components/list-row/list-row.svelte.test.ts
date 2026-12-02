@@ -19,7 +19,8 @@ import {
 	opacity,
 	outline,
 	rect,
-	resolve
+	resolve,
+	ringColor
 } from '../style.test.utils.js';
 import ListRowHarness, { type Row } from './ListRowHarness.test.svelte';
 import ListRowSelectedHarness from './ListRowSelectedHarness.test.svelte';
@@ -624,4 +625,41 @@ test('in forced colors a focused invalid native Select in a selected row has its
 		'2px',
 		system('HighlightText')
 	]);
+});
+
+test("in forced colors a focused Button in the end of an Input in a selected row's end has its ring in CanvasText", async (context) => {
+	const system = await forcedColors(context);
+	await render(ListRowSelectedHarness);
+
+	control('textbox', 'Filter').focus();
+	await userEvent.tab();
+	expect(await ringColor(button('Clear filter'))).toBe(system('CanvasText'));
+});
+
+test("in forced colors a focused ButtonGroup button, ToggleGroup item or segmented radio in a selected row's end draws its ring in HighlightText", async (context) => {
+	const system = await forcedColors(context);
+	await render(ListRowSelectedHarness);
+	const highlightText = system('HighlightText');
+
+	control('button', 'Clear filter').focus();
+	await userEvent.tab();
+	expect.soft(await ringColor(button('Previous')), 'ButtonGroup button').toBe(highlightText);
+	await userEvent.tab();
+	await userEvent.tab();
+	await userEvent.keyboard('{Home}');
+	expect.soft(await ringColor(button('Raw')), 'ToggleGroup item').toBe(highlightText);
+	await userEvent.tab();
+	expect
+		.soft(await ringColor(page.getByRole('radio', { name: 'File', exact: true })), 'radio')
+		.toBe(highlightText);
+});
+
+test("in forced colors a text link in an app color in a selected row's end takes HighlightText with no backplate", async (context) => {
+	const system = await forcedColors(context);
+	await render(ListRowSelectedHarness);
+
+	const node = control('link', 'Details');
+	// Under auto, Chromium paints a Canvas backplate behind the text, on the row's Highlight.
+	expect.soft(adjust(node), 'forced-color-adjust').toBe('none');
+	expect.soft(getComputedStyle(node).color, 'text').toBe(system('HighlightText'));
 });

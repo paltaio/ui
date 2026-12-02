@@ -367,6 +367,12 @@
 		.palta-select > select:disabled {
 			color: GrayText;
 		}
+
+		/* An end Button has a face of its own, so its ring stays CanvasText in a selected row. */
+		.palta-input-end > .palta-button {
+			--palta-color-focus: CanvasText;
+			--palta-color-focus-danger: CanvasText;
+		}
 	}
 
 	/* iOS zooms into a focused field whose text is smaller than 16px. */

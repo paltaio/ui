@@ -61,6 +61,14 @@ export const outline = (node: Element, pseudo?: string) => {
 	return [style.outlineStyle, style.outlineWidth, style.outlineOffset, style.outlineColor];
 };
 
+/** The color of the focus ring of `target`, once it has focus from the keyboard. */
+export async function ringColor(target: Locator) {
+	await expect.element(target).toHaveFocus();
+	const node = target.element();
+	expect(node.matches(':focus-visible'), 'focus is visible').toBe(true);
+	return getComputedStyle(node).outlineColor;
+}
+
 /** The box the focus ring covers: the border box grown by the outline offset and width. */
 export function ringBox(node: Element) {
 	const box = node.getBoundingClientRect();

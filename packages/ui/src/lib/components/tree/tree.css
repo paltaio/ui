@@ -145,7 +145,7 @@
 			> .palta-tree-row
 			.palta-tree-content
 			:is(
-				a:where(.palta-button, [href]),
+				a:where(.palta-button),
 				button:where(:not(.palta-toggle[aria-pressed='true'])),
 				input:where(:not(.palta-checkbox:is(:checked, :indeterminate), .palta-radio:checked)),
 				select,
@@ -173,6 +173,14 @@
 			.palta-tree-content
 			.palta-button:where(:not(.palta-toggle[aria-pressed='true'], [data-disabled])) {
 			color: ButtonText;
+		}
+
+		/* A text link takes the row's HighlightText; important, so an app's link color does not show. */
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			.palta-tree-content
+			a[href]:not(.palta-button) {
+			color: HighlightText !important;
 		}
 
 		/* A field box takes its face back, as a Button does. */

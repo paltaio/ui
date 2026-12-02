@@ -2,18 +2,23 @@
 A tree whose one row, selected, holds an unread ListRowContent with a count, a Badge, a ghost
 StatusBadge, a ghost Button, a checked Checkbox, a pressed Toggle, a loading soft link Button, a
 disabled pressed Toggle, a disabled Button, an Input, a native Select, an invalid native Select, a
-Textarea, and a disabled Input, Textarea and native Select.
+Textarea, a disabled Input, Textarea and native Select, an Input with a Button in its end, a
+ButtonGroup, a ToggleGroup with its last item pressed, a segmented RadioGroup with nothing checked,
+a text link in a color of its own and a link Button.
 -->
 <script lang="ts">
-	import { iconMore } from '../../icons/index.js';
+	import { iconClose, iconMore } from '../../icons/index.js';
 	import Badge from '../badge/Badge.svelte';
 	import Button from '../button/Button.svelte';
+	import ButtonGroup from '../button-group/ButtonGroup.svelte';
 	import Checkbox from '../checkbox/Checkbox.svelte';
 	import Input from '../input/Input.svelte';
 	import ListRowContent from '../list-row/ListRowContent.svelte';
+	import * as RadioGroup from '../radio-group/index.js';
 	import StatusBadge from '../status-badge/StatusBadge.svelte';
 	import Textarea from '../textarea/Textarea.svelte';
 	import Toggle from '../toggle/Toggle.svelte';
+	import * as ToggleGroup from '../toggle-group/index.js';
 	import * as Tree from './index.js';
 </script>
 
@@ -45,7 +50,33 @@ Textarea, and a disabled Input, Textarea and native Select.
 				<span class="palta-select">
 					<select aria-label="Mode" disabled><option>Fast</option><option>Full</option></select>
 				</span>
+				<Input aria-label="Filter" value="error" style="inline-size: 8rem">
+					{#snippet end()}
+						<Button variant="ghost" icon={iconClose} aria-label="Clear filter" />
+					{/snippet}
+				</Input>
+				<ButtonGroup aria-label="Pages" size="sm">
+					<Button>Previous</Button>
+					<Button>Next</Button>
+				</ButtonGroup>
+				<ToggleGroup.Root value={['wrapped']} size="sm" aria-label="View">
+					<ToggleGroup.Item value="raw">Raw</ToggleGroup.Item>
+					<ToggleGroup.Item value="wrapped">Wrapped</ToggleGroup.Item>
+				</ToggleGroup.Root>
+				<RadioGroup.Root variant="segmented" size="sm" aria-label="Scope">
+					<RadioGroup.Item value="file">File</RadioGroup.Item>
+					<RadioGroup.Item value="folder">Folder</RadioGroup.Item>
+				</RadioGroup.Root>
+				<a class="app-link" href="#build-details">Details</a>
+				<Button size="sm" variant="soft" href="#build-history">History</Button>
 			{/snippet}
 		</Tree.Item>
 	</Tree.Root>
 </div>
+
+<style>
+	/* An app's own link color, outside the library's cascade layers. */
+	.app-link {
+		color: rgb(0 160 0);
+	}
+</style>

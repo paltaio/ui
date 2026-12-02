@@ -18,6 +18,7 @@ import {
 	lines,
 	outline,
 	resolve,
+	ringColor,
 	settle
 } from '../style.test.utils.js';
 import { chevron, collapse, item, part, row } from './tree.test.utils.js';
@@ -25,6 +26,7 @@ import TreeHarness from './TreeHarness.test.svelte';
 import TreeSelectedHarness from './TreeSelectedHarness.test.svelte';
 
 const tree = () => page.getByRole('tree', { name: 'Files' });
+const button = (name: string) => page.getByRole('button', { name, exact: true });
 const state = () => page.getByTestId('state');
 const tabStops = () => [...tree().element().querySelectorAll('[role="treeitem"][tabindex="0"]')];
 
@@ -841,4 +843,44 @@ test('in forced colors a focused invalid native Select in a selected row has its
 		'2px',
 		system('HighlightText')
 	]);
+});
+
+test('in forced colors a focused Button in the end of an Input in a selected row has its ring in CanvasText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+
+	control('textbox', 'Filter').focus();
+	await userEvent.tab();
+	expect(await ringColor(button('Clear filter'))).toBe(system('CanvasText'));
+});
+
+test('in forced colors a focused ButtonGroup button, ToggleGroup item or segmented radio in a selected row draws its ring in HighlightText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+	const highlightText = system('HighlightText');
+
+	control('button', 'Clear filter').focus();
+	await userEvent.tab();
+	expect.soft(await ringColor(button('Previous')), 'ButtonGroup button').toBe(highlightText);
+	await userEvent.tab();
+	await userEvent.tab();
+	await userEvent.keyboard('{Home}');
+	expect.soft(await ringColor(button('Raw')), 'ToggleGroup item').toBe(highlightText);
+	await userEvent.tab();
+	expect
+		.soft(await ringColor(page.getByRole('radio', { name: 'File', exact: true })), 'radio')
+		.toBe(highlightText);
+});
+
+test('in forced colors a text link in an app color in a selected row takes HighlightText with no backplate, and a link Button keeps ButtonText on ButtonFace', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+
+	const node = control('link', 'Details');
+	// Under auto, Chromium paints a Canvas backplate behind the text, on the row's Highlight.
+	expect.soft(adjust(node), 'link forced-color-adjust').toBe('none');
+	expect.soft(getComputedStyle(node).color, 'link text').toBe(system('HighlightText'));
+	const buttonStyle = getComputedStyle(control('link', 'History'));
+	expect.soft(buttonStyle.backgroundColor, 'link Button face').toBe(system('ButtonFace'));
+	expect.soft(buttonStyle.color, 'link Button text').toBe(system('ButtonText'));
 });
