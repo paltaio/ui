@@ -177,8 +177,10 @@
 		box-shadow: none;
 	}
 
+	/* Keeps its expanded width while the panel collapses, so no label rewraps and moves the footer. */
 	.appearance {
 		display: grid;
+		min-inline-size: calc(var(--palta-measure-sidebar) - 2 * var(--palta-space-2));
 		gap: var(--palta-space-3);
 		padding-inline: var(--palta-space-2);
 		padding-block-end: var(--palta-space-2);

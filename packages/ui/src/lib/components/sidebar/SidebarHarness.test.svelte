@@ -41,6 +41,7 @@
 		loading = false,
 		height = '480px',
 		cover = false,
+		footerGroups,
 		onAppKey
 	}: {
 		open?: boolean;
@@ -71,6 +72,8 @@
 		height?: string;
 		/** Puts a card with a tall section, then room to scroll it out of view, at the end of the inset. */
 		cover?: boolean;
+		/** Starts the footer with a group "Appearance", plain or collapsible, then a group "Help". */
+		footerGroups?: 'plain' | 'collapsible';
 		/** Binds `mod+k` inside the panel's content, in the app's scope, reporting here. */
 		onAppKey?: (name: string) => void;
 	} = $props();
@@ -163,6 +166,22 @@
 					</Sidebar.Group>
 				</Sidebar.Content>
 				<Sidebar.Footer>
+					{#if footerGroups}
+						<Sidebar.Group label="Appearance" collapsible={footerGroups === 'collapsible'}>
+							<Sidebar.Menu>
+								<Sidebar.Item>
+									<Sidebar.Button icon={iconActivity}>Theme</Sidebar.Button>
+								</Sidebar.Item>
+							</Sidebar.Menu>
+						</Sidebar.Group>
+						<Sidebar.Group label="Help">
+							<Sidebar.Menu>
+								<Sidebar.Item>
+									<Sidebar.Button icon={iconMembers}>Docs</Sidebar.Button>
+								</Sidebar.Item>
+							</Sidebar.Menu>
+						</Sidebar.Group>
+					{/if}
 					<Sidebar.Menu>
 						<Sidebar.Item>
 							<Sidebar.Button icon={iconMembers}>Account</Sidebar.Button>

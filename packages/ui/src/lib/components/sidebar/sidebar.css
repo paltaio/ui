@@ -76,6 +76,10 @@
 		padding-block-start: var(--palta-space-2);
 	}
 
+	.palta-sidebar-footer {
+		border-block-start: 1px solid var(--palta-color-border-default);
+	}
+
 	.palta-sidebar-content {
 		display: flex;
 		flex: 1 1 auto;
@@ -723,6 +727,15 @@
 			var(--palta-sidebar-duration, var(--palta-duration-panel));
 	}
 
+	/* The footer's line stands for the hairline of the footer's first group. */
+	.palta-sidebar-footer > .palta-sidebar-group:first-child > .palta-sidebar-group-label::after,
+	.palta-sidebar-footer
+		> .palta-sidebar-group:first-child
+		> [data-slot='collapsible']
+		> .palta-sidebar-group-label::after {
+		content: none;
+	}
+
 	/* Forced colors drop the inset's shadow edge and paint the hairline's fill as Canvas. */
 	@media (forced-colors: active) {
 		/* Content scrolls inside the border, so nothing in the inset paints over its edge. */
@@ -739,6 +752,10 @@
 
 		.palta-sidebar-group-label::after {
 			background-color: CanvasText;
+		}
+
+		.palta-sidebar-footer {
+			border-block-start-color: CanvasText;
 		}
 	}
 }

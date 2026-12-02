@@ -3,7 +3,7 @@ import { on } from 'svelte/events';
 import { describe, expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { frames } from '../shared.test.utils.js';
+import { frames, slot } from '../shared.test.utils.js';
 import {
 	alpha,
 	computed,
@@ -11,6 +11,7 @@ import {
 	line,
 	lines,
 	near,
+	resolve,
 	screenshotPixels,
 	settle
 } from '../style.test.utils.js';
@@ -490,5 +491,40 @@ describe('forced colors', () => {
 		await userEvent.hover(trigger);
 		expect(trigger.element().matches(':hover')).toBe(true);
 		expect(lines(trigger.element())).toContainEqual(line(system('Highlight')));
+	});
+});
+
+describe('footer', () => {
+	test('the footer has a 1px border-default line at its top', async () => {
+		await render(SidebarHarness);
+		const footer = slot('sidebar-footer');
+		const style = getComputedStyle(footer);
+
+		expect([style.borderTopStyle, style.borderTopWidth, style.borderTopColor]).toEqual([
+			'solid',
+			'1px',
+			resolve('var(--palta-color-border-default)', footer)
+		]);
+	});
+
+	test("collapsed, the footer's first group draws no hairline, plain or collapsible, and the group after it does", async () => {
+		const drawn = (name: string) => {
+			const labelRow = page
+				.getByRole('group', { name })
+				.element()
+				.querySelector('.palta-sidebar-group-label');
+			if (!labelRow) throw new Error(`the group ${name} has no label row`);
+			const after = getComputedStyle(labelRow, '::after');
+			return after.content !== 'none' && after.display !== 'none' && after.opacity === '1';
+		};
+
+		for (const footerGroups of ['plain', 'collapsible'] as const) {
+			const { unmount } = await render(SidebarHarness, { open: false, footerGroups });
+			await expect.element(panel()).toHaveAttribute('data-state', 'collapsed');
+
+			await expect.poll(() => drawn('Help'), { message: `${footerGroups}: Help` }).toBe(true);
+			expect(drawn('Appearance'), `${footerGroups}: Appearance`).toBe(false);
+			await unmount();
+		}
 	});
 });
