@@ -201,7 +201,7 @@
 											<Message.Header>
 												<Message.Author>{note.author}</Message.Author>
 											</Message.Header>
-											<Message.Body>{note.text}</Message.Body>
+											<Message.Body><p>{note.text}</p></Message.Body>
 											<Message.Actions>
 												<CopyButton value={note.text} />
 												<Button

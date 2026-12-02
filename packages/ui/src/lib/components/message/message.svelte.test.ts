@@ -12,7 +12,8 @@ import {
 	outline,
 	rect,
 	resolve,
-	settle
+	settle,
+	wrapsPretty
 } from '../style.test.utils.js';
 import MessageHarness from './MessageHarness.test.svelte';
 
@@ -195,6 +196,23 @@ test('a long bubble wraps at 80% of the message, or at a --palta-message-bubble-
 
 	await rerender({ bubbleMax: '50%' });
 	near(body().width, width() * 0.5, 'custom');
+});
+
+test('a paragraph in a plain body takes text-wrap pretty, or balance where pretty is missing', async () => {
+	await render(MessageHarness, { variant: 'plain' });
+	wrapsPretty({ paragraph: slot('message-body').querySelector('p') });
+});
+
+test('a paragraph in a bubble keeps the default wrap', async () => {
+	await render(MessageHarness, { variant: 'bubble' });
+	const paragraph = slot('message-body').querySelector('p')!;
+	expect(getComputedStyle(paragraph).getPropertyValue('text-wrap-style')).toBe('auto');
+});
+
+test('a Textarea in a plain body keeps the default wrap', async () => {
+	await render(MessageHarness, { variant: 'plain', body: 'textarea' });
+	const field = page.getByRole('textbox', { name: 'Edit message' }).element();
+	expect(getComputedStyle(field).getPropertyValue('text-wrap-style')).toBe('auto');
 });
 
 test('wide code scrolls inside the bubble and never widens the message', async () => {

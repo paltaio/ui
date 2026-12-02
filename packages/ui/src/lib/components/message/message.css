@@ -53,6 +53,28 @@
 		max-inline-size: 100%;
 	}
 
+	/*
+	 * Pretty, or balance where pretty is missing, so the text of a plain body does not end on one
+	 * word. A bubble wraps line by line, since it is as wide as its lines. Only text elements take
+	 * it, so a field placed in the body does not inherit it, and only the style longhand, so a nowrap
+	 * on one of them holds. Browsers balance only a few lines; past that the text wraps line by line.
+	 */
+	@supports (text-wrap-style: pretty) {
+		.palta-message[data-variant='plain']
+			> .palta-message-body
+			:is(p, h1, h2, h3, h4, h5, h6, li, dd, dt) {
+			text-wrap-style: pretty;
+		}
+	}
+
+	@supports (text-wrap-style: balance) and (not (text-wrap-style: pretty)) {
+		.palta-message[data-variant='plain']
+			> .palta-message-body
+			:is(p, h1, h2, h3, h4, h5, h6, li, dd, dt) {
+			text-wrap-style: balance;
+		}
+	}
+
 	.palta-message[data-variant='plain'] > .palta-message-body {
 		align-self: stretch;
 	}

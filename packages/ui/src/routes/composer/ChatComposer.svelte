@@ -199,6 +199,22 @@ file picker, simulated uploads, and the messages it sent. The value and the last
 		line-height: var(--palta-leading-small);
 	}
 
+	/*
+	 * Pretty, or balance where pretty is missing, so the text does not end on one word.
+	 * Browsers balance only a few lines; past that the text wraps line by line.
+	 */
+	@supports (text-wrap-style: pretty) {
+		.hint {
+			text-wrap-style: pretty;
+		}
+	}
+
+	@supports (text-wrap-style: balance) and (not (text-wrap-style: pretty)) {
+		.hint {
+			text-wrap-style: balance;
+		}
+	}
+
 	/* The stage has no padding, so the overlay grows only above and below. */
 	.chat :global(.zone) {
 		margin-block: calc(-1 * var(--palta-space-2));

@@ -52,7 +52,7 @@
 						</ToolCall.Root>
 					{/each}
 				</div>
-				<p>The import now points at <code>$lib/format</code>, and the check passes.</p>
+				<p>The import now points at <code>$lib/format</code>, and the type check passes.</p>
 			</Prose>
 		</Message.Body>
 	</Message.Root>

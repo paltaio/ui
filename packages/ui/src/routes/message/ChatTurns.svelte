@@ -43,7 +43,8 @@
 				<Message.Body>
 					<Prose>
 						<p>
-							The release build has been failing the type check since this morning. Can you look?
+							The release build has been failing the type check since this morning. Could you look
+							into it?
 						</p>
 					</Prose>
 				</Message.Body>

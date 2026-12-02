@@ -11,7 +11,16 @@ import {
 } from '../../icons/index.js';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { focus, markup, parkMouse, slot, tab } from '../shared.test.utils.js';
-import { computed, near, outline, rect, resolve, ringBox, settle } from '../style.test.utils.js';
+import {
+	computed,
+	near,
+	outline,
+	rect,
+	resolve,
+	ringBox,
+	settle,
+	wrapsPretty
+} from '../style.test.utils.js';
 import Callout from './Callout.svelte';
 import CalloutFocusHarness from './CalloutFocusHarness.test.svelte';
 import CalloutLayoutHarness from './CalloutLayoutHarness.test.svelte';
@@ -391,6 +400,11 @@ test('at 600px the body runs on from the title and wraps to the title start; at 
 	expect(rect(slot('callout-body')).top).toBeGreaterThanOrEqual(
 		rect(slot('callout-title')).bottom - 0.5
 	);
+});
+
+test('the text takes text-wrap pretty, or balance where pretty is missing', async () => {
+	await render(CalloutLayoutHarness, { width: 320 });
+	wrapsPretty({ text: slot('callout-text') });
 });
 
 test('a body of two paragraphs starts on the line under the title and keeps the 18px line', async () => {

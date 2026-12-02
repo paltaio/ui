@@ -158,6 +158,14 @@
 		line-height: var(--palta-leading-caption);
 	}
 
+	/* The label and the description balance their lines, so neither ends on one word. */
+	@supports (text-wrap-style: balance) {
+		.palta-radio-card-label,
+		.palta-radio-card-description {
+			text-wrap-style: balance;
+		}
+	}
+
 	@media (hover: hover) {
 		.palta-radio-card:hover {
 			--palta-input-edge: var(--palta-color-border-strong);

@@ -279,6 +279,22 @@
 		overflow-wrap: anywhere;
 	}
 
+	/*
+	 * Pretty, or balance where pretty is missing, so the text does not end on one word.
+	 * Browsers balance only a few lines; past that the text wraps line by line.
+	 */
+	@supports (text-wrap-style: pretty) {
+		.palta-callout-text {
+			text-wrap-style: pretty;
+		}
+	}
+
+	@supports (text-wrap-style: balance) and (not (text-wrap-style: pretty)) {
+		.palta-callout-text {
+			text-wrap-style: balance;
+		}
+	}
+
 	/* The body runs on from the title, and its wrapped lines start under the title. */
 	.palta-callout-title {
 		display: inline;

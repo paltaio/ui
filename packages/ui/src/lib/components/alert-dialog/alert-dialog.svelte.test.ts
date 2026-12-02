@@ -3,6 +3,7 @@ import type { Component } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { wrapsPretty } from '../style.test.utils.js';
 import AlertDialogHarness from './AlertDialogHarness.test.svelte';
 import * as AlertDialog from './index.js';
 import { action, content, trigger } from './alert-dialog.test.utils.js';
@@ -55,6 +56,16 @@ test('a header, a body and a footer render in that order inside the content, whi
 		.element(modal)
 		.toHaveAccessibleDescription('The snapshot and its 3 backups are removed.');
 	await expect.element(cancel()).toHaveFocus();
+});
+
+test('a paragraph in the body takes text-wrap pretty, or balance where pretty is missing, and keeps a nowrap set on it', async () => {
+	await render(AlertDialogHarness, { parts: true, keepLine: true });
+	await trigger().click();
+	await expect.element(page.getByRole('alertdialog')).toBeVisible();
+	const line = content().element().querySelector('.keep-line');
+
+	expect(line && getComputedStyle(line).getPropertyValue('text-wrap-mode')).toBe('nowrap');
+	wrapsPretty({ paragraph: line });
 });
 
 test('Cancel has focus on open when the Action comes first', async () => {

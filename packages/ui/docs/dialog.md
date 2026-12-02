@@ -205,6 +205,8 @@ Renders a `<dialog>` while the dialog is open or closing, and nothing while it i
 
 With `height="fixed"` a centered dialog is the smaller of `--palta-measure-dialog-block` (640px) and the viewport less `--palta-space-8` on each side; a top or bottom sheet the smaller of the same token and the viewport less `--palta-space-12`. A short body leaves space below its content, above the footer.
 
+Paragraphs, headings, and list items in the content, the title and the description among them, wrap so that the last line does not hold one word alone where the browser has `text-wrap-style: pretty` or `balance`; put text set straight into the body in a `<p>`.
+
 Below `sheetBelow` the dialog is a bottom sheet with a grab bar, as with `side="bottom" handle`: it slides in from the bottom and a swipe down closes it, unless `swipe` is `false`. At or above that width it is the dialog as set. Crossing the width while it is open switches it at once, with no animation, and keeps focus and the scroll position of its body.
 
 The close button of `closeButton` is a ghost `Button` of size `sm` with the close icon, named by the `close` message. It renders after the children, so focus starts on the first field and the button is the last tab stop, and it closes the dialog as `Dialog.Close` does.
@@ -250,7 +252,7 @@ Put the dismiss action, such as `Cancel` in a `Dialog.Close`, first and the prim
 </Dialog.Footer>
 ```
 
-Items that do not fit on one row wrap whole onto the next, in the same order, the actions at the inline end inside their group and a `start` at the inline start, with `--palta-space-2` between rows; a button keeps its width and its label stays on one line. A note in `start` set in a `<p>` wraps so that its last line does not hold one word alone where the browser has `text-wrap: pretty` or `balance`.
+Items that do not fit on one row wrap whole onto the next, in the same order, the actions at the inline end inside their group and a `start` at the inline start, with `--palta-space-2` between rows; a button keeps its width and its label stays on one line.
 
 ## Dialog.Title
 
@@ -258,7 +260,7 @@ Renders an `<h2>` that names the dialog. Every dialog needs one: without a title
 
 ## Dialog.Description
 
-Renders a `<p>` that describes the dialog. Optional. Its text wraps so that the last line does not hold one word alone where the browser has `text-wrap: pretty` or `balance`.
+Renders a `<p>` that describes the dialog. Optional.
 
 ## Dialog.Close
 

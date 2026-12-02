@@ -19,8 +19,8 @@ export const messages: Message[] = [
 		id: 2,
 		text: 'Then draft a short note for the team about the storage move on Thursday: which volumes move, the hour they go read-only, and who to ask if something looks off.'
 	},
-	{ id: 3, text: 'List the hosts that still run the old kernel.' },
-	{ id: 4, text: 'Rename the staging group to preview.' }
+	{ id: 3, text: 'List the hosts that still run the old kernel version.' },
+	{ id: 4, text: 'Rename the staging group to preview in the inventory.' }
 ];
 
 export interface Section {

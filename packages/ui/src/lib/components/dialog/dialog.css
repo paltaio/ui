@@ -508,20 +508,20 @@
 	}
 
 	/*
-	 * Pretty, or balance where pretty is missing, so the text does not end on one word.
-	 * Browsers balance only a few lines; past that the text wraps line by line.
+	 * Pretty, or balance where pretty is missing, so the text does not end on one word: the title,
+	 * the description, a note in the footer and text in the body. Only text elements take it, so a
+	 * field placed in the dialog does not inherit it, and only the style longhand, so a nowrap on one
+	 * of them holds. Browsers balance only a few lines; past that the text wraps line by line.
 	 */
-	@supports (text-wrap: pretty) {
-		.palta-dialog-description,
-		.palta-dialog-footer-start p {
-			text-wrap: pretty;
+	@supports (text-wrap-style: pretty) {
+		.palta-dialog-content :is(p, h1, h2, h3, h4, h5, h6, li, dd, dt) {
+			text-wrap-style: pretty;
 		}
 	}
 
-	@supports (text-wrap: balance) and (not (text-wrap: pretty)) {
-		.palta-dialog-description,
-		.palta-dialog-footer-start p {
-			text-wrap: balance;
+	@supports (text-wrap-style: balance) and (not (text-wrap-style: pretty)) {
+		.palta-dialog-content :is(p, h1, h2, h3, h4, h5, h6, li, dd, dt) {
+			text-wrap-style: balance;
 		}
 	}
 

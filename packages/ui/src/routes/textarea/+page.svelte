@@ -136,6 +136,22 @@
 		background-color: var(--palta-color-state-hover);
 	}
 
+	/*
+	 * Pretty, or balance where pretty is missing, so the text does not end on one word.
+	 * Browsers balance only a few lines; past that the text wraps line by line.
+	 */
+	@supports (text-wrap-style: pretty) {
+		.notes li {
+			text-wrap-style: pretty;
+		}
+	}
+
+	@supports (text-wrap-style: balance) and (not (text-wrap-style: pretty)) {
+		.notes li {
+			text-wrap-style: balance;
+		}
+	}
+
 	form {
 		display: flex;
 		align-items: flex-end;

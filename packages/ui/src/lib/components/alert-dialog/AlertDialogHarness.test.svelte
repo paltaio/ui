@@ -15,7 +15,8 @@
 		escapeKeydownBehavior,
 		duration,
 		onCloseAutoFocus,
-		parts = false
+		parts = false,
+		keepLine = false
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
@@ -37,6 +38,8 @@
 		 * Action in a footer.
 		 */
 		parts?: boolean;
+		/** With `parts`, adds a paragraph to the body that a class keeps on one line. */
+		keepLine?: boolean;
 	} = $props();
 
 	function act(event: MouseEvent) {
@@ -71,7 +74,10 @@
 						>The snapshot and its 3 backups are removed.</AlertDialog.Description
 					>
 				</AlertDialog.Header>
-				<AlertDialog.Body>Hosts restored from it keep their data.</AlertDialog.Body>
+				<AlertDialog.Body>
+					Hosts restored from it keep their data.
+					{#if keepLine}<p class="keep-line">nightly-0612</p>{/if}
+				</AlertDialog.Body>
 				<AlertDialog.Footer>
 					<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
 					<AlertDialog.Action onclick={act}>Delete snapshot</AlertDialog.Action>
@@ -111,3 +117,12 @@
 </div>
 
 <p data-testid="state">{open ? 'Open' : 'Closed'}</p>
+
+<style>
+	/* In the components layer, so a text-wrap shorthand in the dialog's rule would override it. */
+	@layer palta.components {
+		:global(.keep-line) {
+			white-space: nowrap;
+		}
+	}
+</style>

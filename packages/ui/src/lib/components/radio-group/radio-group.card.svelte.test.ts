@@ -114,6 +114,20 @@ test('the radio sits at the start of its card on the first line of the label, an
 	expect(fontSize(description)).toBeLessThan(fontSize(label));
 });
 
+test("a card's label and description take text-wrap-style balance", async () => {
+	await render(RadioGroupCardHarness, { options: charts });
+	const card = cardOf('Bar');
+	const style = (part: string) => {
+		const node = card.querySelector(`[data-slot="radio-group-item-${part}"]`)!;
+		return getComputedStyle(node).getPropertyValue('text-wrap-style');
+	};
+
+	expect({ label: style('label'), description: style('description') }).toEqual({
+		label: 'balance',
+		description: 'balance'
+	});
+});
+
 test('a checked card radio is filled with the action color around an on-action dot, its card has the 60% action edge, and an unchecked card keeps the rest edge', async () => {
 	await render(RadioGroupCardHarness, { options: storage, value: 'ssd' });
 	await pointerOffCards();

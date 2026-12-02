@@ -8,6 +8,7 @@ A message in a column narrower than the test viewport, on the base surface, afte
 	import { iconEdit, iconEntry, iconRefresh } from '../../icons/index.js';
 	import Button from '../button/Button.svelte';
 	import CodeBlock from '../code-block/CodeBlock.svelte';
+	import Textarea from '../textarea/Textarea.svelte';
 	import * as Message from './index.js';
 	import type { MessageAlign, MessageReveal, MessageVariant } from './types.js';
 
@@ -43,7 +44,7 @@ A message in a column narrower than the test viewport, on the base surface, afte
 		author?: string | null;
 		time?: Date | number | null;
 		format?: Intl.DateTimeFormatOptions;
-		body?: 'word' | 'paragraph' | 'link' | 'code';
+		body?: 'word' | 'paragraph' | 'link' | 'code' | 'textarea';
 		actions?: boolean;
 		reveal?: MessageReveal;
 		/** Puts the actions row inside a `<div>` in the message. */
@@ -104,6 +105,8 @@ A message in a column narrower than the test viewport, on the base surface, afte
 			<Message.Body>
 				{#if body === 'word'}
 					<p>Thanks</p>
+				{:else if body === 'textarea'}
+					<Textarea aria-label="Edit message" value="Can you look at the failing build?" />
 				{:else if body === 'code'}
 					<CodeBlock
 						language="sh"
