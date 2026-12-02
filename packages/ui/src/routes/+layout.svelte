@@ -5,6 +5,9 @@
 	import { applyAppearance, modifiers, readAppearance } from '@paltaio/tokens/appearance';
 	import prepaint from '@paltaio/tokens/prepaint.js?raw';
 	import tokensSheet from '@paltaio/tokens/css/tokens.css?url';
+	import displayFont from '@paltaio/tokens/fonts/bricolage-grotesque/bricolage-grotesque-latin-opsz-normal.woff2?url';
+	import monoFont from '@paltaio/tokens/fonts/fragment-mono/fragment-mono-latin-400-normal.woff2?url';
+	import bodyFont from '@paltaio/tokens/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2?url';
 	import { Field, Sidebar, Toaster } from '#lib';
 	import { setAppearance } from './appearance.js';
 	import { components, guides, href, type GalleryPage } from './pages.js';
@@ -16,7 +19,25 @@
 	// The gallery runs under `vite dev` only, which serves the tokens dist directory as is: the
 	// font sheets are in `css/fonts/` next to `css/tokens.css`.
 	const fontsHref = `${tokensSheet.slice(0, tokensSheet.lastIndexOf('/'))}/fonts`;
-	const prepaintScript = `<script>${prepaint}paltaPrepaint(${JSON.stringify(storageKey)}, ${JSON.stringify(fontsHref)});<${'/'}script>`;
+	// The latin faces of the default font context, as its stylesheet declares them. Every page uses
+	// all three.
+	const latinRange =
+		'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+	const defaultFaces = [
+		{ family: 'Instrument Sans', url: bodyFont, weight: '400 700' },
+		{ family: 'Bricolage Grotesque', url: displayFont, weight: '200 800' },
+		{ family: 'Fragment Mono', url: monoFont, weight: '400' }
+	];
+	// Starts loading those faces when the default context applies; a failed load throws nothing.
+	const fontScript =
+		`if (document.documentElement.dataset.font === ${JSON.stringify(modifiers.font.default)}) ` +
+		`for (const { family, url, weight } of ${JSON.stringify(defaultFaces)}) {` +
+		`const face = new FontFace(family, 'url(' + new URL(url, location.href).href + ') format("woff2")', ` +
+		`{ weight, display: 'swap', unicodeRange: ${JSON.stringify(latinRange)} });` +
+		'document.fonts.add(face);' +
+		'face.load().catch(() => {});' +
+		'}';
+	const prepaintScript = `<script>${prepaint}paltaPrepaint(${JSON.stringify(storageKey)}, ${JSON.stringify(fontsHref)});${fontScript}<${'/'}script>`;
 	const labels: Record<string, string> = { font: 'Font pair' };
 
 	/** Whether the Appearance group in the panel is open, saved next to the appearance. */

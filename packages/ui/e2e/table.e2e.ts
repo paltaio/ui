@@ -4,6 +4,13 @@ import { example, open, pageFits } from './gallery.js';
 import { rect } from './geometry.js';
 import { hitAt } from './pointer.js';
 
+declare global {
+	interface Window {
+		/** The sum of the page's layout shifts so far, kept by the load tests. */
+		layoutShift?: number;
+	}
+}
+
 const hostsExample = (page: Page) => example(page, 'Sorting, selection, and row menus');
 const hosts = (page: Page) => hostsExample(page).getByRole('table', { name: 'Hosts' });
 
@@ -102,6 +109,44 @@ test.describe('layout', () => {
 		await expect.poll(() => viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
 		expect(await pageFits(page)).toBe(true);
 	});
+});
+
+test.describe('load', () => {
+	for (const width of [1280, 390]) {
+		// Tagged @motion: on a loaded machine the fonts can arrive after the first layout, so it
+		// runs in the pass that runs one test at a time.
+		test(
+			`the page does not shift once its fonts arrive, at ${width}px`,
+			{ tag: '@motion' },
+			async ({ browser, baseURL, page: loaded }) => {
+				const supported = await loaded.evaluate(() =>
+					PerformanceObserver.supportedEntryTypes.includes('layout-shift')
+				);
+				test.skip(!supported, 'the engine reports no layout shifts');
+				const context = await browser.newContext({ baseURL, viewport: { width, height: 900 } });
+				try {
+					const page = await context.newPage();
+					await page.addInitScript(() => {
+						window.layoutShift = 0;
+						new PerformanceObserver((list) => {
+							for (const entry of list.getEntries())
+								if ('value' in entry && typeof entry.value === 'number')
+									window.layoutShift = (window.layoutShift ?? 0) + entry.value;
+						}).observe({ type: 'layout-shift', buffered: true });
+					});
+					await page.goto('/table');
+					const total = await page.evaluate(async () => {
+						await document.fonts.ready;
+						for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+						return window.layoutShift;
+					});
+					expect(total).toBe(0);
+				} finally {
+					await context.close();
+				}
+			}
+		);
+	}
 });
 
 test.describe('touch', () => {
