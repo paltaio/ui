@@ -341,6 +341,8 @@ Renders a `<div>` over the end of the row; put a small ghost `Button` inside it,
 
 Renders a small ghost icon button named by the `toggleSidebar` message of `Config` ("Toggle sidebar"). It expands and collapses the panel, and below the breakpoint opens and closes the sheet. `props` holds `aria-expanded`, `aria-controls`, `aria-keyshortcuts`, `data-state` (`expanded` or `collapsed`), and an attachment that adds the click listener. The default icon mirrors under `dir="rtl"`; mirror one of your own with `:dir(rtl) { scale: -1 1 }`.
 
+On a coarse pointer it takes taps 44px each way without changing its size, as a small icon `Button` does: keep 8px between it and other targets.
+
 ## Sidebar.Inset
 
 Renders a `<div>` for the page beside the panel, after `Sidebar.Panel` in `Sidebar.Root`. It takes the width left, scrolls, and sits on `--palta-color-surface-canvas` with `--palta-shadow-canvas`, `--palta-gap-canvas` from the window edges. Put a `<main>` inside it. Below the breakpoint it fills the root, with no gap, radius, or shadow. Without an `id` of its own it gets one, which `Sidebar.SkipLink` points at. With its own `id`, the skip link points at it once the page hydrates; give the link that id as `target` so a page rendered on the server links to it too. In forced colors, outside the sheet layout, the inset has a 1px `CanvasText` border; its content and scrollbar sit inside it, so a sticky bar at the bottom of the inset does not cover it.

@@ -135,9 +135,11 @@
 		color: var(--palta-color-content-tertiary);
 	}
 
+	/* Decoration: the plain look's icon is wider than its box, and a flipped separator paints over its neighbors. */
 	.palta-breadcrumb-separator,
 	.palta-breadcrumb-more-separator {
 		color: var(--palta-color-content-disabled);
+		pointer-events: none;
 	}
 
 	/* The current item is always the last in the list, so its parent is the one before it. */

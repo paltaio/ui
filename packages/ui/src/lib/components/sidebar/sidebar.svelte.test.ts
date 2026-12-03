@@ -5,7 +5,7 @@ import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { slot } from '../shared.test.utils.js';
+import { allSides, hitsAround, slot } from '../shared.test.utils.js';
 import { near, settle } from '../style.test.utils.js';
 import SidebarHarness, { long, restore } from './SidebarHarness.test.svelte';
 import SidebarPageHeaderHarness from './SidebarPageHeaderHarness.test.svelte';
@@ -669,6 +669,21 @@ test('on a coarse pointer, rows take the row height of the density, collapsed to
 			expect(box(icon).left + box(icon).width / 2).toBe(center);
 		}
 	}
+});
+
+test('the trigger starts with an empty hit area, and with the 44px hit area of a coarse pointer takes the pointer 8px past each side', async () => {
+	await render(SidebarHarness);
+	const node = trigger().element() as HTMLElement;
+	const hit = node.firstElementChild;
+
+	expect(hit?.getAttribute('data-slot')).toBe('button-hit');
+	expect(hit?.textContent).toBe('');
+	// The inset scrolls and cuts the area at its edge; the margin moves the trigger far enough from
+	// that edge for the points 7px and 9px out.
+	node.style.margin = '16px';
+	node.style.setProperty('--palta-button-hit', '44px');
+	expect(hitsAround(node, 7), '7px out').toEqual(allSides(true));
+	expect(hitsAround(node, 9), '9px out').toEqual(allSides(false));
 });
 
 test("the header's first row centers on the first line of a page header at the top of the inset, expanded and collapsed", async () => {

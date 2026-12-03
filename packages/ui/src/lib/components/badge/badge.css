@@ -188,6 +188,37 @@
 		}
 	}
 
+	/*
+	 * On a coarse pointer a reason that is a button takes taps from 44px above its end edge, but not
+	 * past the top of the group, over the state's word: 12px above a two-line reason. The area
+	 * reaches nothing below the button, so it adds nothing to the button's scrollable overflow,
+	 * which tells whether the lines cut the reason.
+	 */
+	@media (pointer: coarse) {
+		.palta-status-badge-group > button.palta-status-badge-reason {
+			position: relative;
+		}
+
+		.palta-status-badge-group > button.palta-status-badge-reason::before {
+			position: absolute;
+			inset-block-start: min(
+				0px,
+				max(
+					calc(100% - 44px),
+					calc(-1 * (var(--palta-space-5) + var(--palta-focus-width) + var(--palta-focus-offset)))
+				)
+			);
+			inset-block-end: 0;
+			inset-inline: 0;
+			content: '';
+		}
+
+		/* A state with `href` is a link: the area takes the row gap above the reason, none of the link. */
+		.palta-status-badge-group:has(> a.palta-badge) > button.palta-status-badge-reason::before {
+			inset-block-start: calc(-1 * (var(--palta-focus-width) + var(--palta-focus-offset)));
+		}
+	}
+
 	.palta-status-badge-group > .palta-status-badge-action {
 		grid-area: 1 / 2;
 	}

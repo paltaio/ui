@@ -298,24 +298,11 @@
 		}
 	}
 
-	/* A finger gets 44px around the reason field, and 16px between buttons. */
+	/* A finger gets 16px between buttons. */
 	@media (pointer: coarse) {
 		.palta-tool-call-actions,
 		.palta-tool-call-reason {
 			gap: var(--palta-space-4);
-		}
-
-		/* The text paints above the box's hit area, so a tap in it places the caret there. */
-		.palta-tool-call-reason-field > .palta-input,
-		.palta-tool-call-reason-field > .palta-input > .palta-input-control {
-			position: relative;
-		}
-
-		.palta-tool-call-reason-field > .palta-input::before {
-			position: absolute;
-			inset-block: min(0px, calc((100% - 44px) / 2));
-			inset-inline: min(0px, calc((100% - 44px) / 2));
-			content: '';
 		}
 	}
 }

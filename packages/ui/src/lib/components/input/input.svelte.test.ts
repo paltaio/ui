@@ -3,7 +3,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { allSides, hitsAround } from '../shared.test.utils.js';
+import { allSides, hitsAround, middle } from '../shared.test.utils.js';
 import { iconSearch } from '../../icons/index.js';
 import {
 	computed,
@@ -432,6 +432,30 @@ test('with the 44px hit area of a coarse pointer a button at the end takes the p
 	expect(rect(copy).height).toBe(26);
 	expect(hitsAround(copy, -0.5)).toEqual(allSides(true));
 	expect(hitsAround(copy, 1)).toEqual(allSides(false));
+});
+
+test('on a coarse pointer, with --palta-input-hit-block: 0px the field and its end button take nothing above the box', async (context) => {
+	onTestFinished(async () => {
+		await commands.emulateTouch(false);
+	});
+	if (!(await commands.emulateTouch(true)))
+		context.skip('the engine cannot emulate a touch screen');
+	await render(InputHarness);
+	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+	const show = page.getByRole('button', { name: 'Show password' }).element();
+	const field = box(page.getByLabelText('Password', { exact: true }).element());
+	field.scrollIntoView({ block: 'center' });
+	field.style.setProperty('--palta-input-hit-block', '0px');
+	const b = rect(field);
+	const y = b.top - 2;
+
+	expect(
+		field.contains(document.elementFromPoint(b.left + b.width / 2, y)),
+		"at the field's middle"
+	).toBe(false);
+	expect(field.contains(document.elementFromPoint(middle(show).x, y)), 'over the button').toBe(
+		false
+	);
 });
 
 test('a CopyButton in end has no axe violations, contrast included, in every theme', async () => {

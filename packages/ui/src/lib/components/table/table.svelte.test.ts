@@ -2,7 +2,14 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { frame, frames, hoverStart, openContextMenu, targetEdge } from '../shared.test.utils.js';
+import {
+	frame,
+	frames,
+	hitsAround,
+	hoverStart,
+	openContextMenu,
+	targetEdge
+} from '../shared.test.utils.js';
 import {
 	adjust,
 	computed,
@@ -505,6 +512,18 @@ test('a link in a body cell takes the pointer 24px tall around its middle', asyn
 	expect(box.height).toBeLessThan(24);
 	expect(link.contains(document.elementFromPoint(x, box.top - reach + 0.5))).toBe(true);
 	expect(link.contains(document.elementFromPoint(x, box.top - reach - 1.5))).toBe(false);
+});
+
+test('a HoverCard trigger alone in a cell takes the pointer 24px tall around its middle, and one after a link in its cell keeps its box', async () => {
+	await render(TableLinksHarness);
+	const alone = page.getByRole('button', { name: 'weekly', exact: true }).element();
+	const after = page.getByRole('button', { name: 'pinned', exact: true }).element();
+	const box = rect(alone);
+	const reach = (24 - box.height) / 2;
+
+	expect(box.height).toBeLessThan(24);
+	expect(hitsAround(alone, reach - 0.5).top, 'alone in its cell').toBe(true);
+	expect(hitsAround(after, 1).top, 'after a link').toBe(false);
 });
 
 test('a Button link in a cell gets no hit area from the cell rule', async () => {

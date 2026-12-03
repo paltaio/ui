@@ -375,11 +375,40 @@
 		}
 	}
 
-	/* iOS zooms into a focused field whose text is smaller than 16px. */
+	/*
+	 * On a coarse pointer the text is 16px, so iOS does not zoom into a focused field, and the field
+	 * takes taps over a band 44px tall, centered on the box, without changing its height. The text
+	 * field paints over the band, so a tap on the text places the caret there; end Buttons take the
+	 * band over their own width, and `end` paints over it, so a link or plain button there keeps its
+	 * taps. --palta-input-hit-block narrows the band, 0px for the box.
+	 */
 	@media (pointer: coarse) {
 		.palta-input[data-size],
 		.palta-select {
 			font-size: 16px;
+		}
+
+		.palta-input[data-size]:not(.palta-chip-field, .palta-time-field) {
+			position: relative;
+		}
+
+		.palta-input[data-size]:not(.palta-chip-field, .palta-time-field)::before {
+			position: absolute;
+			inset-block: min(-1px, calc((100% - var(--palta-input-hit-block, 44px)) / 2));
+			inset-inline: -1px;
+			content: '';
+		}
+
+		.palta-input[data-size] > .palta-input-control {
+			position: relative;
+		}
+
+		.palta-input[data-size]:not(.palta-chip-field, .palta-time-field) > .palta-input-end {
+			position: relative;
+		}
+
+		.palta-input-end > .palta-button {
+			--palta-button-hit-block: var(--palta-input-hit-block, 44px);
 		}
 	}
 }

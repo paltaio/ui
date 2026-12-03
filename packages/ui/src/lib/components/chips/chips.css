@@ -169,6 +169,17 @@
 		font-size: calc(var(--palta-chip-height) - 4 * var(--palta-chip-remove-inset));
 	}
 
+	/* The remove button takes the pointer 24px each way: its inset in the chip and half the gap. */
+	.palta-chip-remove {
+		position: relative;
+	}
+
+	.palta-chip-remove::before {
+		position: absolute;
+		inset: calc(-1 * (var(--palta-chip-remove-inset) + var(--palta-space-1) / 2));
+		content: '';
+	}
+
 	@media (hover: hover) {
 		.palta-chip-remove:enabled:hover {
 			background-color: var(--palta-color-state-hover);

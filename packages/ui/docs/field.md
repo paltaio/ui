@@ -191,7 +191,7 @@ Field shows the error you pass; when to check is up to the form. One pattern:
 
 The label sits above the control, with the description and the error under it. A checkbox or a switch sits before its label, lined up with its first line, with the description and the error under the label. A radio group sits under its label, like an `Input`.
 
-A checkbox or a switch takes clicks and taps 24px tall on every pointer, centered on the first line, from the field's start edge to its label, and the label takes the rest: the target is one row as wide as the field. A small checkbox's area is 24px wide and reaches 2px into its label. The control's area reaches 3px above and below the line, so keep Fields at least 4px apart.
+A checkbox or a switch takes clicks and taps 24px tall on every pointer, centered on the first line, from the field's start edge to its label, and the label takes the rest: the target is one row as wide as the field. A small checkbox's area is 24px wide and reaches 2px into its label. The control's area reaches 3px above and below the line, so keep Fields at least 4px apart. On a coarse pointer an `Input`, a `Combobox` without `multiple` or a `Select` takes taps 8px past an `sm` box and 6px past an `md` one, so keep the next target that far below a field without a description.
 
 A description or an error uses `text-wrap: pretty`, or `text-wrap: balance` where `pretty` is missing, so a short note does not end on one word. Browsers balance only a few lines, ten at most in Firefox, so a longer note there wraps line by line, as it does in a browser with neither.
 

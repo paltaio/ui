@@ -241,6 +241,12 @@
 							<span class="name">Image cleanup</span>
 							<StatusBadge state="done">Done</StatusBadge>
 						</li>
+						<li>
+							<span class="name">Nightly build</span>
+							<StatusBadge state="failed" href="#job-nightly-build" reason={reasons.timeout}
+								>Failed</StatusBadge
+							>
+						</li>
 					</ul>
 				</Card.Section>
 			</Card.Root>

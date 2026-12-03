@@ -7,6 +7,8 @@ export const reasons = {
 	paused: 'Paused by an admin for storage maintenance.',
 	failed:
 		'The install step exited with status 1: 3 packages could not be resolved against the registry mirror, which answered 503 to every request for 10 minutes before the step timed out.',
+	timeout:
+		'The test step exited with status 2: 14 tests timed out waiting for the database container, which took more than 5 minutes to accept connections.',
 	cancelled: 'Cancelled by its owner.',
 	maintenance: 'Paused by an admin during storage maintenance. Resumes when it ends.'
 };

@@ -2,7 +2,8 @@
 A table of hosts in a box `width` wide, with a role on each cell for the stacked layout: a
 checkbox, the name as the title, the status as the state, region, size and pool as facts, uptime
 and created as lines, an id with no role, a Restart button and a row menu in the actions cell, and
-a details button in the last cell. Rows are `row-01`, `row-02`, ... by test id.
+a details button in the last cell. Rows are `row-01`, `row-02`, ... by test id. With `titleLink`
+each name is a link.
 -->
 <script lang="ts" module>
 	const longName =
@@ -24,6 +25,7 @@ a details button in the last cell. Rows are `row-01`, `row-02`, ... by test id.
 		longTitle = false,
 		longFacts = false,
 		enter = false,
+		titleLink = false,
 		panel,
 		quick
 	}: {
@@ -44,6 +46,8 @@ a details button in the last cell. Rows are `row-01`, `row-02`, ... by test id.
 		longFacts?: boolean;
 		/** Sets `enter` on each body row as it is created. */
 		enter?: boolean;
+		/** Renders each name as a link to its host. */
+		titleLink?: boolean;
 		/** Sets `--palta-duration-panel` around the table. */
 		panel?: string;
 		/** Sets `--palta-duration-quick` around the table. */
@@ -130,7 +134,9 @@ a details button in the last cell. Rows are `row-01`, `row-02`, ... by test id.
 							onCheckedChange={(on) => (on ? picked.add(host.name) : picked.delete(host.name))}
 						/>
 					</Table.Cell>
-					<Table.Cell stack="title">{host.name}</Table.Cell>
+					<Table.Cell stack="title">
+						{#if titleLink}<a href={`#${host.row}`}>{host.name}</a>{:else}{host.name}{/if}
+					</Table.Cell>
 					<Table.Cell stack="state">
 						<StatusBadge status="success">Running</StatusBadge>
 					</Table.Cell>

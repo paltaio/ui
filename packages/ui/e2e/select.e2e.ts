@@ -8,6 +8,7 @@ import { box, center, rect, within } from './geometry.js';
 import { expectTurnaround, press } from './motion.js';
 import { expectPressThrough } from './overlay.js';
 import { brightnessAlong } from './paint.js';
+import { hitAt } from './pointer.js';
 import { pixels } from './tokens.js';
 
 const trigger = (page: Page, section: string, name: string) =>
@@ -208,6 +209,32 @@ test.describe('Tab after a pointer press', () => {
 			}
 		}
 		expect(faults).toEqual([]);
+	});
+});
+
+test.describe('hit area', () => {
+	test('with the 44px hit area of a coarse pointer, a click 4px above the trigger opens its list, and after two such clicks Shift+Tab moves focus as from the closed trigger', async ({
+		page
+	}) => {
+		const select = trigger(page, 'Form', 'Region');
+		const listbox = list(page, 'Region');
+		await select.focus();
+		await page.keyboard.press('Shift+Tab');
+		const expected = await focusedElement(page);
+
+		await open(page, '/select');
+		await select.evaluate((el) => el.style.setProperty('--palta-button-hit', '44px'));
+		await select.scrollIntoViewIfNeeded();
+		const b = await rect(select);
+		const p = { x: b.x + b.width / 2, y: b.y - 4 };
+		for (let round = 0; round < 2; round++) {
+			await page.mouse.click(p.x, p.y);
+			await expect(listbox).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(listbox).toBeHidden();
+		}
+		await page.keyboard.press('Shift+Tab');
+		expect(await focusedElement(page)).toBe(expected);
 	});
 });
 
@@ -484,6 +511,21 @@ test.describe('touch', () => {
 			await expect(example(page, 'Basic').getByRole('status')).toHaveText(
 				'Hosts run in eu-central.'
 			);
+		}
+	);
+
+	test(
+		'a tap 5px below a trigger, at its middle, opens its list',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const select = trigger(page, 'Form', 'Region');
+			await select.scrollIntoViewIfNeeded();
+			const b = await rect(select);
+			const p = { x: b.x + b.width / 2, y: b.y + b.height + 5 };
+
+			expect(await hitAt(select, p)).toBe(true);
+			await page.touchscreen.tap(p.x, p.y);
+			await expect(list(page, 'Region')).toBeVisible();
 		}
 	);
 

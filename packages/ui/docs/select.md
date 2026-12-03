@@ -245,3 +245,4 @@ In forced colors a soft trigger has the `CanvasText` edge of a `Button`, a hover
 - Items: `data-slot="select-item"`, `data-value`, `data-state="checked"` or `"unchecked"`, `data-highlighted`, and `data-disabled`. The highlighted item is on `--palta-color-state-selected`. The text, detail, and check inside have `data-slot="select-item-text"`, `"select-item-detail"`, and `"select-item-indicator"`.
 - Group, label, and separator: `data-slot="select-group"`, `"select-label"`, and `"select-separator"`.
 - On a coarse pointer, items are as tall as `--palta-row-h`.
+- On a coarse pointer the trigger takes taps 44px tall without changing its size, through its `::after`. `--palta-button-hit-inline` and `--palta-button-hit-block` narrow the area as they do a Button's.

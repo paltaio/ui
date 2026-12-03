@@ -112,7 +112,7 @@ In a right-to-left `Config` the arrow keys swap. Arrow keys with Alt, Ctrl or Me
 
 ## Pointer
 
-A press on the box outside the field and the remove buttons puts the caret in the field. A press on a remove button keeps focus and the typed text where they are, and the click removes the chip and moves focus to the field. While a mouse or pen is over the chips, a removed chip keeps its space and nothing else moves, so a second click in the same place removes nothing; the chips close up once the pointer leaves them. While disabled, no key or press changes the value.
+A remove button takes clicks and taps 24px each way, on every pointer, without changing its size: 2px past its chip, half the space to the next one. A press on the box outside the field and the remove buttons puts the caret in the field. A press on a remove button keeps focus and the typed text where they are, and the click removes the chip and moves focus to the field. While a mouse or pen is over the chips, a removed chip keeps its space and nothing else moves, so a second click in the same place removes nothing; the chips close up once the pointer leaves them. While disabled, no key or press changes the value.
 
 ## Motion
 

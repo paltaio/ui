@@ -147,6 +147,7 @@ and renders no form input.
 			data-icon-only=""
 			disabled={combobox.disabled}
 		>
+			<span class="palta-button-hit" data-slot="button-hit" aria-hidden="true"></span>
 			<Icon icon={iconDown} />
 		</button>
 	</span>

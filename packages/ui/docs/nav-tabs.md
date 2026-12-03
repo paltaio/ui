@@ -82,6 +82,7 @@ Renders a `<nav>`, which gets the attributes it does not name. With no items it 
 - Every link is a stop in the tab order, in item order, and Enter follows the focused link. The row has no keys of its own: the arrow keys, Home and End do what the browser does.
 - When the links do not fit, the row wraps onto more lines. A label wider than the row is cut with an ellipsis on one line.
 - Links are 32px tall, and as tall as `--palta-row-h` on a coarse pointer, 40px at the default density.
+- On a coarse pointer keep the first targets under the links at least 8px below them: Buttons and fields take taps up to 8px past their box.
 - The current link draws a 2px line along its bottom edge.
 - A 1px rule runs under the row across its full width. When the current link is on the row's last line, its line covers the rule.
 - On a pointer that can hover, the link under it turns to the primary text color.

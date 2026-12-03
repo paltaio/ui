@@ -160,6 +160,36 @@ test('a hidden separator follows every item but the last, and mirrors with the o
 	);
 });
 
+test('a separator takes no point of the crumbs beside it, left to right and right to left', async () => {
+	const { rerender } = await render(BreadcrumbHarness, { items: links(4) });
+	/** Whether the point 1px inside the given side of each link crumb, at its middle, is that crumb. */
+	const inside = (side: 'left' | 'right') =>
+		parts('breadcrumb-link').map((crumb) => {
+			const box = rect(crumb);
+			const x = side === 'left' ? box.left + 1 : box.right - 1;
+			return crumb.contains(document.elementFromPoint(x, box.top + box.height / 2));
+		});
+	expect(parts('breadcrumb-link')).toHaveLength(3);
+
+	expect(inside('right'), 'left to right, 1px inside the end of each crumb').toEqual([
+		true,
+		true,
+		true
+	]);
+
+	await rerender({ dir: 'rtl' });
+	await expect.poll(() => getComputedStyle(parts('breadcrumb-separator')[0]).scale).toBe('-1 1');
+	expect(inside('left'), 'right to left, 1px inside the end of each crumb').toEqual([
+		true,
+		true,
+		true
+	]);
+	expect(
+		inside('right').slice(1),
+		'right to left, 1px inside the start of each crumb after a separator'
+	).toEqual([true, true]);
+});
+
 for (const [variant, glyph] of [
 	['plain', iconSlash],
 	['well', iconChevron]

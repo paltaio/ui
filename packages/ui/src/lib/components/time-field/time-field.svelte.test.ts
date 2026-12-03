@@ -1,6 +1,6 @@
 import { tick } from 'svelte';
-import { expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { press as pointerPress, start } from '../shared.test.utils.js';
 import { forcedColors, line, outline, resolve } from '../style.test.utils.js';
@@ -521,4 +521,22 @@ test('a disabled field has no tab stops, takes no focus from a click and ignores
 	await tick();
 	expect(shown()).toEqual(['06', '00', 'PM']);
 	expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test('on a coarse pointer the field takes no tap above its box', async (context) => {
+	onTestFinished(async () => {
+		await commands.emulateTouch(false);
+	});
+	if (!(await commands.emulateTouch(true)))
+		context.skip('the engine cannot emulate a touch screen');
+	await render(TimeFieldHarness);
+	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+	const field = box();
+	field.scrollIntoView({ block: 'center' });
+	const top = field.getBoundingClientRect().top;
+	const minute = segment('minute').getBoundingClientRect();
+	const x = minute.left + minute.width / 2;
+
+	expect(field.contains(document.elementFromPoint(x, top + 1)), '1px inside the top').toBe(true);
+	expect(field.contains(document.elementFromPoint(x, top - 4)), '4px above').toBe(false);
 });

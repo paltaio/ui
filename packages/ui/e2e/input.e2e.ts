@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { waitForAnimations } from './animation.js';
 import { selection } from './controls.js';
 import { blur, example, open } from './gallery.js';
-import { box } from './geometry.js';
+import { box, center, rect } from './geometry.js';
 import { hitAt } from './pointer.js';
 
 /** The box around an `<input>`, which draws the edge and the focus ring. */
@@ -144,6 +144,42 @@ test.describe('touch', () => {
 			expect(await hitAt(token(page), p)).toBe(true);
 			await page.touchscreen.tap(p.x, p.y);
 			await expect(token(page)).toBeFocused();
+		}
+	);
+
+	test(
+		'a tap 7px above a small field or 5px above a medium one focuses it, and the field takes nothing 9px or 7px above',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			for (const [index, reach, out] of [
+				[0, 7, 9],
+				[1, 5, 7]
+			] as const) {
+				const input = filters(page).nth(index);
+				await input.scrollIntoViewIfNeeded();
+				const b = await rect(frame(input));
+				const x = b.x + b.width / 2;
+
+				expect(await hitAt(frame(input), { x, y: b.y - out }), `${out}px above`).toBe(false);
+				expect(await hitAt(frame(input), { x, y: b.y - reach }), `${reach}px above`).toBe(true);
+				await page.touchscreen.tap(x, b.y - reach);
+				await expect(input).toBeFocused();
+			}
+		}
+	);
+
+	test(
+		'a tap 4px above the field, over the reveal button, shows the password',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const show = page.getByRole('button', { name: 'Show password' });
+			await show.scrollIntoViewIfNeeded();
+			const field = await rect(frame(password(page)));
+			const p = { x: center(await rect(show)).x, y: field.y - 4 };
+
+			expect(await hitAt(show, p)).toBe(true);
+			await page.touchscreen.tap(p.x, p.y);
+			await expect(password(page)).toHaveAttribute('type', 'text');
 		}
 	);
 });

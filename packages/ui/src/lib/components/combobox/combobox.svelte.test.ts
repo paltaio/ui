@@ -736,6 +736,22 @@ test('on a coarse pointer the options are as tall as the density rows, and the f
 	expect(getComputedStyle(input()).fontSize).toBe('16px');
 });
 
+test('the chevron starts with an empty hit area, and with the band of a coarse pointer takes the point above the field', async () => {
+	await render(ComboboxHarness);
+	const single = toggle() as HTMLElement;
+	const hit = single.firstElementChild;
+	expect(hit?.getAttribute('data-slot')).toBe('button-hit');
+	expect(hit?.textContent).toBe('');
+	single.style.setProperty('--palta-button-hit', '44px');
+	single.style.setProperty('--palta-button-hit-block', '44px');
+	const anchor = single.closest('[data-slot="combobox"]')!.getBoundingClientRect();
+	const chevron = single.getBoundingClientRect();
+	expect(
+		single.contains(document.elementFromPoint(chevron.left + chevron.width / 2, anchor.top - 2)),
+		"2px above the field, at the chevron's middle"
+	).toBe(true);
+});
+
 test('a part outside Combobox.Root says where it belongs', async () => {
 	onTestFinished(() => {
 		vi.restoreAllMocks();

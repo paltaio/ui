@@ -5,6 +5,7 @@
 	let {
 		variant,
 		reason,
+		href,
 		id,
 		retry = false,
 		actionLabels,
@@ -15,6 +16,8 @@
 	}: {
 		variant?: 'soft' | 'outline' | 'ghost';
 		reason?: string;
+		/** Makes the state a link. */
+		href?: string;
 		id?: string;
 		/** Puts a Retry button in the action. */
 		retry?: boolean;
@@ -58,6 +61,7 @@
 		state="failed"
 		{variant}
 		{reason}
+		{href}
 		{id}
 		action={actionLabels ? labeledAction : retry ? retryAction : undefined}
 		><span data-testid="word">Failed</span></StatusBadge

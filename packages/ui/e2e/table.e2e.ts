@@ -174,4 +174,22 @@ test.describe('touch', () => {
 			await expect(page).toHaveURL(href);
 		}
 	);
+
+	test(
+		'a tap 3px above a sort button, in the header row, sorts its column',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const head = hosts(page).getByRole('columnheader', { name: 'Region', exact: true });
+			const sort = head.getByRole('button');
+			await sort.scrollIntoViewIfNeeded();
+			const before = await head.getAttribute('aria-sort');
+			expect(before).not.toBeNull();
+			const b = await rect(sort);
+			const p = { x: b.x + b.width / 2, y: b.y - 3 };
+
+			expect(await hitAt(sort, p)).toBe(true);
+			await page.touchscreen.tap(p.x, p.y);
+			await expect(head).not.toHaveAttribute('aria-sort', before!);
+		}
+	);
 });

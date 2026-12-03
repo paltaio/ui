@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { example, open } from './gallery.js';
 import { boxesIn, center, line, rect, sameBox, visibleBox } from './geometry.js';
-import { mouseThrough } from './pointer.js';
+import { hitAt, mouseThrough } from './pointer.js';
 
 const failedReason =
 	'The install step exited with status 1: 3 packages could not be resolved against the registry mirror, which answered 503 to every request for 10 minutes before the step timed out.';
@@ -43,6 +43,28 @@ test(
 		await expect(shown).toHaveCount(0);
 		const [after] = await boxesIn(row, jobs(page));
 		expect(sameBox(after, before, 0.5), 'the row after the card closes').toBe(true);
+	}
+);
+
+test(
+	"touch: a tap 11px above a cut reason, over the state's word, opens its card, and the reason takes nothing 1px under it",
+	{ tag: '@touch' },
+	async ({ page }) => {
+		const trigger = example(page, 'Reasons on a card').getByRole('button', {
+			name: failedReason,
+			exact: true
+		});
+		const state = trigger.locator('xpath=preceding-sibling::*[1]');
+		await trigger.scrollIntoViewIfNeeded();
+		const r = await rect(trigger);
+		const s = await rect(state);
+		const x = (r.x + s.x + s.width) / 2;
+		const p = { x, y: r.y - 11 };
+
+		expect(await hitAt(trigger, { x, y: r.y + r.height + 1 }), '1px under').toBe(false);
+		expect(await hitAt(trigger, p), '11px above').toBe(true);
+		await page.touchscreen.tap(p.x, p.y);
+		await expect(card(page, 'Failed')).toBeVisible();
 	}
 );
 

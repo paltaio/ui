@@ -2,7 +2,7 @@ import { afterEach, expect, onTestFinished, test } from 'vitest';
 import { commands, page, utils } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { frame, hoverStart } from '../shared.test.utils.js';
+import { frame, hitsAround, hoverStart } from '../shared.test.utils.js';
 import { computed, contentBox, near, rect, resolve } from '../style.test.utils.js';
 import TableFlatHarness from './TableFlatHarness.test.svelte';
 import TableFullHarness from './TableFullHarness.test.svelte';
@@ -179,6 +179,78 @@ test('below 600px of frame a row is an item: checkbox, title, actions and detail
 	const height = contentBox(long).height;
 	expect(height, 'two lines at most').toBeLessThanOrEqual(2 * lineHeight(long) + 1);
 	expect(height, 'more than one line').toBeGreaterThan(1.5 * lineHeight(long));
+});
+
+test('stacked, the lone checkbox of an item takes the pointer 4px past its box, which its cell does not cut', async () => {
+	await render(TableStackHarness);
+	const box = page.getByRole('checkbox', { name: 'Select host-01', exact: true }).element();
+	const around = hitsAround(box, 3);
+
+	expect([around.top, around.left], '3px above and before').toEqual([true, true]);
+	const out = hitsAround(box, 5);
+	expect([out.top, out.left], '5px above and before').toEqual([false, false]);
+});
+
+test('stacked, the details button of an item takes its whole hit area, which its cell does not cut', async () => {
+	await render(TableStackHarness);
+	const button = page.getByRole('button', { name: 'Details of host-01', exact: true }).element();
+	(button as HTMLElement).style.setProperty('--palta-button-hit', '44px');
+
+	expect(hitsAround(button, 7.5).top, '7.5px above').toBe(true);
+});
+
+test('stacked, a link in the title takes the pointer up to 8px above the first line of the title, which still stops at two lines', async () => {
+	const { rerender } = await render(TableStackHarness, { titleLink: true });
+	const link = page.getByRole('link', { name: 'host-01', exact: true }).element() as HTMLElement;
+	link.style.setProperty('--palta-table-link-hit', '44px');
+	const cell = row('row-01').cells[1];
+	const edge = rect(cell).top + Number.parseFloat(getComputedStyle(cell).paddingBlockStart);
+	const box = rect(link);
+
+	expect(
+		link.contains(document.elementFromPoint(box.left + box.width / 2, edge - 7.5)),
+		'7.5px above the content edge of the title'
+	).toBe(true);
+
+	await rerender({ titleLink: false, longTitle: true });
+	const long = row('row-01').cells[1];
+	near(rect(long).height, 8 + 2 * lineHeight(long), 'two lines with 8px of room above', 0.5);
+});
+
+test('stacked, on a coarse pointer an action button takes the pointer 2px under its box, short of the next line', async (context) => {
+	onTestFinished(async () => {
+		await commands.emulateTouch(false);
+	});
+	if (!(await commands.emulateTouch(true)))
+		context.skip('the engine cannot emulate a touch screen');
+	await render(TableStackHarness);
+	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+	const button = page.getByRole('button', { name: 'Actions for host-01', exact: true }).element();
+	button.scrollIntoView({ block: 'center' });
+
+	expect(hitsAround(button, 1).bottom, '1px under').toBe(true);
+	expect(hitsAround(button, 3).bottom, '3px under').toBe(false);
+});
+
+test("stacked, on a coarse pointer an item's checkbox takes the pointer from the item's top edge to 2px under its cell", async (context) => {
+	onTestFinished(async () => {
+		await commands.emulateTouch(false);
+	});
+	if (!(await commands.emulateTouch(true)))
+		context.skip('the engine cannot emulate a touch screen');
+	await render(TableStackHarness);
+	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+	const checkbox = page.getByRole('checkbox', { name: 'Select host-01', exact: true }).element();
+	checkbox.scrollIntoView({ block: 'center' });
+	const box = rect(checkbox);
+	const x = box.left + box.width / 2;
+	const top = rect(row('row-01')).top;
+	const bottom = rect(checkbox.closest('td')!).bottom;
+	const hits = (y: number) => checkbox.contains(document.elementFromPoint(x, y));
+
+	expect(hits(top + 1), "1px under the item's top").toBe(true);
+	expect(hits(bottom + 1), '1px under the cell').toBe(true);
+	expect(hits(bottom + 3), '3px under the cell').toBe(false);
 });
 
 test('stacked, a cell with no role stays in the accessibility tree with no visible box', async () => {

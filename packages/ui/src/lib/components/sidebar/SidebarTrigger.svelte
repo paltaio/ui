@@ -73,6 +73,7 @@ itself: spread the snippet's `props` onto a button of your own.
 		data-size="sm"
 		data-icon-only=""
 	>
+		<span class="palta-button-hit" data-slot="button-hit" aria-hidden="true"></span>
 		<Icon icon={iconDock} />
 	</button>
 {/if}

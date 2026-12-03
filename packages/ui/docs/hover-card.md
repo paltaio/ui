@@ -192,6 +192,8 @@ The card fades in and grows a little out of the trigger's side as it opens, and 
 
 A pinned card stays open when the pointer leaves. So does a card with focus inside it, or with keyboard focus on its trigger. Opening a card closes any other open card, except the one it is nested in.
 
+The trigger takes the pointer on its text, as a link in a sentence does. As the only element in a `Table.Cell` or `Table.Head` it takes clicks 24px each way, and 44px on a coarse pointer, cut by the cell. For a trigger on its own, use a small icon `Button` (`child`), which takes a Button's area.
+
 ## Keyboard and focus
 
 | Key or action                           | Result                                                                                   |

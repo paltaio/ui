@@ -5,7 +5,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { defaultMessages } from '../../config/messages.js';
 import { formatCount } from '../../format/count.js';
-import { frame, named, parkMouse } from '../shared.test.utils.js';
+import { frame, hitsAround, named, parkMouse } from '../shared.test.utils.js';
 import { forcedColors, line, lines, near, resolve } from '../style.test.utils.js';
 import {
 	closeButton,
@@ -305,6 +305,33 @@ test('prefers-reduced-motion makes a set duration 0', async () => {
 	await tab('Event log').click();
 	await expectUnder('Event log');
 	expect(transitions()).toEqual([]);
+});
+
+test('a small segmented or glide tab in a row takes the pointer over the track padding above and below it, and nothing past its inline end', async () => {
+	for (const variant of ['segmented', 'glide'] as const) {
+		const screen = await render(TabsHarness, { variant, size: 'sm' });
+		const triggers = page.getByRole('tab').elements();
+		expect(triggers.length, variant).toBeGreaterThan(1);
+		for (const node of triggers) {
+			const what = `${variant} ${node.textContent?.trim()}`;
+			const box = rect(node);
+			const strips = hitsAround(node, 2);
+			expect([strips.top, strips.bottom], `${what}, 2px above and below`).toEqual([true, true]);
+			expect(hitsAround(node, 4).top, `${what}, 4px above`).toBe(false);
+			expect(
+				node.contains(document.elementFromPoint(box.right + 1, box.top - 2)),
+				`${what}, 1px past its end, 2px above`
+			).toBe(false);
+		}
+		await screen.unmount();
+	}
+});
+
+test('in a vertical segmented list a tab takes no pointer above its box', async () => {
+	await render(TabsHarness, { variant: 'segmented', orientation: 'vertical' });
+	const second = page.getByRole('tab').elements()[1];
+
+	expect(hitsAround(second, 1).top).toBe(false);
 });
 
 test('a Button from the child snippet is a tab', async () => {

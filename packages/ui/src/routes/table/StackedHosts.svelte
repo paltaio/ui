@@ -145,7 +145,7 @@ status, region and size under it, uptime and created on lines of their own, the 
 
 	.actions {
 		display: inline-flex;
-		gap: var(--palta-space-1);
+		gap: var(--palta-space-2);
 	}
 
 	h3 {

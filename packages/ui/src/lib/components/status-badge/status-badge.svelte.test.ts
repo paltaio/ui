@@ -479,3 +479,41 @@ test('the reason follows the width of the action beside it in a column of one si
 	await page.getByRole('button', { name: 'Retry from the install step', exact: true }).click();
 	await expect.poll(form, { message: 'beside the short label again' }).toBe('SPAN');
 });
+
+test('on a coarse pointer, over a state that is a link, a cut reason leaves the whole link to it', async (context) => {
+	onTestFinished(async () => {
+		await commands.emulateTouch(false);
+	});
+	if (!(await commands.emulateTouch(true)))
+		context.skip('the engine cannot emulate a touch screen');
+	await render(StatusBadgeHarness, { reason: longReason, href: '#job-build' });
+	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+	await expect.element(reasonButton(longReason)).toBeInTheDocument();
+	const link = box().querySelector('a')!;
+	const reason = reasonButton(longReason).element();
+	link.scrollIntoView({ block: 'center' });
+	const l = rect(link);
+	const r = rect(reason);
+
+	expect(
+		link.contains(document.elementFromPoint((r.left + l.right) / 2, l.bottom - 1)),
+		"1px inside the link's bottom edge"
+	).toBe(true);
+});
+
+test('on a coarse pointer a reason that fits stays plain text, and one cut in a narrower box turns plain again when the width comes back', async (context) => {
+	onTestFinished(async () => {
+		await commands.emulateTouch(false);
+	});
+	if (!(await commands.emulateTouch(true)))
+		context.skip('the engine cannot emulate a touch screen');
+	await render(StatusBadgeHarness, { reason: maintenance, width: '320px' });
+	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+	await frames(3);
+	expect(form(), 'at rest').toBe('SPAN');
+
+	resize('200px');
+	await expect.poll(form, { message: 'in a 200px box' }).toBe('BUTTON');
+	resize('320px');
+	await expect.poll(form, { message: 'with the width back' }).toBe('SPAN');
+});

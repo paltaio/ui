@@ -3,7 +3,15 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
 import { expectNoAxe } from '../axe.test.utils.js';
-import { focus, frames, messageNode, pasteText, slot } from '../shared.test.utils.js';
+import {
+	allSides,
+	focus,
+	frames,
+	hitsAround,
+	messageNode,
+	pasteText,
+	slot
+} from '../shared.test.utils.js';
 import { contentBox, forcedColors, rect, transitions } from '../style.test.utils.js';
 import TagInputHarness from './TagInputHarness.test.svelte';
 import TagInputLayoutHarness from './TagInputLayoutHarness.test.svelte';
@@ -245,6 +253,15 @@ test('the fill and color of a remove button transition as the pointer comes over
 	await expect
 		.poll(() => transitions(remove('backend').element()).map((t) => t.transitionProperty))
 		.toEqual(expect.arrayContaining(['background-color', 'color']));
+});
+
+test('a remove button takes the pointer 4px past each side: 24px each way, without changing its size', async () => {
+	await render(TagInputHarness, { value: ['frontend', 'api'] });
+	const button = remove('frontend').element();
+
+	expect(rect(button).height).toBe(16);
+	expect(hitsAround(button, 3), '3px out').toEqual(allSides(true));
+	expect(hitsAround(button, 5), '5px out').toEqual(allSides(false));
 });
 
 test('Enter or Space on a remove button removes its chip and focuses the field', async () => {

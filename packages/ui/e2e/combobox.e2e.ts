@@ -2,8 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stretchDurations, waitForAnimations } from './animation.js';
 import { highlighted } from './controls.js';
 import { example, open } from './gallery.js';
-import { box, within } from './geometry.js';
+import { box, rect, within } from './geometry.js';
 import { expectTurnaround, press } from './motion.js';
+import { hitAt } from './pointer.js';
 import { pixels } from './tokens.js';
 
 const field = (page: Page, section: string, name: string) =>
@@ -252,6 +253,22 @@ test.describe('touch', () => {
 			await expect(listbox).toBeHidden();
 			await expect(input).toHaveValue('Brazil');
 			await expect(said(page, 'Basic')).toHaveText('Invoices go to Brazil.');
+		}
+	);
+
+	test(
+		'a tap 5px below the field, at its middle, focuses it and opens the list',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const input = country(page);
+			await input.scrollIntoViewIfNeeded();
+			const b = await rect(frame(input));
+			const p = { x: b.x + b.width / 2, y: b.y + b.height + 5 };
+
+			expect(await hitAt(frame(input), p)).toBe(true);
+			await page.touchscreen.tap(p.x, p.y);
+			await expect(input).toBeFocused();
+			await expect(list(page, 'Country')).toBeVisible();
 		}
 	);
 

@@ -231,6 +231,43 @@
 		border-radius: calc(var(--palta-radius-md) - var(--palta-control-inset));
 	}
 
+	/*
+	 * Segmented and glide tabs in a horizontal list also take the pointer over the track's padding
+	 * above and below them: two strips outside the box, so the count, the close mark and its area
+	 * keep their points inside it.
+	 */
+	.palta-tabs-list:is(
+			[data-variant='segmented'],
+			[data-variant='glide']
+		)[data-orientation='horizontal']
+		.palta-tabs-trigger::before,
+	.palta-tabs-list:is(
+			[data-variant='segmented'],
+			[data-variant='glide']
+		)[data-orientation='horizontal']
+		.palta-tabs-trigger::after {
+		position: absolute;
+		inset-inline: 0;
+		block-size: var(--palta-control-inset);
+		content: '';
+	}
+
+	.palta-tabs-list:is(
+			[data-variant='segmented'],
+			[data-variant='glide']
+		)[data-orientation='horizontal']
+		.palta-tabs-trigger::before {
+		inset-block-start: calc(-1 * var(--palta-control-inset));
+	}
+
+	.palta-tabs-list:is(
+			[data-variant='segmented'],
+			[data-variant='glide']
+		)[data-orientation='horizontal']
+		.palta-tabs-trigger::after {
+		inset-block-end: calc(-1 * var(--palta-control-inset));
+	}
+
 	.palta-tabs-list[data-orientation='vertical'] .palta-tabs-trigger {
 		justify-content: flex-start;
 		text-align: start;
@@ -379,7 +416,8 @@
 
 	/*
 	 * On a coarse pointer, line tabs, the glide track and the end Buttons are as tall as the
-	 * density's rows, and the end Buttons take taps on their box only.
+	 * density's rows, the end Buttons take taps on their box only, and a field there takes taps
+	 * over the row's height.
 	 */
 	@media (pointer: coarse) {
 		.palta-tabs-list[data-variant='line'][data-size] .palta-tabs-trigger {
@@ -399,6 +437,10 @@
 
 		.palta-tabs-end .palta-button[data-icon-only][data-size] {
 			inline-size: var(--palta-row-h);
+		}
+
+		.palta-tabs-end {
+			--palta-input-hit-block: var(--palta-row-h);
 		}
 	}
 

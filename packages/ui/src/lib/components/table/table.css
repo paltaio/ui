@@ -810,6 +810,7 @@
 	}
 
 	.palta-table-sort {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--palta-space-1);
@@ -827,6 +828,15 @@
 		vertical-align: middle;
 		cursor: pointer;
 		transition: color var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	@media (pointer: coarse) {
+		.palta-table-sort::before {
+			position: absolute;
+			inset-block: min(0px, calc((100% - 44px) / 2));
+			inset-inline: 0;
+			content: '';
+		}
 	}
 
 	/* At the end edge the indicator goes first, so the label lines up with the numbers below. */
@@ -1125,13 +1135,105 @@
 			order: 1;
 		}
 
+		/*
+		 * A cell that holds only a control is sized to it and holds no text to cut, so it does not
+		 * clip its area.
+		 */
+		.palta-table[data-stack]
+			> .palta-table-body
+			> .palta-table-row
+			> .palta-table-cell:where(
+				[data-actions],
+				:has(
+					> :is(input.palta-checkbox, .palta-table-expand):only-child,
+					> .palta-table-cell-content > :is(input.palta-checkbox, .palta-table-expand):only-child
+				)
+			) {
+			overflow: visible;
+		}
+
+		@media (pointer: coarse) {
+			/* Buttons on the first line reach half the row gap above and below, so never the next line. */
+			.palta-table[data-stack]
+				> .palta-table-body
+				> .palta-table-row
+				> .palta-table-cell:where(
+					[data-actions],
+					:has(
+						> .palta-table-expand:only-child,
+						> .palta-table-cell-content > .palta-table-expand:only-child
+					)
+				)
+				.palta-button {
+				--palta-button-hit-block: calc(100% + var(--palta-table-item-gap));
+			}
+
+			/*
+			 * The lone checkbox's cell is as tall as the first line and centers the box, and the box's area
+			 * is placed against the cell: from the row's top edge to half the row gap under the line, and
+			 * across the row's padding and the gap to the title.
+			 */
+			.palta-table[data-stack]
+				> .palta-table-body
+				> .palta-table-row
+				> .palta-table-cell:has(
+					> input.palta-checkbox:only-child,
+					> .palta-table-cell-content > input.palta-checkbox:only-child
+				) {
+				position: relative;
+				display: flex;
+				align-self: stretch;
+				align-items: center;
+			}
+
+			.palta-table[data-stack]
+				> .palta-table-body
+				> .palta-table-row
+				> .palta-table-cell
+				> input.palta-checkbox:only-child,
+			.palta-table[data-stack]
+				> .palta-table-body
+				> .palta-table-row
+				> .palta-table-cell
+				> .palta-table-cell-content
+				> input.palta-checkbox:only-child {
+				position: static;
+			}
+
+			.palta-table[data-stack]
+				> .palta-table-body
+				> .palta-table-row
+				> .palta-table-cell
+				> input.palta-checkbox:only-child::before,
+			.palta-table[data-stack]
+				> .palta-table-body
+				> .palta-table-row
+				> .palta-table-cell
+				> .palta-table-cell-content
+				> input.palta-checkbox:only-child::before {
+				inset-block: calc(-1 * var(--palta-space-2)) calc(-1 * var(--palta-table-item-gap) / 2);
+				inset-inline: calc(-1 * var(--palta-space-3));
+			}
+
+			/* The header line's select-all reaches 8px to each side, up to the next head's sort button. */
+			.palta-table[data-stack]
+				> .palta-table-header
+				> .palta-table-row
+				> .palta-table-head
+				> input.palta-checkbox::before {
+				inset-inline: calc(-1 * var(--palta-space-2));
+			}
+		}
+
 		.palta-table[data-stack]
 			> .palta-table-body
 			> .palta-table-row
 			> .palta-table-cell[data-stack='title'] {
 			flex: 1 1 0;
 			order: 2;
-			max-block-size: 2lh;
+			max-block-size: calc(2lh + var(--palta-space-2));
+			margin-block-start: calc(-1 * var(--palta-space-2));
+			padding-block-start: var(--palta-space-2);
 			overflow-wrap: break-word;
 			white-space: normal;
 		}
@@ -1641,19 +1743,28 @@
 }
 
 @layer palta.components {
-	/* A link in a cell takes clicks 24px each way, 44px on a coarse pointer; the cell cuts the area. */
-	.palta-table-cell a[href]:not([data-slot]) {
+	/*
+	 * A link in a cell, or a HoverCard trigger alone in a cell or head, takes clicks 24px each way,
+	 * 44px on a coarse pointer; the cell cuts the area.
+	 */
+	.palta-table-cell a[href]:not([data-slot]),
+	:is(.palta-table-head, .palta-table-cell, .palta-table-cell-content)
+		> .palta-hover-card-trigger:only-child {
 		position: relative;
 	}
 
-	.palta-table-cell a[href]:not([data-slot])::before {
+	.palta-table-cell a[href]:not([data-slot])::before,
+	:is(.palta-table-head, .palta-table-cell, .palta-table-cell-content)
+		> .palta-hover-card-trigger:only-child::before {
 		position: absolute;
 		inset: min(0px, calc((100% - var(--palta-table-link-hit, 24px)) / 2));
 		content: '';
 	}
 
 	@media (pointer: coarse) {
-		.palta-table-cell a[href]:not([data-slot]) {
+		.palta-table-cell a[href]:not([data-slot]),
+		:is(.palta-table-head, .palta-table-cell, .palta-table-cell-content)
+			> .palta-hover-card-trigger:only-child {
 			--palta-table-link-hit: 44px;
 		}
 	}

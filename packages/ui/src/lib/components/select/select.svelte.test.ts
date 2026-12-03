@@ -4,7 +4,16 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, server, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { composingKeydown } from '../../keys/composition.test.utils.js';
-import { at, focus, frame, parkMouse, press, start, tab } from '../shared.test.utils.js';
+import {
+	at,
+	focus,
+	frame,
+	hitsAround,
+	parkMouse,
+	press,
+	start,
+	tab
+} from '../shared.test.utils.js';
 import {
 	fieldRing,
 	forcedColors,
@@ -782,6 +791,39 @@ test('on a coarse pointer the options are as tall as the density rows', async (c
 	await userEvent.keyboard('{Enter}');
 	const row = parseFloat(getComputedStyle(container).getPropertyValue('--palta-row-h'));
 	expect(box(option('Amsterdam')).height).toBe(row);
+});
+
+test('with the 44px hit area of a coarse pointer the trigger takes the pointer 44px tall over its own width, md and sm', async () => {
+	const { rerender } = await render(SelectHarness);
+	for (const [size, hit, miss] of [
+		['md', 5, 7],
+		['sm', 7, 9]
+	] as const) {
+		await rerender({ size });
+		const node = trigger().element() as HTMLElement;
+		node.style.setProperty('--palta-button-hit', '44px');
+
+		expect(box(trigger()).height).toBe(size === 'md' ? 32 : 28);
+		expect(hitsAround(node, hit), `${size}, ${hit}px out`).toMatchObject({
+			top: true,
+			bottom: true
+		});
+		expect(hitsAround(node, miss), `${size}, ${miss}px out`).toMatchObject({
+			top: false,
+			bottom: false
+		});
+		expect(hitsAround(node, 1), `${size}, 1px past the inline ends`).toMatchObject({
+			right: false,
+			left: false
+		});
+	}
+});
+
+test('under a fine pointer a small trigger takes the pointer on its box only', async () => {
+	await render(SelectHarness, { size: 'sm' });
+	const node = trigger().element();
+
+	expect(hitsAround(node, 1).top, '1px above').toBe(false);
 });
 
 test('in a dialog the list renders inside it, and Escape closes only the list', async () => {
