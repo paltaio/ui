@@ -11,7 +11,7 @@ The labelled section behind `ToolCall.Input` and `ToolCall.Output`. Given `code`
 	import { formatCount } from '../../format/count.js';
 	import Button from '../button/Button.svelte';
 	import CodeBlock from '../code-block/CodeBlock.svelte';
-	import { splitLines } from './lines.js';
+	import { splitLines } from '../code-block/lines.js';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'role' | 'children'> {
 		part: 'input' | 'output';

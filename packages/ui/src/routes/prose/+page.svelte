@@ -2,6 +2,7 @@
 	import { Card, CodeBlock, CopyButton, Prose } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import CollapseExamples from './CollapseExamples.svelte';
 	import DocumentExamples from './DocumentExamples.svelte';
 
 	const log = [
@@ -164,6 +165,8 @@
 			<CodeBlock code={release} />
 		</div>
 	</Example>
+
+	<CollapseExamples />
 
 	<Example title="CopyButton next to values">
 		<div class="column">

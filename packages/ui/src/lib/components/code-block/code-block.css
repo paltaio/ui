@@ -43,6 +43,31 @@
 		border-radius: var(--palta-radius-sm);
 	}
 
+	.palta-code-block-header > .palta-code-block-toggle {
+		flex: none;
+		margin-inline-start: auto;
+	}
+
+	.palta-code-block-toggle ~ .palta-code-block-copy {
+		margin-inline-start: 0;
+	}
+
+	/* Both labels share one cell and only the current one shows, so a press resizes nothing. */
+	.palta-code-block-toggle > .palta-button-label {
+		display: inline-grid;
+	}
+
+	.palta-code-block-toggle-text {
+		grid-area: 1 / 1;
+		justify-self: center;
+		visibility: hidden;
+	}
+
+	.palta-code-block:not([data-expanded]) .palta-code-block-toggle-text[data-for='collapsed'],
+	.palta-code-block[data-expanded] .palta-code-block-toggle-text[data-for='expanded'] {
+		visibility: visible;
+	}
+
 	.palta-code-block-pre {
 		margin: 0;
 		padding: var(--palta-space-3) var(--palta-space-4);
@@ -60,18 +85,32 @@
 			transparent;
 	}
 
+	/*
+	 * The wrapper of the pre while `collapse` is on, whether or not the code is long enough to
+	 * collapse. The pre takes its corners.
+	 */
+	.palta-code-block-body {
+		min-inline-size: 0;
+		border-radius: inherit;
+	}
+
 	/* Below the header, the top corners are square. */
-	.palta-code-block[data-language] > .palta-code-block-header + .palta-code-block-pre {
+	:is(.palta-code-block[data-language], .palta-code-block[data-collapsible])
+		> .palta-code-block-header
+		+ :is(.palta-code-block-pre, .palta-code-block-body) {
 		border-start-start-radius: 0;
 		border-start-end-radius: 0;
 	}
 
-	/* Without a language, the copy button sits beside the first line instead of above it. */
-	.palta-code-block:not([data-language]) {
+	/*
+	 * Without a language, the copy button sits beside the first line instead of above it. A block
+	 * that collapses keeps its header above the code, with or without a language.
+	 */
+	.palta-code-block:not([data-language], [data-collapsible]) {
 		flex-direction: row;
 	}
 
-	.palta-code-block:not([data-language]) > .palta-code-block-header {
+	.palta-code-block:not([data-language], [data-collapsible]) > .palta-code-block-header {
 		order: 1;
 		align-items: flex-start;
 		min-block-size: 0;
@@ -80,15 +119,70 @@
 		border-block-end: 0;
 	}
 
-	.palta-code-block:not([data-language]) > .palta-code-block-pre {
+	.palta-code-block:not([data-language], [data-collapsible])
+		> :is(.palta-code-block-pre, .palta-code-block-body) {
 		flex: 1;
 		min-inline-size: 0;
 	}
 
 	/*
-	 * On a coarse pointer a header with a copy button is 44px tall with a language and 44px wide
-	 * without one, with the button 8px from its end, so the button's 44px area stays off the code
-	 * and inside the block's end edge.
+	 * Collapsed, the body shows the pre's top padding, the given lines and the fade below them. Its
+	 * one row grows from 0fr to 1fr, and the pre's negative end margin takes back the body's end
+	 * padding, so the body is the shown height plus the row: its height follows the transition from
+	 * the first frame, and expanded it is the pre's height. The line height is the token the pre
+	 * uses; a 1lh here would read the body's own line height.
+	 */
+	.palta-code-block[data-collapsible] > .palta-code-block-body {
+		--palta-code-block-fade: var(--palta-fade);
+		--palta-code-block-shown: calc(
+			var(--palta-space-3) + var(--palta-code-block-lines) * var(--palta-leading-mono) +
+				var(--palta-code-block-fade)
+		);
+
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: 0fr;
+		padding-block-end: var(--palta-code-block-shown);
+		overflow: hidden;
+		mask-image: linear-gradient(
+			to bottom,
+			#000 calc(100% - var(--palta-code-block-fade)),
+			transparent
+		);
+		mask-size: 100% calc(100% + var(--palta-code-block-fade));
+		mask-repeat: no-repeat;
+		mask-position: 0 calc(-1 * var(--palta-code-block-fade));
+		transition-property: grid-template-rows, mask-position;
+		transition-duration: var(--palta-duration-panel);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	/* The mask is the box plus the fade, so at 0 0 the fade lies below the box. */
+	.palta-code-block[data-expanded] > .palta-code-block-body {
+		grid-template-rows: 1fr;
+		mask-position: 0 0;
+	}
+
+	/* At the code's own height: a stretched pre would take the row's height and scroll. */
+	.palta-code-block[data-collapsible] > .palta-code-block-body > .palta-code-block-pre {
+		align-self: start;
+		margin-block-end: calc(-1 * var(--palta-code-block-shown));
+	}
+
+	/*
+	 * Collapsed code does not scroll sideways, so browsers that put scroll containers in the tab
+	 * order skip it.
+	 */
+	.palta-code-block[data-collapsible]:not([data-expanded])
+		> .palta-code-block-body
+		> .palta-code-block-pre {
+		overflow: hidden;
+	}
+
+	/*
+	 * On a coarse pointer, in a block that does not collapse, a header with a copy button is 44px
+	 * tall with a language and 44px wide without one, with the button 8px from its end, so the
+	 * button's 44px area stays off the code and inside the block's end edge.
 	 */
 	@media (pointer: coarse) {
 		.palta-code-block[data-language] > .palta-code-block-header:has(> .palta-code-block-copy) {
@@ -96,9 +190,23 @@
 			padding-inline-end: calc((44px - var(--palta-control-sm)) / 2);
 		}
 
-		.palta-code-block:not([data-language])
+		.palta-code-block:not([data-language], [data-collapsible])
 			> .palta-code-block-header:has(> .palta-code-block-copy) {
 			padding-inline: calc((44px - var(--palta-control-sm)) / 2);
+		}
+
+		/* The buttons sit 8px from the header's top and bottom, and the last one 8px from its end. */
+		.palta-code-block[data-collapsible] > .palta-code-block-header {
+			min-block-size: 44px;
+			padding-inline-end: calc((44px - var(--palta-control-sm)) / 2);
+		}
+
+		/*
+		 * The copy button's area takes points up to a pixel before its edge, so it starts 1px past
+		 * the end of the toggle, and the toggle's last pixel stays the toggle's.
+		 */
+		.palta-code-block-header > .palta-code-block-toggle ~ .palta-code-block-copy {
+			margin-inline-start: 1px;
 		}
 	}
 
@@ -107,11 +215,20 @@
 		outline-offset: var(--palta-focus-offset-inside);
 	}
 
-	/* Forced colors drop the shadow edge, so the block draws an outline. */
+	/*
+	 * Forced colors drop the shadow edge, so the block draws an outline. Collapsed code ends at the
+	 * end of a line, with no fade.
+	 */
 	@media (forced-colors: active) {
 		.palta-code-block:not([data-framed]) {
 			outline: 1px solid CanvasText;
 			outline-offset: -1px;
+		}
+
+		.palta-code-block[data-collapsible] > .palta-code-block-body {
+			--palta-code-block-fade: 0px;
+
+			mask-image: none;
 		}
 	}
 
