@@ -368,6 +368,17 @@
 			color: GrayText;
 		}
 
+		/*
+		 * The placeholder is GrayText, enabled or disabled; Firefox would draw it in the field's text
+		 * color at partial alpha. The disabled selector repeats the one of the disabled placeholder
+		 * rule above, so it wins by order.
+		 */
+		.palta-input-control::placeholder,
+		.palta-editable-text-input::placeholder,
+		.palta-input:has(> .palta-input-control:disabled) .palta-input-control::placeholder {
+			color: GrayText;
+		}
+
 		/* An end Button has a face of its own, so its ring stays CanvasText in a selected row. */
 		.palta-input-end > .palta-button {
 			--palta-color-focus: CanvasText;

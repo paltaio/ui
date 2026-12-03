@@ -566,3 +566,22 @@ test('in forced colors the chips of a disabled field have GrayText text and edge
 			.toBe(system('GrayText'));
 	}
 });
+
+test('in forced colors the placeholder is GrayText, also when disabled, and hidden while a chip is in the box', async (context) => {
+	const system = await forcedColors(context);
+	const { rerender, unmount } = await render(TagInputHarness);
+	const placeholder = () => getComputedStyle(control(), '::placeholder');
+
+	await expect.element(field()).toHaveAttribute('placeholder', 'Add a label');
+	expect.soft(placeholder().color, 'enabled').toBe(system('GrayText'));
+	await rerender({ disabled: true });
+	expect.soft(placeholder().color, 'disabled').toBe(system('GrayText'));
+	await unmount();
+
+	// The field has no placeholder while it holds a tag, and Chromium computes no ::placeholder
+	// style without one. The placeholder comes back while the last chip leaves, with the chip still
+	// in the box; the attribute set here gives that state. A fresh render skips the fade.
+	await render(TagInputHarness, { value: ['frontend'] });
+	control().setAttribute('placeholder', 'Add a label');
+	expect.soft(placeholder().opacity, 'with a tag').toBe('0');
+});

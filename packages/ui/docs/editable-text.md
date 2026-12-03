@@ -201,7 +201,7 @@ Keys that confirm or cancel an input method composition are left to the input me
 - The box is as wide as its text when its width comes from its content, in both states.
 - One line of text ends in an ellipsis when it is longer than the width; multiline text past `maxRows` ends in one on its last line.
 - With `editOn`, a pointer that can hover gives the box the hover fill and the text a text cursor, and the text's focus ring goes around the box. `disabled` turns `editOn` off: the text leaves the tab order and has no hover fill. A field open when `disabled` turns on stays open, disabled, until the app closes it.
-- In forced colors, with `editOn`, a hovered text has a `Highlight` line inside its box.
+- In forced colors, with `editOn`, a hovered text has a `Highlight` line inside its box. While editing, the field's placeholder is `GrayText`.
 
 ## Accessibility
 

@@ -445,12 +445,15 @@
 			--palta-color-focus: HighlightText;
 		}
 
-		/* Controls in a plain row's end slot get the system colors back, as in actions. */
+		/*
+		 * Controls in a plain row's end slot get the system colors back, as in actions; a plain button
+		 * stays with the row's text.
+		 */
 		.palta-list-row[data-selected][data-kind='plain']
 			.palta-list-row-end
 			:is(
 				a:where(.palta-button),
-				button:where(:not(.palta-toggle[aria-pressed='true'])),
+				button:where(:not(.palta-toggle[aria-pressed='true'], .palta-plain-button)),
 				input:where(:not(.palta-checkbox:is(:checked, :indeterminate), .palta-radio:checked)),
 				select,
 				textarea,
@@ -481,6 +484,14 @@
 		.palta-list-row[data-selected][data-kind='plain']
 			.palta-list-row-end
 			a[href]:not(.palta-button) {
+			color: HighlightText !important;
+		}
+
+		/* A plain button reads as the row's text; important, so its own color and an app's do not show. */
+		.palta-list-row[data-selected]
+			:is(.palta-list-row-actions, .palta-list-row-end)
+			.palta-plain-button {
+			forced-color-adjust: none;
 			color: HighlightText !important;
 		}
 

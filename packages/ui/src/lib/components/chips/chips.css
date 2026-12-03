@@ -307,6 +307,17 @@
 			outline-color: GrayText;
 			color: GrayText;
 		}
+
+		/*
+		 * The placeholder is GrayText; the fade after the last chip runs on opacity, since forced colors
+		 * drop the alpha of a mixed color in Chromium.
+		 */
+		.palta-chip-field > .palta-input-control::placeholder,
+		.palta-input.palta-chip-field:has(> .palta-input-control:disabled)
+			> .palta-input-control::placeholder {
+			color: GrayText;
+			opacity: var(--palta-chip-placeholder, 100%);
+		}
 	}
 
 	/* Forced colors drop the hover fill, so hover takes the system highlight. */

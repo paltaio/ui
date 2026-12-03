@@ -639,3 +639,13 @@ test('in forced colors a disabled Input and a disabled native select have GrayTe
 	expect.soft(getComputedStyle(input).color, 'Input').toBe(system('GrayText'));
 	expect.soft(getComputedStyle(select).color, 'select').toBe(system('GrayText'));
 });
+
+test('in forced colors the placeholder is GrayText, also when disabled', async (context) => {
+	const system = await forcedColors(context);
+	const { rerender } = await render(Input, { 'aria-label': 'Host', placeholder: 'web-01' });
+	const placeholder = () => getComputedStyle(field('Host').element(), '::placeholder').color;
+
+	expect(placeholder(), 'enabled').toBe(system('GrayText'));
+	await rerender({ disabled: true });
+	expect(placeholder(), 'disabled').toBe(system('GrayText'));
+});

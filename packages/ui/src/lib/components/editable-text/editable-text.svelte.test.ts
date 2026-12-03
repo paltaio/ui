@@ -518,3 +518,12 @@ test('in forced colors, with editOn, a hovered text has a 1px Highlight line ins
 	expect(root().matches(':hover')).toBe(true);
 	expect(lines(root())).toContainEqual(line(system('Highlight')));
 });
+
+test("in forced colors the field's placeholder is GrayText", async (context) => {
+	const system = await forcedColors(context);
+	await render(Harness, { value: '', placeholder: 'Add a name' });
+
+	await userEvent.click(trigger());
+	await expect.element(field()).toHaveAttribute('placeholder', 'Add a name');
+	expect(getComputedStyle(field().element(), '::placeholder').color).toBe(system('GrayText'));
+});

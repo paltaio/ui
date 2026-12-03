@@ -76,4 +76,13 @@
 			text-decoration-color: var(--palta-color-accent);
 		}
 	}
+
+	/* Forced colors: the underline is the text color in every state; the style marks the state. */
+	@media (forced-colors: active) {
+		.palta-hover-card-trigger[data-underline],
+		.palta-hover-card-trigger[data-underline][data-state='open'],
+		.palta-hover-card-trigger[data-underline]:hover {
+			text-decoration-color: currentColor;
+		}
+	}
 }

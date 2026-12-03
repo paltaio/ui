@@ -1532,13 +1532,16 @@
 			background-color: Highlight;
 		}
 
-		/* A checked Checkbox or radio and a pressed Toggle keep their own forced-colors looks. */
+		/*
+		 * A checked Checkbox or radio and a pressed Toggle keep their own forced-colors looks; a plain
+		 * button reads as the row's text.
+		 */
 		.palta-table
 			> .palta-table-body
 			> .palta-table-row[aria-selected='true']
 			:is(
 				a.palta-button,
-				button:where(:not(.palta-toggle[aria-pressed='true'])),
+				button:where(:not(.palta-toggle[aria-pressed='true'], .palta-plain-button)),
 				input:where(:not(.palta-checkbox:is(:checked, :indeterminate), .palta-radio:checked)),
 				select,
 				textarea,
@@ -1555,8 +1558,8 @@
 			> *
 			:not(
 				input,
-				button,
-				button *,
+				button:not(.palta-plain-button),
+				button:not(.palta-plain-button) *,
 				a.palta-button,
 				a.palta-button *,
 				select,
@@ -1624,7 +1627,11 @@
 			background-color: HighlightText;
 		}
 
-		.palta-table > .palta-table-body > .palta-table-row[aria-selected='true'] :focus-visible {
+		/* An end Button sits on its field's face; input.css gives its ring CanvasText. */
+		.palta-table
+			> .palta-table-body
+			> .palta-table-row[aria-selected='true']
+			:focus-visible:not(.palta-input-end > .palta-button) {
 			outline-color: HighlightText !important;
 		}
 

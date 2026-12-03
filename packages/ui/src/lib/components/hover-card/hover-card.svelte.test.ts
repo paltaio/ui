@@ -14,7 +14,7 @@ import {
 	tab,
 	wait
 } from '../shared.test.utils.js';
-import { resolve, settle, wrapsPretty } from '../style.test.utils.js';
+import { forcedColors, resolve, settle, wrapsPretty } from '../style.test.utils.js';
 import HoverCardHarness from './HoverCardHarness.test.svelte';
 import HoverCardTrigger from './HoverCardTrigger.svelte';
 import {
@@ -457,6 +457,39 @@ test('the default trigger has the plain reset, a help cursor and a dotted underl
 	await rerender({ underline: false });
 	expect(getComputedStyle(node).textDecorationLine).toBe('none');
 	await expect.element(quota()).not.toHaveAttribute('data-underline');
+});
+
+test('in forced colors the underline of a trigger is its text color at rest, hovered and open', async (context) => {
+	await forcedColors(context);
+	if (!matchMedia('(hover: hover)').matches) context.skip('the pointer cannot hover');
+	await render(HoverCardHarness);
+	// As in a selected row: nothing forces the underline, and the text color is not the accent.
+	const stage = (page.getByTestId('stage').element() as HTMLElement).style;
+	stage.setProperty('forced-color-adjust', 'none');
+	stage.setProperty('color', 'rgb(0 160 0)');
+	const node = quota().element();
+	const expectText = async (what: string) => {
+		await settle(node);
+		const style = getComputedStyle(node);
+		expect.soft(style.textDecorationColor, what).toBe(style.color);
+	};
+
+	await expectText('at rest');
+	// The open delay never ends under faked timers, so the trigger is hovered and the card closed.
+	fakeTimers();
+	await quota().hover();
+	expect(node.matches(':hover')).toBe(true);
+	expect(state(quota())).toBe('closed');
+	await expectText('hovered');
+	await away();
+	vi.useRealTimers();
+
+	// A press pins the card open, so it stays open with the pointer away.
+	await quota().click();
+	await expectOpen(quota());
+	await away();
+	expect(node.matches(':hover')).toBe(false);
+	await expectText('open');
 });
 
 test('the context error names HoverCard.Root', async () => {

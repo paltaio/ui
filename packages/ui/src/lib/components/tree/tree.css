@@ -140,13 +140,16 @@
 			color: HighlightText;
 		}
 
-		/* A checked Checkbox or radio and a pressed Toggle keep their own forced-colors looks. */
+		/*
+		 * A checked Checkbox or radio and a pressed Toggle keep their own forced-colors looks; a plain
+		 * button reads as the row's text.
+		 */
 		.palta-tree-item[aria-selected='true']
 			> .palta-tree-row
 			.palta-tree-content
 			:is(
 				a:where(.palta-button),
-				button:where(:not(.palta-toggle[aria-pressed='true'])),
+				button:where(:not(.palta-toggle[aria-pressed='true'], .palta-plain-button)),
 				input:where(:not(.palta-checkbox:is(:checked, :indeterminate), .palta-radio:checked)),
 				select,
 				textarea,
@@ -180,6 +183,14 @@
 			> .palta-tree-row
 			.palta-tree-content
 			a[href]:not(.palta-button) {
+			color: HighlightText !important;
+		}
+
+		/* A plain button reads as the row's text; important, so its own color and an app's do not show. */
+		.palta-tree-item[aria-selected='true']
+			> .palta-tree-row
+			.palta-tree-content
+			.palta-plain-button {
 			color: HighlightText !important;
 		}
 

@@ -884,3 +884,13 @@ test('in forced colors a text link in an app color in a selected row takes Highl
 	expect.soft(buttonStyle.backgroundColor, 'link Button face').toBe(system('ButtonFace'));
 	expect.soft(buttonStyle.color, 'link Button text').toBe(system('ButtonText'));
 });
+
+test('in forced colors a HoverCard term in an app color in a selected row is HighlightText with no backplate', async (context) => {
+	const system = await forcedColors(context);
+	await render(TreeSelectedHarness);
+
+	const term = control('button', 'retention window');
+	// Under auto, Chromium paints a Canvas backplate behind the text, on the row's Highlight.
+	expect.soft(adjust(term), 'forced-color-adjust').toBe('none');
+	expect.soft(getComputedStyle(term).color, 'text').toBe(system('HighlightText'));
+});

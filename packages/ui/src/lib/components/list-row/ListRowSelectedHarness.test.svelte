@@ -3,9 +3,9 @@ Two selected rows. A plain row whose `end` holds a StatusBadge, a ghost Button, 
 disabled Button, a disabled pressed Toggle, a checked and an unchecked Checkbox, an Input, a native
 Select, an invalid native Select, a select without the field box, a Textarea, a disabled Input,
 Textarea and native Select, an Input with a Button in its end, a ButtonGroup, a ToggleGroup with its
-last item pressed, a segmented RadioGroup with nothing checked, and a text link in a color of its
-own. A link row with a Badge in `end`, and a ghost Button, a link Button and a disabled Button in
-`actions`.
+last item pressed, a segmented RadioGroup with nothing checked, a text link in a color of its own
+and a HoverCard term in a color of its own. A link row with a Badge in `end`, and a ghost Button, a
+link Button, a disabled Button and a HoverCard term in a color of its own in `actions`.
 -->
 <script lang="ts">
 	import { iconClose, iconMore } from '../../icons/index.js';
@@ -13,6 +13,7 @@ own. A link row with a Badge in `end`, and a ghost Button, a link Button and a d
 	import Button from '../button/Button.svelte';
 	import ButtonGroup from '../button-group/ButtonGroup.svelte';
 	import Checkbox from '../checkbox/Checkbox.svelte';
+	import * as HoverCard from '../hover-card/index.js';
 	import Input from '../input/Input.svelte';
 	import * as RadioGroup from '../radio-group/index.js';
 	import StatusBadge from '../status-badge/StatusBadge.svelte';
@@ -65,6 +66,10 @@ own. A link row with a Badge in `end`, and a ghost Button, a link Button and a d
 			<RadioGroup.Item value="folder">Folder</RadioGroup.Item>
 		</RadioGroup.Root>
 		<a class="app-link" href="#backup-details">Details</a>
+		<HoverCard.Root>
+			<HoverCard.Trigger class="app-term">retention window</HoverCard.Trigger>
+			<HoverCard.Content aria-label="Retention window">Days a backup is kept.</HoverCard.Content>
+		</HoverCard.Root>
 	</span>
 {/snippet}
 
@@ -76,6 +81,10 @@ own. A link row with a Badge in `end`, and a ghost Button, a link Button and a d
 	<Button size="sm" variant="ghost" icon={iconMore} aria-label="Actions for deploy" />
 	<Button size="sm" variant="soft" href="#deploy-log">Log</Button>
 	<Button size="sm" variant="ghost" disabled>Archive</Button>
+	<HoverCard.Root>
+		<HoverCard.Trigger class="app-term">deploy window</HoverCard.Trigger>
+		<HoverCard.Content aria-label="Deploy window">Hours a deploy may start.</HoverCard.Content>
+	</HoverCard.Root>
 {/snippet}
 
 <div
@@ -97,6 +106,11 @@ own. A link row with a Badge in `end`, and a ghost Button, a link Button and a d
 <style>
 	/* An app's own link color, outside the library's cascade layers. */
 	.app-link {
+		color: rgb(0 160 0);
+	}
+
+	/* An app's own term color, outside the library's cascade layers; the trigger is a component. */
+	:global(.app-term) {
 		color: rgb(0 160 0);
 	}
 </style>

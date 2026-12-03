@@ -132,7 +132,7 @@ Other attributes, such as `name`, `placeholder`, `disabled`, `readonly`, `requir
 - On a coarse pointer the text is 16px. On a fine pointer it follows the type scale: `--palta-text-small` at `sm` and `--palta-text-body` at `md`.
 - On a coarse pointer the field also takes taps over a band 44px tall, centered on the box, without changing its height: 8px above and below an `sm` field and 6px above and below an `md` one. Buttons in `end` take the band over their own width. Keep other targets at least that far from the field, as a `Field` does, or set `--palta-input-hit-block` on the field to the band's height, `0px` for the box.
 - An autofilled field keeps the theme colors.
-- In forced colors hover turns the edge `Highlight`; an invalid, read-only or disabled field keeps its edge on hover. An invalid field draws a second `CanvasText` line inside its edge, which the focus ring replaces while it has focus, and a disabled field's edge and text are `GrayText`. The chevron of a native `select` is `CanvasText`, and `GrayText` when disabled. A Button in `end` has a `CanvasText` focus ring, also in a selected Tree row or ListRow; in a selected Table row it is `HighlightText`.
+- In forced colors hover turns the edge `Highlight`; an invalid, read-only or disabled field keeps its edge on hover. An invalid field draws a second `CanvasText` line inside its edge, which the focus ring replaces while it has focus, and a disabled field's edge and text are `GrayText`. The chevron of a native `select` is `CanvasText`, and `GrayText` when disabled. A Button in `end` has a `CanvasText` focus ring, also in a selected Table row, Tree row or ListRow. The placeholder is `GrayText`, also in a disabled field.
 
 ## Styling hooks
 

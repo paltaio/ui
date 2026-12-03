@@ -24,7 +24,8 @@ import {
 	near,
 	outline,
 	rect,
-	resolve
+	resolve,
+	ringColor
 } from '../style.test.utils.js';
 import TableContextHarness from './TableContextHarness.test.svelte';
 import TableHarness, { long } from './TableHarness.test.svelte';
@@ -903,4 +904,24 @@ test('in forced colors a focused invalid native Select in a selected row has its
 		'2px',
 		system('HighlightText')
 	]);
+});
+
+test('in forced colors a focused Button in the end of an Input in a selected row has its ring in CanvasText', async (context) => {
+	const system = await forcedColors(context);
+	await render(TableSelectedHarness);
+
+	control('textbox', 'Filter').focus();
+	await userEvent.tab();
+	const clear = page.getByRole('button', { name: 'Clear filter', exact: true });
+	expect(await ringColor(clear)).toBe(system('CanvasText'));
+});
+
+test('in forced colors a HoverCard term in an app color in a selected row is HighlightText with no backplate', async (context) => {
+	const system = await forcedColors(context);
+	await render(TableSelectedHarness);
+
+	const term = control('button', 'retention window');
+	// Under auto, Chromium paints a Canvas backplate behind the text, on the row's Highlight.
+	expect.soft(adjust(term), 'forced-color-adjust').toBe('none');
+	expect.soft(getComputedStyle(term).color, 'text').toBe(system('HighlightText'));
 });

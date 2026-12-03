@@ -4,7 +4,7 @@ StatusBadge, a ghost Button, a checked Checkbox, a pressed Toggle, a loading sof
 disabled pressed Toggle, a disabled Button, an Input, a native Select, an invalid native Select, a
 Textarea, a disabled Input, Textarea and native Select, an Input with a Button in its end, a
 ButtonGroup, a ToggleGroup with its last item pressed, a segmented RadioGroup with nothing checked,
-a text link in a color of its own and a link Button.
+a text link in a color of its own, a link Button and a HoverCard term in a color of its own.
 -->
 <script lang="ts">
 	import { iconClose, iconMore } from '../../icons/index.js';
@@ -12,6 +12,7 @@ a text link in a color of its own and a link Button.
 	import Button from '../button/Button.svelte';
 	import ButtonGroup from '../button-group/ButtonGroup.svelte';
 	import Checkbox from '../checkbox/Checkbox.svelte';
+	import * as HoverCard from '../hover-card/index.js';
 	import Input from '../input/Input.svelte';
 	import ListRowContent from '../list-row/ListRowContent.svelte';
 	import * as RadioGroup from '../radio-group/index.js';
@@ -69,6 +70,12 @@ a text link in a color of its own and a link Button.
 				</RadioGroup.Root>
 				<a class="app-link" href="#build-details">Details</a>
 				<Button size="sm" variant="soft" href="#build-history">History</Button>
+				<HoverCard.Root>
+					<HoverCard.Trigger class="app-term">retention window</HoverCard.Trigger>
+					<HoverCard.Content aria-label="Retention window">
+						Days a build log is kept.
+					</HoverCard.Content>
+				</HoverCard.Root>
 			{/snippet}
 		</Tree.Item>
 	</Tree.Root>
@@ -77,6 +84,11 @@ a text link in a color of its own and a link Button.
 <style>
 	/* An app's own link color, outside the library's cascade layers. */
 	.app-link {
+		color: rgb(0 160 0);
+	}
+
+	/* An app's own term color, outside the library's cascade layers; the trigger is a component. */
+	:global(.app-term) {
 		color: rgb(0 160 0);
 	}
 </style>
