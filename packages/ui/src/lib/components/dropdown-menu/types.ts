@@ -1,4 +1,5 @@
 import type { Attachment } from 'svelte/attachments';
+import type { HTMLAnchorAttributes } from 'svelte/elements';
 import type { Align, Side } from '../../overlay/floating.svelte.js';
 
 export type DropdownMenuSide = Side;
@@ -13,3 +14,9 @@ export interface DropdownMenuTriggerChildProps {
 	'data-state': 'open' | 'closed';
 	[key: symbol]: Attachment<HTMLElement>;
 }
+
+/** The attributes only a link takes; a disabled link item is a `<div>` without them. */
+export type AnchorOnly = Pick<
+	HTMLAnchorAttributes,
+	'download' | 'hreflang' | 'media' | 'ping' | 'referrerpolicy' | 'rel' | 'target' | 'type'
+>;

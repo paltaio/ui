@@ -186,7 +186,7 @@ Without `duration` and `easing` the menu opens over `--palta-duration-menu` with
 | `href`     | `string`                                 |             | While the item is enabled, renders an `<a>`, which follows the link when chosen |
 | `ref`      | `HTMLElement`                            |             | Bindable                                                                        |
 
-Renders a `<div role="menuitem">`, or an `<a role="menuitem">` when `href` is set and the item is enabled. Choosing it calls `onSelect`, then closes the menu and moves focus to the trigger, or to the element `finalFocus` returns, unless `onSelect` called `event.preventDefault()`. An item that opens a dialog can take `aria-haspopup="dialog"`.
+Renders a `<div role="menuitem">`, or an `<a role="menuitem">` when `href` is set and the item is enabled. Choosing it calls `onSelect`, then closes the menu and moves focus to the trigger, or to the element `finalFocus` returns, unless `onSelect` called `event.preventDefault()`. An item that opens a dialog can take `aria-haspopup="dialog"`. With `href`, the item also takes the attributes of a link, such as `download`, `target` and `rel`. A disabled item with `href` renders the `<div>`, with none of the link's attributes.
 
 The shortcut is hidden from assistive technology, so the item's name is its label. With a hotkey definition the item shows the keys in force after the `Config` settings, nothing while the shortcut is off, and sets `aria-keyshortcuts` itself. With key names, put `aria-keyshortcuts` on the item for a shortcut that works, such as `aria-keyshortcuts="F2"`. The menu binds nothing: its items exist only while it is open, so bind the same definition with `hotkey()` where the action lives.
 

@@ -2,7 +2,8 @@
 @component
 One action in the menu, with `role="menuitem"`: a `<div>`, or an `<a>` when `href` is set and the
 item is enabled. Choosing it calls `onSelect`, then closes the menu unless `onSelect` called
-`event.preventDefault()`.
+`event.preventDefault()`. With `href`, it also takes the attributes of a link, such as `download`,
+`target` and `rel`; a disabled item renders without them.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -11,8 +12,9 @@ item is enabled. Choosing it calls `onSelect`, then closes the menu unless `onSe
 	import type { IconData } from '../../icons/types.js';
 	import { getMenu, type ItemHandle } from './dropdown-menu.svelte.js';
 	import ItemElement from './ItemElement.svelte';
+	import type { AnchorOnly } from './types.js';
 
-	interface Props extends Omit<HTMLAttributes<HTMLElement>, 'class' | 'role' | 'onselect'> {
+	interface BaseProps {
 		/** Called when the item is chosen. `event.preventDefault()` keeps the menu open. */
 		onSelect?: (event: Event) => void;
 		/** Skipped by focus and not chosen, but still shown. */
@@ -25,14 +27,41 @@ item is enabled. Choosing it calls `onSelect`, then closes the menu unless `onSe
 		 * show and go to `aria-keyshortcuts`.
 		 */
 		shortcut?: string | readonly string[] | HotkeyDefinition;
-		/** Makes the item a link while it is enabled. */
-		href?: string;
 		class?: ClassValue;
 		children?: Snippet;
 		ref?: HTMLElement | null;
 	}
 
-	let { onSelect, disabled = false, ref = $bindable(null), ...rest }: Props = $props();
+	interface ActionProps
+		extends BaseProps, Omit<HTMLAttributes<HTMLElement>, keyof BaseProps | 'role' | 'onselect'> {
+		href?: undefined;
+	}
+
+	interface LinkProps
+		extends
+			BaseProps,
+			Omit<HTMLAttributes<HTMLElement>, keyof BaseProps | 'role' | 'onselect'>,
+			AnchorOnly {
+		/** Makes the item a link while it is enabled. */
+		href: string;
+	}
+
+	type PropKeys = keyof ActionProps | keyof LinkProps;
+
+	/**
+	 * Both branches map over the same keys, so `keyof` of the union is one key set. With two
+	 * different key sets that each hold a `data-${string}` index signature, TypeScript expands
+	 * their intersection past its union size limit (TS2590). Keys of the other branch take
+	 * only `undefined`.
+	 */
+	type Branch<T> = { [K in PropKeys]?: K extends keyof T ? T[K] : undefined };
+
+	let {
+		onSelect,
+		disabled = false,
+		ref = $bindable(null),
+		...rest
+	}: Branch<ActionProps> | (Branch<LinkProps> & { href: string }) = $props();
 
 	const menu = getMenu('DropdownMenu.Item');
 

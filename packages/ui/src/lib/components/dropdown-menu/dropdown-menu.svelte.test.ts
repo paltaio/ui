@@ -1,5 +1,6 @@
 import { modifiers } from '@paltaio/tokens/appearance';
 import axe from 'axe-core';
+import type { ComponentProps } from 'svelte';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -9,6 +10,7 @@ import DropdownMenuEditorHarness from './DropdownMenuEditorHarness.test.svelte';
 import DropdownMenuHarness from './DropdownMenuHarness.test.svelte';
 import DropdownMenuHotkeyHarness from './DropdownMenuHotkeyHarness.test.svelte';
 import DropdownMenuItem from './DropdownMenuItem.svelte';
+import DropdownMenuLinkHarness, { anchorOnly } from './DropdownMenuLinkHarness.test.svelte';
 import {
 	box,
 	checkbox,
@@ -307,6 +309,25 @@ test('a link item is an anchor that follows its href when chosen', async () => {
 	await expect.element(chosen()).toHaveTextContent('Open console');
 	await expect.poll(() => location.hash).toBe('#console');
 	await expect.element(content()).not.toBeInTheDocument();
+});
+
+test('a link item puts the attributes of a link on its anchor, and a disabled one renders a div without them', async () => {
+	// @ts-expect-error anchor attributes need href
+	void ({ download: 'build.log' } satisfies ComponentProps<typeof DropdownMenuItem>);
+	// @ts-expect-error anchor attributes need href
+	void ({ target: '_blank' } satisfies ComponentProps<typeof DropdownMenuItem>);
+	await render(DropdownMenuLinkHarness);
+
+	const link = item('Download log').element();
+	expect(link.tagName).toBe('A');
+	expect.soft(link.getAttribute('href'), 'href').toBe('/files/build.log');
+	const disabled = item('Download archive').element();
+	expect(disabled.tagName).toBe('DIV');
+	expect.soft(disabled.getAttribute('href'), 'disabled href').toBeNull();
+	for (const [name, value] of Object.entries(anchorOnly)) {
+		expect.soft(link.getAttribute(name), name).toBe(value);
+		expect.soft(disabled.getAttribute(name), `disabled ${name}`).toBeNull();
+	}
 });
 
 test('a checkbox item toggles aria-checked; Space keeps the menu open, Enter and a click close it', async () => {

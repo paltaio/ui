@@ -2,7 +2,7 @@
 @component
 The element behind every menu item: a `<div>`, or an `<a>` when `href` is set and the item is
 enabled, with an icon or a check indicator, the label, a shortcut, and a chevron for a submenu
-trigger.
+trigger. The attributes only a link takes go on the `<a>` alone.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -14,8 +14,9 @@ trigger.
 	import Icon from '../icon/Icon.svelte';
 	import { hotkeyKeys } from '../../keys/hotkeys.svelte.js';
 	import Kbd from '../kbd/Kbd.svelte';
+	import type { AnchorOnly } from './types.js';
 
-	interface Props extends Omit<HTMLAttributes<HTMLElement>, 'class' | 'role'> {
+	interface Props extends Omit<HTMLAttributes<HTMLElement>, 'class' | 'role'>, AnchorOnly {
 		role: 'menuitem' | 'menuitemcheckbox' | 'menuitemradio';
 		part: string;
 		attach: Attachment<HTMLElement>;
@@ -53,6 +54,14 @@ trigger.
 		class: className,
 		children,
 		ref = $bindable(null),
+		download,
+		hreflang,
+		media,
+		ping,
+		referrerpolicy,
+		rel,
+		target,
+		type,
 		...rest
 	}: Props = $props();
 
@@ -116,7 +125,21 @@ trigger.
 {/snippet}
 
 {#if href !== undefined && !disabled}
-	<a bind:this={ref} {...rest} {...own} {href} {@attach attach}>
+	<a
+		bind:this={ref}
+		{...rest}
+		{download}
+		{hreflang}
+		{media}
+		{ping}
+		{referrerpolicy}
+		{rel}
+		{target}
+		{type}
+		{...own}
+		{href}
+		{@attach attach}
+	>
 		{@render content()}
 	</a>
 {:else}
