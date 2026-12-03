@@ -38,6 +38,21 @@ test('base tokens', () => {
 	expect(base).toContain("--palta-font-display: 'Bricolage Grotesque', sans-serif;");
 });
 
+test('reading text roles and the prose measure', () => {
+	const base = ruleOf('\t:root');
+	for (const declaration of [
+		'--palta-measure-prose: 544px;',
+		'--palta-text-reading: 16px;',
+		'--palta-leading-reading: 26px;',
+		'--palta-text-headline: 24px;',
+		'--palta-leading-headline: 30px;',
+		'--palta-text-subtitle: 18px;',
+		'--palta-leading-subtitle: 24px;'
+	]) {
+		expect(base).toContain(declaration);
+	}
+});
+
 test('default theme rule', () => {
 	const theme = ruleOf(':root, [data-theme="carbon"]');
 	expect(theme).toContain('color-scheme: dark;');
