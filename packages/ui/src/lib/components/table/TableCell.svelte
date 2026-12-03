@@ -63,7 +63,9 @@ clips it while the row grows.
 
 {#snippet content()}
 	{#if labelled}
-		<span class="palta-table-cell-label" aria-hidden="true">{label}</span>
+		<span class="palta-table-cell-label" data-slot="table-cell-label" aria-hidden="true"
+			>{label}</span
+		>
 	{/if}
 	{#if lines === 2}
 		<span class="palta-table-cell-lines">{@render children?.()}</span>

@@ -35,8 +35,8 @@ const sameLine = (a: DOMRect, b: DOMRect) => a.top < b.bottom - 0.5 && b.top < a
 
 /** The visible label a stacked fact or line cell renders before its value. */
 function labelOf(cell: Element) {
-	const label = cell.querySelector('[aria-hidden="true"]');
-	if (!label) throw new Error('the cell renders no hidden label');
+	const label = cell.querySelector('[data-slot="table-cell-label"]');
+	if (!label) throw new Error('the cell has no table-cell-label');
 	return label as HTMLElement;
 }
 
@@ -274,6 +274,9 @@ test('a stack table in a frame of 600px or more lays out as without stack, label
 
 	await rerender({ stack: true });
 	const node = table('Hosts');
+	expect(getComputedStyle(node.closest('[data-slot="table-frame"]')!).containerName).toBe(
+		'palta-table'
+	);
 	expect(display(node.tBodies[0])).toBe('table-row-group');
 	expect(display(row('row-01'))).toBe('table-row');
 	expectSameBoxes(cellBoxes(node), before);
