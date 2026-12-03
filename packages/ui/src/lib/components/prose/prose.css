@@ -31,6 +31,21 @@
 		line-height: var(--palta-leading-small);
 	}
 
+	/* A long-form page. The root is the reading column; tables and code blocks scroll inside it. */
+	:where(.palta-prose[data-size='document']) {
+		--palta-prose-gap: var(--palta-space-4);
+		--palta-prose-heading-gap: var(--palta-space-6);
+		--palta-prose-h1-size: var(--palta-text-display);
+		--palta-prose-h1-leading: var(--palta-leading-display);
+		--palta-prose-h2-size: var(--palta-text-headline);
+		--palta-prose-h2-leading: var(--palta-leading-headline);
+		--palta-prose-measure: var(--palta-measure-prose);
+
+		max-inline-size: var(--palta-prose-measure);
+		font-size: var(--palta-text-reading);
+		line-height: var(--palta-leading-reading);
+	}
+
 	/* Vertical rhythm: blocks start flush and take the gap from the block before them. */
 	:where(
 		.palta-prose
@@ -73,6 +88,79 @@
 		letter-spacing: var(--palta-tracking-heading);
 	}
 
+	/*
+	 * A document has three section tiers below the h1: h2, h3 and h4 when it holds an h2, else h3,
+	 * h4 and h5, as from a renderer that moves every heading down a level. The level after the
+	 * tiers is the text size; h6 is the text size in the secondary color.
+	 */
+	:where(.palta-prose[data-size='document'] h1:not([data-slot])) {
+		letter-spacing: var(--palta-tracking-display);
+	}
+
+	:where(.palta-prose[data-size='document'] h2:not([data-slot])) {
+		letter-spacing: var(--palta-tracking-title);
+	}
+
+	:where(.palta-prose[data-size='document'] h3:not([data-slot])) {
+		font-size: var(--palta-text-title);
+		line-height: var(--palta-leading-title);
+		letter-spacing: var(--palta-tracking-title);
+	}
+
+	:where(.palta-prose[data-size='document'] h4:not([data-slot])) {
+		font-size: var(--palta-text-subtitle);
+		line-height: var(--palta-leading-subtitle);
+		letter-spacing: var(--palta-tracking-heading);
+	}
+
+	:where(.palta-prose[data-size='document'] h6:not([data-slot])) {
+		color: var(--palta-color-content-secondary);
+	}
+
+	:where(.palta-prose[data-size='document']:not(:has(h2:not([data-slot]))) h3:not([data-slot])) {
+		font-size: var(--palta-prose-h2-size);
+		line-height: var(--palta-prose-h2-leading);
+		letter-spacing: var(--palta-tracking-title);
+	}
+
+	:where(.palta-prose[data-size='document']:not(:has(h2:not([data-slot]))) h4:not([data-slot])) {
+		font-size: var(--palta-text-title);
+		line-height: var(--palta-leading-title);
+		letter-spacing: var(--palta-tracking-title);
+	}
+
+	:where(.palta-prose[data-size='document']:not(:has(h2:not([data-slot]))) h5:not([data-slot])) {
+		font-size: var(--palta-text-subtitle);
+		line-height: var(--palta-leading-subtitle);
+		letter-spacing: var(--palta-tracking-heading);
+	}
+
+	/* Space above a heading: the top tier and the h1 take the most, the second tier less. */
+	:where(.palta-prose[data-size='document'] * + :is(h1, h2):not([data-slot])) {
+		margin-block-start: var(--palta-space-12);
+	}
+
+	:where(.palta-prose[data-size='document'] * + h3:not([data-slot])) {
+		margin-block-start: var(--palta-space-8);
+	}
+
+	:where(
+		.palta-prose[data-size='document']:not(:has(h2:not([data-slot]))) * + h3:not([data-slot])
+	) {
+		margin-block-start: var(--palta-space-12);
+	}
+
+	:where(
+		.palta-prose[data-size='document']:not(:has(h2:not([data-slot]))) * + h4:not([data-slot])
+	) {
+		margin-block-start: var(--palta-space-8);
+	}
+
+	/* After the space-above rules, so a heading right after a heading takes this space. */
+	:where(.palta-prose[data-size='document'] :is(h1, h2, h3, h4, h5, h6):not([data-slot]) + *) {
+		margin-block-start: var(--palta-space-3);
+	}
+
 	:where(.palta-prose :is(strong, b):not([data-slot])) {
 		font-weight: var(--palta-weight-strong);
 	}
@@ -87,6 +175,13 @@
 
 	:where(.palta-prose li:not([data-slot]) > :is(ul, ol)) {
 		margin-block-start: var(--palta-space-1);
+	}
+
+	:where(
+		.palta-prose[data-size='document']
+			:is(li:not([data-slot]) + li, li:not([data-slot]) > :is(ul, ol))
+	) {
+		margin-block-start: var(--palta-space-2);
 	}
 
 	:where(.palta-prose li:not([data-slot]))::marker {
@@ -128,6 +223,17 @@
 		font-size: 0.9em;
 		-webkit-box-decoration-break: clone;
 		box-decoration-break: clone;
+	}
+
+	/* In a document inline code is a fill with no edge, and its padding stops at a line break. */
+	:where(.palta-prose[data-size='document'] :not(pre) > code:not([data-slot])) {
+		padding: 0.1em 0.3em;
+		background-color: var(--palta-color-well);
+		box-shadow: none;
+		font-size: 0.875em;
+		line-height: 1;
+		-webkit-box-decoration-break: slice;
+		box-decoration-break: slice;
 	}
 
 	/* The surface and type of a CodeBlock, for renderers that output a bare pre. */
@@ -181,10 +287,11 @@
 
 	/*
 	 * Forced colors drop the shadow edges of inline code and a bare pre, so they draw outlines, and
-	 * the gradient of an hr, so it is a CanvasText fill.
+	 * the gradient of an hr, so it is a CanvasText fill. Inline code in a document has no edge to
+	 * replace and reads by its mono font.
 	 */
 	@media (forced-colors: active) {
-		:where(.palta-prose :not(pre) > code:not([data-slot])),
+		:where(.palta-prose:not([data-size='document']) :not(pre) > code:not([data-slot])),
 		:where(.palta-prose:not([data-framed]) pre:not([data-slot]):not(:focus-visible)) {
 			outline: 1px solid CanvasText;
 			outline-offset: -1px;
@@ -219,6 +326,11 @@
 		vertical-align: top;
 	}
 
+	:where(.palta-prose[data-size='document'] :is(th, td):not([data-slot])) {
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
 	:where(.palta-prose :is(th, td):not([data-slot]):first-child) {
 		padding-inline-start: 0;
 	}
@@ -249,5 +361,26 @@
 	:where(.palta-prose :is(img, video):not([data-slot])) {
 		max-inline-size: 100%;
 		block-size: auto;
+	}
+
+	/*
+	 * Document text wraps pretty, or balanced where pretty is missing, so it rarely ends on one
+	 * word. Only the style longhand, so a nowrap on one of these elements holds. Browsers balance
+	 * only a few lines; past that the text wraps line by line.
+	 */
+	@supports (text-wrap-style: pretty) {
+		:where(
+			.palta-prose[data-size='document'] :is(p, h1, h2, h3, h4, h5, h6, li, dd, dt):not([data-slot])
+		) {
+			text-wrap-style: pretty;
+		}
+	}
+
+	@supports (text-wrap-style: balance) and (not (text-wrap-style: pretty)) {
+		:where(
+			.palta-prose[data-size='document'] :is(p, h1, h2, h3, h4, h5, h6, li, dd, dt):not([data-slot])
+		) {
+			text-wrap-style: balance;
+		}
 	}
 }

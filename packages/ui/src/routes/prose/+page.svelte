@@ -2,6 +2,7 @@
 	import { Card, CodeBlock, CopyButton, Prose } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
+	import DocumentExamples from './DocumentExamples.svelte';
 
 	const log = [
 		'02:00:04 INFO  backup started: repository=s3:https://backups.example.com/nightly host=db-primary paths=/var/lib/postgresql/16/main',
@@ -148,6 +149,8 @@
 			</Prose>
 		</div>
 	</Example>
+
+	<DocumentExamples />
 
 	<Example title="CodeBlock without a language or a copy button">
 		<div class="column">

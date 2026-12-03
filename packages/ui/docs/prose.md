@@ -1,6 +1,6 @@
 # Prose
 
-`Prose` styles rendered markdown and other plain HTML for reading: paragraphs, headings, lists, links, inline code, code blocks, quotes, rules, tables, and images. It is tuned for chat answers, with tight spacing and small heading steps. The app renders the markdown to HTML; `Prose` only styles it.
+`Prose` styles rendered markdown and other plain HTML for reading: paragraphs, headings, lists, links, inline code, code blocks, quotes, rules, tables, and images. It is tuned for chat answers, with tight spacing and small heading steps. `size="document"` is for long-form pages such as documentation: a larger body, a page title above three section heading sizes, and a reading width. The app renders the markdown to HTML; `Prose` only styles it.
 
 ```js
 import { CodeBlock, Prose } from '@paltaio/ui';
@@ -16,7 +16,7 @@ Render the HTML from a markdown renderer inside it. Sanitize HTML that comes fro
 </Prose>
 ```
 
-The app sets the width of the column:
+At `default` and `small` the app sets the width of the column:
 
 ```svelte
 <Prose style="max-inline-size: 70ch">
@@ -28,6 +28,22 @@ The app sets the width of the column:
 
 ```svelte
 <Prose size="small">
+	{@html html}
+</Prose>
+```
+
+`size="document"` for a documentation page or a guide:
+
+```svelte
+<Prose size="document">
+	{@html html}
+</Prose>
+```
+
+At `document` the root is at most the reading width, 544px. For a column the app sets, drop the limit:
+
+```svelte
+<Prose size="document" style="--palta-prose-measure: none">
 	{@html html}
 </Prose>
 ```
@@ -52,12 +68,12 @@ Elements with a `data-slot`, which the library's components render, keep their o
 
 ## Props
 
-| Prop       | Type                   | Default     | Notes                                  |
-| ---------- | ---------------------- | ----------- | -------------------------------------- |
-| `size`     | `'default' \| 'small'` | `'default'` | Text size and heading steps, see below |
-| `class`    | `ClassValue`           |             | Goes to the root, after `palta-prose`  |
-| `children` | `Snippet`              |             | The content                            |
-| `ref`      | `HTMLDivElement`       |             | Bindable                               |
+| Prop       | Type                                 | Default     | Notes                                  |
+| ---------- | ------------------------------------ | ----------- | -------------------------------------- |
+| `size`     | `'default' \| 'small' \| 'document'` | `'default'` | Text size and heading steps, see below |
+| `class`    | `ClassValue`                         |             | Goes to the root, after `palta-prose`  |
+| `children` | `Snippet`                            |             | The content                            |
+| `ref`      | `HTMLDivElement`                     |             | Bindable                               |
 
 Renders a `<div>`, which gets the attributes it does not name.
 
@@ -74,6 +90,7 @@ Renders a `<div>`, which gets the attributes it does not name.
 - `hr`: a 1px line in `--palta-color-border-strong` that fades out toward both ends.
 - Tables: a hairline under the header and between rows, the header cells in the secondary color and the medium weight, and every cell in tabular digits. The `align` attribute a markdown renderer puts on cells applies. A table wider than the column scrolls sideways inside its own box; no wrapper is needed. Each cell is at least 6em wide, and header text stays on one line, so a squeezed table wraps long text but keeps short values such as dates and names whole.
 - Images and videos: at most as wide as the column, with their aspect ratio kept.
+- At `document` the text is 16px on 26px lines and the root is at most `--palta-measure-prose` (544px) wide, through `--palta-prose-measure`. Blocks are `--palta-space-4` apart. Section headings take three sizes, 24, 20 and 18px, starting at h2, or at h3 when the content has no h2, as from a renderer that moves headings down a level; h1 is 28px; the next level is the text size (16px) in the strong weight and h6 is in the secondary color. A top-level section heading starts `--palta-space-12` below the block before it, the next level `--palta-space-8`, lower ones `--palta-space-6`, and the block after a heading `--palta-space-3` below it. List items, and a nested list below its item's text, are `--palta-space-2` apart, table text is 14px on 20px lines, and inline code is the mono font at 0.875 times the text on the well fill, with no edge.
 
 ## Accessibility
 
@@ -81,10 +98,10 @@ A table or `pre` whose content overflows is in the tab order, so the keyboard ca
 
 Headings keep their level from the markdown. In a chat transcript, start the answer's headings below the level of the transcript's own headings when the renderer allows it.
 
-In forced colors inline code and a bare `pre` have a `CanvasText` edge, except a `pre` inside a box (see Behavior), and an `hr` is a `CanvasText` line.
+In forced colors a bare `pre` has a `CanvasText` edge, except inside a box (see Behavior), inline code has one at `default` and `small` and reads by its mono font at `document`, and an `hr` is a `CanvasText` line.
 
 ## Styling hooks
 
 - `data-slot="prose"`, `data-size`, and `data-framed` while it sits inside a box, on the root.
 - Every rule is in `@layer palta.components` and its selector is wrapped in `:where()`, so it has no specificity apart from the `::marker` pseudo-element of the list marker rules, and any rule of the app overrides it.
-- Custom properties on the root: `--palta-prose-gap` (space between blocks), `--palta-prose-heading-gap` (space above a heading), `--palta-prose-h1-size`, `--palta-prose-h1-leading`, `--palta-prose-h2-size`, and `--palta-prose-h2-leading`.
+- Custom properties on the root: `--palta-prose-gap` (space between blocks), `--palta-prose-heading-gap` (space above a heading; at `document` only above headings below the second section tier, as the h1 and the first two tiers take fixed space), `--palta-prose-h1-size`, `--palta-prose-h1-leading`, `--palta-prose-h2-size` and `--palta-prose-h2-leading` (the h2; at `document` the top section tier, which is the h3 when the content has no h2), and `--palta-prose-measure` (the widest the root grows at `document`, a length or `none`).

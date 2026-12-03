@@ -5,8 +5,17 @@ import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { frame } from '../shared.test.utils.js';
-import { forcedColors, line, outline } from '../style.test.utils.js';
+import {
+	forcedColors,
+	line,
+	near,
+	outline,
+	rect,
+	resolve,
+	wrapsPretty
+} from '../style.test.utils.js';
 import Prose from './Prose.svelte';
+import ProseDocumentHarness from './ProseDocumentHarness.test.svelte';
 import ProseHarness from './ProseHarness.test.svelte';
 import ProseStreamHarness from './ProseStreamHarness.test.svelte';
 
@@ -313,7 +322,7 @@ test('inline code is a chip in the mono font', async () => {
 
 test('has no axe violations in every theme and size', async () => {
 	for (const theme of modifiers.theme.contexts) {
-		for (const size of ['default', 'small'] as const) {
+		for (const size of ['default', 'small', 'document'] as const) {
 			const { container, unmount } = await render(ProseHarness, { theme, size });
 			await expect.poll(() => element('table').getAttribute('tabindex')).toBe('0');
 			const results = await axe.run(container);
@@ -352,4 +361,179 @@ test('in forced colors a bare pre has a 1px CanvasText edge inside its box', asy
 	await render(ProseHarness);
 
 	expect(outline(element('bare-pre'))).toEqual(line(system('CanvasText')));
+});
+
+/** An element of the rendered document. */
+const part = (selector: string) => element('prose').querySelector(selector) as HTMLElement;
+
+/** Font size and line height, as `16px/26px`. */
+const type = (selector: string) => {
+	const style = getComputedStyle(part(selector));
+	return `${style.fontSize}/${style.lineHeight}`;
+};
+
+/** The space between the bottom of one element and the top of the next one. */
+const gap = (above: string, below: string) => rect(part(below)).top - rect(part(above)).bottom;
+
+test('a document with an h2 sizes h2, h3 and h4 as three tiers below the h1', async () => {
+	await render(ProseDocumentHarness, {
+		html: '<h1>Title</h1><p>Text</p><h2>Two</h2><p>Text</p><h3>Three</h3><p>Text</p><h4>Four</h4><p>Text</p><h5>Five</h5><p>Text</p><h6>Six</h6><p>Text</p>'
+	});
+
+	expect(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map(type)).toEqual([
+		'28px/34px',
+		'24px/30px',
+		'20px/26px',
+		'18px/24px',
+		'16px/26px',
+		'16px/26px'
+	]);
+	expect(getComputedStyle(part('h5')).fontWeight).toBe('600');
+	expect(getComputedStyle(part('h6')).color).toBe(
+		resolve('var(--palta-color-content-secondary)', part('h6'))
+	);
+});
+
+test('a document without an h2 sizes h3, h4 and h5 as the three tiers', async () => {
+	await render(ProseDocumentHarness, {
+		html: '<h3>Three</h3><p>Text</p><h4>Four</h4><p>Text</p><h5>Five</h5><p>Text</p><h6>Six</h6><p>Text</p>'
+	});
+
+	expect(['h3', 'h4', 'h5', 'h6'].map((tag) => getComputedStyle(part(tag)).fontSize)).toEqual([
+		'24px',
+		'20px',
+		'18px',
+		'16px'
+	]);
+});
+
+test('an h2 inside a blockquote keeps h3 at the second tier', async () => {
+	await render(ProseDocumentHarness, {
+		html: '<h3>Three</h3><p>Text</p><h4>Four</h4><p>Text</p><blockquote><h2>Quoted</h2></blockquote>'
+	});
+
+	expect(getComputedStyle(part('h3')).fontSize).toBe('20px');
+});
+
+test('an h2 outside the document keeps its h3 at the top tier', async () => {
+	const outside = document.createElement('h2');
+	outside.textContent = 'Page section';
+	document.body.append(outside);
+	onTestFinished(() => outside.remove());
+	await render(ProseDocumentHarness, {
+		html: '<h3>Three</h3><p>Text</p><h4>Four</h4><p>Text</p>'
+	});
+
+	expect(getComputedStyle(part('h3')).fontSize).toBe('24px');
+});
+
+test('blocks are 16px apart, and each heading tier starts further below the block before it', async () => {
+	const { rerender } = await render(ProseDocumentHarness, {
+		html: '<p id="p1">Text</p><h2>Two</h2><p id="p2">Text</p><h3>Three</h3><p id="p3">Text</p><h4>Four</h4><p>Text</p>'
+	});
+
+	near(gap('#p1', 'h2'), 48, 'h2');
+	near(gap('#p2', 'h3'), 32, 'h3');
+	near(gap('#p3', 'h4'), 24, 'h4');
+
+	await rerender({
+		html: '<p id="p1">Text</p><p id="p2">Text</p><h3>Three</h3><p id="p3">Text</p><h4>Four</h4><p>Text</p>'
+	});
+	expect(getComputedStyle(part('#p2')).marginBlockStart).toBe('16px');
+	near(gap('#p2', 'h3'), 48, 'h3 without an h2');
+	near(gap('#p3', 'h4'), 32, 'h4 without an h2');
+});
+
+test('a paragraph or a heading right after a heading starts 12px below it', async () => {
+	await render(ProseDocumentHarness, {
+		html: '<h2>Two</h2><h3>Three</h3><p id="after-h3">Text</p><h4>Four</h4><p id="after-h4">Text</p>'
+	});
+
+	near(gap('h2', 'h3'), 12, 'h3 after h2');
+	near(gap('h3', '#after-h3'), 12, 'text after h3');
+	near(gap('h4', '#after-h4'), 12, 'text after h4');
+});
+
+test('list items and a nested list start 8px below the item before them', async () => {
+	await render(ProseDocumentHarness, {
+		html: '<ul><li>One</li><li id="two">Two<ul><li>Two a</li><li>Two b</li></ul></li></ul>'
+	});
+
+	expect(getComputedStyle(part('#two')).marginBlockStart).toBe('8px');
+	expect(getComputedStyle(part('#two > ul')).marginBlockStart).toBe('8px');
+	expect(getComputedStyle(part('#two li + li')).marginBlockStart).toBe('8px');
+});
+
+test('a document is 544px wide, and the measure property or a max width on it sets another', async () => {
+	const html = '<p>Text</p>';
+	const { rerender } = await render(ProseDocumentHarness, { html });
+
+	expect(rect(element('prose')).width).toBe(544);
+
+	await rerender({ html, style: '--palta-prose-measure: none' });
+	expect(rect(element('prose')).width).toBe(900);
+
+	await rerender({ html, style: 'max-inline-size: 600px' });
+	expect(rect(element('prose')).width).toBe(600);
+});
+
+test('at the default size the root has no width limit', async () => {
+	await render(ProseDocumentHarness, { html: '<p>Text</p>', size: 'default' });
+
+	expect(getComputedStyle(element('prose')).maxInlineSize).toBe('none');
+});
+
+test('inline code in a document is the mono font on the well fill, with no edge', async () => {
+	await render(ProseDocumentHarness, { html: '<p>Run <code>backup --dry-run</code> first.</p>' });
+	const code = part('code');
+	const style = getComputedStyle(code);
+
+	expect(style.backgroundColor).toBe(resolve('var(--palta-color-well)', code));
+	expect(style.boxShadow).toBe('none');
+	expect(style.fontSize).toBe('14px');
+	near(parseFloat(style.paddingInlineStart), 0.3 * 14, 'padding', 0.01);
+	near(parseFloat(style.paddingInlineEnd), 0.3 * 14, 'padding', 0.01);
+	if (CSS.supports('box-decoration-break', 'slice')) {
+		expect(style.getPropertyValue('box-decoration-break')).toBe('slice');
+	}
+});
+
+test('lines that hold inline code in a document are as tall as lines without it', async () => {
+	await render(ProseDocumentHarness, {
+		html: '<p>Set <code>retention.days</code> to the number of days to keep. The job reads <code>backup.toml</code> when it starts, and <code>--dry-run</code> prints the plan without copying anything. Snapshots older than the limit are removed after each run, and the log lists each one it removes.</p>',
+		style: 'max-inline-size: 358px'
+	});
+	const height = rect(part('p')).height;
+	const lines = Math.round(height / 26);
+	const codeLines = new Set(
+		[...element('prose').querySelectorAll('code')].map((code) => Math.round(rect(code).top))
+	);
+
+	expect(lines).toBeGreaterThanOrEqual(5);
+	expect(codeLines.size).toBeGreaterThanOrEqual(2);
+	expect(height).toBe(lines * 26);
+});
+
+test('document paragraphs, list items and headings wrap pretty', async () => {
+	await render(ProseDocumentHarness, {
+		html: '<h2>Two</h2><p>Text</p><ul><li>Item</li></ul>'
+	});
+
+	wrapsPretty({ p: part('p'), li: part('li'), h2: part('h2') });
+});
+
+test('document table cells are 14px on 20px lines', async () => {
+	await render(ProseDocumentHarness, {
+		html: '<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>retention</td></tr></tbody></table>'
+	});
+
+	expect(type('th')).toBe('14px/20px');
+	expect(type('td')).toBe('14px/20px');
+});
+
+test('in forced colors document inline code has no outline', async (context) => {
+	await forcedColors(context);
+	await render(ProseDocumentHarness, { html: '<p>Run <code>backup --dry-run</code> first.</p>' });
+
+	expect(getComputedStyle(part('code')).outlineStyle).toBe('none');
 });

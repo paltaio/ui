@@ -1,8 +1,10 @@
 <!--
 @component
 Typographic styles for rendered markdown or other HTML: paragraphs, headings, lists, links,
-tables, quotes, inline code, and code blocks. The consumer sets the column width. A table or bare
-`<pre>` wider than the column scrolls inside its own box and is a tab stop while it overflows.
+tables, quotes, inline code, and code blocks. At `default` and `small` the consumer sets the column
+width; at `document` it is at most `--palta-prose-measure` wide, `--palta-measure-prose` by
+default. A table or bare `<pre>` wider than the column scrolls inside its own box and is a tab stop
+while it overflows.
 Inside a surface Card, a Dialog, a Popover, a HoverCard, a card Table, a ToolCall, a Question, a
 Callout or a bubble a bare `<pre>` draws no edge; its fill stays.
 -->

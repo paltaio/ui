@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { overflows } from './dom.js';
 import { example, open, pageFits } from './gallery.js';
+import { rect } from './geometry.js';
 
 const answer = (page: Page) => example(page, 'A chat answer').locator('[data-slot="prose"]');
 
@@ -197,5 +198,35 @@ test.describe('streaming', () => {
 		await expect(code).toHaveAttribute('tabindex', '0');
 		await page.keyboard.press('ArrowRight');
 		await expect.poll(() => code.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+	});
+});
+
+test.describe('document size', () => {
+	test('a documentation page is 544px wide and lines up with its example title, and at 390 wide fills the column without widening the page', async ({
+		page
+	}) => {
+		const title = 'A documentation page';
+		const prose = example(page, title).locator('[data-slot="prose"]');
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await open(page, '/prose');
+		await expect(prose).toBeVisible();
+		const heading = await rect(
+			example(page, title).getByRole('heading', { name: title, exact: true })
+		);
+		const root = await rect(prose);
+		expect(root.width).toBeCloseTo(544, 1);
+		expect(Math.abs(root.x - heading.x)).toBeLessThanOrEqual(0.5);
+		expect((await rect(prose.getByRole('table'))).width).toBeLessThanOrEqual(root.width + 0.5);
+		expect(await pageFits(page)).toBe(true);
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		const [width, column] = await prose.evaluate((el) => [
+			el.getBoundingClientRect().width,
+			el.parentElement?.getBoundingClientRect().width ?? 0
+		]);
+		expect(width).toBeLessThan(544);
+		expect(Math.abs(width - column)).toBeLessThanOrEqual(0.5);
+		expect(await staysInColumn(prose)).toEqual([]);
+		expect(await pageFits(page)).toBe(true);
 	});
 });

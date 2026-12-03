@@ -1,2 +1,5 @@
-/** Type size of a `Prose`: `small` for dense views. */
-export type ProseSize = 'small' | 'default';
+/**
+ * Type size of a `Prose`: `small` for dense views, `document` for long-form pages such as
+ * documentation.
+ */
+export type ProseSize = 'small' | 'default' | 'document';
