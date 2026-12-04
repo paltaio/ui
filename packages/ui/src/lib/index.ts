@@ -193,6 +193,8 @@ export type {
 	ComboboxInputChildProps,
 	ComboboxSide
 } from './components/combobox/types.js';
+export { scoreMatch } from './overlay/score.js';
+export type { ScoreMatchResult } from './overlay/score.js';
 export { default as Pager } from './components/pager/Pager.svelte';
 export type { PagerMode } from './components/pager/types.js';
 export * as Table from './components/table/index.js';
