@@ -18,7 +18,7 @@ interface ListCoreOptions {
 	/** Whether the pointer may highlight or choose the option. */
 	enabled(option: HTMLElement): boolean;
 	/** Runs on Enter with an option highlighted, and on a click on an enabled option. */
-	choose(option: HTMLElement, event: Event): void;
+	choose(option: HTMLElement, event: KeyboardEvent | MouseEvent): void;
 	/** Whether the arrows go on from one end to the other. Defaults to `false`. */
 	wrap?: boolean;
 }

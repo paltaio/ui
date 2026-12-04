@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { shownAmount } from './dom.js';
+import { literal, shownAmount } from './dom.js';
 import { example, galleryRoot, open, serverRendered } from './gallery.js';
 import { boxesIn, center, rect, within } from './geometry.js';
 import { click, record } from './motion.js';
@@ -18,7 +18,7 @@ const insetOf = (scope: Locator) => scope.locator('[data-slot="sidebar-inset"]')
 const triggerOf = (scope: Locator) => scope.getByRole('button', { name: 'Toggle sidebar' });
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Deployments' });
 /** A row link's name starts with its label; a badge may follow. */
-const linkName = (label: string) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+const linkName = (label: string) => new RegExp(`^${literal(label)}`);
 const row = (scope: Locator, label: string) => scope.getByRole('link', { name: linkName(label) });
 const itemOf = (scope: Locator, label: string) =>
 	scope

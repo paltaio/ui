@@ -193,6 +193,14 @@ export type {
 	ComboboxInputChildProps,
 	ComboboxSide
 } from './components/combobox/types.js';
+export * as CommandPalette from './components/command-palette/index.js';
+export type {
+	CommandGroup,
+	CommandItem,
+	CommandPage,
+	CommandPaletteTriggerChildProps,
+	CommandRunContext
+} from './components/command-palette/types.js';
 export { scoreMatch } from './overlay/score.js';
 export type { ScoreMatchResult } from './overlay/score.js';
 export { default as Pager } from './components/pager/Pager.svelte';

@@ -95,6 +95,7 @@ const entries: Record<PageId, Entry> = {
 	'/code-input': { label: 'CodeInput', icon: iconEntry },
 	'/collapsible': { label: 'Collapsible', icon: iconUpdown },
 	'/combobox': { label: 'Combobox', icon: iconSearch },
+	'/command-palette': { label: 'CommandPalette', icon: iconKeyboard },
 	'/composer': { label: 'Composer', icon: iconCompose },
 	'/context-menu': { label: 'ContextMenu', icon: iconMore },
 	'/count-badge': { label: 'CountBadge', icon: iconActivity },

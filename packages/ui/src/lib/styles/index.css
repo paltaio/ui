@@ -19,6 +19,7 @@
 @import '../components/code-input/code-input.css';
 @import '../components/collapsible/collapsible.css';
 @import '../components/combobox/combobox.css';
+@import '../components/command-palette/command-palette.css';
 @import '../components/composer/composer.css';
 @import '../components/context-menu/context-menu.css';
 @import '../components/copy-button/copy-button.css';

@@ -26,6 +26,35 @@ export const defaultMessages = {
 	/** Name of a code block. `{language}` is its language label. */
 	codeIn: '{language} code',
 	collapsed: 'Collapsed',
+	/**
+	 * Name of the command palette's button that goes back a page, or closes it on its first page, and
+	 * the footer's word for Escape while a page is open.
+	 */
+	commandBack: 'Back',
+	/**
+	 * Name of the command palette's button that empties the search field, and the footer's word for
+	 * Escape while there is a query.
+	 */
+	commandClear: 'Clear',
+	/** A row that shows the rest of its group. `{count}` is how many more, already formatted. */
+	commandMore: 'Show {count} more',
+	/** Shown when nothing matches. `{query}` is the text typed. */
+	commandNoResults: 'No results for "{query}"',
+	/** What Enter does on a command palette row that opens a page. */
+	commandOpen: 'Open',
+	/** Name of the trail of pages of the command palette. */
+	commandPages: 'Pages',
+	/** Name of the command palette dialog. */
+	commandPalette: 'Command palette',
+	/** Announced once typing pauses. `{count}` is the number of results, already formatted. */
+	commandResults: '{count} results',
+	/**
+	 * Announced once typing pauses, for a count in the locale's `one` plural category, such as 1, or
+	 * 21 in Russian. `{count}` is the number of results, already formatted.
+	 */
+	commandResultsOne: '{count} result',
+	/** What Enter does on a command palette row that runs a command. */
+	commandRun: 'Run',
 	copied: 'Copied',
 	copy: 'Copy',
 	copyFailed: 'Copy failed',

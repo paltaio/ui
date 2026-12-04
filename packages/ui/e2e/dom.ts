@@ -1,5 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
+/** The text as a regular expression source that matches it literally. */
+export const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** Whether the element's content is wider than its box. */
 export const overflows = (target: Locator) =>
 	target.evaluate((el) => el.scrollWidth > el.clientWidth);

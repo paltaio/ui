@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { frames } from './animation.js';
+import { literal } from './dom.js';
 import type { Frame } from './motion.js';
 import { center, visibleBox } from './geometry.js';
 import { pixels } from './tokens.js';
@@ -8,8 +9,6 @@ export const warningTitle =
 	'2 of 5 files were not stored: quarterly-report-final-version-2026.pdf, notes.txt';
 
 export const toasts = (page: Page) => page.locator('[data-slot="toast"]');
-
-const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The toast row with this title; the title starts with the hidden kind word. */
 export const toast = (page: Page, title: string) =>

@@ -1,0 +1,485 @@
+@layer palta.reset, palta.tokens, palta.base, palta.components;
+
+/*
+ * The panel is a Dialog.Content; the rows, labels and separators come from overlay/list.css, and
+ * the Trigger's box from input/input.css. Selectors that meet a rule of those files outrank it, so
+ * the order the stylesheets load in does not matter.
+ */
+@layer palta.components {
+	/* Near the top of the viewport, so the field stays where it is while the list changes. */
+	.palta-dialog-content.palta-command-palette {
+		--palta-dialog-enter-time: var(--palta-dialog-duration, var(--palta-duration-quick));
+
+		inline-size: min(var(--palta-measure-palette), 100% - 2 * var(--palta-space-4));
+		block-size: fit-content;
+		max-block-size: calc(100% - 14vh - var(--palta-space-8));
+		margin-block: 14vh auto;
+		padding: 0;
+		overflow: hidden;
+	}
+
+	.palta-command-palette > .palta-command-palette-panel {
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		min-block-size: 0;
+	}
+
+	/* The field row, 20rem of rows and the footer; the viewport's cap shrinks the rows. */
+	.palta-command-palette-panel[data-height='fixed'] {
+		block-size: calc(var(--palta-space-12) + 20rem + 36px);
+	}
+
+	.palta-command-palette-field {
+		position: relative;
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: var(--palta-space-2);
+		block-size: var(--palta-space-12);
+		padding-inline: var(--palta-space-4);
+		border-block-end: 1px solid var(--palta-color-border-default);
+	}
+
+	/* The clear button's icon box ends 16px from the panel's end, at the rows' end inset. */
+	.palta-command-palette-field:has(> [data-slot='command-palette-clear']) {
+		padding-inline-end: calc(
+			var(--palta-space-4) - (var(--palta-control-sm) - var(--palta-icon-sm)) / 2
+		);
+	}
+
+	.palta-command-palette-field > .palta-command-palette-search {
+		flex: none;
+		inline-size: var(--palta-icon-md);
+		block-size: var(--palta-icon-md);
+		color: var(--palta-color-content-tertiary);
+	}
+
+	.palta-command-palette-back:dir(rtl) > .palta-icon {
+		scale: -1 1;
+	}
+
+	/* The field holds focus the whole time the palette is open; the caret shows it. */
+	.palta-command-palette-input {
+		flex: 1 1 0;
+		align-self: stretch;
+		inline-size: 0;
+		min-inline-size: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		outline: none;
+		background: none;
+		color: var(--palta-color-content-primary);
+		font-size: var(--palta-text-heading);
+		line-height: var(--palta-leading-heading);
+		font-weight: var(--palta-weight-regular);
+		appearance: none;
+	}
+
+	.palta-command-palette-input::placeholder {
+		color: var(--palta-color-content-tertiary);
+		opacity: 1;
+	}
+
+	/*
+	 * While a load runs: a line over the field row's bottom line, with a highlight that moves along
+	 * it, shown only once the load has taken 800ms.
+	 */
+	.palta-command-palette-panel[data-busy] > .palta-command-palette-field::after {
+		position: absolute;
+		inset-inline: 0;
+		inset-block-end: -1px;
+		block-size: 1px;
+		background-color: var(--palta-color-border-default);
+		background-image: linear-gradient(
+			to right,
+			transparent,
+			var(--palta-color-content-tertiary),
+			transparent
+		);
+		background-repeat: no-repeat;
+		background-size: 40% 100%;
+		content: '';
+		opacity: 0;
+		animation: palta-command-palette-busy 1.2s linear 800ms infinite;
+	}
+
+	@keyframes palta-command-palette-busy {
+		from {
+			background-position: -100% 0;
+			opacity: 1;
+		}
+
+		to {
+			background-position: 200% 0;
+			opacity: 1;
+		}
+	}
+
+	/* Reduced motion: the same delay, then a line that does not move. */
+	@keyframes palta-command-palette-busy-still {
+		from,
+		to {
+			opacity: 1;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-command-palette-panel[data-busy] > .palta-command-palette-field::after {
+			background-color: var(--palta-color-border-strong);
+			background-image: none;
+			animation-name: palta-command-palette-busy-still;
+		}
+	}
+
+	[data-rm] .palta-command-palette-panel[data-busy] > .palta-command-palette-field::after {
+		background-color: var(--palta-color-border-strong);
+		background-image: none;
+		animation-name: palta-command-palette-busy-still;
+	}
+
+	/* The trail of pages, its first crumb's text at the rows' start inset. */
+	.palta-command-palette-crumbs {
+		display: flex;
+		flex: none;
+		min-inline-size: 0;
+		padding: var(--palta-space-2) var(--palta-space-3) 0;
+	}
+
+	/* A crumb's tap area ends at the row's edges, clear of the field row and the first row. */
+	@media (pointer: coarse) {
+		.palta-command-palette-crumbs {
+			padding-block-end: var(--palta-space-2);
+		}
+	}
+
+	.palta-command-palette-list {
+		display: flex;
+		flex-direction: column;
+		min-block-size: 0;
+	}
+
+	.palta-command-palette-panel[data-height='fixed'] > .palta-command-palette-list {
+		flex: 1 1 0;
+	}
+
+	.palta-command-palette-panel[data-height='fit'] > .palta-command-palette-list {
+		flex: 0 1 auto;
+	}
+
+	/* The scroller: the rows sit 4px from its edges, and the highlighted row scrolls into view. */
+	.palta-command-palette-listbox {
+		position: relative;
+		flex: 1 1 auto;
+		min-block-size: 0;
+		padding: var(--palta-space-1);
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scroll-padding-block: var(--palta-space-1);
+		scrollbar-width: thin;
+		scrollbar-color: var(--palta-color-border-strong) var(--palta-color-surface-overlay);
+		font-size: var(--palta-text-body);
+		line-height: var(--palta-leading-body);
+	}
+
+	.palta-command-palette-panel[data-height='fit'] .palta-command-palette-listbox {
+		max-block-size: 20rem;
+	}
+
+	.palta-list-option[data-slot='command-palette-item'] {
+		gap: var(--palta-space-3);
+		min-block-size: var(--palta-row-h);
+		padding-inline: var(--palta-space-3);
+	}
+
+	[data-slot='command-palette-item'] > .palta-list-option-detail {
+		flex: 0 1 auto;
+		min-inline-size: 0;
+		max-inline-size: 40%;
+		margin-inline-start: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.palta-command-palette-listbox .palta-list-label {
+		padding-inline: var(--palta-space-3);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.palta-command-palette-shortcut {
+		display: flex;
+		flex: none;
+	}
+
+	.palta-command-palette-shortcut .palta-kbd {
+		block-size: var(--palta-leading-caption);
+		min-inline-size: var(--palta-leading-caption);
+	}
+
+	/* A fill on the highlighted row's fill would double its tint, so the caps keep their edges only. */
+	[data-slot='command-palette-item'][data-highlighted] .palta-kbd {
+		background-color: transparent;
+	}
+
+	[data-slot='command-palette-item'][data-disabled] .palta-kbd {
+		color: var(--palta-color-content-disabled);
+	}
+
+	/* 4px in from the list's edges, as the rows are, so its text starts at the rows' inset. */
+	.palta-command-palette-empty {
+		margin: 0 var(--palta-space-1);
+		padding: var(--palta-space-6) var(--palta-space-3);
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-small);
+		line-height: var(--palta-leading-small);
+		overflow-wrap: anywhere;
+	}
+
+	/* Read by screen readers only. Out of flow, so it takes no space in the column. */
+	.palta-command-palette-status {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.palta-command-palette-footer {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: var(--palta-space-4);
+		block-size: 36px;
+		padding-inline: var(--palta-space-4);
+		border-block-start: 1px solid var(--palta-color-border-default);
+		color: var(--palta-color-content-tertiary);
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+	}
+
+	.palta-command-palette-hint {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: var(--palta-space-1);
+		min-inline-size: 0;
+		white-space: nowrap;
+	}
+
+	.palta-command-palette-hint[data-hint='fallback'] {
+		flex: 0 1 auto;
+	}
+
+	.palta-command-palette-hint-text {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.palta-command-palette-hint[data-hint='escape'] {
+		margin-inline-start: auto;
+	}
+
+	/*
+	 * A new page's rows, and the crumbs as they first show, come in from the side they are on in
+	 * the stack: a push from the inline end, a pop from the start.
+	 */
+	.palta-command-palette-panel[data-direction='push'] {
+		--palta-command-palette-from: var(--palta-space-2);
+	}
+
+	.palta-command-palette-panel[data-direction='pop'] {
+		--palta-command-palette-from: calc(-1 * var(--palta-space-2));
+	}
+
+	.palta-command-palette-panel[data-direction='push']:dir(rtl) {
+		--palta-command-palette-from: calc(-1 * var(--palta-space-2));
+	}
+
+	.palta-command-palette-panel[data-direction='pop']:dir(rtl) {
+		--palta-command-palette-from: var(--palta-space-2);
+	}
+
+	.palta-command-palette-panel[data-direction]
+		> :is(.palta-command-palette-list, .palta-command-palette-crumbs) {
+		transition-property: opacity, translate;
+		transition-duration: var(--palta-duration-fast);
+		transition-timing-function: var(--palta-ease-enter);
+	}
+
+	@starting-style {
+		.palta-command-palette-panel[data-direction] > .palta-command-palette-list {
+			opacity: 0;
+			translate: var(--palta-command-palette-from) 0;
+		}
+
+		.palta-command-palette-panel[data-direction] > .palta-command-palette-crumbs {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.palta-command-palette-panel[data-direction]
+			> :is(.palta-command-palette-list, .palta-command-palette-crumbs) {
+			transition: none;
+		}
+	}
+
+	[data-rm]
+		.palta-command-palette-panel[data-direction]
+		> :is(.palta-command-palette-list, .palta-command-palette-crumbs) {
+		transition: none;
+	}
+
+	/* The Trigger: the box and sizes of an Input, as a button. */
+	.palta-input.palta-command-palette-trigger {
+		text-align: start;
+		cursor: pointer;
+	}
+
+	.palta-command-palette-trigger-placeholder {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		overflow: hidden;
+		color: var(--palta-color-content-tertiary);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* A touch screen shows no key caps, and the Trigger's end takes the padding of its start. */
+	@media (hover: none) {
+		.palta-command-palette-trigger > .palta-input-end,
+		.palta-command-palette-shortcut,
+		.palta-command-palette-footer {
+			display: none;
+		}
+
+		.palta-input.palta-command-palette-trigger[data-size='sm']:has(
+				> .palta-input-end > :is(.palta-kbd, .palta-kbd-keys):last-child
+			) {
+			padding-inline-end: var(--palta-space-2);
+		}
+
+		.palta-input.palta-command-palette-trigger[data-size='md']:has(
+				> .palta-input-end > :is(.palta-kbd, .palta-kbd-keys):last-child
+			) {
+			padding-inline-end: var(--palta-space-3);
+		}
+	}
+
+	@media (min-width: 600px) {
+		.palta-command-palette-field > .palta-command-palette-back {
+			display: none;
+		}
+	}
+
+	/*
+	 * Below 600px the palette fills the screen, the rows fill the height below the field and end
+	 * clear of the device's bottom inset, each detail sits under its label, and the footer keeps
+	 * the Enter and Escape hints.
+	 */
+	@media not all and (min-width: 600px) {
+		.palta-dialog-content.palta-command-palette {
+			inline-size: 100%;
+			block-size: 100dvh;
+			max-block-size: none;
+			margin: 0;
+			border-radius: 0;
+			box-shadow: none;
+		}
+
+		.palta-command-palette-panel[data-height] {
+			block-size: auto;
+		}
+
+		.palta-command-palette-panel[data-height] > .palta-command-palette-list {
+			flex: 1 1 0;
+		}
+
+		.palta-command-palette-panel[data-height] .palta-command-palette-listbox {
+			max-block-size: none;
+			padding-block-end: calc(var(--palta-space-1) + env(safe-area-inset-bottom, 0px));
+		}
+
+		.palta-command-palette-field {
+			padding-inline-start: var(--palta-space-2);
+		}
+
+		.palta-list-option[data-slot='command-palette-item']:has(> .palta-list-option-detail) {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto auto;
+			grid-template-areas:
+				'label keys check'
+				'detail keys check';
+			align-content: center;
+			row-gap: 0;
+			padding-block: var(--palta-space-2);
+		}
+
+		[data-slot='command-palette-item'] > .palta-list-option-text {
+			grid-area: label;
+		}
+
+		[data-slot='command-palette-item'] > .palta-list-option-detail {
+			grid-area: detail;
+			max-inline-size: none;
+		}
+
+		[data-slot='command-palette-item'] > .palta-command-palette-shortcut {
+			grid-area: keys;
+		}
+
+		[data-slot='command-palette-item'] > .palta-list-indicator {
+			grid-area: check;
+		}
+
+		.palta-command-palette-hint[data-hint='fallback'] {
+			display: none;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.palta-command-palette-field {
+			border-block-end-color: CanvasText;
+		}
+
+		.palta-command-palette-footer {
+			border-block-start-color: CanvasText;
+		}
+
+		/* A still line after the same delay: forced colors drop the gradient. */
+		.palta-command-palette-panel[data-busy] > .palta-command-palette-field::after,
+		[data-rm] .palta-command-palette-panel[data-busy] > .palta-command-palette-field::after {
+			forced-color-adjust: none;
+			background-color: Highlight;
+			background-image: none;
+			animation-name: palta-command-palette-busy-still;
+		}
+
+		.palta-command-palette-input::placeholder,
+		.palta-command-palette-trigger-placeholder {
+			color: GrayText;
+		}
+
+		/*
+		 * A button takes ButtonFace and ButtonBorder in forced colors; the Trigger draws as an
+		 * Input's field box does, CanvasText on Canvas, with Input's Highlight edge on hover.
+		 */
+		.palta-input.palta-command-palette-trigger {
+			--palta-input-edge: CanvasText;
+
+			background-color: Canvas;
+			color: CanvasText;
+		}
+	}
+
+	@media (forced-colors: active) and (hover: hover) {
+		.palta-input.palta-command-palette-trigger:hover {
+			--palta-input-edge: Highlight;
+		}
+	}
+}
