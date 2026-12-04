@@ -111,6 +111,10 @@
 		"prose": {
 			"$description": "Widest a column of long-form text grows before its lines wrap.",
 			"$value": { "value": 544, "unit": "px" }
+		},
+		"palette": {
+			"$description": "Width of the command palette, on screens wide enough for it.",
+			"$value": { "value": 600, "unit": "px" }
 		}
 	},
 	"breakpoint": {
