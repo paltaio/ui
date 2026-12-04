@@ -142,12 +142,19 @@
 		color: var(--palta-color-content-tertiary);
 	}
 
-	/* A Kbd at the end sits as far from the end as from the top and bottom. */
-	.palta-input[data-size='sm']:has(> .palta-input-end > .palta-kbd:last-child) {
+	/*
+	 * A Kbd at the end sits as far from the end as from the top and bottom, also one that shows a
+	 * shortcut, whose root holds a cap per key.
+	 */
+	.palta-input[data-size='sm']:has(
+			> .palta-input-end > :is(.palta-kbd, .palta-kbd-keys):last-child
+		) {
 		padding-inline-end: calc((var(--palta-control-sm) - 2px - var(--palta-leading-small)) / 2);
 	}
 
-	.palta-input[data-size='md']:has(> .palta-input-end > .palta-kbd:last-child) {
+	.palta-input[data-size='md']:has(
+			> .palta-input-end > :is(.palta-kbd, .palta-kbd-keys):last-child
+		) {
 		padding-inline-end: calc((var(--palta-control-md) - 2px - var(--palta-leading-small)) / 2);
 	}
 

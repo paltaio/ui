@@ -19,6 +19,7 @@ import CopyEndHarness from './CopyEndHarness.test.svelte';
 import EdgesHarness from './EdgesHarness.test.svelte';
 import Input from './Input.svelte';
 import InputHarness from './InputHarness.test.svelte';
+import KbdEndHarness from './KbdEndHarness.test.svelte';
 import SurfacesHarness from './SurfacesHarness.test.svelte';
 import UrlHarness from './UrlHarness.test.svelte';
 
@@ -468,6 +469,19 @@ test('a Kbd at the end sits as far from the end as from the top', async () => {
 	const kbd = outer.querySelector('[data-slot="kbd"]')!;
 
 	expect(rect(outer).right - rect(kbd).right).toBe(rect(kbd).top - rect(outer).top);
+});
+
+test('a Kbd showing a shortcut at the end pads the field as a plain Kbd does, at both sizes', async () => {
+	await render(KbdEndHarness);
+	const end = (name: string) => getComputedStyle(box(field(name).element())).paddingInlineEnd;
+
+	for (const size of ['sm', 'md']) {
+		const plain = box(field(`Plain ${size}`).element());
+		expect
+			.soft(end(`Plain ${size}`), `${size}, the Kbd rule applies`)
+			.not.toBe(getComputedStyle(plain).paddingInlineStart);
+		expect.soft(end(`Hotkey ${size}`), size).toBe(end(`Plain ${size}`));
+	}
 });
 
 test('a press on the box or the icon puts focus in the field; a press on an end button does not', async () => {
