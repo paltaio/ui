@@ -2,9 +2,17 @@ import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ComboboxHarness from '../components/combobox/ComboboxHarness.test.svelte';
+import CommandPaletteHarness from '../components/command-palette/CommandPaletteHarness.test.svelte';
+import {
+	cmd,
+	group,
+	row,
+	rootPage
+} from '../components/command-palette/command-palette.test.utils.js';
 import PopoverHarness from '../components/popover/PopoverHarness.test.svelte';
 import SelectHarness from '../components/select/SelectHarness.test.svelte';
 import { forcedColors, line, near, outline, px, rect } from '../components/style.test.utils.js';
+import { iconServer } from '../icons/index.js';
 
 test('in forced colors an open Popover, Select list and Combobox list each have a 1px CanvasText outline inside their box', async (context) => {
 	const system = await forcedColors(context);
@@ -45,5 +53,42 @@ test('in a small and a medium list every option keeps its check as far from its 
 			near(rect(option).right - part('indicator').right, inset, `${where}: check to the end`, 0.5);
 		}
 		await unmount();
+	}
+});
+
+test('in forced colors a disabled option, its icon, its detail and its Kbd caps are GrayText', async (context) => {
+	const system = await forcedColors(context);
+	await render(CommandPaletteHarness, {
+		open: true,
+		root: rootPage([
+			group('Commands', [
+				cmd('Open settings'),
+				cmd('Restart worker', {
+					disabled: true,
+					icon: iconServer,
+					detail: 'staging',
+					shortcut: { id: 'restart-worker', keys: 'mod+shift+y' }
+				})
+			])
+		])
+	});
+	await expect.element(page.getByRole('combobox')).toHaveFocus();
+	const option = row('Restart worker');
+	const part = (selector: string) => {
+		const node = option.querySelector(selector);
+		if (!node) throw new Error(`the disabled option has no ${selector}`);
+		return node;
+	};
+	const gray = system('GrayText');
+	expect(gray).not.toBe(system('CanvasText'));
+
+	for (const [name, node] of [
+		['option', option],
+		['label', part('.palta-list-option-text')],
+		['icon', part('.palta-icon')],
+		['detail', part('.palta-list-option-detail')],
+		['cap', part('.palta-kbd')]
+	] as const) {
+		expect.soft(getComputedStyle(node).color, name).toBe(gray);
 	}
 });

@@ -304,5 +304,16 @@
 			background-color: CanvasText;
 			background-image: none;
 		}
+
+		/*
+		 * Disabled rows: text, icons, detail and key caps in GrayText. The caps outrank a component's
+		 * own disabled caps color, which forced colors would make CanvasText.
+		 */
+		.palta-list-item[data-disabled],
+		.palta-list-item[data-disabled] .palta-icon,
+		.palta-list-option[data-disabled] > .palta-list-option-detail,
+		.palta-list-item[data-disabled][data-slot] .palta-kbd {
+			color: GrayText;
+		}
 	}
 }
