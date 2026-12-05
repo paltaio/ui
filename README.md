@@ -16,7 +16,7 @@ bun run test
 
 `check` and `test` read the packages' `dist` output, so run `build` first and again after changing a package.
 
-`test` runs the component tests in Chromium, and the suites in the `engines` project of `packages/ui/vite.config.ts` in Firefox and WebKit as well. Install the three browsers from `packages/ui`:
+`test` runs the token tests, the Node unit tests, the component tests in Chromium (plus the `engines` suites in Firefox and WebKit), and the `motion-*` projects of `packages/ui/vite.config.ts` in all three engines. `bun run --filter @paltaio/ui test:e2e` runs the Playwright suite. Install the three browsers from `packages/ui`:
 
 ```sh
 bunx playwright install --with-deps chromium firefox webkit

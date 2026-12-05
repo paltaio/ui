@@ -403,6 +403,6 @@ Below the breakpoint the root is a query container named `palta-sidebar-narrow`.
 
 `(width >= 0)` always holds. Keep it: a named container query with no condition does not work in every browser.
 
-In the sheet layout the root has inline-size containment: its width comes from where it sits, such as a block or a stretched flex item, and not from its content. Inside it, `cqi` units and container queries without a name measure the root unless a closer container is set. Browsers that also apply layout containment with `container-type`, such as Chrome before 129 and Safari before 18.4, make the root in the sheet layout the containing block for absolutely and fixed-positioned content inside it, and a stacking context.
+In the sheet layout the root has inline-size containment: its width comes from where it sits, such as a block or a stretched flex item, and not from its content. Inside it, `cqi` units and container queries without a name measure the root unless a closer container is set. Browsers that also apply layout containment with `container-type` make the root in the sheet layout the containing block for absolutely and fixed-positioned content inside it, and a stacking context.
 
 A query matches the nearest root in the sheet layout. In a root inside another root's page, the rules also apply while the outer root is in the sheet layout and the inner one is beside its page.
