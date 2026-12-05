@@ -10,14 +10,14 @@
 			"hover": {
 				"$value": "{color.content.primary}",
 				"$extensions": {
-					"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.05 }
+					"io.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.05 }
 				}
 			}
 		},
 		"control-fill-strong": {
 			"$description": "A control fill that stands apart from the surface: a pressed Toggle, and the track of a Switch.",
 			"$value": "{color.content.primary}",
-			"$extensions": { "me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.16 } }
+			"$extensions": { "io.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.16 } }
 		},
 		"control-edge": {
 			"$description": "Edge of a field or a switch track at rest.",
@@ -40,22 +40,22 @@
 		"action-hover": {
 			"$value": "{color.accent}",
 			"$extensions": {
-				"me.palta.mix": { "space": "oklab", "with": "{color.surface.base}", "amount": 0.93 }
+				"io.palta.mix": { "space": "oklab", "with": "{color.surface.base}", "amount": 0.93 }
 			}
 		},
 		"action-disabled": {
 			"$description": "The action fill of a control that is on and disabled.",
 			"$value": "{color.action}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
 		},
 		"accent-soft": {
 			"$value": "{color.accent}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.14 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.14 } }
 		},
 		"link": { "$value": "{color.accent}" },
 		"selection": {
 			"$value": "{color.accent}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.3 } }
 		},
 		"progress": { "$value": "{color.accent}" },
 		"tone": {
@@ -66,7 +66,7 @@
 				"edge": {
 					"$value": "{color.tone.neutral.ink}",
 					"$extensions": {
-						"me.palta.mix": {
+						"io.palta.mix": {
 							"space": "oklab",
 							"with": "{color.tone.neutral.tint}",
 							"amount": 0.28
@@ -76,19 +76,19 @@
 				"tint-faded": {
 					"$value": "{color.tone.neutral.tint}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
+						"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
 					}
 				},
 				"fill": {
 					"$value": "{color.tone.neutral.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.neutral.tint}", "amount": 0.1 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.neutral.tint}", "amount": 0.1 }
 					}
 				},
 				"fill-hover": {
 					"$value": "{color.tone.neutral.ink}",
 					"$extensions": {
-						"me.palta.mix": {
+						"io.palta.mix": {
 							"space": "oklab",
 							"with": "{color.tone.neutral.tint}",
 							"amount": 0.14
@@ -98,7 +98,7 @@
 				"fill-press": {
 					"$value": "{color.tone.neutral.ink}",
 					"$extensions": {
-						"me.palta.mix": {
+						"io.palta.mix": {
 							"space": "oklab",
 							"with": "{color.tone.neutral.tint}",
 							"amount": 0.18
@@ -110,37 +110,37 @@
 				"edge": {
 					"$value": "{color.tone.info.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.28 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.28 }
 					}
 				},
 				"tint-faded": {
 					"$value": "{color.tone.info.tint}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
+						"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
 					}
 				},
 				"fill": {
 					"$value": "{color.tone.info.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.1 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.1 }
 					}
 				},
 				"fill-hover": {
 					"$value": "{color.tone.info.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.14 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.14 }
 					}
 				},
 				"fill-press": {
 					"$value": "{color.tone.info.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.18 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.info.tint}", "amount": 0.18 }
 					}
 				},
 				"solid-hover": {
 					"$value": "{color.tone.info.solid}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
 					}
 				}
 			},
@@ -148,7 +148,7 @@
 				"edge": {
 					"$value": "{color.tone.success.ink}",
 					"$extensions": {
-						"me.palta.mix": {
+						"io.palta.mix": {
 							"space": "oklab",
 							"with": "{color.tone.success.tint}",
 							"amount": 0.28
@@ -158,19 +158,19 @@
 				"tint-faded": {
 					"$value": "{color.tone.success.tint}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
+						"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
 					}
 				},
 				"fill": {
 					"$value": "{color.tone.success.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.success.tint}", "amount": 0.1 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.success.tint}", "amount": 0.1 }
 					}
 				},
 				"fill-hover": {
 					"$value": "{color.tone.success.ink}",
 					"$extensions": {
-						"me.palta.mix": {
+						"io.palta.mix": {
 							"space": "oklab",
 							"with": "{color.tone.success.tint}",
 							"amount": 0.14
@@ -180,7 +180,7 @@
 				"fill-press": {
 					"$value": "{color.tone.success.ink}",
 					"$extensions": {
-						"me.palta.mix": {
+						"io.palta.mix": {
 							"space": "oklab",
 							"with": "{color.tone.success.tint}",
 							"amount": 0.18
@@ -190,7 +190,7 @@
 				"solid-hover": {
 					"$value": "{color.tone.success.solid}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
 					}
 				}
 			},
@@ -198,7 +198,7 @@
 				"edge": {
 					"$value": "{color.tone.warning.ink}",
 					"$extensions": {
-						"me.palta.mix": {
+						"io.palta.mix": {
 							"space": "oklab",
 							"with": "{color.tone.warning.tint}",
 							"amount": 0.28
@@ -208,19 +208,19 @@
 				"tint-faded": {
 					"$value": "{color.tone.warning.tint}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
+						"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
 					}
 				},
 				"fill": {
 					"$value": "{color.tone.warning.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.warning.tint}", "amount": 0.1 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.warning.tint}", "amount": 0.1 }
 					}
 				},
 				"fill-hover": {
 					"$value": "{color.tone.warning.ink}",
 					"$extensions": {
-						"me.palta.mix": {
+						"io.palta.mix": {
 							"space": "oklab",
 							"with": "{color.tone.warning.tint}",
 							"amount": 0.14
@@ -230,7 +230,7 @@
 				"fill-press": {
 					"$value": "{color.tone.warning.ink}",
 					"$extensions": {
-						"me.palta.mix": {
+						"io.palta.mix": {
 							"space": "oklab",
 							"with": "{color.tone.warning.tint}",
 							"amount": 0.18
@@ -240,7 +240,7 @@
 				"solid-hover": {
 					"$value": "{color.tone.warning.solid}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
 					}
 				}
 			},
@@ -248,49 +248,49 @@
 				"edge": {
 					"$value": "{color.tone.danger.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.28 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.28 }
 					}
 				},
 				"tint-faded": {
 					"$value": "{color.tone.danger.tint}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
+						"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.65 }
 					}
 				},
 				"fill": {
 					"$value": "{color.tone.danger.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.1 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.1 }
 					}
 				},
 				"fill-hover": {
 					"$value": "{color.tone.danger.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.14 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.14 }
 					}
 				},
 				"fill-press": {
 					"$value": "{color.tone.danger.ink}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.18 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.tone.danger.tint}", "amount": 0.18 }
 					}
 				},
 				"solid-hover": {
 					"$value": "{color.tone.danger.solid}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.content.primary}", "amount": 0.88 }
 					}
 				},
 				"card": {
 					"$value": "{color.status.danger}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.07 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.07 }
 					}
 				},
 				"border": {
 					"$value": "{color.status.danger}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "{color.border.subtle}", "amount": 0.16 }
+						"io.palta.mix": { "space": "oklab", "with": "{color.border.subtle}", "amount": 0.16 }
 					}
 				}
 			}

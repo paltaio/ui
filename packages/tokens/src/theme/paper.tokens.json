@@ -1,7 +1,7 @@
 {
 	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
 	"$description": "Paper: neutral gray ink on white. The base (app, sidebar, terminal) is a light gray; the canvas (the page), cards (cards, inputs) and overlays (menus, popovers, dialogs) are white. Cards stand apart by hairlines, overlays by hairlines and a shadow.",
-	"$extensions": { "me.palta.theme": { "scheme": "light" } },
+	"$extensions": { "io.palta.theme": { "scheme": "light" } },
 	"color": {
 		"$type": "color",
 		"surface": {
@@ -35,14 +35,14 @@
 				"$description": "Rules between rows in a card.",
 				"$value": "{color.content.primary}",
 				"$extensions": {
-					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.05 }
+					"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.05 }
 				}
 			},
 			"panel": {
 				"$description": "The ring inside a panel's edge, such as a card's.",
 				"$value": "{color.content.primary}",
 				"$extensions": {
-					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.09 }
+					"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.09 }
 				}
 			}
 		},
@@ -85,13 +85,13 @@
 		"focus-danger": {
 			"$description": "The focus ring of an invalid control.",
 			"$value": "{color.status.danger}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.75 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.75 } }
 		},
 		"state": {
 			"selected": {
 				"$value": "{color.content.primary}",
 				"$extensions": {
-					"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.05 }
+					"io.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.05 }
 				}
 			}
 		},
@@ -102,23 +102,23 @@
 		"control-fill-hover": {
 			"$value": "{color.content.primary}",
 			"$extensions": {
-				"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.03 }
+				"io.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.03 }
 			}
 		},
 		"handle": {
 			"$description": "A grip drawn over content with no track of its own, such as the thumb of a scroll area.",
 			"$value": "{color.content.primary}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.52 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.52 } }
 		},
 		"handle-hover": {
 			"$description": "The grip under a hovering pointer or being dragged.",
 			"$value": "{color.content.primary}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
 		},
 		"well": {
 			"$description": "Fill of a recessed track: segmented and glide Tabs, and a ToggleGroup.",
 			"$value": "{color.content.primary}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.05 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.05 } }
 		},
 		"raised": {
 			"$description": "The fill of a key raised over a well: the selected pill of segmented and glide Tabs, and an item that is on in a ToggleGroup.",
@@ -130,7 +130,7 @@
 				"tint": {
 					"$value": "{color.content.primary}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.06 }
+						"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.06 }
 					}
 				}
 			},

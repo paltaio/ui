@@ -87,11 +87,11 @@ describe('resolution', () => {
 			merge(
 				await inlineSteps({
 					width: { $type: 'dimension', $value: { value: 2, unit: 'px' } },
-					inside: { $value: '{width}', $extensions: { 'me.palta.scale': -1 } },
+					inside: { $value: '{width}', $extensions: { 'io.palta.scale': -1 } },
 					wide: {
 						$type: 'dimension',
 						$value: { value: 1.5, unit: 'rem' },
-						$extensions: { 'me.palta.scale': 2 }
+						$extensions: { 'io.palta.scale': 2 }
 					}
 				}),
 				{}
@@ -110,9 +110,9 @@ describe('resolution', () => {
 	test('a scale on an alias to a number', async () => {
 		const scaled = await inlineSteps({
 			n: { $type: 'number', $value: 2 },
-			a: { $value: '{n}', $extensions: { 'me.palta.scale': 2 } }
+			a: { $value: '{n}', $extensions: { 'io.palta.scale': 2 } }
 		});
-		expect(() => resolve(merge(scaled, {}))).toThrow('a: me.palta.scale needs a dimension');
+		expect(() => resolve(merge(scaled, {}))).toThrow('a: io.palta.scale needs a dimension');
 	});
 
 	test('a token defined in two steps', async () => {
@@ -151,10 +151,10 @@ describe('parsing rejects', () => {
 				a: {
 					$type: 'dimension',
 					$value: { value: 2, unit: 'px' },
-					$extensions: { 'me.palta.scale': '-1' }
+					$extensions: { 'io.palta.scale': '-1' }
 				}
 			},
-			'a: me.palta.scale must be a number'
+			'a: io.palta.scale must be a number'
 		));
 
 	test('a mix with a literal string', () =>
@@ -163,10 +163,10 @@ describe('parsing rejects', () => {
 				a: {
 					$type: 'color',
 					$value: { colorSpace: 'oklch', components: [0.5, 0, 0] },
-					$extensions: { 'me.palta.mix': { space: 'oklab', with: 'red', amount: 0.5 } }
+					$extensions: { 'io.palta.mix': { space: 'oklab', with: 'red', amount: 0.5 } }
 				}
 			},
-			'me.palta.mix needs'
+			'io.palta.mix needs'
 		));
 
 	test('a mix of two colors in oklch', () =>
@@ -176,9 +176,9 @@ describe('parsing rejects', () => {
 				a: {
 					$type: 'color',
 					$value: { colorSpace: 'oklch', components: [0.5, 0, 0] },
-					$extensions: { 'me.palta.mix': { space: 'oklch', with: '{b}', amount: 0.5 } }
+					$extensions: { 'io.palta.mix': { space: 'oklch', with: '{b}', amount: 0.5 } }
 				}
 			},
-			'a: me.palta.mix with an alias needs space oklab'
+			'a: io.palta.mix with an alias needs space oklab'
 		));
 });

@@ -33,9 +33,9 @@
 	"tracking": {
 		"$type": "number",
 		"$description": "Letter spacing in em.",
-		"display": { "$value": -0.025, "$extensions": { "me.palta.unit": "em" } },
-		"title": { "$value": -0.02, "$extensions": { "me.palta.unit": "em" } },
-		"heading": { "$value": -0.01, "$extensions": { "me.palta.unit": "em" } }
+		"display": { "$value": -0.025, "$extensions": { "io.palta.unit": "em" } },
+		"title": { "$value": -0.02, "$extensions": { "io.palta.unit": "em" } },
+		"heading": { "$value": -0.01, "$extensions": { "io.palta.unit": "em" } }
 	},
 	"weight": {
 		"$type": "fontWeight",
@@ -168,7 +168,7 @@
 		"$type": "dimension",
 		"$description": "The outline offset of the focus ring on an item that sits flush in a container, such as a segment, a tab, a row or a button in a group: the ring's width, inside the item's edge.",
 		"$value": "{focus-width}",
-		"$extensions": { "me.palta.scale": -1 }
+		"$extensions": { "io.palta.scale": -1 }
 	},
 	"duration": {
 		"$type": "duration",

@@ -1,7 +1,7 @@
 {
 	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
 	"$description": "Tokens shared by the dark themes, carbon and graphite. Each of them reads this file, then its own file for the colors that differ.",
-	"$extensions": { "me.palta.theme": { "scheme": "dark" } },
+	"$extensions": { "io.palta.theme": { "scheme": "dark" } },
 	"color": {
 		"$type": "color",
 		"surface": {
@@ -9,7 +9,7 @@
 				"$description": "The fill of a panel on the canvas, such as a card.",
 				"$value": "{color.content.primary}",
 				"$extensions": {
-					"me.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.03 }
+					"io.palta.mix": { "space": "oklab", "with": "{color.surface.card}", "amount": 0.03 }
 				}
 			}
 		},
@@ -18,14 +18,14 @@
 				"$description": "Rules between rows in a card.",
 				"$value": "{color.border.subtle}",
 				"$extensions": {
-					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.66 }
+					"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.66 }
 				}
 			},
 			"panel": {
 				"$description": "The ring inside a panel's edge, such as a card's.",
 				"$value": "{color.border.subtle}",
 				"$extensions": {
-					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.75 }
+					"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.75 }
 				}
 			}
 		},
@@ -50,13 +50,13 @@
 		"focus-danger": {
 			"$description": "The focus ring of an invalid control.",
 			"$value": "{color.status.danger}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.7 } }
 		},
 		"state": {
 			"selected": {
 				"$value": "{color.content.primary}",
 				"$extensions": {
-					"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.09 }
+					"io.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.09 }
 				}
 			}
 		},
@@ -64,34 +64,34 @@
 			"$description": "Fill of soft buttons, select triggers, text fields and checkboxes.",
 			"$value": "{color.content.primary}",
 			"$extensions": {
-				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.03 }
+				"io.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.03 }
 			}
 		},
 		"control-fill-hover": {
 			"$value": "{color.content.primary}",
 			"$extensions": {
-				"me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.07 }
+				"io.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.07 }
 			}
 		},
 		"handle": {
 			"$description": "A grip drawn over content with no track of its own, such as the thumb of a scroll area.",
 			"$value": "{color.content.primary}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.4 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.4 } }
 		},
 		"handle-hover": {
 			"$description": "The grip under a hovering pointer or being dragged.",
 			"$value": "{color.content.primary}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.6 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.6 } }
 		},
 		"well": {
 			"$description": "Fill of a recessed track: segmented and glide Tabs, and a ToggleGroup.",
 			"$value": "{color.content.primary}",
-			"$extensions": { "me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.06 } }
+			"$extensions": { "io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.06 } }
 		},
 		"raised": {
 			"$description": "The fill of a key raised over a well: the selected pill of segmented and glide Tabs, and an item that is on in a ToggleGroup.",
 			"$value": "{color.content.primary}",
-			"$extensions": { "me.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.12 } }
+			"$extensions": { "io.palta.mix": { "space": "oklch", "with": "transparent", "amount": 0.12 } }
 		},
 		"tone": {
 			"$description": "Each status tone as a fill and the colors drawn on it: a tint behind a soft badge or a callout, the ink of the words on the tint (ink-muted for a callout body under its title, and danger ink-muted for the text of a danger-soft button), a solid fill for a danger button or the main action of a callout, and the text on the solid. Neutral has a tint only.",
@@ -99,7 +99,7 @@
 				"tint": {
 					"$value": "{color.content.primary}",
 					"$extensions": {
-						"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.07 }
+						"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.07 }
 					}
 				}
 			},

@@ -69,10 +69,10 @@ export type ResolvedToken = ResolvedLiteral & { path: string; unit: string | nul
 
 type Json = Record<string, unknown>;
 
-const MIX_KEY = 'me.palta.mix';
-const SCALE_KEY = 'me.palta.scale';
-const UNIT_KEY = 'me.palta.unit';
-const THEME_KEY = 'me.palta.theme';
+const MIX_KEY = 'io.palta.mix';
+const SCALE_KEY = 'io.palta.scale';
+const UNIT_KEY = 'io.palta.unit';
+const THEME_KEY = 'io.palta.theme';
 const GROUP_KEYS = new Set(['$type', '$description', '$extensions', '$deprecated', '$schema']);
 const TOKEN_KEYS = new Set(['$value', '$type', '$description', '$extensions', '$deprecated']);
 const ALIAS = /^\{([^{}]+)\}$/;

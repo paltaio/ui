@@ -16,13 +16,13 @@
 			"dark": {
 				"$value": "{color.accent-for.dark}",
 				"$extensions": {
-					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.8 }
+					"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.8 }
 				}
 			},
 			"light": {
 				"$value": "{color.accent-for.light}",
 				"$extensions": {
-					"me.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.8 }
+					"io.palta.mix": { "space": "oklab", "with": "transparent", "amount": 0.8 }
 				}
 			}
 		}
