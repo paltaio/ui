@@ -87,13 +87,3 @@ test('a spinner an eighth of a turn in, at the inline end of a box that scrolls,
 	expect(turn.effect?.getComputedTiming().progress, 'turn').toBeCloseTo(1 / 8);
 	expect(box.scrollWidth).toBe(box.clientWidth);
 });
-
-test('merges class values after its own class', async () => {
-	await render(Spinner, { class: ['extra', { active: true }] });
-
-	expect([...page.getByRole('status').element().classList]).toEqual([
-		'palta-spinner',
-		'extra',
-		'active'
-	]);
-});

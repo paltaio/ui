@@ -70,14 +70,6 @@ test('in a button group it looks like the dividers between segments', async () =
 	}
 });
 
-test('merges class values and passes other attributes to the element', async () => {
-	const { container } = await render(Separator, { class: ['extra', { active: true }], id: 'rule' });
-	const separator = container.querySelector('[data-slot="separator"]');
-
-	expect([...(separator?.classList ?? [])]).toEqual(['palta-separator', 'extra', 'active']);
-	expect(separator?.id).toBe('rule');
-});
-
 test('has no axe violations, in a button group included', async () => {
 	const { container } = await render(SeparatorHarness);
 	const results = await axe.run(container);

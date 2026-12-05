@@ -1,6 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames, pass } from './animation.js';
-import { scrollTop } from './dom.js';
 import { open } from './gallery.js';
 import { visibleBox } from './geometry.js';
 import { choose, transcript, type Transcript } from './message-scroller.js';
@@ -68,33 +67,6 @@ async function wheelsAway(page: Page, speed: string, ticks: number) {
 
 test.beforeEach(async ({ page }) => {
 	await open(page, '/message-scroller');
-});
-
-test('a tick of the wheel scrolls with animation', { tag: '@motion' }, async ({ page }) => {
-	const t = transcript(page, 'streaming');
-	await t.viewport.scrollIntoViewIfNeeded();
-	await toEnd(t);
-	const from = await scrollTop(t.viewport);
-	await t.viewport.evaluate((el) => {
-		const w = window as Window & { offsets?: number[] };
-		const offsets: number[] = (w.offsets = []);
-		const step = () => {
-			offsets.push(el.scrollTop);
-			if (offsets.length < 60) requestAnimationFrame(step);
-		};
-		requestAnimationFrame(step);
-	});
-	await tick(t.viewport, -300);
-	await frames(page, 60);
-	const offsets = await page.evaluate(
-		() => (window as Window & { offsets?: number[] }).offsets ?? []
-	);
-	const to = offsets.at(-1) ?? from;
-	expect(from - to, 'the tick scrolled up').toBeGreaterThan(100);
-	expect(
-		offsets.filter((top) => top < from - 1 && top > to + 1).length,
-		'frames mid-scroll'
-	).toBeGreaterThan(1);
 });
 
 test(

@@ -493,16 +493,16 @@ for (const { axis, props } of axes.slice(0, 1)) {
 		expect(pill()).toEqual(on('host-06'));
 		await commands.mouse({ button: 'up' });
 	});
-
-	test(`prefers-reduced-motion makes the ${axis} glide instant`, async () => {
-		onTestFinished(() => commands.emulateReducedMotion(false));
-		await commands.emulateReducedMotion(true);
-		const { rerender } = await renderGlide({ ...props, value: 'host-01', duration: 5000 });
-		await rerender({ value: 'host-06' });
-		expect(indicator().getAnimations()).toEqual([]);
-		expect(offCenter('host-06')).toBeLessThan(1);
-	});
 }
+
+test('prefers-reduced-motion makes the glide instant', async () => {
+	onTestFinished(() => commands.emulateReducedMotion(false));
+	await commands.emulateReducedMotion(true);
+	const { rerender } = await renderGlide({ value: 'host-01', duration: 5000 });
+	await rerender({ value: 'host-06' });
+	expect(indicator().getAnimations()).toEqual([]);
+	expect(offCenter('host-06')).toBeLessThan(1);
+});
 
 test('without registered properties the glide moves the pill and the row to a tab at once', async () => {
 	unregister('--palta-tabs-');

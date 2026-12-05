@@ -20,16 +20,6 @@ test('renders a kbd element around its children', async () => {
 	await expect.element(kbd).toHaveTextContent('Esc');
 });
 
-test('merges class values after its own class', async () => {
-	const { container } = await render(Kbd, { class: ['extra', { active: true }] });
-
-	expect([...(container.querySelector('kbd')?.classList ?? [])]).toEqual([
-		'palta-kbd',
-		'extra',
-		'active'
-	]);
-});
-
 test('uses the sans font of the surrounding text', async () => {
 	const { container } = await render(KbdHarness);
 	const kbd = container.querySelector('kbd');

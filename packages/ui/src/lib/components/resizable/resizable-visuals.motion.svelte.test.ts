@@ -39,24 +39,31 @@ test('collapsed by a drag at the outer edge, the line fades as the edge nears th
 	await expect.element(handle()).toHaveAttribute('data-edge', 'end');
 });
 
-for (const grip of ['off', 'always', 'near'] as const) {
+test('with grip off, the handle has no grip', async () => {
+	await render(ResizableHarness, { grip: 'off', collapsible: true, duration: 220 });
+	const node = handle().element() as HTMLElement;
+	expect(node.querySelector('[data-slot="resizable-grip"]')).toBeNull();
+	expect(node.getAttribute('data-grip')).toBeNull();
+});
+
+for (const grip of ['always', 'near'] as const) {
 	test(`with grip ${grip}, the grip and the collapsed pill never show together while the panel collapses and opens`, async () => {
 		await render(ResizableHarness, { grip, collapsible: true, duration: 220 });
 		const node = handle().element() as HTMLElement;
-		const dots = node.querySelector('[data-slot="resizable-grip"]');
-		expect(dots === null).toBe(grip === 'off');
-		expect(node.getAttribute('data-grip')).toBe(grip === 'off' ? null : grip);
+		const dots = node.querySelector('[data-slot="resizable-grip"]')!;
+		expect(dots).not.toBeNull();
+		expect(node.getAttribute('data-grip')).toBe(grip);
 		await beside(-200);
-		if (dots) await expect.poll(() => opacity(dots)).toBe(grip === 'near' ? '0' : '1');
+		await expect.poll(() => opacity(dots)).toBe(grip === 'near' ? '0' : '1');
 		await beside(-10);
-		if (dots) await expect.poll(() => opacity(dots)).toBe('1');
+		await expect.poll(() => opacity(dots)).toBe('1');
 
 		const frames: { grip: number; pill: number }[] = [];
 		const sample = async (count: number) => {
 			for (let index = 0; index < count; index++) {
 				await new Promise(requestAnimationFrame);
 				frames.push({
-					grip: dots ? Number(opacity(dots)) : 0,
+					grip: Number(opacity(dots)),
 					pill: node.hasAttribute('data-collapsed')
 						? Number(getComputedStyle(node, '::after').opacity)
 						: 0
@@ -70,7 +77,7 @@ for (const grip of ['off', 'always', 'near'] as const) {
 		expect(frames.at(-1)).toEqual({ grip: 0, pill: 1 });
 		await userEvent.keyboard('{Enter}');
 		await sample(40);
-		expect(frames.at(-1)).toEqual({ grip: dots ? 1 : 0, pill: 0 });
+		expect(frames.at(-1)).toEqual({ grip: 1, pill: 0 });
 		expect(frames.filter((frame) => frame.grip > 0 && frame.pill > 0)).toEqual([]);
 	});
 }

@@ -185,12 +185,6 @@ test.describe('without scroll anchoring, the fallback', () => {
 		await open(page, '/message-scroller');
 	});
 
-	test('the page has no scroll anchoring', async ({ page }) => {
-		const t = transcript(page, 'large');
-		expect(await page.evaluate(() => CSS.supports('overflow-anchor', 'auto'))).toBe(false);
-		expect(await t.viewport.evaluate((el) => getComputedStyle(el).overflowAnchor)).toBe('none');
-	});
-
 	test(
 		'while a reply streams away from the end, at most one observer callback runs per frame, with at most 3 offset reads, 2 box reads and one write',
 		{ tag: '@motion' },

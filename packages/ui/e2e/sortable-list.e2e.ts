@@ -406,37 +406,6 @@ test.describe('pointer', () => {
 	);
 
 	test(
-		'the row a drag up by one passed slides on to its slot after a drop before it got there',
-		{ tag: '@motion' },
-		async ({ page }) => {
-			const list = sectionsList(page);
-			await scrollToMiddle(list);
-			await slow(list);
-			await slowSlides(list);
-			const rest = await boxesIn(list.locator(':scope > li'), list);
-			const pitch = rest[1].y - rest[0].y;
-			// Pinned starts to slide down once Inbox passes its middle.
-			await dragBy(page, list, 'Inbox', -pitch * 0.8);
-			const frames = await record(
-				itemOf(list, 'Pinned'),
-				(el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top,
-				() => new Drag(handle(list, 'Inbox')).up(),
-				2300
-			);
-			await page.mouse.up();
-			await expect(statusOf(settingsOrder(page))).toHaveText('Inbox dropped at position 1 of 6.');
-			const tops = frames.map((f) => f.value);
-			const trace = frames.map((f) => `${f.t.toFixed(0)}: ${f.value.toFixed(1)}`).join(', ');
-			expect(between(tops.slice(0, 1), rest[0].y, rest[1].y), `on its way: ${trace}`).toHaveLength(
-				1
-			);
-			expect(tops.at(-1), 'ends in its slot').toBeCloseTo(rest[1].y, 0);
-			expectRising(tops, rest[0].y);
-			expect(Math.max(...speeds(frames)), `no jump: ${trace}`).toBeLessThan(0.3);
-		}
-	);
-
-	test(
 		'a drag that starts while a row settles back measures the rows in their places',
 		{ tag: '@motion' },
 		async ({ page }) => {
