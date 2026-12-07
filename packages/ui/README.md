@@ -1,11 +1,14 @@
 # @paltaio/ui
 
-Svelte 5 components, styled with the `--palta-*` custom properties from `@paltaio/tokens`.
+Svelte 5 components, styled with the `--palta-*` custom properties from `@paltaio/ui-tokens`.
 
-`@paltaio/tokens` and `svelte` are peer dependencies, so the app installs them next to `@paltaio/ui`:
+> [!WARNING]
+> Early alpha. Components, tokens, and APIs may change without notice.
+
+`@paltaio/ui-tokens` and `svelte` are peer dependencies, so the app installs them next to `@paltaio/ui`:
 
 ```sh
-bun add @paltaio/ui @paltaio/tokens svelte
+bun add @paltaio/ui@alpha @paltaio/ui-tokens@alpha svelte
 ```
 
 | Import                             | Contents                                                                         |

@@ -9,7 +9,7 @@ const toggle = (page: Page) => shell(page).getByRole('button', { name: 'Toggle d
 
 /** The viewport width below which the details are a sheet, from the token. */
 async function breakpoint() {
-	const { breakpoints } = await import('@paltaio/tokens/breakpoints');
+	const { breakpoints } = await import('@paltaio/ui-tokens/breakpoints');
 	return parseFloat(breakpoints.panel);
 }
 

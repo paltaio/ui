@@ -1,4 +1,4 @@
-import { modifiers } from '@paltaio/tokens/appearance';
+import { modifiers } from '@paltaio/ui-tokens/appearance';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { frames, pass, stretchDurations, waitForStillPage } from './animation.js';
 import { axeViolations } from './axe.js';

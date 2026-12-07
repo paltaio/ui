@@ -5,7 +5,7 @@ Install `@paltaio/ui` with its peers, import the base stylesheet once, and use t
 ## Install
 
 ```sh
-bun add @paltaio/ui @paltaio/tokens svelte
+bun add @paltaio/ui@alpha @paltaio/ui-tokens@alpha svelte
 ```
 
 ## Styles
@@ -25,7 +25,7 @@ All palta styles sit in the cascade layers `palta.reset`, `palta.tokens`, `palta
 Tokens are `--palta-*` custom properties. The `data-theme`, `data-accent`, `data-density`, and `data-font` attributes switch a context for an element and its descendants; the defaults apply on `:root`. Themes are `carbon` (default) and `graphite`, both dark, and `paper`, light. Accents are `neutral` (default), `indigo`, `blue`, `violet`, and `amber`.
 
 ```js
-import { applyAppearance, readAppearance } from '@paltaio/tokens/appearance';
+import { applyAppearance, readAppearance } from '@paltaio/ui-tokens/appearance';
 
 applyAppearance(document.documentElement, readAppearance('myapp.appearance'), {
 	fontsHref: '/palta/css/fonts'
@@ -34,7 +34,7 @@ applyAppearance(document.documentElement, readAppearance('myapp.appearance'), {
 
 On a theme or accent change `applyAppearance` adds the `palta-theme-swap` class to the root element for two frames, and `base.css` turns off transitions while it is there, so colors change at once.
 
-`@paltaio/tokens/tokens.json` holds every resolved token value for every combination of contexts.
+`@paltaio/ui-tokens/tokens.json` holds every resolved token value for every combination of contexts.
 
 ## Config
 

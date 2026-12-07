@@ -1,4 +1,4 @@
-import { modifiers } from '@paltaio/tokens/appearance';
+import { modifiers } from '@paltaio/ui-tokens/appearance';
 import axe from 'axe-core';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { commands, page, server, userEvent, type Locator } from 'vitest/browser';

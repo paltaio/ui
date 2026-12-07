@@ -51,8 +51,10 @@ test('the tarball holds nothing outside dist, icons-dist and docs besides the to
 	expect(files.filter((file) => /\.(test|spec)\./.test(file))).toEqual([]);
 });
 
-test('the packed manifest names @paltaio/tokens as a peer and has no workspace ranges', () => {
-	expect(manifest.peerDependencies['@paltaio/tokens']).toMatch(/^\^\d+\.\d+\.\d+$/);
-	expect(manifest.dependencies?.['@paltaio/tokens']).toBeUndefined();
+test('the packed manifest names @paltaio/ui-tokens as a peer and has no workspace ranges', () => {
+	expect(manifest.peerDependencies['@paltaio/ui-tokens']).toMatch(
+		/^\^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+	);
+	expect(manifest.dependencies?.['@paltaio/ui-tokens']).toBeUndefined();
 	expect(JSON.stringify(manifest)).not.toContain('workspace:');
 });

@@ -1,7 +1,7 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
-@import '@paltaio/tokens/css/tokens.css';
-@import '@paltaio/tokens/css/fonts/instrument.css';
+@import '@paltaio/ui-tokens/css/tokens.css';
+@import '@paltaio/ui-tokens/css/fonts/instrument.css';
 @import './reset.css';
 
 @layer palta.base {

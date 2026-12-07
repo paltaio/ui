@@ -1,13 +1,13 @@
 {
 	"name": "@paltaio/ui",
-	"version": "0.0.1",
-	"description": "Svelte 5 components styled with @paltaio/tokens",
+	"version": "0.1.0-alpha.0",
+	"description": "Svelte 5 components styled with @paltaio/ui-tokens",
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
 		"prepare": "bun scripts/icons.ts && svelte-kit sync || echo ''",
 		"icons": "bun scripts/icons.ts",
-		"dev": "bun run icons && bun run --filter @paltaio/tokens build && vite dev --host 0.0.0.0 --strictPort",
+		"dev": "bun run icons && bun run --filter @paltaio/ui-tokens build && vite dev --host 0.0.0.0 --strictPort",
 		"watch": "bun run icons && svelte-package --watch",
 		"build": "bun run icons && svelte-kit sync && svelte-package && bun scripts/strip-css-imports.ts && publint && bun run check:dist",
 		"check:dist": "tsc -p tsconfig.dist.json",
@@ -65,14 +65,14 @@
 		"prosemirror-view": "^1.42.6"
 	},
 	"peerDependencies": {
-		"@paltaio/tokens": "workspace:^",
+		"@paltaio/ui-tokens": "workspace:^",
 		"svelte": "^5.57.1"
 	},
 	"devDependencies": {
 		"@iconify-json/fluent": "^1.2.59",
 		"@iconify-json/ph": "^1.2.2",
 		"@iconify/utils": "^3.1.7",
-		"@paltaio/tokens": "workspace:^",
+		"@paltaio/ui-tokens": "workspace:^",
 		"@playwright/test": "1.63.0",
 		"@sveltejs/kit": "^3.0.1",
 		"@sveltejs/package": "^3.0.0",

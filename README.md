@@ -2,6 +2,9 @@
 
 Svelte 5 components and design tokens.
 
+> [!WARNING]
+> Early alpha. Components, tokens, and APIs may change without notice.
+
 ## Development
 
 Needs Node 22.17 or later and bun.

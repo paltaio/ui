@@ -53,7 +53,7 @@ import { Breakpoint } from '@paltaio/ui';
 | `sidebar` | 768px | a `Sidebar` opens as a sheet over the page       |
 | `panel`   | 960px | a panel beside the page opens as a sheet         |
 
-`@paltaio/tokens/breakpoints` exports them as CSS lengths. Media queries cannot read custom properties, so CSS writes the value itself.
+`@paltaio/ui-tokens/breakpoints` exports them as CSS lengths. Media queries cannot read custom properties, so CSS writes the value itself.
 
 ## Width and pointer
 

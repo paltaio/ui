@@ -1,5 +1,5 @@
-import { modifiers } from '@paltaio/tokens/appearance';
-import { breakpoints } from '@paltaio/tokens/breakpoints';
+import { modifiers } from '@paltaio/ui-tokens/appearance';
+import { breakpoints } from '@paltaio/ui-tokens/breakpoints';
 import axe from 'axe-core';
 import { tick } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vitest';

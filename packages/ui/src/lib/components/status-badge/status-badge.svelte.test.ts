@@ -1,4 +1,4 @@
-import lateFont from '@paltaio/tokens/fonts/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2?url';
+import lateFont from '@paltaio/ui-tokens/fonts/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2?url';
 import { createRawSnippet } from 'svelte';
 import { afterEach, beforeAll, expect, onTestFinished, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';

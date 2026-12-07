@@ -1,4 +1,4 @@
-import tokens from '@paltaio/tokens/tokens.json';
+import tokens from '@paltaio/ui-tokens/tokens.json';
 import { expect, onTestFinished, test } from 'vitest';
 import { resolve } from '../components/style.test.utils.js';
 

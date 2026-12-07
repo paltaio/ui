@@ -8,8 +8,8 @@
 		"test": "vite build && bun scripts/verify.ts"
 	},
 	"dependencies": {
-		"@paltaio/tokens": "workspace:^",
 		"@paltaio/ui": "workspace:^",
+		"@paltaio/ui-tokens": "workspace:^",
 		"svelte": "^5.57.2"
 	},
 	"devDependencies": {

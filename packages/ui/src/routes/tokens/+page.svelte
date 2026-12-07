@@ -1,5 +1,5 @@
 <script lang="ts">
-	import tokens from '@paltaio/tokens/tokens.json';
+	import tokens from '@paltaio/ui-tokens/tokens.json';
 	import { getAppearance } from '../appearance.js';
 	import { groupTokens, type Entry } from './groups.js';
 

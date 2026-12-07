@@ -1,6 +1,6 @@
 {
-	"name": "@paltaio/tokens",
-	"version": "0.0.1",
+	"name": "@paltaio/ui-tokens",
+	"version": "0.1.0-alpha.0",
 	"description": "Design tokens as CSS custom properties, fonts and JSON",
 	"license": "MIT AND OFL-1.1",
 	"type": "module",

@@ -8,8 +8,8 @@
 
 <h1>palta-ui</h1>
 <p>
-	Tokens, icons and components from <code>@paltaio/tokens</code> and <code>@paltaio/ui</code>. The
-	appearance settings apply to every page and are saved in this browser.
+	Tokens, icons and components from <code>@paltaio/ui-tokens</code> and <code>@paltaio/ui</code>.
+	The appearance settings apply to every page and are saved in this browser.
 </p>
 <ul>
 	{#each pages.filter(({ id }) => id !== '/') as { id, label } (id)}

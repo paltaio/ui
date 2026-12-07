@@ -71,19 +71,19 @@ function checkFonts(label: string, text: string, sheet: string) {
 	}
 }
 
-// The app imports `@paltaio/tokens/css/fonts/onest.css?url` and passes the URL to applyAppearance.
+// The app imports `@paltaio/ui-tokens/css/fonts/onest.css?url` and passes the URL to applyAppearance.
 const onestUrl = js
 	.map((file) => /\/assets\/onest-[\w-]{8}\.css/.exec(file.text)?.[0])
 	.find((url) => url !== undefined);
 const onest = onestUrl && css.find((file) => file.name === basename(onestUrl));
 check(onest !== undefined, `JS links the emitted onest stylesheet: ${onestUrl ?? 'none'}`);
-if (onest) checkFonts(onest.name, onest.text, '@paltaio/tokens/css/fonts/onest.css');
+if (onest) checkFonts(onest.name, onest.text, '@paltaio/ui-tokens/css/fonts/onest.css');
 
 const main = css.filter((file) => file !== onest);
 checkFonts(
 	main.map((file) => file.name).join(', '),
 	main.map((file) => file.text).join('\n'),
-	'@paltaio/tokens/css/fonts/instrument.css'
+	'@paltaio/ui-tokens/css/fonts/instrument.css'
 );
 
 if (failed) process.exit(1);

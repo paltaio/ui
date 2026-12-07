@@ -1,4 +1,4 @@
-import { durations, easings } from '@paltaio/tokens/motion';
+import { durations, easings } from '@paltaio/ui-tokens/motion';
 import { on } from 'svelte/events';
 
 /**

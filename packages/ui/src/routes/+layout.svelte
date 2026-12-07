@@ -2,12 +2,12 @@
 	import '#lib/styles/base.css';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { applyAppearance, modifiers, readAppearance } from '@paltaio/tokens/appearance';
-	import prepaint from '@paltaio/tokens/prepaint.js?raw';
-	import tokensSheet from '@paltaio/tokens/css/tokens.css?url';
-	import displayFont from '@paltaio/tokens/fonts/bricolage-grotesque/bricolage-grotesque-latin-opsz-normal.woff2?url';
-	import monoFont from '@paltaio/tokens/fonts/fragment-mono/fragment-mono-latin-400-normal.woff2?url';
-	import bodyFont from '@paltaio/tokens/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2?url';
+	import { applyAppearance, modifiers, readAppearance } from '@paltaio/ui-tokens/appearance';
+	import prepaint from '@paltaio/ui-tokens/prepaint.js?raw';
+	import tokensSheet from '@paltaio/ui-tokens/css/tokens.css?url';
+	import displayFont from '@paltaio/ui-tokens/fonts/bricolage-grotesque/bricolage-grotesque-latin-opsz-normal.woff2?url';
+	import monoFont from '@paltaio/ui-tokens/fonts/fragment-mono/fragment-mono-latin-400-normal.woff2?url';
+	import bodyFont from '@paltaio/ui-tokens/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2?url';
 	import { Field, Sidebar, Toaster } from '#lib';
 	import { setAppearance } from './appearance.js';
 	import { components, guides, href, type GalleryPage } from './pages.js';

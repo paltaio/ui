@@ -1,4 +1,4 @@
-import { modifiers } from '@paltaio/tokens/appearance';
+import { modifiers } from '@paltaio/ui-tokens/appearance';
 import axe from 'axe-core';
 import type { Component } from 'svelte';
 import { expect } from 'vitest';

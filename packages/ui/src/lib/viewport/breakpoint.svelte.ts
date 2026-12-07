@@ -1,4 +1,4 @@
-import { breakpoints } from '@paltaio/tokens/breakpoints';
+import { breakpoints } from '@paltaio/ui-tokens/breakpoints';
 import { onMount } from 'svelte';
 import { MediaQuery } from 'svelte/reactivity';
 

@@ -1,5 +1,5 @@
 // Type checks of the published appearance types; svelte-check fails if an expected error is gone.
-import { applyAppearance, readAppearance } from '@paltaio/tokens/appearance';
+import { applyAppearance, readAppearance } from '@paltaio/ui-tokens/appearance';
 
 export function typeChecks(root: HTMLElement) {
 	const saved = readAppearance('palta-fixture.appearance');
