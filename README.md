@@ -1,4 +1,4 @@
-# palta-ui
+# Palta UI
 
 Svelte 5 components and design tokens.
 
@@ -26,3 +26,7 @@ bunx playwright install --with-deps chromium firefox webkit
 ```
 
 `bun run format` rewrites files with oxfmt. `bun run lint` checks formatting, then runs oxlint, then ESLint for the Svelte template rules.
+
+## License
+
+[MIT](LICENSE).
