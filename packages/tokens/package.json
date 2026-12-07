@@ -3,6 +3,11 @@
 	"version": "0.1.0-alpha.0",
 	"description": "Design tokens as CSS custom properties, fonts and JSON",
 	"license": "MIT AND OFL-1.1",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/paltaio/ui.git",
+		"directory": "packages/tokens"
+	},
 	"type": "module",
 	"scripts": {
 		"build": "bun scripts/build.ts",

@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run lint
+      - run: bun run check
+      - run: bun run --filter @paltaio/ui-tokens test
+      - run: bun run --filter @paltaio/fixture-vite-spa test
+      - run: bunx vitest run --project server
+        working-directory: packages/ui
+
+  vitest:
+    name: vitest (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: client
+            browsers: chromium
+          - project: engines
+            browsers: firefox webkit
+          - project: motion-chromium
+            browsers: chromium
+          - project: motion-firefox
+            browsers: firefox
+          - project: motion-webkit
+            browsers: webkit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bunx playwright install --with-deps ${{ matrix.browsers }}
+        working-directory: packages/ui
+      - run: bunx vitest run --project ${{ matrix.project }}
+        working-directory: packages/ui
+
+  e2e:
+    name: e2e (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: chromium
+            browser: chromium
+            motion: '0'
+            projects: --project=chromium --project=chromium-animated-wheel --project=touch
+          - name: firefox
+            browser: firefox
+            motion: '0'
+            projects: --project=firefox
+          - name: webkit
+            browser: webkit
+            motion: '0'
+            projects: --project=webkit
+          - name: motion-chromium
+            browser: chromium
+            motion: '1'
+            projects: --project=chromium --project=chromium-animated-wheel --project=touch
+          - name: motion-firefox
+            browser: firefox
+            motion: '1'
+            projects: --project=firefox
+          - name: motion-webkit
+            browser: webkit
+            motion: '1'
+            projects: --project=webkit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run --filter @paltaio/ui-tokens build
+      - run: bunx playwright install --with-deps ${{ matrix.browser }}
+        working-directory: packages/ui
+      - run: bunx playwright test ${{ matrix.projects }}
+        working-directory: packages/ui
+        env:
+          E2E_MOTION: ${{ matrix.motion }}
