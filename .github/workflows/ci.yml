@@ -37,6 +37,9 @@ jobs:
   vitest:
     name: vitest (${{ matrix.project }})
     runs-on: ubuntu-latest
+    container:
+      image: node:24-trixie@sha256:7d914ef53d195fe50cf52f47cf5c3db456b81979a83ebee005f89c88ec2a63e6
+      options: --init --ipc=host
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -54,9 +57,7 @@ jobs:
             browsers: webkit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
+      - run: command -v unzip >/dev/null || (apt-get update && apt-get install -y --no-install-recommends unzip)
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
@@ -64,12 +65,15 @@ jobs:
       - run: bun run build
       - run: bunx playwright install --with-deps ${{ matrix.browsers }}
         working-directory: packages/ui
-      - run: bunx vitest run --project ${{ matrix.project }}
+      - run: bunx vitest run --browser.ui --project ${{ matrix.project }}
         working-directory: packages/ui
 
   e2e:
     name: e2e (${{ matrix.name }})
     runs-on: ubuntu-latest
+    container:
+      image: node:24-trixie@sha256:7d914ef53d195fe50cf52f47cf5c3db456b81979a83ebee005f89c88ec2a63e6
+      options: --init --ipc=host
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -101,9 +105,7 @@ jobs:
             projects: --project=webkit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
+      - run: command -v unzip >/dev/null || (apt-get update && apt-get install -y --no-install-recommends unzip)
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
