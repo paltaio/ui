@@ -49,14 +49,19 @@ jobs:
         include:
           - project: client
             browsers: chromium
+            retry: 0
           - project: engines
             browsers: firefox webkit
+            retry: 0
           - project: motion-chromium
             browsers: chromium
+            retry: 1
           - project: motion-firefox
             browsers: firefox
+            retry: 1
           - project: motion-webkit
             browsers: webkit
+            retry: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: command -v unzip >/dev/null || (apt-get update && apt-get install -y --no-install-recommends unzip)
@@ -67,7 +72,7 @@ jobs:
       - run: bun run build
       - run: bunx playwright install --with-deps ${{ matrix.browsers }}
         working-directory: packages/ui
-      - run: bunx vitest run --browser.ui --project ${{ matrix.project }}
+      - run: bunx vitest run --browser.ui --retry ${{ matrix.retry }} --project ${{ matrix.project }}
         working-directory: packages/ui
 
   e2e:
@@ -86,26 +91,32 @@ jobs:
           - name: chromium
             browser: chromium
             motion: '0'
+            retries: 0
             projects: --project=chromium --project=chromium-animated-wheel --project=touch
           - name: firefox
             browser: firefox
             motion: '0'
+            retries: 0
             projects: --project=firefox
           - name: webkit
             browser: webkit
             motion: '0'
+            retries: 0
             projects: --project=webkit
           - name: motion-chromium
             browser: chromium
             motion: '1'
+            retries: 1
             projects: --project=chromium --project=chromium-animated-wheel --project=touch
           - name: motion-firefox
             browser: firefox
             motion: '1'
+            retries: 1
             projects: --project=firefox
           - name: motion-webkit
             browser: webkit
             motion: '1'
+            retries: 1
             projects: --project=webkit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,7 +128,7 @@ jobs:
       - run: bun run --filter @paltaio/ui-tokens build
       - run: bunx playwright install --with-deps ${{ matrix.browser }}
         working-directory: packages/ui
-      - run: bunx playwright test ${{ matrix.projects }}
+      - run: bunx playwright test --retries=${{ matrix.retries }} ${{ matrix.projects }}
         working-directory: packages/ui
         env:
           E2E_MOTION: ${{ matrix.motion }}

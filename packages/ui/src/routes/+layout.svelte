@@ -77,6 +77,13 @@
 		);
 		save();
 	}
+
+	$effect(() => {
+		document.documentElement.dataset.hydrated = '';
+		return () => {
+			delete document.documentElement.dataset.hydrated;
+		};
+	});
 </script>
 
 <svelte:head>

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
+import { frames } from './animation.js';
 
 /** The gallery pages, read from the route list the gallery's navigation is built from. */
 export const pages = [
@@ -9,10 +10,9 @@ export const pages = [
 ].map(([, path, label]) => ({ path, label }));
 
 /**
- * Opens a gallery page once it is hydrated and its fonts are in. Hydration leaves no mark in the
- * DOM, so this waits for the network to go quiet after the page's scripts load. A `theme` is saved
- * as the gallery's appearance before the page loads, so the page paints in it from the start, and
- * the page must open in it.
+ * Opens a gallery page once it is hydrated, its fonts are in, and initial observers have run. A
+ * `theme` is saved as the gallery's appearance before the page loads, so the page paints in it
+ * from the start, and the page must open in it.
  */
 export async function open(page: Page, path: string, { theme }: { theme?: string } = {}) {
 	if (theme) {
@@ -22,7 +22,9 @@ export async function open(page: Page, path: string, { theme }: { theme?: string
 		);
 	}
 	await page.goto(path, { waitUntil: 'networkidle' });
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated');
 	await page.evaluate(() => document.fonts.ready.then(() => undefined));
+	await frames(page, 2);
 	if (theme) await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 }
 

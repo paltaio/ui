@@ -26,6 +26,14 @@ async function renderPage(path: string) {
 	if (!module) throw new Error(`no gallery page at ${path}`);
 	appPage.url = new URL(path, 'http://localhost/');
 	await render(GalleryHarness, { page: module.default });
+	// The /tree page loads its open folder after a delay; wait for it so the state does not change mid-comparison.
+	if (path === '/tree') {
+		await expect
+			.poll(() => document.querySelectorAll('[role="treeitem"][aria-busy="true"]').length, {
+				timeout: 5000
+			})
+			.toBe(0);
+	}
 }
 
 /** The layout's own elements, around the page it shows. */
