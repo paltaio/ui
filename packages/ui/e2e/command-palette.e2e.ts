@@ -543,7 +543,7 @@ function expectEased(
 
 /**
  * Fails unless the new list starts offset toward `sign` (1 for the right, -1 for the left) and
- * nearly transparent, and moves to its place and fades in on `--palta-ease-enter` over 600 ms,
+ * nearly transparent, and moves to its place and fades in on `--palta-ease-enter` over 1200 ms,
  * with no jump and no restart.
  */
 async function expectEnters(
@@ -555,7 +555,7 @@ async function expectEnters(
 	const page = dialog.page();
 	const slope = await steepestSlope(page, '--palta-ease-enter');
 	const from = await pixels(page, '--palta-space-2');
-	const values = await entering(dialog, act, 900);
+	const values = await entering(dialog, act, 1500);
 	expect(values.length, `${what}: frames of the new list`).toBeGreaterThan(10);
 	const rest = values.at(-1)!.value;
 	const offsets = values.map((frame) => (frame.value.x - rest.x) * sign);
@@ -566,8 +566,8 @@ async function expectEnters(
 	expect(shown.at(-1), `${what}: shown at the end`).toBeGreaterThan(99);
 	expectFalling(offsets);
 	expectRising(shown);
-	expectEased(offsets, times, { distance: from, ms: 600, slope }, `${what}, offset`);
-	expectEased(shown, times, { distance: 100, ms: 600, slope }, `${what}, opacity`);
+	expectEased(offsets, times, { distance: from, ms: 1200, slope }, `${what}, offset`);
+	expectEased(shown, times, { distance: 100, ms: 1200, slope }, `${what}, opacity`);
 	expect(between(offsets, 0, from, 0.5).length, `${what}: frames in mid-motion`).toBeGreaterThan(3);
 }
 
@@ -576,7 +576,7 @@ test.describe('page motion', () => {
 		'a push slides the new list in from the end and a pop from the start, fading in, mirrored right to left',
 		{ tag: '@motion' },
 		async ({ page }) => {
-			await stretchDurations(page, 600);
+			await stretchDurations(page, 1200);
 			for (const [title, item, sign] of [
 				['Pages', 'Session', 1],
 				['Right to left', 'Change model', -1]

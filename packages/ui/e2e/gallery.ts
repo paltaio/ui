@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
-import { frames } from './animation.js';
 
 /** The gallery pages, read from the route list the gallery's navigation is built from. */
 export const pages = [
@@ -24,7 +23,18 @@ export async function open(page: Page, path: string, { theme }: { theme?: string
 	await page.goto(path, { waitUntil: 'networkidle' });
 	await expect(page.locator('html')).toHaveAttribute('data-hydrated');
 	await page.evaluate(() => document.fonts.ready.then(() => undefined));
-	await frames(page, 2);
+	// Runs after mount ResizeObservers and IntersectionObservers in the same rendering pass without
+	// using requestAnimationFrame, which a paused page.clock freezes.
+	await page.evaluate(
+		() =>
+			new Promise<void>((resolve) => {
+				const observer = new IntersectionObserver(() => {
+					observer.disconnect();
+					resolve();
+				});
+				observer.observe(document.documentElement);
+			})
+	);
 	if (theme) await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 }
 
