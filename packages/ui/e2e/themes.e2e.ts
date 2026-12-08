@@ -135,6 +135,9 @@ const measure = (page: Page) =>
 				box: [r.x, r.y, r.width, r.height].map(half).join(', '),
 				style: values
 			};
+			// Children of hidden="until-found" are display-locked (content-visibility: hidden), so
+			// Chromium can report either 0 or their uncollapsed box for them.
+			if (el.getAttribute('hidden') === 'until-found') return;
 			[...el.children].forEach((child, i) =>
 				visit(child, `${key}/${i}`, [...path, segment(child)])
 			);
