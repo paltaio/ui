@@ -74,7 +74,7 @@ a sheet that slides in from the start edge, as a `Dialog.Content`. Holds `Sideba
 		{@attach attach}
 		id={root.panelId}
 		aria-label={name}
-		class={['palta-sidebar-panel', className]}
+		class={['palta-sidebar-panel', root.collapsed && 'palta-sidebar-collapsed', className]}
 		data-slot="sidebar-panel"
 		data-state={root.collapsed ? 'collapsed' : 'expanded'}
 		data-sheet={root.sheet ? '' : undefined}

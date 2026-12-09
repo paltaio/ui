@@ -23,7 +23,7 @@
 		transition: inline-size var(--palta-sidebar-pace);
 	}
 
-	.palta-sidebar-panel[data-state='collapsed'] {
+	.palta-sidebar-panel.palta-sidebar-collapsed {
 		inline-size: var(--palta-measure-sidebar-collapsed);
 	}
 
@@ -444,37 +444,39 @@
 	 * it, so the action never covers a label that ends at a badge. `--palta-sidebar-shown` is 1
 	 * while the action shows and 0 otherwise.
 	 */
-	.palta-sidebar-item {
+	.palta-sidebar-item:has(> .palta-sidebar-action) {
 		--palta-sidebar-action-inset: calc((var(--palta-control-md) - var(--palta-control-sm)) / 2);
 		--palta-sidebar-action-reach: calc(
 			var(--palta-sidebar-action-inset) + var(--palta-control-sm) - var(--palta-space-2)
 		);
 		--palta-sidebar-end: left;
 		--palta-sidebar-shown: 0;
+		--palta-list-row-reach: var(--palta-sidebar-action-reach);
+		--palta-list-row-cover: var(--palta-sidebar-shown);
 	}
 
-	.palta-sidebar-item:dir(rtl) {
+	.palta-sidebar-item:has(> .palta-sidebar-action):dir(rtl) {
 		--palta-sidebar-end: right;
 	}
 
 	/* Shown while the row or the action has focus, and while a menu from the action is open. */
-	.palta-sidebar-item:is(
-		:focus-within,
-		:has(> .palta-sidebar-action :is([aria-expanded='true'], [data-state='open']))
-	) {
+	.palta-sidebar-item:has(> .palta-sidebar-action):is(
+			:focus-within,
+			:has(> .palta-sidebar-action :is([aria-expanded='true'], [data-state='open']))
+		) {
 		--palta-sidebar-shown: 1;
 	}
 
 	/* With hover, also while the pointer is over the row. */
 	@media (hover: hover) {
-		.palta-sidebar-item:hover {
+		.palta-sidebar-item:has(> .palta-sidebar-action):hover {
 			--palta-sidebar-shown: 1;
 		}
 	}
 
 	/* Without hover, also on the active row, so a tap reaches the action of the row it opened. */
 	@media (hover: none) {
-		.palta-sidebar-item:has(> .palta-sidebar-button[data-active]) {
+		.palta-sidebar-item:has(> .palta-sidebar-action):has(> .palta-sidebar-button[data-active]) {
 			--palta-sidebar-shown: 1;
 		}
 	}
@@ -487,12 +489,6 @@
 		align-items: center;
 		opacity: var(--palta-sidebar-shown);
 		transition: opacity var(--palta-duration-hover) var(--palta-ease-standard);
-	}
-
-	/* A ListRowContent in the row gives way to the action the same way. */
-	.palta-sidebar-item:has(> .palta-sidebar-action) {
-		--palta-list-row-reach: var(--palta-sidebar-action-reach);
-		--palta-list-row-cover: var(--palta-sidebar-shown);
 	}
 
 	.palta-sidebar-item:has(> .palta-sidebar-action) > .palta-sidebar-button > .palta-sidebar-badge {
@@ -531,13 +527,15 @@
 	/*
 	 * Collapsed to icons. The icons hold still: the panel padding and the row padding put them on
 	 * the center line of the collapsed width. Labels fade and stay in place as accessible names;
-	 * badges and actions give way to the icons.
+	 * badges and actions give way to the icons. Collapsed descendant rules key on
+	 * `.palta-sidebar-collapsed` so toggling `data-state` on `Sidebar.Root` does not restyle the
+	 * page inside `Sidebar.Inset`.
 	 */
-	.palta-sidebar-panel[data-state='collapsed'] .palta-sidebar-label {
+	.palta-sidebar-panel.palta-sidebar-collapsed .palta-sidebar-label {
 		opacity: 0;
 	}
 
-	.palta-sidebar-panel[data-state='collapsed'] .palta-sidebar-badge {
+	.palta-sidebar-panel.palta-sidebar-collapsed .palta-sidebar-badge {
 		position: absolute;
 		inline-size: 1px;
 		block-size: 1px;
@@ -546,7 +544,7 @@
 		white-space: nowrap;
 	}
 
-	.palta-sidebar-panel[data-state='collapsed'] .palta-sidebar-action {
+	.palta-sidebar-panel.palta-sidebar-collapsed .palta-sidebar-action {
 		display: none;
 	}
 
@@ -555,11 +553,19 @@
 	 * every part but the start column fades instead. The start column holds still in the icon
 	 * column, and the label clips anything over its edge, so no unread mark shows.
 	 */
-	.palta-sidebar-panel[data-state='collapsed'] .palta-sidebar-label:has(> .palta-list-row-content) {
+	.palta-sidebar-panel.palta-sidebar-collapsed .palta-sidebar-label:has(> .palta-list-row-content) {
 		opacity: 1;
 	}
 
-	.palta-sidebar-label > .palta-list-row-content > :not(.palta-list-row-start) {
+	.palta-sidebar-label
+		> .palta-list-row-content
+		> :is(
+			.palta-list-row-title,
+			.palta-list-row-description,
+			.palta-list-row-meta,
+			.palta-list-row-unread,
+			.palta-list-row-end
+		) {
 		transition: opacity var(--palta-sidebar-pace);
 	}
 
@@ -570,15 +576,21 @@
 		transition: opacity var(--palta-duration-hover) var(--palta-ease-standard);
 	}
 
-	.palta-sidebar-panel[data-state='collapsed']
+	.palta-sidebar-panel.palta-sidebar-collapsed
 		.palta-sidebar-label
 		> .palta-list-row-content
-		> :not(.palta-list-row-start) {
+		> :is(
+			.palta-list-row-title,
+			.palta-list-row-description,
+			.palta-list-row-meta,
+			.palta-list-row-unread,
+			.palta-list-row-end
+		) {
 		opacity: 0;
 	}
 
 	/* The indicator stands in for the badge on the icon. Expanded, the badge shows instead. */
-	.palta-sidebar-panel:not([data-state='collapsed'])
+	.palta-sidebar-panel:not(.palta-sidebar-collapsed)
 		.palta-sidebar-button
 		> .palta-count-anchor
 		> :is(.palta-count-badge, .palta-count-dot) {
@@ -603,7 +615,7 @@
 			visibility 0s;
 	}
 
-	.palta-sidebar-panel[data-state='collapsed']
+	.palta-sidebar-panel.palta-sidebar-collapsed
 		:is(
 			.palta-sidebar-group-label > *,
 			:is(
@@ -691,7 +703,7 @@
 	 * the middle, so the row's icon and the status icon on that line are centered; a mark of its
 	 * own, such as an avatar, centers as in any row. The faded lines below are clipped.
 	 */
-	.palta-sidebar-panel[data-state='collapsed']
+	.palta-sidebar-panel.palta-sidebar-collapsed
 		.palta-sidebar-button:has(> .palta-sidebar-label > .palta-list-row-content[data-lines='2']) {
 		block-size: var(--palta-sidebar-row-h);
 		padding-block: calc((var(--palta-sidebar-row-h) - var(--palta-sidebar-title-line)) / 2);
@@ -721,7 +733,7 @@
 		transition: opacity var(--palta-sidebar-pace);
 	}
 
-	.palta-sidebar-panel[data-state='collapsed'] .palta-sidebar-group-label::after {
+	.palta-sidebar-panel.palta-sidebar-collapsed .palta-sidebar-group-label::after {
 		opacity: 1;
 		transition: opacity var(--palta-sidebar-pace)
 			var(--palta-sidebar-duration, var(--palta-duration-panel));

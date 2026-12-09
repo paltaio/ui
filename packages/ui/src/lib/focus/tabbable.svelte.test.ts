@@ -1,5 +1,5 @@
-import { expect, onTestFinished, test } from 'vitest';
-import { inTabOrder, tabbables, tabindexSkips } from './tabbable.js';
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { firstTabbable, inTabOrder, tabbables, tabindexSkips } from './tabbable.js';
 
 /** A container in the document with the given markup. */
 function container(html: string) {
@@ -83,4 +83,24 @@ test('tabindexSkips holds for a negative tabindex only', () => {
 	expect(tabindexSkips(element('disabled'))).toBe(false);
 	expect(tabindexSkips(element('zero'))).toBe(false);
 	expect(tabindexSkips(element('negative'))).toBe(true);
+});
+
+test('firstTabbable stops at the first matching visible tab stop without checking later elements', () => {
+	const node = container(`
+		<button id="skipped" data-skip></button>
+		<button id="match"></button>
+		<button id="after-1"></button>
+		<button id="after-2"></button>
+	`);
+	const spy = vi.spyOn(HTMLElement.prototype, 'checkVisibility');
+	onTestFinished(() => spy.mockRestore());
+
+	expect(firstTabbable(node)).toBe(element('skipped'));
+	expect(spy.mock.contexts).toEqual([element('skipped')]);
+
+	spy.mockClear();
+	expect(firstTabbable(node, (el) => !el.hasAttribute('data-skip'))).toBe(element('match'));
+	expect(spy.mock.contexts).toEqual([element('skipped'), element('match')]);
+
+	expect(firstTabbable(node, () => false)).toBeNull();
 });

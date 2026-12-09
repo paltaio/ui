@@ -57,6 +57,9 @@ directly.
 
 	const triggerProps: ContextMenuTriggerChildProps = $derived({
 		'data-context-menu-area': disabled ? 'disabled' : '',
+		// Area styles key on this so `data-state` changes do not recheck broad descendants such as
+		// table cells.
+		'data-context-menu-open': menu.open ? '' : undefined,
 		'data-state': menu.open ? 'open' : 'closed',
 		'data-touch-press': area.touchPress ? '' : undefined,
 		[attachmentKey]: attach

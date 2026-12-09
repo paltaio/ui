@@ -34,19 +34,40 @@ export function inTabOrder(element: HTMLElement): boolean {
 	return !tabindexSkips(element) && !element.matches(':disabled');
 }
 
+/** Yields the elements in `node` that Tab moves through, in document order. */
+function* iterTabbables(node: HTMLElement): Generator<HTMLElement> {
+	const elements = [...node.querySelectorAll<HTMLElement>(focusableSelector)];
+	let stops: ((element: HTMLElement) => boolean) | undefined;
+	for (const element of elements) {
+		if (!inTabOrder(element) || element.closest('[inert]') !== null) continue;
+		if (isRadio(element)) {
+			stops ??= radioStops(elements);
+			if (!stops(element)) continue;
+		}
+		if (!element.checkVisibility({ visibilityProperty: true })) continue;
+		yield element;
+	}
+}
+
 /**
  * The elements in the node that Tab moves through, in document order: those in the tab order that
  * are outside any `inert` subtree, render, and are not `visibility: hidden`. A radio group is one
  * stop, so an unchecked radio is left out when a radio with its name is checked.
  */
 export function tabbables(node: HTMLElement): HTMLElement[] {
-	const elements = [...node.querySelectorAll<HTMLElement>(focusableSelector)];
-	const stops = radioStops(elements);
-	return elements.filter(
-		(element) =>
-			inTabOrder(element) &&
-			element.closest('[inert]') === null &&
-			element.checkVisibility({ visibilityProperty: true }) &&
-			stops(element)
-	);
+	return [...iterTabbables(node)];
+}
+
+/**
+ * The first element in `node` that Tab stops on and `accept` admits, in document order. Checks
+ * visibility lazily so elements after the match are never measured.
+ */
+export function firstTabbable(
+	node: HTMLElement,
+	accept?: (element: HTMLElement) => boolean
+): HTMLElement | null {
+	for (const element of iterTabbables(node)) {
+		if (!accept || accept(element)) return element;
+	}
+	return null;
 }

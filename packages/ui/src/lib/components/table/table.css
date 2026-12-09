@@ -456,7 +456,7 @@
 	.palta-table-body
 		> .palta-table-row:where(
 			:has([aria-haspopup='menu'][aria-expanded='true']),
-			[data-context-menu-area][data-state='open']
+			[data-context-menu-area][data-context-menu-open]
 		)
 		> * {
 		background-color: var(--palta-color-state-hover);
@@ -475,7 +475,7 @@
 	 * The row of an open context menu draws its target on its cells, since engines differ on
 	 * painting a fill or shadow on a `<tr>`; the row itself takes neither.
 	 */
-	.palta-table-body > .palta-table-row[data-context-menu-area][data-state='open'] {
+	.palta-table-body > .palta-table-row[data-context-menu-area][data-context-menu-open] {
 		--palta-table-ring: var(--palta-context-menu-target-edge);
 		--palta-table-tile-top: inset 0 1px 0 var(--palta-table-ring);
 		--palta-table-tile-bottom: inset 0 -1px 0 var(--palta-table-ring);
@@ -502,7 +502,7 @@
 
 	/* A selected row of an open context menu draws its whole ring, inside a run too. */
 	.palta-table-body
-		> .palta-table-row[aria-selected='true'][data-context-menu-area][data-state='open'] {
+		> .palta-table-row[aria-selected='true'][data-context-menu-area][data-context-menu-open] {
 		--palta-table-tile-top:
 			inset 0 1px 0 var(--palta-color-edge-light), inset 0 1px 0 var(--palta-table-ring);
 		--palta-table-tile-bottom: inset 0 -1px 0 var(--palta-table-ring);
@@ -516,19 +516,19 @@
 	 */
 	.palta-table-body
 		> .palta-table-row[aria-selected='true']:has(
-			+ .palta-table-row[data-context-menu-area][data-state='open']
+			+ .palta-table-row[data-context-menu-area][data-context-menu-open]
 		) {
 		--palta-table-tile-bottom: 0 0 transparent;
 	}
 
 	.palta-table-body
-		> .palta-table-row[data-context-menu-area][data-state='open']
+		> .palta-table-row[data-context-menu-area][data-context-menu-open]
 		+ .palta-table-row[aria-selected='true'] {
 		--palta-table-tile-top: 0 0 transparent;
 	}
 
 	.palta-table-body
-		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-state='open'])
+		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-context-menu-open])
 		> * {
 		--palta-table-ring-start: 0 0 transparent;
 		--palta-table-ring-end: 0 0 transparent;
@@ -541,19 +541,19 @@
 	}
 
 	.palta-table-body
-		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-state='open'])
+		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-context-menu-open])
 		> :first-child {
 		--palta-table-ring-start: inset var(--palta-table-start-x) 0 0 var(--palta-table-ring);
 	}
 
 	.palta-table-body
-		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-state='open'])
+		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-context-menu-open])
 		> :last-child {
 		--palta-table-ring-end: inset calc(-1 * var(--palta-table-start-x)) 0 0 var(--palta-table-ring);
 	}
 
 	.palta-table-body
-		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-state='open'])
+		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-context-menu-open])
 		> ::after {
 		content: '';
 		position: absolute;
@@ -567,13 +567,13 @@
 	}
 
 	.palta-table-body
-		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-state='open'])
+		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-context-menu-open])
 		> :first-child::after {
 		inset-inline-start: 0;
 	}
 
 	.palta-table-body
-		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-state='open'])
+		> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-context-menu-open])
 		> :last-child::after {
 		inset-inline-end: 0;
 	}
@@ -599,12 +599,12 @@
 		> .palta-table-row:is(
 			[aria-selected='true'],
 			:has([aria-haspopup='menu'][aria-expanded='true']),
-			[data-context-menu-area][data-state='open'],
+			[data-context-menu-area][data-context-menu-open],
 			:has(
 				+ .palta-table-row:is(
 					[aria-selected='true'],
 					:has([aria-haspopup='menu'][aria-expanded='true']),
-					[data-context-menu-area][data-state='open']
+					[data-context-menu-area][data-context-menu-open]
 				)
 			)
 		),
@@ -614,7 +614,7 @@
 			+ .palta-table-row:is(
 				[aria-selected='true'],
 				:has([aria-haspopup='menu'][aria-expanded='true']),
-				[data-context-menu-area][data-state='open']
+				[data-context-menu-area][data-context-menu-open]
 			)
 		),
 	.palta-table[data-variant='plain']
@@ -634,11 +634,12 @@
 	 * and the footer line to its last row's.
 	 */
 	.palta-table-header:has(
-			~ .palta-table-body > .palta-table-row:first-child[data-context-menu-area][data-state='open']
+			~ .palta-table-body
+				> .palta-table-row:first-child[data-context-menu-area][data-context-menu-open]
 		)
 		> .palta-table-row,
 	.palta-table-body:last-of-type:has(
-			> .palta-table-row:last-child[data-context-menu-area][data-state='open']
+			> .palta-table-row:last-child[data-context-menu-area][data-context-menu-open]
 		)
 		~ .palta-table-footer
 		> .palta-table-row:first-child {
@@ -1300,7 +1301,7 @@
 			> .palta-table-body
 			> .palta-table-row:where(
 				:has([aria-haspopup='menu'][aria-expanded='true']),
-				[data-context-menu-area][data-state='open']
+				[data-context-menu-area][data-context-menu-open]
 			) {
 			background-color: var(--palta-color-state-hover);
 		}
@@ -1311,7 +1312,10 @@
 
 		.palta-table[data-stack]
 			> .palta-table-body
-			> .palta-table-row:is([aria-selected='true'], [data-context-menu-area][data-state='open']) {
+			> .palta-table-row:is(
+				[aria-selected='true'],
+				[data-context-menu-area][data-context-menu-open]
+			) {
 			box-shadow:
 				var(--palta-table-tile-top),
 				var(--palta-table-tile-bottom),
@@ -1641,13 +1645,13 @@
 		 */
 		.palta-table
 			> .palta-table-body
-			> .palta-table-row[aria-selected='true'][data-context-menu-area][data-state='open'] {
+			> .palta-table-row[aria-selected='true'][data-context-menu-area][data-context-menu-open] {
 			outline-color: HighlightText;
 		}
 
 		.palta-table
 			> .palta-table-body
-			> .palta-table-row[aria-selected='true'][data-context-menu-area][data-state='open']
+			> .palta-table-row[aria-selected='true'][data-context-menu-area][data-context-menu-open]
 			> * {
 			--palta-table-forced-start: 0 0 transparent;
 			--palta-table-forced-end: 0 0 transparent;
@@ -1661,14 +1665,14 @@
 
 		.palta-table
 			> .palta-table-body
-			> .palta-table-row[aria-selected='true'][data-context-menu-area][data-state='open']
+			> .palta-table-row[aria-selected='true'][data-context-menu-area][data-context-menu-open]
 			> :first-child {
 			--palta-table-forced-start: inset calc(2 * var(--palta-table-start-x)) 0 0 CanvasText;
 		}
 
 		.palta-table
 			> .palta-table-body
-			> .palta-table-row[aria-selected='true'][data-context-menu-area][data-state='open']
+			> .palta-table-row[aria-selected='true'][data-context-menu-area][data-context-menu-open]
 			> :last-child {
 			--palta-table-forced-end: inset calc(-2 * var(--palta-table-start-x)) 0 0 CanvasText;
 		}
@@ -1680,7 +1684,7 @@
 		.palta-table
 			> .palta-table-header:has(
 				~ .palta-table-body
-					> .palta-table-row:first-child[data-context-menu-area][data-state='open']
+					> .palta-table-row:first-child[data-context-menu-area][data-context-menu-open]
 			)
 			> .palta-table-row
 			> :nth-child(n) {

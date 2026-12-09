@@ -56,6 +56,8 @@ in `docs/` and defaults to `name` in lower case.
 		gap: var(--palta-space-8);
 		max-inline-size: 52rem;
 		margin-inline: auto;
+		/* Its own layer so sidebar collapse shifts the centered page without repainting its content. */
+		will-change: transform;
 	}
 
 	header {

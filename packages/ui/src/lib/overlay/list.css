@@ -155,12 +155,12 @@
 	}
 
 	/* Highlighted: focused, marked as the active option, or with its submenu open. */
-	.palta-list-item:is(:focus, [data-highlighted], [data-state='open']) {
+	.palta-list-item:is(:focus, [data-highlighted], [aria-expanded='true']) {
 		background-color: var(--palta-color-state-selected);
 		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
 	}
 
-	.palta-list-item:is(:focus, [data-highlighted], [data-state='open']) .palta-icon {
+	.palta-list-item:is(:focus, [data-highlighted], [aria-expanded='true']) .palta-icon {
 		color: inherit;
 	}
 
@@ -285,14 +285,14 @@
 	 * separator is a full-width CanvasText line.
 	 */
 	@media (forced-colors: active) {
-		.palta-list-item:is(:focus, [data-highlighted], [data-state='open']) {
+		.palta-list-item:is(:focus, [data-highlighted], [aria-expanded='true']) {
 			forced-color-adjust: none;
 			background-color: Highlight;
 			box-shadow: none;
 			color: HighlightText;
 		}
 
-		.palta-list-item:is(:focus, [data-highlighted], [data-state='open']) *,
+		.palta-list-item:is(:focus, [data-highlighted], [aria-expanded='true']) *,
 		.palta-list-option[data-highlighted] > .palta-list-option-detail {
 			background-color: transparent;
 			box-shadow: none;

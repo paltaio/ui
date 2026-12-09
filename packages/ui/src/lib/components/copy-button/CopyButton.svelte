@@ -109,7 +109,7 @@ live region announces it.
 <Button
 	bind:ref
 	{...rest}
-	class={['palta-copy-button', className]}
+	class={['palta-copy-button', result && `palta-copy-button-${result.status}`, className]}
 	data-slot="copy-button"
 	data-state={result?.status}
 	{size}

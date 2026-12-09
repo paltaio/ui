@@ -1,12 +1,12 @@
 @layer palta.reset, palta.tokens, palta.base, palta.components;
 
 @layer palta.components {
-	.palta-copy-button[data-state='copied'] > .palta-icon,
+	.palta-copy-button.palta-copy-button-copied > .palta-icon,
 	.palta-copy-button-content[data-for='copied'] > .palta-icon {
 		color: var(--palta-color-status-success);
 	}
 
-	.palta-copy-button[data-state='failed'] > .palta-icon,
+	.palta-copy-button.palta-copy-button-failed > .palta-icon,
 	.palta-copy-button-content[data-for='failed'] > .palta-icon {
 		color: var(--palta-color-status-danger);
 	}
@@ -28,9 +28,10 @@
 		visibility: hidden;
 	}
 
-	.palta-copy-button:not([data-state]) .palta-copy-button-content[data-for='idle'],
-	.palta-copy-button[data-state='copied'] .palta-copy-button-content[data-for='copied'],
-	.palta-copy-button[data-state='failed'] .palta-copy-button-content[data-for='failed'] {
+	.palta-copy-button:not(.palta-copy-button-copied, .palta-copy-button-failed)
+		.palta-copy-button-content[data-for='idle'],
+	.palta-copy-button.palta-copy-button-copied .palta-copy-button-content[data-for='copied'],
+	.palta-copy-button.palta-copy-button-failed .palta-copy-button-content[data-for='failed'] {
 		visibility: visible;
 	}
 

@@ -14,7 +14,7 @@ ancestors.
 	import { setOverlayHost } from '../../overlay/host.js';
 	import { openModal } from '../../overlay/modal.js';
 	import { lockScroll } from '../../overlay/scroll-lock.js';
-	import { tabbables } from '../../focus/tabbable.js';
+	import { firstTabbable, tabbables } from '../../focus/tabbable.js';
 	import { getConfig } from '../../config/context.js';
 	import { iconClose } from '../../icons/index.js';
 	import { setFrame } from '../../frame/frame.svelte.js';
@@ -124,6 +124,8 @@ ancestors.
 	let held: HTMLElement | null = null;
 	/** Takes the dialog out of the list of open modal dialogs. */
 	let leave: (() => void) | null = null;
+	/** Releases the page scroll lock the dialog holds while it is open. */
+	let unlock: (() => void) | null = null;
 	/**
 	 * The border-box block size, in pixels, a centered dialog that fits its content had when it
 	 * opened, `null` until it is read or once the dialog has closed.
@@ -136,6 +138,7 @@ ancestors.
 	// Unmounting while open or closing takes the dialog out of the list too.
 	onDestroy(() => {
 		leave?.();
+		unlock?.();
 		opening?.disconnect();
 	});
 
@@ -159,6 +162,7 @@ ancestors.
 		// Untracked: `attach` shows a dialog mounted open, and a change of these must not run it again.
 		if (untrack(() => edge === undefined && height === 'fit')) readOpenHeight(node);
 		focusFirst(node);
+		unlock ??= lockScroll();
 	}
 
 	/**
@@ -192,9 +196,10 @@ ancestors.
 			element.focus();
 			if (document.activeElement === element) return;
 		}
-		const target = tabbables(node).find(
+		const target = firstTabbable(
+			node,
 			(element) =>
-				!element.matches('[data-slot="scroll-area-viewport"]') || tabbables(element).length === 0
+				!element.matches('[data-slot="scroll-area-viewport"]') || firstTabbable(element) === null
 		);
 		if (target) target.focus();
 		else if (document.activeElement !== node) node.focus();
@@ -213,6 +218,8 @@ ancestors.
 		openHeight = null;
 		leave?.();
 		leave = null;
+		unlock?.();
+		unlock = null;
 		const event = new Event('closeautofocus', { cancelable: true });
 		onCloseAutoFocus?.(event);
 		if (event.defaultPrevented) return;
@@ -298,7 +305,6 @@ ancestors.
 
 	function attach(node: HTMLDialogElement) {
 		root.contentMounted = true;
-		const unlock = lockScroll();
 		// A press that starts in the dialog and ends on the backdrop, such as a text selection, keeps
 		// it open.
 		let pressedBackdrop = false;
@@ -348,10 +354,13 @@ ancestors.
 				if (dismiss && !root.alert && interactOutsideBehavior === 'close') root.setOpen(false);
 			})
 		];
-		if (root.open) show(node);
+		// Untracked: `show` calls `openModal`, whose watchers can read and write state; tracking them
+		// would tear down and re-run this attachment while the dialog is opening.
+		untrack(() => {
+			if (root.open) show(node);
+		});
 		return () => {
 			for (const stop of off) stop();
-			unlock();
 			root.contentMounted = false;
 		};
 	}
