@@ -364,15 +364,13 @@ test.describe('sheets', () => {
 		await expect(dialog).toHaveAttribute('data-state', 'open');
 	});
 
-	test('a drag that starts on a link, on text, or across the axis leaves the sheet in place', async ({
+	test('a drag that starts on text, or across the axis, leaves the sheet in place', async ({
 		page
 	}) => {
 		const { dialog, rest } = await openSheet(page, 'right');
-		const link = center(await visibleBox(dialog.getByRole('link', { name: 'Snapshots' })));
 		const title = await visibleBox(dialog.getByRole('heading', { name: 'Navigation' }));
 		const empty = await grabPoint(dialog, 'right', rest);
 		const cases: [string, Point, Point][] = [
-			['link', link, { x: link.x + 150, y: link.y }],
 			[
 				'text',
 				{ x: title.x + 3, y: title.y + title.height / 2 },

@@ -47,6 +47,7 @@
 	 */
 	.palta-dialog-content.palta-sidebar-sheet {
 		padding: 0 0 var(--palta-dialog-safe-bottom);
+		touch-action: pan-y pinch-zoom;
 	}
 
 	.palta-sidebar-sheet > .palta-sidebar-panel {

@@ -1,10 +1,20 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { literal, shownAmount } from './dom.js';
+import { pass, waitForStillPage } from './animation.js';
+import { literal, scrollTop, shownAmount } from './dom.js';
 import { example, galleryRoot, open, serverRendered } from './gallery.js';
-import { boxesIn, center, rect, within } from './geometry.js';
-import { click, record } from './motion.js';
+import {
+	boxesIn,
+	center,
+	line,
+	rect,
+	visibleBox,
+	within,
+	type Box,
+	type Point
+} from './geometry.js';
+import { click, Drag, record } from './motion.js';
 import { inset as galleryInset } from './overlay.js';
-import { hitAt } from './pointer.js';
+import { Finger, hitAt } from './pointer.js';
 import { pixels, tokenDuration } from './tokens.js';
 
 const shell = (page: Page) => example(page, 'App shell');
@@ -270,6 +280,158 @@ test.describe('sheet', () => {
 		await expect(navOf(scope)).toBeVisible();
 		await panelWidth(scope, 256);
 	});
+});
+
+test.describe('swipe to close the sheet on a phone', () => {
+	/** Opens the App shell's sheet in a 390px wide window. */
+	async function openSheet(page: Page, height = 844) {
+		await page.setViewportSize({ width: 390, height });
+		await open(page, '/sidebar');
+		const scope = shell(page);
+		await triggerOf(scope).click();
+		const dialog = sheet(page);
+		await expect(dialog).toBeVisible();
+		await waitForStillPage(page);
+		return { scope, dialog, rest: await visibleBox(dialog) };
+	}
+
+	/** How far the sheet moved left from rest toward the start edge. */
+	const moved = async (dialog: Locator, rest: Box) => rest.x - (await visibleBox(dialog)).x;
+
+	/** A point on the R2 row's link, past its label's middle and clear of its action. */
+	async function onLink(dialog: Locator, rest: Box): Promise<Point> {
+		const link = row(navOf(dialog), R2);
+		const b = await visibleBox(link);
+		const p = { x: rest.x + rest.width * 0.6, y: b.y + b.height / 2 };
+		expect(await hitAt(link, p), 'the point is on the link').toBe(true);
+		return p;
+	}
+
+	/** The middle of the dimmed strip beside the sheet. */
+	async function onBackdrop(page: Page, rest: Box): Promise<Point> {
+		const width = page.viewportSize()!.width;
+		expect(width - (rest.x + rest.width), 'backdrop beside the sheet').toBeGreaterThan(20);
+		return { x: (rest.x + rest.width + width) / 2, y: rest.y + rest.height / 2 };
+	}
+
+	/** The row's click did not run: the shell still shows R1 and the URL has no hash. */
+	async function expectNotFollowed(page: Page, scope: Locator) {
+		await expect(scope.getByRole('heading', { name: R1, level: 3 })).toHaveCount(1);
+		expect(new URL(page.url()).hash, 'the link was not followed').toBe('');
+	}
+
+	/**
+	 * Presses `target` at `from` with the mouse, drags `distance` left, holds, and releases.
+	 * Returns how far the sheet followed before the release.
+	 */
+	async function mouseDrag(
+		target: Locator,
+		from: Point,
+		distance: number,
+		{ dialog, rest }: { dialog: Locator; rest: Box }
+	) {
+		const drag = new Drag(target);
+		await drag.down(from);
+		await drag.through(line(from, { x: from.x - distance, y: from.y }, 20));
+		const followed = await moved(dialog, rest);
+		await pass(target.page(), 150);
+		await drag.up();
+		return followed;
+	}
+
+	test('a drag left from a link moves the sheet with the pointer; short of a quarter it springs back, past it it closes and returns focus; the link is not followed', async ({
+		page
+	}) => {
+		const { scope, dialog, rest } = await openSheet(page);
+		const from = await onLink(dialog, rest);
+		const link = row(navOf(dialog), R2);
+
+		const short = Math.round(rest.width / 8) + 10;
+		expect(
+			await mouseDrag(link, from, short, { dialog, rest }),
+			'the sheet follows a short drag'
+		).toBeGreaterThan(short - 16);
+		await expect.poll(async () => (await visibleBox(dialog)).x).toBeCloseTo(rest.x, 0);
+		await waitForStillPage(page);
+		await expect(dialog).toHaveAttribute('data-state', 'open');
+		await expectNotFollowed(page, scope);
+
+		const long = rest.width / 4 + 40;
+		const followed = await mouseDrag(link, from, long, { dialog, rest });
+		expect(followed, 'the sheet follows the pointer').toBeGreaterThan(long - 16);
+		expect(followed).toBeLessThanOrEqual(long + 1);
+		await expect(dialog).toHaveCount(0);
+		await expect(triggerOf(scope)).toBeFocused();
+		await expectNotFollowed(page, scope);
+	});
+
+	test('a drag left from the backdrop moves the sheet; short of a quarter it springs back open, past it it closes', async ({
+		page
+	}) => {
+		const { scope, dialog, rest } = await openSheet(page);
+		const from = await onBackdrop(page, rest);
+		const short = Math.round(rest.width / 8) + 10;
+		expect(
+			await mouseDrag(dialog, from, short, { dialog, rest }),
+			'the sheet follows a short drag'
+		).toBeGreaterThan(short - 16);
+		await expect.poll(async () => (await visibleBox(dialog)).x).toBeCloseTo(rest.x, 0);
+		await waitForStillPage(page);
+		await expect(dialog, 'the release is no click on the backdrop').toHaveAttribute(
+			'data-state',
+			'open'
+		);
+
+		const long = rest.width / 4 + 40;
+		expect(
+			await mouseDrag(dialog, from, long, { dialog, rest }),
+			'the sheet follows the pointer'
+		).toBeGreaterThan(long - 16);
+		await expect(dialog).toHaveCount(0);
+		await expect(triggerOf(scope)).toBeFocused();
+	});
+
+	test(
+		'a swipe left from a link moves the sheet with the finger and closes it; the link is not followed',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const { scope, dialog, rest } = await openSheet(page);
+			const from = await onLink(dialog, rest);
+			const distance = rest.width / 4 + 40;
+			const finger = await Finger.on(page);
+			await finger.down(from);
+			await finger.through(line(from, { x: from.x - distance, y: from.y }, 30));
+			expect(await moved(dialog, rest), 'the sheet follows the finger').toBeGreaterThan(
+				distance - 16
+			);
+			await finger.up();
+			await expect(dialog).toHaveCount(0);
+			await expect(triggerOf(scope)).toBeFocused();
+			await expectNotFollowed(page, scope);
+		}
+	);
+
+	test(
+		'a swipe up from a link scrolls the rows and leaves the sheet in place',
+		{ tag: '@touch' },
+		async ({ page }) => {
+			const { scope, dialog, rest } = await openSheet(page, 480);
+			const scroller = dialog.locator('[data-slot="scroll-area-viewport"]');
+			expect(await scroller.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(
+				80
+			);
+			const from = await onLink(dialog, rest);
+			const finger = await Finger.on(page);
+			await finger.down(from);
+			await finger.through(line(from, { x: from.x - 10, y: from.y - 150 }, 20));
+			expect((await visibleBox(dialog)).x, 'the sheet stays').toBeCloseTo(rest.x, 0);
+			await finger.up();
+			await expect.poll(() => scrollTop(scroller)).toBeGreaterThan(40);
+			expect((await visibleBox(dialog)).x).toBeCloseTo(rest.x, 0);
+			await expect(dialog).toHaveAttribute('data-state', 'open');
+			await expectNotFollowed(page, scope);
+		}
+	);
 });
 
 test.describe('breakpoint', () => {

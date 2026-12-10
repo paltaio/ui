@@ -85,27 +85,43 @@ test('a drag away from the edge moves the sheet a few pixels at most', async () 
 	await expect.element(state()).toHaveTextContent('Open');
 });
 
-test('a drag that starts on a button or a field, or across the axis, does not move the sheet', async () => {
+test('a drag that starts on a field, or across the axis, does not move the sheet', async () => {
 	await render(DialogHarness, { side: 'bottom', open: true });
 	await expect.element(content()).toBeVisible();
 	const rest = box();
 
-	for (const name of ['Close', 'Name']) {
-		const element = page.getByRole(name === 'Close' ? 'button' : 'textbox', { name }).element();
-		const finger = pointer(element);
-		finger.down();
-		await finger.move(0, 10);
-		await finger.move(0, 120);
-		expect(box()).toEqual(rest);
-		finger.up();
-	}
+	const field = page.getByRole('textbox', { name: 'Name' }).element();
+	let finger = pointer(field);
+	finger.down();
+	await finger.move(0, 10);
+	await finger.move(0, 120);
+	expect(box()).toEqual(rest);
+	finger.up();
 
-	const finger = pointer(dialog());
+	finger = pointer(dialog());
 	finger.down();
 	await finger.move(12, 4);
 	await finger.move(12, 120);
 	expect(box()).toEqual(rest);
 	finger.up();
+	await expect.element(state()).toHaveTextContent('Open');
+});
+
+test('a drag from a button moves the sheet and puts it back on a short release without clicking it', async () => {
+	await render(DialogHarness, { side: 'bottom', open: true });
+	await expect.element(content()).toBeVisible();
+	const rest = box();
+	const closeButton = close().element() as HTMLElement;
+
+	const finger = pointer(closeButton);
+	finger.down();
+	await finger.move(0, 10);
+	await finger.move(0, 50);
+	expect(box().top - rest.top).toBeCloseTo(40, 0);
+	await wait(120);
+	finger.up();
+	closeButton.click();
+	await expect.poll(() => box().top).toBe(rest.top);
 	await expect.element(state()).toHaveTextContent('Open');
 });
 

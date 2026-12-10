@@ -16,35 +16,41 @@ const fastest = 4;
 /** Pixels a drag away from the edge moves the sheet, at most. */
 const give = 6;
 
-/** Elements a press works on, which a drag does not start from. */
-const interactive = [
-	'a[href]',
-	'button',
+/** Controls that take text entry, range dragging, or their own pointer capture. */
+const controls = [
 	'input',
 	'select',
 	'textarea',
 	...[
-		'button',
-		'checkbox',
 		'combobox',
-		'link',
-		'menuitem',
-		'menuitemcheckbox',
-		'menuitemradio',
-		'option',
-		'radio',
 		'scrollbar',
 		'searchbox',
 		'separator',
 		'slider',
 		'spinbutton',
 		'switch',
-		'tab',
-		'textbox',
-		'treeitem'
+		'textbox'
 	].map((role) => `[role='${role}']`),
-	// A ScrollArea's scrollbar has no role; its thumb takes the press and the pointer.
-	'[data-slot="scroll-area-scrollbar"]'
+	// A ScrollArea scrollbar and a SortableList handle have no role and take the pointer themselves.
+	'[data-slot="scroll-area-scrollbar"]',
+	'[data-slot="sortable-list-handle"]',
+	'[draggable="true"]'
+].join(', ');
+
+/** Tap controls where a mouse drag moves the sheet instead of selecting their label text. */
+const tapControls = [
+	'a[href]',
+	'button',
+	...[
+		'button',
+		'link',
+		'menuitem',
+		'menuitemcheckbox',
+		'menuitemradio',
+		'option',
+		'tab',
+		'treeitem'
+	].map((role) => `[role='${role}']`)
 ].join(', ');
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -245,14 +251,14 @@ export class SheetSwipe {
 		) {
 			return;
 		}
-		const control = target.closest(interactive);
+		const control = target.closest(controls);
 		if (control && node.contains(control)) return;
-		// A popover inside the sheet is in the top layer, not on its surface; the toasts swipe on
-		// their own.
-		const layer = target.closest('[popover], [data-slot="toaster"]');
-		if (layer && node.contains(layer)) return;
+		// A popover or nested dialog inside the sheet sits in its own layer; toasts swipe on their own.
+		const layer = target.closest('[popover], [data-slot="toaster"], dialog');
+		if (layer && layer !== node && node.contains(layer)) return;
 		if (target instanceof HTMLElement && target.isContentEditable) return;
-		const text = onText(target, event.clientX, event.clientY);
+		const tap = target.closest(tapControls);
+		const text = tap && node.contains(tap) ? false : onText(target, event.clientX, event.clientY);
 		if (text && event.pointerType === 'mouse') return;
 		this.#gesture = {
 			pointerId: event.pointerId,
@@ -394,6 +400,10 @@ export class SheetSwipe {
 				},
 				{ passive: false }
 			),
+			// A mouse drag from a link moves the sheet instead of dragging the link's URL.
+			on(node, 'dragstart', (event) => {
+				if (this.#gesture) event.preventDefault();
+			}),
 			// A press off text starts no selection, so a drag from there moves only the sheet.
 			on(node, 'selectstart', (event) => {
 				if (this.#gesture && !this.#gesture.text) event.preventDefault();

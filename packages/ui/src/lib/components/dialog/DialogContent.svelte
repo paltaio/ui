@@ -146,7 +146,8 @@ ancestors.
 		get side() {
 			return swipe ? edge : undefined;
 		},
-		ready: (node, event) => phase === 'open' && !onBackdrop(node, event),
+		ready: (node, event) =>
+			phase === 'open' && (!onBackdrop(node, event) || interactOutsideBehavior === 'close'),
 		close: () => {
 			root.setOpen(false);
 			return !root.open;
