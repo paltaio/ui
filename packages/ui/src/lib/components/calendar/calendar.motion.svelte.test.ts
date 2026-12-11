@@ -216,44 +216,64 @@ test('after a late frame across the end of a month turn, the new month shows in 
 	const root = calendarRoot() as HTMLElement;
 	root.style.setProperty('--palta-duration-quick', '600ms');
 	const stale: string[] = [];
-	for (const [i, lead] of [40, 35, 30, 25, 40, 35, 30, 25].entries()) {
+	let crossed = 0;
+	for (let i = 0; crossed < 3 && i < 12; i++) {
 		flushed(click(i % 2 ? 'Previous month' : 'Next month'));
 		let turn: Animation | undefined;
-		for (let f = 0; f < 10 && !turn?.startTime; f++) {
+		for (let f = 0; f < 30 && !turn?.startTime; f++) {
 			await frame();
 			turn = lasting(root, { subtree: true }).find(
 				(a) => a instanceof CSSAnimation && a.animationName === 'palta-calendar-turn'
 			);
 		}
-		const end = Number(turn?.startTime) + Number(turn?.effect?.getComputedTiming().endTime);
-		while (Number(document.timeline.currentTime) < end - lead - 16) await frame();
-		// One frame busy for 40ms from about `lead` ms before the end; the read follows its render.
-		const read = await new Promise<{ past: number; shown: number; off: number }>((resolve) =>
-			requestAnimationFrame(() => {
-				const until = performance.now() + 40;
-				while (performance.now() < until);
-				const channel = new MessageChannel();
-				channel.port1.onmessage = () => {
-					const live = [
-						...root.querySelectorAll(
-							"[role='grid'] .palta-calendar-cell, .palta-calendar-title-text:not(.palta-calendar-leaving)"
-						)
-					].map((el) => getComputedStyle(el));
-					resolve({
-						past: Number(document.timeline.currentTime) - end,
-						shown: Math.min(...live.map((style) => Number(style.opacity))),
-						off: Math.max(...live.map((style) => Math.abs(Number.parseFloat(style.translate) || 0)))
-					});
-				};
-				channel.port2.postMessage(0);
-			})
-		);
-		// The timeline of Chromium and Firefox keeps the late frame's start time until the next frame.
-		expect(Math.abs(read.past), `turn ${i}: ms from the end at the read`).toBeLessThanOrEqual(60);
-		if (read.shown < 0.9 || read.off > 0.5)
-			stale.push(`turn ${i}, ${lead}ms: ${JSON.stringify(read)}`);
+		if (turn?.startTime != null) {
+			const end = Number(turn.startTime) + Number(turn.effect?.getComputedTiming().endTime);
+			while (Number(document.timeline.currentTime) < end - 80) await frame();
+			// One frame starting before the end and finishing past it; the read follows its render.
+			const read = await new Promise<{
+				crossed: boolean;
+				remaining: number;
+				past: number;
+				shown: number;
+				off: number;
+			}>((resolve) =>
+				requestAnimationFrame(() => {
+					const remaining = end - Number(document.timeline.currentTime);
+					// Skip turns where the runner stalled past the last frame before this one started.
+					if (remaining <= 16) {
+						resolve({ crossed: false, remaining, past: -remaining, shown: 1, off: 0 });
+						return;
+					}
+					const until = performance.now() + remaining + 25;
+					while (performance.now() < until);
+					const channel = new MessageChannel();
+					channel.port1.onmessage = () => {
+						const live = [
+							...root.querySelectorAll(
+								"[role='grid'] .palta-calendar-cell, .palta-calendar-title-text:not(.palta-calendar-leaving)"
+							)
+						].map((el) => getComputedStyle(el));
+						resolve({
+							crossed: true,
+							remaining,
+							past: Number(document.timeline.currentTime) - end,
+							shown: Math.min(...live.map((style) => Number(style.opacity))),
+							off: Math.max(
+								...live.map((style) => Math.abs(Number.parseFloat(style.translate) || 0))
+							)
+						});
+					};
+					channel.port2.postMessage(0);
+				})
+			);
+			if (read.crossed) {
+				crossed++;
+				if (read.shown < 0.9 || read.off > 0.5) stale.push(`turn ${i}: ${JSON.stringify(read)}`);
+			}
+		}
 		while (root.querySelector('.palta-calendar-leaving')) await frame();
 	}
+	expect(crossed, 'turns whose late frame crossed the end').toBeGreaterThanOrEqual(3);
 	expect(stale, 'turns with the new month hidden or off its place after the late frame').toEqual(
 		[]
 	);
