@@ -14,3 +14,9 @@ vite.config.ts.timestamp-*
 
 .DS_Store
 Thumbs.db
+
+android/**/build
+android/.gradle
+android/consumer-fixture/.gradle
+android/local.properties
+android/consumer-fixture/local.properties
