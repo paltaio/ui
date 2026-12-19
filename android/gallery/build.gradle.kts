@@ -12,6 +12,7 @@ android {
         applicationId = "io.palta.ui.gallery"
         minSdk = 31
         targetSdk = 37
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures { compose = true }
@@ -26,4 +27,10 @@ android {
 dependencies {
     implementation(project(":palta-ui"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.animation)
+
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.ext.junit)
+    androidTestImplementation(libs.uiautomator)
 }
