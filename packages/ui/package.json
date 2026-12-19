@@ -12,6 +12,7 @@
 	"scripts": {
 		"prepare": "bun scripts/icons.ts && svelte-kit sync || echo ''",
 		"icons": "bun scripts/icons.ts",
+		"icons:android": "bun scripts/icons-kotlin.ts",
 		"dev": "bun run icons && bun run --filter @paltaio/ui-tokens build && vite dev --host 0.0.0.0 --strictPort",
 		"watch": "bun run icons && svelte-package --watch",
 		"build": "bun run icons && svelte-kit sync && svelte-package && bun scripts/strip-css-imports.ts && publint && bun run check:dist",

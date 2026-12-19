@@ -11,6 +11,7 @@
 	"type": "module",
 	"scripts": {
 		"build": "bun scripts/build.ts",
+		"build:android": "bun scripts/android.ts",
 		"check": "tsc -p tsconfig.json",
 		"test": "bun test",
 		"prepack": "bun run build"

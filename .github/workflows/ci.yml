@@ -33,6 +33,12 @@ jobs:
       - run: bun run --filter @paltaio/fixture-vite-spa test
       - run: bunx vitest run --project server
         working-directory: packages/ui
+      - run: bun run --filter @paltaio/ui-tokens build:android
+      - run: bun run --filter @paltaio/ui icons:android
+      - run: >-
+          git diff --exit-code --
+          android/palta-ui/src/main/kotlin/io/palta/ui/tokens/PaltaTokens.kt
+          android/palta-ui/src/main/kotlin/io/palta/ui/icons/PaltaIcons.kt
 
   vitest:
     name: vitest (${{ matrix.project }})
