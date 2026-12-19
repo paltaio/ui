@@ -1,5 +1,5 @@
 {
-	"back": "ph:arrow-left",
+	"back": { "icon": "ph:arrow-left", "autoMirror": true },
 	"bluetooth": "ph:bluetooth",
 	"camera": "ph:video-camera",
 	"check": "ph:check",

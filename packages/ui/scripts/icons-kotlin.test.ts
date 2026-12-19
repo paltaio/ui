@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from 'vitest';
-import { output, pathCalls, renderIcons, renderPaths } from './icons-kotlin.js';
+import { output, pathCalls, renderIcons, renderPaths, renderVector } from './icons-kotlin.js';
 
 test('moveto changes to lineto for subsequent pairs and preserves relative coordinates', () => {
 	expect(pathCalls('M1e2-2.5.5.5 4,5m-2E-1,+8 1-3z')).toEqual([
@@ -54,5 +54,24 @@ test('both renders reproduce all 39 checked-in vectors', async () => {
 		expect(vector).toMatch(
 			/path\(fill = SolidColor\(Color.Black\).*?\{\s+moveTo(?:Relative)?\([^)]+\)\s+\w+\(/
 		);
+	}
+});
+
+test('only Back mirrors in RTL', async () => {
+	const vectors = (await renderIcons()).split('    val ').slice(1);
+	expect(vectors.filter((v) => v.includes('autoMirror = true,'))).toEqual([
+		expect.stringMatching(/^Back:/)
+	]);
+	expect(renderVector('play', { icon: 'ph:play', autoMirror: false })).not.toContain('autoMirror');
+});
+
+test('invalid icon entries fail generation', () => {
+	for (const entry of [
+		{},
+		{ icon: 1 },
+		{ icon: 'ph:play', autoMirror: 'true' },
+		{ icon: 'ph:play', mirror: true }
+	]) {
+		expect(() => renderVector('play', entry)).toThrow('Invalid icon entry: play');
 	}
 });

@@ -1,3 +1,119 @@
+io.palta.ui.icons: public @Composable fun PaltaIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, contentDescription: kotlin.String?, modifier: androidx.compose.ui.Modifier = ..., size: androidx.compose.ui.unit.Dp = ..., tint: androidx.compose.ui.graphics.ColorProducer? = ...): kotlin.Unit
+io.palta.ui.theme: public @Composable fun PaltaTheme(appearance: io.palta.ui.theme.PaltaAppearance = ..., accent: io.palta.ui.theme.PaltaAccent = ..., content: @Composable kotlin.Function0<kotlin.Unit>): kotlin.Unit
+io.palta.ui.theme: public val PaltaFontDisplay: androidx.compose.ui.text.font.FontFamily public get
+io.palta.ui.theme: public val PaltaFontMono: androidx.compose.ui.text.font.FontFamily public get
+io.palta.ui.theme: public val PaltaFontUi: androidx.compose.ui.text.font.FontFamily public get
+public class io.palta.ui.theme.PaltaColors {
+    public val accent: androidx.compose.ui.graphics.Color public get
+    public val accentSoft: androidx.compose.ui.graphics.Color public get
+    public val actionPressed: androidx.compose.ui.graphics.Color public get
+    public val base: androidx.compose.ui.graphics.Color public get
+    public val border: androidx.compose.ui.graphics.Color public get
+    public val borderFocus: androidx.compose.ui.graphics.Color public get
+    public val control: androidx.compose.ui.graphics.Color public get
+    public val danger: io.palta.ui.theme.PaltaToneColors public get
+    public val field: androidx.compose.ui.graphics.Color public get
+    public val focus: androidx.compose.ui.graphics.Color public get
+    public val focusDanger: androidx.compose.ui.graphics.Color public get
+    public val group: androidx.compose.ui.graphics.Color public get
+    public val hairline: androidx.compose.ui.graphics.Color public get
+    public val info: io.palta.ui.theme.PaltaToneColors public get
+    public val inkDefault: androidx.compose.ui.graphics.Color public get
+    public val inkFaint: androidx.compose.ui.graphics.Color public get
+    public val inkMuted: androidx.compose.ui.graphics.Color public get
+    public val inkStrong: androidx.compose.ui.graphics.Color public get
+    public val isDark: kotlin.Boolean public get
+    public val meterTrack: androidx.compose.ui.graphics.Color public get
+    public val neutral: io.palta.ui.theme.PaltaToneColors public get
+    public val onAccent: androidx.compose.ui.graphics.Color public get
+    public val pressed: androidx.compose.ui.graphics.Color public get
+    public val raised: androidx.compose.ui.graphics.Color public get
+    public val rimEdge: androidx.compose.ui.graphics.Color public get
+    public val rimTop: androidx.compose.ui.graphics.Color public get
+    public val scrim: androidx.compose.ui.graphics.Color public get
+    public val shadowAmbient: androidx.compose.ui.graphics.Color public get
+    public val shadowKey: androidx.compose.ui.graphics.Color public get
+    public val success: io.palta.ui.theme.PaltaToneColors public get
+    public val switchOff: androidx.compose.ui.graphics.Color public get
+    public val switchOffEdge: androidx.compose.ui.graphics.Color public get
+    public val switchThumb: androidx.compose.ui.graphics.Color public get
+    public val switchTrackOn: androidx.compose.ui.graphics.Color public get
+    public val thumb: androidx.compose.ui.graphics.Color public get
+    public val track: androidx.compose.ui.graphics.Color public get
+    public val warning: io.palta.ui.theme.PaltaToneColors public get
+}
+public class io.palta.ui.theme.PaltaElevation {
+    public val controlEdge: kotlin.collections.List<io.palta.ui.theme.PaltaShadowLayer> public get
+    public val floatShadow: kotlin.collections.List<io.palta.ui.theme.PaltaShadowLayer> public get
+    public val groupShadow: kotlin.collections.List<io.palta.ui.theme.PaltaShadowLayer> public get
+    public val plateEdge: kotlin.collections.List<io.palta.ui.theme.PaltaShadowLayer> public get
+    public val switchThumbShadow: kotlin.collections.List<io.palta.ui.theme.PaltaShadowLayer> public get
+    public val thumbShadow: kotlin.collections.List<io.palta.ui.theme.PaltaShadowLayer> public get
+}
+public class io.palta.ui.theme.PaltaMotion {
+    public val glide: io.palta.ui.theme.PaltaSpringSpec public get
+    public val pressReleaseDurationMillis: kotlin.Int public get
+    public val pressReleaseEasing: androidx.compose.animation.core.Easing public get
+    public val release: io.palta.ui.theme.PaltaSpringSpec public get
+    public val sheet: io.palta.ui.theme.PaltaSpringSpec public get
+}
+public class io.palta.ui.theme.PaltaShadowLayer {
+    public val blur: androidx.compose.ui.unit.Dp public get
+    public val color: androidx.compose.ui.graphics.Color public get
+    public val inset: kotlin.Boolean public get
+    public val spread: androidx.compose.ui.unit.Dp public get
+    public val x: androidx.compose.ui.unit.Dp public get
+    public val y: androidx.compose.ui.unit.Dp public get
+}
+public class io.palta.ui.theme.PaltaShapes {
+    public val control: androidx.compose.ui.unit.Dp public get
+    public val floating: androidx.compose.ui.unit.Dp public get
+    public val inner: androidx.compose.ui.unit.Dp public get
+    public val menuItem: androidx.compose.ui.unit.Dp public get
+    public val plane: androidx.compose.ui.unit.Dp public get
+    public val smoothing: kotlin.Float public get
+    public val switchTrack: androidx.compose.ui.unit.Dp public get
+    public val toast: androidx.compose.ui.unit.Dp public get
+}
+public class io.palta.ui.theme.PaltaSpringSpec {
+    public fun <T> toSpringSpec(visibilityThreshold: T? = ...): androidx.compose.animation.core.SpringSpec<T>
+    public val dampingRatio: kotlin.Float public get
+    public val stiffness: kotlin.Float public get
+}
+public class io.palta.ui.theme.PaltaToneColors {
+    public val edge: androidx.compose.ui.graphics.Color public get
+    public val fill: androidx.compose.ui.graphics.Color public get
+    public val fillPress: androidx.compose.ui.graphics.Color public get
+    public val ink: androidx.compose.ui.graphics.Color public get
+    public val inkMuted: androidx.compose.ui.graphics.Color public get
+    public val onSolid: androidx.compose.ui.graphics.Color public get
+    public val solid: androidx.compose.ui.graphics.Color public get
+    public val tint: androidx.compose.ui.graphics.Color public get
+}
+public class io.palta.ui.theme.PaltaTypography {
+    public val body: androidx.compose.ui.text.TextStyle public get
+    public val bodyStrong: androidx.compose.ui.text.TextStyle public get
+    public val headline: androidx.compose.ui.text.TextStyle public get
+    public val largeTitle: androidx.compose.ui.text.TextStyle public get
+    public val mono: androidx.compose.ui.text.TextStyle public get
+    public val secondary: androidx.compose.ui.text.TextStyle public get
+    public val secondaryStrong: androidx.compose.ui.text.TextStyle public get
+    public val subhead: androidx.compose.ui.text.TextStyle public get
+    public val subheadStrong: androidx.compose.ui.text.TextStyle public get
+    public val title: androidx.compose.ui.text.TextStyle public get
+}
+public enum class io.palta.ui.theme.PaltaAccent : kotlin.Enum<io.palta.ui.theme.PaltaAccent> {
+    entry Neutral
+    entry Indigo
+    entry Blue
+    entry Violet
+    entry Amber
+}
+public enum class io.palta.ui.theme.PaltaAppearance : kotlin.Enum<io.palta.ui.theme.PaltaAppearance> {
+    entry Carbon
+    entry Graphite
+    entry Paper
+}
 public object io.palta.ui.icons.PaltaIcons {
     public val Back: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Bluetooth: androidx.compose.ui.graphics.vector.ImageVector public get
@@ -38,4 +154,11 @@ public object io.palta.ui.icons.PaltaIcons {
     public val Warning: androidx.compose.ui.graphics.vector.ImageVector public get
     public val WarningCircle: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Wifi: androidx.compose.ui.graphics.vector.ImageVector public get
+}
+public object io.palta.ui.theme.PaltaTheme {
+    public val colors: io.palta.ui.theme.PaltaColors public @Composable get
+    public val elevation: io.palta.ui.theme.PaltaElevation public @Composable get
+    public val motion: io.palta.ui.theme.PaltaMotion public @Composable get
+    public val shapes: io.palta.ui.theme.PaltaShapes public @Composable get
+    public val typography: io.palta.ui.theme.PaltaTypography public @Composable get
 }

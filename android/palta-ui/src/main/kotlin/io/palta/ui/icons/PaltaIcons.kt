@@ -15,6 +15,7 @@ object PaltaIcons {
             defaultHeight = 24.dp,
             viewportWidth = 256f,
             viewportHeight = 256f,
+            autoMirror = true,
         ).apply {
             path(fill = SolidColor(Color.Black)) {
                 moveTo(224f, 128f)
