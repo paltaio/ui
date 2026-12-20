@@ -26,7 +26,7 @@ internal val LocalPaltaElevation = staticCompositionLocalOf<PaltaElevation>(::mi
 
 private val defaultTypography = PaltaTypography()
 private val defaultShapes = PaltaShapes()
-private val defaultMotion = PaltaMotion()
+internal val defaultMotion = PaltaMotion()
 
 @Composable
 fun PaltaTheme(

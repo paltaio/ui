@@ -1,8 +1,14 @@
 package io.palta.ui.theme
 
+import android.view.View
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -12,6 +18,7 @@ import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.tooling.CompositionObserver
 import androidx.compose.runtime.tooling.CompositionObserverHandle
@@ -20,24 +27,46 @@ import androidx.compose.runtime.tooling.ObservableComposition
 import androidx.compose.runtime.tooling.observe
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.palta.ui.foundation.PaltaFocusRingPlacement
+import io.palta.ui.foundation.SquircleShape
+import io.palta.ui.foundation.assertPixel
+import io.palta.ui.foundation.boundsIn
+import io.palta.ui.foundation.channelDistance
+import io.palta.ui.foundation.focusRing
+import io.palta.ui.foundation.pixels
+import io.palta.ui.foundation.pressFeedback
+import io.palta.ui.foundation.rememberPaltaPressState
+import io.palta.ui.foundation.returnToTouchMode
+import io.palta.ui.foundation.specularRim
+import io.palta.ui.foundation.squircleSurface
 import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.tokens.PaltaTokens
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -53,6 +82,17 @@ private const val TextTag = "leaf-text"
 private const val BoxTag = "leaf-box"
 private const val DefaultIconTag = "leaf-icon-default"
 private const val ExplicitIconTag = "leaf-icon-explicit"
+private const val FloatTag = "leaf-float"
+private const val GroupHostTag = "leaf-group-host"
+private const val GroupTag = "leaf-group"
+private const val FocusHostTag = "leaf-focus-host"
+private const val FocusTag = "leaf-focus"
+private const val PressTag = "leaf-press"
+
+private val White = Color(0xFFFFFFFF)
+private val PlaneShape = SquircleShape(28.dp)
+private val GroupShape = SquircleShape(22.dp)
+private val ControlShape = SquircleShape(14.dp)
 
 private val Backdrop = Color(0xFFFF00FF)
 private val DarkMarker = Color(0xFFFF0000)
@@ -119,6 +159,12 @@ private class ScopeRecorder : CompositionObserver {
         steady = true
     }
 
+    /** Drops the counts gathered so far, keeping the recorded leaf scopes. */
+    fun resetCounts() {
+        entries.clear()
+        invalidations.clear()
+    }
+
     fun entriesOf(scope: RecomposeScope) = entries[scope] ?: 0
     fun invalidationsOf(scope: RecomposeScope) = invalidations[scope] ?: 0
 
@@ -165,19 +211,38 @@ private class Instruments(val recorder: ScopeRecorder) {
     var controlWrapperBodies = 0
     var controlInnerBodies = 0
     var controlInnerScope: RecomposeScope? = null
+
+    val foundation = FoundationHandles()
+}
+
+/** What the foundation leaves hand back so the test can focus, press and switch input mode. */
+private class FoundationHandles {
+    val focusRequester = FocusRequester()
+    lateinit var inputModes: InputModeManager
+    lateinit var view: View
 }
 
 @Composable
-private fun Leaves(x: Instruments, withControl: Boolean) {
-    Column {
-        TextLeaf(x)
-        BoxLeaf(x)
-        DefaultIconLeaf()
-        ExplicitIconLeaf(x)
-        Probe(x)
-        CoInvalidatedProbe(x)
-        LateHost(x)
-        if (withControl) ControlWrapper(x)
+private fun Leaves(x: Instruments, withControl: Boolean, withFoundation: Boolean) {
+    Row {
+        Column {
+            TextLeaf(x)
+            BoxLeaf(x)
+            DefaultIconLeaf()
+            ExplicitIconLeaf(x)
+            Probe(x)
+            CoInvalidatedProbe(x)
+            LateHost(x)
+            if (withControl) ControlWrapper(x)
+        }
+        if (withFoundation) {
+            Column {
+                FloatLeaf()
+                GroupLeaf()
+                FocusLeaf(x.foundation)
+                PressLeaf()
+            }
+        }
     }
 }
 
@@ -290,6 +355,69 @@ private fun ControlInner(x: Instruments) {
     check(colors.inkStrong != Color.Unspecified)
 }
 
+@Composable
+private fun FloatLeaf() {
+    val colors = PaltaTheme.colors
+    Box(Modifier.background(White).padding(8.dp)) {
+        Box(
+            Modifier
+                .testTag(FloatTag)
+                .size(96.dp, 64.dp)
+                .squircleSurface(PlaneShape, color = { colors.raised }, shadow = { floatShadow })
+                .specularRim(PlaneShape),
+        )
+    }
+}
+
+@Composable
+private fun GroupLeaf() {
+    val colors = PaltaTheme.colors
+    Box(Modifier.testTag(GroupHostTag).background(White).padding(8.dp)) {
+        Box(
+            Modifier
+                .testTag(GroupTag)
+                .size(96.dp, 48.dp)
+                .squircleSurface(GroupShape, color = { colors.group }, shadow = { groupShadow }),
+        )
+    }
+}
+
+@Composable
+private fun FocusLeaf(f: FoundationHandles) {
+    f.inputModes = LocalInputModeManager.current
+    f.view = LocalView.current
+    val colors = PaltaTheme.colors
+    val source = remember { MutableInteractionSource() }
+    Box(Modifier.testTag(FocusHostTag).background(White).padding(8.dp)) {
+        Box(
+            Modifier
+                .testTag(FocusTag)
+                .size(48.dp)
+                .focusRing(source, ControlShape, PaltaFocusRingPlacement.Outer)
+                .squircleSurface(ControlShape, color = { colors.control })
+                .focusRequester(f.focusRequester)
+                .focusable(interactionSource = source),
+        )
+    }
+}
+
+@Composable
+private fun PressLeaf() {
+    val colors = PaltaTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val press = rememberPaltaPressState()
+    Box(Modifier.background(White).padding(8.dp)) {
+        Box(
+            Modifier
+                .testTag(PressTag)
+                .size(48.dp)
+                .pressFeedback(source, press, pressedScale = 0.97f)
+                .squircleSurface(ControlShape, color = { lerp(colors.control, colors.pressed, press.progress) })
+                .clickable(interactionSource = source, indication = null) {},
+        )
+    }
+}
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [31, 33, 34, 37])
@@ -313,10 +441,11 @@ class ThemeSwitchRecompositionTest {
     // One instance for the whole run: a changing lambda would make the theme re-enter its content.
     private val content: @Composable () -> Unit = {
         recorder.beginLeaves()
-        Leaves(instruments, withControl)
+        Leaves(instruments, withControl, withFoundation)
         recorder.endLeaves()
     }
     private var withControl = false
+    private var withFoundation = false
 
     private fun attachObserver() {
         val registration = object : CompositionRegistrationObserver {
@@ -332,8 +461,9 @@ class ThemeSwitchRecompositionTest {
         assertTrue("no running recomposer to observe", handles.isNotEmpty())
     }
 
-    private fun start(control: Boolean = false) {
+    private fun start(control: Boolean = false, foundation: Boolean = false) {
         withControl = control
+        withFoundation = foundation
         compose.waitForIdle()
         attachObserver()
         compose.setContent {
@@ -516,5 +646,86 @@ class ThemeSwitchRecompositionTest {
         assertEquals("inner body runs", 1, instruments.controlInnerBodies - innerBefore)
         assertTrue("inner scope invalidated", recorder.invalidationsOf(inner) >= 1)
         assertTrue("inner scope entered", recorder.entriesOf(inner) >= 1)
+    }
+
+    private fun keyboardMode(f: FoundationHandles) = compose.runOnIdle {
+        f.inputModes.requestInputMode(InputMode.Keyboard)
+        check(f.inputModes.inputMode == InputMode.Keyboard) { "keyboard mode was not entered" }
+    }
+
+    private fun assertFoundationRendered(appearance: PaltaAppearance, accent: PaltaAccent, ringShown: Boolean) {
+        val tokens = themeTokens(appearance)
+        val colors = tokens.colors
+        val label = "$appearance $accent, ring ${if (ringShown) "shown" else "hidden"}"
+
+        val plane = compose.onNodeWithTag(FloatTag).pixels()
+        assertPixel("float plane fill at $label", plane, plane.width / 2, plane.height / 2, colors.raised)
+        assertPixel("float plane rim at $label", plane, plane.width / 2, 0, colors.rimTop.compositeOver(colors.raised))
+
+        val group = compose.onNodeWithTag(GroupHostTag).pixels()
+        val groupBox = compose.boundsIn(GroupHostTag, GroupTag)
+        val centerX = (groupBox.left + groupBox.right) / 2
+        assertPixel("group fill at $label", group, centerX, (groupBox.top + groupBox.bottom) / 2, colors.group)
+        val shadowed = channelDistance(group[centerX, groupBox.bottom], White) > 2
+        assertEquals("groupShadow below the group plane at $label", tokens.elevation.groupShadow.isNotEmpty(), shadowed)
+
+        val focus = compose.onNodeWithTag(FocusHostTag).pixels()
+        val focusBox = compose.boundsIn(FocusHostTag, FocusTag)
+        val k = (2 * compose.density.density).roundToInt().coerceAtLeast(1)
+        val g = (2 * compose.density.density).roundToInt()
+        val accentFocus = when (accent) {
+            PaltaAccent.Neutral -> tokens.accents.neutral.focus
+            PaltaAccent.Indigo -> tokens.accents.indigo.focus
+            PaltaAccent.Blue -> tokens.accents.blue.focus
+            PaltaAccent.Violet -> tokens.accents.violet.focus
+            PaltaAccent.Amber -> tokens.accents.amber.focus
+        }
+        val ring = if (ringShown) accentFocus.compositeOver(White) else White
+        val midY = (focusBox.top + focusBox.bottom) / 2
+        assertPixel("focus ring start at $label", focus, focusBox.right + g, midY, ring)
+        assertPixel("focus ring end at $label", focus, focusBox.right + g + k - 1, midY, ring)
+
+        val press = compose.onNodeWithTag(PressTag).pixels()
+        assertPixel("held control fill at $label", press, press.width / 2, press.height / 2, colors.pressed)
+    }
+
+    @Test
+    fun foundationLeavesStayUntouchedAcrossFlipsAndInputModeSwitches() {
+        start(foundation = true)
+        val f = instruments.foundation
+        compose.onNodeWithTag(PressTag).performTouchInput { down(center) }
+        compose.waitForIdle()
+        keyboardMode(f)
+        compose.runOnIdle { f.focusRequester.requestFocus() }
+        compose.waitForIdle()
+        compose.onNodeWithTag(FocusTag).assertIsFocused()
+        assertFoundationRendered(PaltaAppearance.Carbon, PaltaAccent.Neutral, ringShown = true)
+        recorder.resetCounts()
+
+        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
+        compose.runOnIdle {
+            appearance = PaltaAppearance.Carbon
+            accent = PaltaAccent.Amber
+            appearance = PaltaAppearance.Graphite
+            accent = PaltaAccent.Violet
+            appearance = PaltaAppearance.Paper
+            accent = PaltaAccent.Indigo
+            instruments.flipTick++
+        }
+        compose.waitForIdle()
+        assertFoundationRendered(PaltaAppearance.Paper, PaltaAccent.Indigo, ringShown = true)
+
+        compose.runOnIdle { returnToTouchMode(f.view) }
+        compose.waitForIdle()
+        compose.runOnIdle { check(f.inputModes.inputMode == InputMode.Touch) { "touch mode was not restored" } }
+        compose.onNodeWithTag(FocusTag).assertIsFocused()
+        assertFoundationRendered(PaltaAppearance.Paper, PaltaAccent.Indigo, ringShown = false)
+
+        keyboardMode(f)
+        compose.waitForIdle()
+        assertFoundationRendered(PaltaAppearance.Paper, PaltaAccent.Indigo, ringShown = true)
+
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
     }
 }

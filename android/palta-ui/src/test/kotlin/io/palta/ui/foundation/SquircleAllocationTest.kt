@@ -1,0 +1,264 @@
+package io.palta.ui.foundation
+
+import android.view.View
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
+import io.palta.ui.theme.PaltaAccent
+import io.palta.ui.theme.PaltaAppearance
+import io.palta.ui.theme.PaltaTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private val PlaneShape = SquircleShape(28.dp)
+private val ControlShape = SquircleShape(14.dp)
+private val GroupShape = SquircleShape(22.dp)
+
+private data class Delta(val builds: Int, val allocations: Int, val masks: Int = 0)
+
+/** Counter deltas expected for one box on each kind of appearance flip. */
+private class FlipCosts(val firstToPaper: Delta, val toCarbon: Delta, val laterToPaper: Delta)
+
+private enum class Specimen(val costs: FlipCosts) {
+    /** `200 x 120.dp` raised plane: floatShadow, rim and an Outer ring, focused in keyboard mode. */
+    A(FlipCosts(Delta(0, 0), Delta(0, 0), Delta(0, 0))),
+
+    /** `48.dp` control with controlEdge: one inset layer on dark, an inset ring and a drop row on Paper. */
+    B(FlipCosts(Delta(2, 1), Delta(1, 0), Delta(2, 0))),
+
+    /** `200 x 120.dp` group plane with groupShadow: no layers on dark, one drop layer on Paper. */
+    C(FlipCosts(Delta(1, 1), Delta(0, 0), Delta(1, 0))),
+
+    /** Specimen A with an equal copy of floatShadow: the same layers, drawn without masks. */
+    D(FlipCosts(Delta(0, 0), Delta(0, 0), Delta(0, 0))),
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [31, 33, 34, 37])
+class SquircleAllocationTest {
+    @get:Rule val compose = createComposeRule()
+
+    private var appearance by mutableStateOf(PaltaAppearance.Carbon)
+    private var accent by mutableStateOf(PaltaAccent.Neutral)
+    private var tick by mutableIntStateOf(0)
+    private var planeWidth by mutableStateOf(200.dp)
+    private var colorReads = 0
+
+    private lateinit var inputModes: InputModeManager
+    private lateinit var view: View
+    private val focusRequester = FocusRequester()
+
+    private fun measure(block: () -> Unit): Delta {
+        val builds = FoundationDrawStats.pathBuilds
+        val allocations = FoundationDrawStats.pathAllocations
+        val masks = FoundationDrawStats.maskBuilds
+        block()
+        return Delta(
+            FoundationDrawStats.pathBuilds - builds,
+            FoundationDrawStats.pathAllocations - allocations,
+            FoundationDrawStats.maskBuilds - masks,
+        )
+    }
+
+    /** Applies [change] and draws the next frame. */
+    private fun frame(change: () -> Unit) {
+        compose.runOnIdle(change)
+        compose.waitForIdle()
+        compose.drawFrame(view)
+    }
+
+    private fun show(specimen: Specimen) {
+        compose.setContent {
+            inputModes = LocalInputModeManager.current
+            view = LocalView.current
+            PaltaTheme(appearance, accent) {
+                val colors = PaltaTheme.colors
+                Box(Modifier.padding(48.dp)) {
+                    when (specimen) {
+                        Specimen.A, Specimen.D -> {
+                            val source = remember { MutableInteractionSource() }
+                            Box(
+                                Modifier
+                                    .size(planeWidth, 120.dp)
+                                    .focusRing(source, PlaneShape)
+                                    .squircleSurface(
+                                        PlaneShape,
+                                        color = { tick; colorReads++; colors.raised },
+                                        shadow = if (specimen == Specimen.A) {
+                                            { floatShadow }
+                                        } else {
+                                            { floatShadow.toList() }
+                                        },
+                                    )
+                                    .specularRim(PlaneShape)
+                                    .focusRequester(focusRequester)
+                                    .focusable(interactionSource = source),
+                            )
+                        }
+                        Specimen.B -> Box(
+                            Modifier.size(48.dp).squircleSurface(
+                                ControlShape,
+                                color = { tick; colorReads++; colors.control },
+                                shadow = { controlEdge },
+                            ),
+                        )
+                        Specimen.C -> Box(
+                            Modifier.size(200.dp, 120.dp).squircleSurface(
+                                GroupShape,
+                                color = { tick; colorReads++; colors.group },
+                                shadow = { groupShadow },
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        if (specimen == Specimen.A || specimen == Specimen.D) {
+            compose.runOnIdle {
+                inputModes.requestInputMode(InputMode.Keyboard)
+                check(inputModes.inputMode == InputMode.Keyboard)
+            }
+            compose.runOnIdle { focusRequester.requestFocus() }
+            compose.waitForIdle()
+        }
+        compose.drawFrame(view)
+    }
+
+    private fun flipAppearance(to: PaltaAppearance) = measure { frame { appearance = to } }
+
+    private fun runFlips(specimen: Specimen) {
+        show(specimen)
+
+        val readsBefore = colorReads
+        assertEquals(
+            "100 draw invalidations",
+            Delta(0, 0),
+            measure { repeat(100) { frame { tick++ } } },
+        )
+        assertTrue(
+            "the color lambda ran on every invalidation, ran ${colorReads - readsBefore} times",
+            colorReads - readsBefore >= 100,
+        )
+
+        val accents = PaltaAccent.entries
+        assertEquals(
+            "20 accent flips on Carbon",
+            Delta(0, 0),
+            measure { repeat(20) { index -> frame { accent = accents[(index + 1) % accents.size] } } },
+        )
+        frame { accent = PaltaAccent.Neutral }
+        assertEquals(
+            "10 Carbon and Graphite flips",
+            Delta(0, 0),
+            measure {
+                repeat(10) { index ->
+                    frame { appearance = if (index % 2 == 0) PaltaAppearance.Graphite else PaltaAppearance.Carbon }
+                }
+            },
+        )
+        check(appearance == PaltaAppearance.Carbon)
+
+        val costs = specimen.costs
+        assertEquals("first Carbon to Paper flip", costs.firstToPaper, flipAppearance(PaltaAppearance.Paper))
+        assertEquals("Paper to Carbon", costs.toCarbon, flipAppearance(PaltaAppearance.Carbon))
+        repeat(5) { trip ->
+            assertEquals("Carbon to Paper, round trip ${trip + 2}", costs.laterToPaper, flipAppearance(PaltaAppearance.Paper))
+            assertEquals("Paper to Carbon, round trip ${trip + 2}", costs.toCarbon, flipAppearance(PaltaAppearance.Carbon))
+        }
+    }
+
+    @Test
+    fun planeWithShadowRimAndRingBuildsOnlyOnASizeChange() {
+        runFlips(Specimen.A)
+        val resize = measure { frame { planeWidth = 220.dp } }
+        assertTrue("a size change rebuilds, got $resize", resize.builds > 0)
+        assertEquals("a size change allocates nothing", 0, resize.allocations)
+        assertEquals("a size change rebuilds one mask per blurred drop layer", 2, resize.masks)
+    }
+
+    @Test
+    fun equalCopyOfFloatShadowNeverBuildsMasks() {
+        runFlips(Specimen.D)
+        val resize = measure { frame { planeWidth = 220.dp } }
+        assertTrue("a size change rebuilds, got $resize", resize.builds > 0)
+        assertEquals("a size change builds no masks", 0, resize.masks)
+    }
+
+    @Test
+    fun controlEdgeRebuildsItsSlotsOnDarkAndPaperFlips() = runFlips(Specimen.B)
+
+    @Test
+    fun groupShadowAllocatesOnlyTheFirstPaperSlot() = runFlips(Specimen.C)
+
+    @Test
+    fun warmedLazyColumnScrollsWithoutBuildingOrAllocatingPaths() {
+        val state = LazyListState()
+        compose.setContent {
+            view = LocalView.current
+            PaltaTheme(PaltaAppearance.Paper) {
+                val colors = PaltaTheme.colors
+                LazyColumn(Modifier.fillMaxWidth().height(640.dp), state = state) {
+                    items(60, contentType = { 0 }) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(64.dp)
+                                .squircleSurface(GroupShape, color = { colors.group }, shadow = { groupShadow })
+                                .specularRim(GroupShape),
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.drawFrame(view)
+        val step = with(compose.density) { 32.dp.toPx() }
+
+        fun scrollToEnd(direction: Float) {
+            val more = { if (direction > 0) state.canScrollForward else state.canScrollBackward }
+            while (compose.runOnIdle(more)) frame { state.dispatchRawDelta(direction * step) }
+        }
+
+        val warmUp = measure {
+            scrollToEnd(1f)
+            scrollToEnd(-1f)
+        }
+        assertTrue("items entering the viewport during warm-up drew and built paths, got $warmUp", warmUp.builds > 0)
+
+        val scrolled = measure {
+            repeat(10) {
+                scrollToEnd(1f)
+                scrollToEnd(-1f)
+            }
+        }
+        assertEquals("10 round trips through a warmed list", Delta(0, 0), scrolled)
+    }
+}

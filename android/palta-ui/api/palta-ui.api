@@ -1,8 +1,27 @@
+io.palta.ui.foundation: public @Composable fun rememberPaltaHaptics(): io.palta.ui.foundation.PaltaHaptics
+io.palta.ui.foundation: public @Composable fun rememberPaltaPressState(): io.palta.ui.foundation.PaltaPressState
+io.palta.ui.foundation: public fun androidx.compose.ui.Modifier.focusRing(interactionSource: androidx.compose.foundation.interaction.InteractionSource, shape: io.palta.ui.foundation.SquircleShape, placement: io.palta.ui.foundation.PaltaFocusRingPlacement = ..., danger: kotlin.Boolean = ...): androidx.compose.ui.Modifier
+io.palta.ui.foundation: public fun androidx.compose.ui.Modifier.pressFeedback(interactionSource: androidx.compose.foundation.interaction.InteractionSource, state: io.palta.ui.foundation.PaltaPressState, pressedScale: kotlin.Float = ...): androidx.compose.ui.Modifier
+io.palta.ui.foundation: public fun androidx.compose.ui.Modifier.specularRim(shape: io.palta.ui.foundation.SquircleShape): androidx.compose.ui.Modifier
+io.palta.ui.foundation: public fun androidx.compose.ui.Modifier.squircleSurface(shape: io.palta.ui.foundation.SquircleShape, color: androidx.compose.ui.graphics.ColorProducer, shadow: kotlin.Function1<io.palta.ui.theme.PaltaElevation, kotlin.collections.List<io.palta.ui.theme.PaltaShadowLayer>>? = ...): androidx.compose.ui.Modifier
 io.palta.ui.icons: public @Composable fun PaltaIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, contentDescription: kotlin.String?, modifier: androidx.compose.ui.Modifier = ..., size: androidx.compose.ui.unit.Dp = ..., tint: androidx.compose.ui.graphics.ColorProducer? = ...): kotlin.Unit
 io.palta.ui.theme: public @Composable fun PaltaTheme(appearance: io.palta.ui.theme.PaltaAppearance = ..., accent: io.palta.ui.theme.PaltaAccent = ..., content: @Composable kotlin.Function0<kotlin.Unit>): kotlin.Unit
 io.palta.ui.theme: public val PaltaFontDisplay: androidx.compose.ui.text.font.FontFamily public get
 io.palta.ui.theme: public val PaltaFontMono: androidx.compose.ui.text.font.FontFamily public get
 io.palta.ui.theme: public val PaltaFontUi: androidx.compose.ui.text.font.FontFamily public get
+public class io.palta.ui.foundation.PaltaHaptics {
+    public fun perform(haptic: io.palta.ui.foundation.PaltaHaptic): kotlin.Unit
+}
+public class io.palta.ui.foundation.PaltaPressState {
+    public val progress: kotlin.Float public get
+}
+public class io.palta.ui.foundation.SquircleShape : androidx.compose.ui.graphics.Shape {
+    public constructor(radius: androidx.compose.ui.unit.Dp, smoothing: kotlin.Float = ...)
+    public constructor(topStart: androidx.compose.ui.unit.Dp, topEnd: androidx.compose.ui.unit.Dp, bottomEnd: androidx.compose.ui.unit.Dp, bottomStart: androidx.compose.ui.unit.Dp, smoothing: kotlin.Float = ...)
+    public open fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline
+    public open fun hashCode(): kotlin.Int
+    public open operator fun equals(other: kotlin.Any?): kotlin.Boolean
+}
 public class io.palta.ui.theme.PaltaColors {
     public val accent: androidx.compose.ui.graphics.Color public get
     public val accentSoft: androidx.compose.ui.graphics.Color public get
@@ -101,6 +120,17 @@ public class io.palta.ui.theme.PaltaTypography {
     public val subhead: androidx.compose.ui.text.TextStyle public get
     public val subheadStrong: androidx.compose.ui.text.TextStyle public get
     public val title: androidx.compose.ui.text.TextStyle public get
+}
+public enum class io.palta.ui.foundation.PaltaFocusRingPlacement : kotlin.Enum<io.palta.ui.foundation.PaltaFocusRingPlacement> {
+    entry Outer
+    entry Inner
+}
+public enum class io.palta.ui.foundation.PaltaHaptic : kotlin.Enum<io.palta.ui.foundation.PaltaHaptic> {
+    entry Confirm
+    entry Reject
+    entry Tick
+    entry SegmentTick
+    entry LongPress
 }
 public enum class io.palta.ui.theme.PaltaAccent : kotlin.Enum<io.palta.ui.theme.PaltaAccent> {
     entry Neutral

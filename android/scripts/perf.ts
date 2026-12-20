@@ -52,21 +52,29 @@ function parseAppFrames(output: string) {
 		const columns = lines[header]?.trim().split(',');
 		if (!columns) continue;
 		const flagsIndex = columns.indexOf('Flags');
-		const vsyncIndex = columns.indexOf('IntendedVsync');
+		const inputIndex = columns.indexOf('HandleInputStart');
+		const queuedIndex = columns.indexOf('SyncQueued');
+		const syncIndex = columns.indexOf('SyncStart');
 		const swapIndex = columns.indexOf('SwapBuffers');
 		const dequeueIndex = columns.indexOf('DequeueBufferDuration');
-		if (flagsIndex < 0 || vsyncIndex < 0 || swapIndex < 0 || dequeueIndex < 0) continue;
+		if ([flagsIndex, inputIndex, queuedIndex, syncIndex, swapIndex, dequeueIndex].includes(-1))
+			continue;
 		for (const line of lines.slice(header + 1)) {
 			const row = line.trim().split(',');
 			const flags = frameValue(row[flagsIndex]);
-			const intendedVsync = frameValue(row[vsyncIndex]);
+			if (flags === null || (flags & 1n) !== 0n) continue;
+			const inputStart = frameValue(row[inputIndex]);
+			const syncQueued = frameValue(row[queuedIndex]);
+			if (inputStart === null || syncQueued === null) continue;
+			if (inputStart <= 0n || syncQueued < inputStart) continue;
+			const syncStart = frameValue(row[syncIndex]);
 			const swapBuffers = frameValue(row[swapIndex]);
-			if (flags === null || intendedVsync === null || swapBuffers === null) continue;
-			if ((flags & 1n) !== 0n || intendedVsync <= 0n || swapBuffers < intendedVsync) continue;
+			if (syncStart === null || swapBuffers === null) continue;
+			if (syncStart < syncQueued || swapBuffers < syncStart) continue;
 			const dequeue = frameValue(row[dequeueIndex]) ?? 0n;
-			const elapsed = swapBuffers - intendedVsync;
-			const work = elapsed > dequeue ? elapsed - dequeue : 0n;
-			appFrameMs.push(Number(work) / 1e6);
+			const ui = syncQueued - inputStart;
+			const rt = swapBuffers - syncStart - dequeue;
+			appFrameMs.push(Number(ui + (rt > 0n ? rt : 0n)) / 1e6);
 		}
 	}
 	return appFrameMs;
@@ -189,6 +197,7 @@ function options() {
 				type: 'string',
 				default: join(apkDir, 'androidTest/debug/gallery-debug-androidTest.apk')
 			},
+			scenario: { type: 'string', default: 'scroll' },
 			route: { type: 'string', default: 'synthetic' },
 			refresh: { type: 'string', default: 'both' },
 			runs: { type: 'string', default: '10' },
@@ -199,7 +208,12 @@ function options() {
 			adb: { type: 'string', default: process.env.ADB ?? 'adb' }
 		}
 	});
-	const { serial, out, refresh, route } = values;
+	const { serial, out, refresh, route, scenario } = values;
+	if (scenario !== 'scroll' && scenario !== 'shadow-motion')
+		throw new Error('Expected --scenario scroll or shadow-motion');
+	const motion = scenario === 'shadow-motion';
+	if (motion && (refresh === '60' || values.record || values.jank))
+		throw new Error('Shadow motion requires 120 Hz without --record or --jank');
 	if (!serial || !out) throw new Error('Expected --serial <serial> and --out <dir>');
 	if (!/^[\w.-]+$/.test(route)) throw new Error('Invalid route name');
 	if (!['120', '60', 'both'].includes(refresh))
@@ -217,7 +231,8 @@ function options() {
 		out,
 		runs,
 		idle,
-		rates: refresh === 'both' ? [120, 60] : [Number(refresh)]
+		route: motion ? 'primitives-motion' : route,
+		rates: motion ? [120] : refresh === 'both' ? [120, 60] : [Number(refresh)]
 	};
 }
 
@@ -320,7 +335,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		if (/failure|error/i.test(result)) throw new Error(result);
 		await put(animation, '1');
 		if (!config.jank) {
-			// Disconnect UiAutomation before measuring Compose scroll frames.
+			// Disconnect UiAutomation before collecting frame times.
 			await instrument(false);
 			await stop();
 			await wait(300);
@@ -344,15 +359,20 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		return shell(Array.from({ length: count }, () => pair).join(' && '));
 	}
 
+	async function activeMode() {
+		const display = await shell('dumpsys', 'display');
+		return (display.match(/^.*mActiveSfDisplayMode=.*$/m) ??
+			display.match(/^.*mActiveMode=.*$/m) ??
+			display.match(/^.*(?:mDisplayInfo=DisplayInfo|DisplayDeviceInfo).*$/m))?.[0]
+			?.split('supportedModes')[0]
+			?.trim();
+	}
+
 	async function refresh(rate: number) {
 		await put('system peak_refresh_rate', `${rate}.0`);
 		await put('system min_refresh_rate', `${rate}.0`);
 		await wait(300);
-		const display = await shell('dumpsys', 'display');
-		const mode = (display.match(/^.*(?:mActiveMode|mActiveSfDisplayMode)=.*$/m) ??
-			display.match(/^.*(?:mDisplayInfo=DisplayInfo|DisplayDeviceInfo).*$/m))?.[0]
-			?.split('supportedModes')[0]
-			?.trim();
+		const mode = await activeMode();
 		console.log(`${rate} Hz requested, ${mode ?? 'active mode unavailable'}`);
 		return mode;
 	}
@@ -377,7 +397,8 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 
 	async function instrument(slowmo: boolean) {
 		const method = slowmo ? 'animateMotionRoute' : 'scrollSyntheticList';
-		const args = slowmo ? ['-e', 'slowmo', 'true'] : ['-e', 'route', config.route];
+		const route = config.scenario === 'shadow-motion' ? 'synthetic' : config.route;
+		const args = slowmo ? ['-e', 'slowmo', 'true'] : ['-e', 'route', route];
 		const output = await shell(
 			'am',
 			'instrument',
@@ -414,6 +435,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		prepare,
 		displaySize,
 		swipePairs,
+		activeMode,
 		refresh,
 		stop,
 		launch,
@@ -475,34 +497,58 @@ async function record(
 	return { file, mp4Frames, gfxinfoFrames, passed: mp4Frames > 0 && gfxinfoFrames > 0 };
 }
 
-async function measure(
-	device: Device,
-	config: ReturnType<typeof options>,
-	rate: number,
-	size: SwipeCoordinates
-) {
+function matchesRate(mode: string | undefined, rate: number) {
+	const rates = mode?.matchAll(/\b(?:vsyncRate|peakRefreshRate)\s*=\s*(\d+(?:\.\d+)?)\b/g);
+	if (!rates) return false;
+	const values = Array.from(rates, (match) => Number(match[1]));
+	return values.length > 0 && values.every((value) => Math.abs(value - rate) <= 1);
+}
+
+async function measure(device: Device, config: ReturnType<typeof options>, rate: number) {
 	const mode = await device.refresh(rate);
-	await device.stop();
-	await device.launch(config.jank);
-	await device.wait(600);
-	await device.swipePairs(1, size);
-	await device.wait(300);
 	const runs = [];
-	for (let i = 0; i < config.runs; i++) {
-		await device.reset();
-		await device.swipePairs(2, size);
-		runs.push(await device.frames(undefined, true));
+	const motion = config.scenario === 'shadow-motion';
+	const motionSeconds = 10;
+	const minFrames = motion ? Math.floor(0.9 * rate * motionSeconds) : 1;
+	const modes = [mode];
+	if (motion) {
+		try {
+			for (let i = 0; i < config.runs; i++) {
+				await device.stop();
+				await device.launch(false);
+				await device.wait(1000);
+				await device.reset();
+				await device.wait(motionSeconds * 1000);
+				runs.push(await device.frames(undefined, true));
+				modes.push(await device.activeMode());
+			}
+		} finally {
+			await device.cleanup('am', 'force-stop', gallery);
+		}
+	} else {
+		const size = await device.displaySize();
+		await device.stop();
+		await device.launch(config.jank);
+		await device.wait(600);
+		await device.swipePairs(1, size);
+		await device.wait(300);
+		for (let i = 0; i < config.runs; i++) {
+			await device.reset();
+			await device.swipePairs(2, size);
+			runs.push(await device.frames(undefined, true));
+		}
 	}
 	const stats = aggregateHistograms(runs);
 	const { totalFrames, p95, p99, gpuP95, gpuP99, legacyP95, legacyP99, jankPercent } = stats;
 	const limits =
 		rate === 120 ? { p95: 5.8, p99: 8.3, jankPercent: 1 } : { p95: 12, p99: 16, jankPercent: 0.5 };
 	const checks = {
+		...(motion && { activeMode: modes.every((sample) => matchesRate(sample, rate)) }),
 		frames:
 			totalFrames > 0 &&
 			runs.every(
 				(run) =>
-					run.totalFrames > 0 &&
+					run.totalFrames >= minFrames &&
 					run.appFrameMs.length > 0 &&
 					Object.values(run.gpuHistogram).some((count) => count > 0)
 			),
@@ -518,12 +564,12 @@ async function measure(
 			`GPU p95/p99 ${format(gpuP95)}/${format(gpuP99)} ms, jank ${format(jankPercent)}%, ` +
 			`legacy p95/p99 ${format(legacyP95)}/${format(legacyP99)} ms`
 	);
-	return { rate, mode, ...stats, limits, checks };
+	return { rate, mode, ...(motion && { modes }), ...stats, limits, checks };
 }
 
 async function main() {
 	const config = options();
-	const { serial, route, jank, runs, out } = config;
+	const { serial, scenario, route, jank, runs, out } = config;
 	await mkdir(out, { recursive: true });
 	const controller = new AbortController();
 	const cancel = () => controller.abort();
@@ -534,18 +580,17 @@ async function main() {
 	await save(join(out, 'device-baseline.json'), values);
 	try {
 		await phone.prepare();
-		const size = await phone.displaySize();
 		const refresh = [];
 		const budgets = [];
 		for (const rate of config.rates) {
-			const result = await measure(phone, config, rate, size);
+			const result = await measure(phone, config, rate);
 			refresh.push(result);
 			for (const [name, passed] of Object.entries(result.checks)) {
 				budgets.push({ name: `${rate} Hz ${name}`, passed });
 			}
 		}
 		let idle = null;
-		if (config.idle > 0) {
+		if (scenario === 'scroll' && config.idle > 0) {
 			await phone.stop();
 			await phone.launch(false);
 			await phone.wait(1000);
@@ -558,6 +603,7 @@ async function main() {
 		}
 		const videos = [];
 		if (config.record) {
+			const size = await phone.displaySize();
 			await phone.refresh(config.refresh === '60' ? 60 : 120);
 			for (const slowmo of [false, true]) {
 				const video = await record(phone, out, slowmo, baseline.get(animation) ?? 'null', size);
@@ -568,6 +614,7 @@ async function main() {
 		const failed = budgets.filter((budget) => !budget.passed);
 		await save(join(out, 'perf-summary.json'), {
 			serial,
+			scenario,
 			route,
 			jank,
 			runs,
