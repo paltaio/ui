@@ -1,32 +1,48 @@
 package io.palta.ui
 
 import android.view.ViewConfiguration
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.ReusableContent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.Meter
+import io.palta.ui.components.Spinner
+import io.palta.ui.components.StatusBadge
+import io.palta.ui.components.StatusBadgeState
+import io.palta.ui.components.angleStep
+import io.palta.ui.components.barRow
+import io.palta.ui.components.fillLength
+import io.palta.ui.components.spinnerHeadAngle
 import io.palta.ui.foundation.PaltaPressState
+import io.palta.ui.foundation.pixels
 import io.palta.ui.foundation.pressFeedback
 import io.palta.ui.foundation.rememberPaltaPressState
 import io.palta.ui.theme.PaltaTheme
+import io.palta.ui.tokens.PaltaTokens
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -39,10 +55,21 @@ private const val Frame = 16L
 private const val Fade = 140L
 private const val ControlTag = "control"
 private const val PressedScale = 0.97f
+private const val SpinnerTag = "spinner"
+private const val MeterTag = "meter"
 
-/** A scale the test can set before content starts, so one rule covers normal and reduced motion. */
+private val SpinnerBackdrop = PaltaTokens.carbon.colors.base
+private val SpinnerHead = PaltaTokens.carbon.colors.inkStrong
+private val MeterBackdrop = PaltaTokens.carbon.colors.group
+private val MeterFill = PaltaTokens.carbon.accents.neutral.accent
+private val MeterTrack = PaltaTokens.carbon.colors.meterTrack.compositeOver(MeterBackdrop)
+
+/**
+ * A scale backed by snapshot state, like the platform's, so one rule covers normal and reduced
+ * motion and a test can change it while content runs.
+ */
 private class TestMotionScale : MotionDurationScale {
-    override var scaleFactor: Float = 1f
+    override var scaleFactor by mutableFloatStateOf(1f)
 }
 
 private class FrameSample(val time: Long, val progress: Float, val scale: Float)
@@ -342,5 +369,166 @@ class MotionAndTeardownTest {
         frame()
         frame()
         assertTrue("a new press scales down", samples.last().scale < 1f)
+    }
+
+    /** True while the composition's recomposer has work queued, a frame awaiter included. */
+    private fun framePending(): Boolean = compose.runOnIdle {
+        val recomposers = Recomposer.runningRecomposers.value
+        check(recomposers.isNotEmpty()) { "no running recomposer" }
+        recomposers.any { it.hasPendingWork }
+    }
+
+    private fun showSpinner(visible: () -> Boolean = { true }) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.testTag(SpinnerTag).size(240.dp).background(SpinnerBackdrop)) {
+                    if (visible()) Spinner(null, size = 240.dp, color = { SpinnerHead })
+                }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+    }
+
+    private fun spinnerAngle() = compose.onNodeWithTag(SpinnerTag).pixels().spinnerHeadAngle(SpinnerHead)
+
+    /** Head turns in degrees over [frames] frames; [before] runs ahead of the frame with its index. */
+    private fun spinnerSteps(frames: Int, before: (Int) -> Unit = {}): List<Float> {
+        var last = spinnerAngle()
+        return List(frames) { index ->
+            before(index)
+            compose.mainClock.advanceTimeByFrame()
+            val angle = spinnerAngle()
+            angleStep(last, angle).also { last = angle }
+        }
+    }
+
+    @Test
+    fun spinnerTurnsAtHalfSpeedWithAnimationsOff() {
+        motion.scaleFactor = 0f
+        showSpinner()
+        spinnerSteps(40).forEachIndexed { index, step ->
+            assertEquals("step on frame ${index + 1}", 3.6f, step, 1.5f)
+        }
+    }
+
+    @Test
+    fun spinnerFollowsAScaleChangeOnTheNextFrame() {
+        showSpinner()
+        val steps = spinnerSteps(20) { index -> if (index == 10) compose.runOnIdle { motion.scaleFactor = 0f } }
+        steps.forEachIndexed { index, step ->
+            val expected = if (index < 10) 7.2f else 3.6f
+            assertEquals("step on frame ${index + 1}", expected, step, 1.5f)
+        }
+    }
+
+    @Test
+    fun removedSpinnerRequestsNoMoreFrames() {
+        var visible by mutableStateOf(true)
+        showSpinner { visible }
+        assertTrue("a turning spinner waits for frames", framePending())
+        compose.runOnIdle { visible = false }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2_000)
+        assertFalse("frames requested after the spinner left", framePending())
+    }
+
+    @Test
+    fun statusBadgeLeavingStartingStopsItsSpinner() {
+        var state by mutableStateOf(StatusBadgeState.Starting)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { PaltaTheme { StatusBadge("Connecting", state) } }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("a Starting badge waits for frames", framePending())
+        compose.runOnIdle { state = StatusBadgeState.Online }
+        compose.mainClock.advanceTimeByFrame()
+        assertFalse("frames requested after Online", framePending())
+    }
+
+    private var meterValue by mutableFloatStateOf(0f)
+
+    private fun showMeter(initial: Float, visible: () -> Boolean = { true }) {
+        meterValue = initial
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.testTag(MeterTag).width(300.dp).background(MeterBackdrop)) {
+                    if (visible()) Meter(meterValue, "Downloading")
+                }
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+    }
+
+    /** One pixel as a fraction of the meter's width. */
+    private fun onePixel() = 1f / with(compose.density) { 300.dp.toPx() }
+
+    /** Fill end as a fraction of the meter's width. */
+    private fun meterEnd(): Float {
+        val pixels = compose.onNodeWithTag(MeterTag).pixels()
+        return pixels.fillLength(pixels.barRow(MeterBackdrop), MeterFill, MeterTrack) / pixels.width
+    }
+
+    private fun meterEnds(frames: Int) = List(frames) {
+        compose.mainClock.advanceTimeByFrame()
+        meterEnd()
+    }
+
+    private fun assertNoJump(ends: List<Float>) {
+        ends.zipWithNext().forEachIndexed { index, (from, to) ->
+            assertTrue("fill jumps from $from to $to on frame ${index + 2}", abs(to - from) <= 0.12f)
+        }
+    }
+
+    @Test
+    fun meterFillGlidesToANewValue() {
+        showMeter(0.2f)
+        compose.runOnIdle { meterValue = 0.8f }
+        // The write reaches the recomposer when the test next idles, so the glide's first frame is the third.
+        val ends = meterEnds(47)
+        ends.zipWithNext().forEachIndexed { index, (from, to) ->
+            assertTrue("fill shrinks from $from to $to on frame ${index + 2}", to >= from - onePixel())
+        }
+        assertNoJump(ends)
+        assertEquals("fill 700 ms into the glide", 0.8f, ends.last(), onePixel())
+    }
+
+    @Test
+    fun meterRetargetsMidGlideWithoutAJump() {
+        showMeter(0.2f)
+        compose.runOnIdle { meterValue = 0.8f }
+        val ends = meterEnds(13).toMutableList()
+        assertTrue("the fill passed 50% before the retarget", ends.last() > 0.5f)
+        compose.runOnIdle { meterValue = 0.5f }
+        ends += meterEnds(50)
+        assertNoJump(ends)
+        assertEquals("fill after the retarget", 0.5f, ends.last(), onePixel())
+    }
+
+    @Test
+    fun meterJumpsWithAnimationsOff() {
+        motion.scaleFactor = 0f
+        showMeter(0.2f)
+        compose.runOnIdle { meterValue = 0.8f }
+        val ends = meterEnds(3)
+        assertEquals("fill three frames after the change", 0.8f, ends.last(), onePixel())
+    }
+
+    @Test
+    fun meterShowsItsFirstValueAtOnce() {
+        showMeter(0.6f)
+        assertEquals("fill on the first frame", 0.6f, meterEnd(), onePixel())
+    }
+
+    @Test
+    fun meterRemovedMidGlideLeavesNoAnimation() {
+        var visible by mutableStateOf(true)
+        showMeter(0.2f) { visible }
+        compose.runOnIdle { meterValue = 0.8f }
+        meterEnds(4)
+        assertTrue("a gliding meter waits for frames", framePending())
+        compose.runOnIdle { visible = false }
+        compose.mainClock.advanceTimeByFrame()
+        assertFalse("frames requested after the meter left", framePending())
     }
 }

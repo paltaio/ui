@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ExperimentalComposeRuntimeApi
 import androidx.compose.runtime.RecomposeScope
 import androidx.compose.runtime.Recomposer
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsFocused
@@ -48,8 +51,15 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.palta.ui.components.Badge
+import io.palta.ui.components.Meter
+import io.palta.ui.components.PaltaTone
+import io.palta.ui.components.Spinner
+import io.palta.ui.components.StatusBadge
+import io.palta.ui.components.StatusBadgeState
 import io.palta.ui.foundation.PaltaFocusRingPlacement
 import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.assertPixel
@@ -88,6 +98,10 @@ private const val GroupTag = "leaf-group"
 private const val FocusHostTag = "leaf-focus-host"
 private const val FocusTag = "leaf-focus"
 private const val PressTag = "leaf-press"
+private const val SpinnerTag = "leaf-spinner"
+private const val MeterTag = "leaf-meter"
+private const val BadgeTag = "leaf-badge"
+private const val FailedTag = "leaf-status-failed"
 
 private val White = Color(0xFFFFFFFF)
 private val PlaneShape = SquircleShape(28.dp)
@@ -223,7 +237,7 @@ private class FoundationHandles {
 }
 
 @Composable
-private fun Leaves(x: Instruments, withControl: Boolean, withFoundation: Boolean) {
+private fun Leaves(x: Instruments, withControl: Boolean, withFoundation: Boolean, withComponents: Boolean) {
     Row {
         Column {
             TextLeaf(x)
@@ -242,6 +256,23 @@ private fun Leaves(x: Instruments, withControl: Boolean, withFoundation: Boolean
                 FocusLeaf(x.foundation)
                 PressLeaf()
             }
+        }
+        if (withComponents) ComponentLeaves()
+    }
+}
+
+/** Library components on a fixed backdrop, at density 2.75 so their marks have whole-pixel cores. */
+@Composable
+private fun ComponentLeaves() {
+    CompositionLocalProvider(LocalDensity provides Density(2.75f)) {
+        Column {
+            Box(Modifier.testTag(SpinnerTag).background(White)) { Spinner(null, size = 48.dp) }
+            Box(Modifier.testTag(MeterTag).width(160.dp).background(White)) {
+                Meter(0.6f, "Load", tone = PaltaTone.Warning)
+            }
+            Box(Modifier.testTag(BadgeTag).background(White)) { Badge("Trial boot", tone = PaltaTone.Warning) }
+            Box(Modifier.testTag(FailedTag).background(White)) { StatusBadge("Failed", StatusBadgeState.Failed) }
+            Box(Modifier.background(White)) { StatusBadge("Offline", StatusBadgeState.Offline) }
         }
     }
 }
@@ -441,11 +472,19 @@ class ThemeSwitchRecompositionTest {
     // One instance for the whole run: a changing lambda would make the theme re-enter its content.
     private val content: @Composable () -> Unit = {
         recorder.beginLeaves()
-        Leaves(instruments, withControl, withFoundation)
+        Leaves(instruments, withControl, withFoundation, withComponents)
         recorder.endLeaves()
     }
     private var withControl = false
     private var withFoundation = false
+    private var withComponents = false
+
+    // With a spinner on screen the clock stays paused, so its frame loop keeps running. Idling first
+    // delivers pending state writes to the recomposer, and one explicit frame then recomposes.
+    private fun nextFrame() {
+        compose.waitForIdle()
+        if (withComponents) compose.mainClock.advanceTimeByFrame()
+    }
 
     private fun attachObserver() {
         val registration = object : CompositionRegistrationObserver {
@@ -461,16 +500,18 @@ class ThemeSwitchRecompositionTest {
         assertTrue("no running recomposer to observe", handles.isNotEmpty())
     }
 
-    private fun start(control: Boolean = false, foundation: Boolean = false) {
+    private fun start(control: Boolean = false, foundation: Boolean = false, components: Boolean = false) {
         withControl = control
         withFoundation = foundation
+        withComponents = components
         compose.waitForIdle()
         attachObserver()
+        if (components) compose.mainClock.autoAdvance = false
         compose.setContent {
             if (ready) PaltaTheme(appearance, accent, content)
         }
         compose.runOnIdle { ready = true }
-        compose.waitForIdle()
+        repeat(if (components) 3 else 1) { nextFrame() }
         recorder.settle()
         assertTrue("the observer saw no composition events", recorder.eventCount > 0)
         assertTrue(
@@ -489,7 +530,7 @@ class ThemeSwitchRecompositionTest {
             accent = to.second
             instruments.flipTick++
         }
-        compose.waitForIdle()
+        nextFrame()
     }
 
     private fun pixels(tag: String): Pair<IntArray, Pair<Int, Int>> {
@@ -725,6 +766,27 @@ class ThemeSwitchRecompositionTest {
         compose.waitForIdle()
         assertFoundationRendered(PaltaAppearance.Paper, PaltaAccent.Indigo, ringShown = true)
 
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    fun componentLeavesRedrawWithoutRecomposing() {
+        start(components = true)
+        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
+        flip(PaltaAppearance.Paper to PaltaAccent.Amber)
+
+        val paper = themeTokens(PaltaAppearance.Paper)
+        val expected = listOf(
+            SpinnerTag to paper.colors.inkMuted,
+            MeterTag to paper.tones.warning.inkMuted,
+            BadgeTag to paper.tones.warning.tint.compositeOver(White),
+            FailedTag to paper.tones.danger.inkMuted,
+        )
+        for ((tag, color) in expected) {
+            val matched = pixels(tag).first.countNear(color)
+            assertTrue("$tag pixels in the Paper color, matched $matched", matched >= 20)
+        }
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)
     }

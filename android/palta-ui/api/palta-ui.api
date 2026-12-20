@@ -1,3 +1,7 @@
+io.palta.ui.components: public @Composable fun Badge(label: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., tone: io.palta.ui.components.PaltaTone = ...): kotlin.Unit
+io.palta.ui.components: public @Composable fun Meter(value: kotlin.Float, label: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., valueText: kotlin.String? = ..., tone: io.palta.ui.components.PaltaTone = ...): kotlin.Unit
+io.palta.ui.components: public @Composable fun Spinner(contentDescription: kotlin.String?, modifier: androidx.compose.ui.Modifier = ..., size: androidx.compose.ui.unit.Dp = ..., color: androidx.compose.ui.graphics.ColorProducer? = ...): kotlin.Unit
+io.palta.ui.components: public @Composable fun StatusBadge(label: kotlin.String, state: io.palta.ui.components.StatusBadgeState, modifier: androidx.compose.ui.Modifier = ...): kotlin.Unit
 io.palta.ui.foundation: public @Composable fun rememberPaltaHaptics(): io.palta.ui.foundation.PaltaHaptics
 io.palta.ui.foundation: public @Composable fun rememberPaltaPressState(): io.palta.ui.foundation.PaltaPressState
 io.palta.ui.foundation: public fun androidx.compose.ui.Modifier.focusRing(interactionSource: androidx.compose.foundation.interaction.InteractionSource, shape: io.palta.ui.foundation.SquircleShape, placement: io.palta.ui.foundation.PaltaFocusRingPlacement = ..., danger: kotlin.Boolean = ...): androidx.compose.ui.Modifier
@@ -120,6 +124,21 @@ public class io.palta.ui.theme.PaltaTypography {
     public val subhead: androidx.compose.ui.text.TextStyle public get
     public val subheadStrong: androidx.compose.ui.text.TextStyle public get
     public val title: androidx.compose.ui.text.TextStyle public get
+}
+public enum class io.palta.ui.components.PaltaTone : kotlin.Enum<io.palta.ui.components.PaltaTone> {
+    entry Neutral
+    entry Info
+    entry Success
+    entry Warning
+    entry Danger
+}
+public enum class io.palta.ui.components.StatusBadgeState : kotlin.Enum<io.palta.ui.components.StatusBadgeState> {
+    entry Online
+    entry Starting
+    entry Updating
+    entry Degraded
+    entry Failed
+    entry Offline
 }
 public enum class io.palta.ui.foundation.PaltaFocusRingPlacement : kotlin.Enum<io.palta.ui.foundation.PaltaFocusRingPlacement> {
     entry Outer

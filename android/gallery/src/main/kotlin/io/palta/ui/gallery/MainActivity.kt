@@ -111,9 +111,11 @@ class MainActivity : ComponentActivity() {
                     when (route) {
                         null, "synthetic" -> SyntheticList(jank)
                         "motion" -> Motion()
-                        "primitives" -> CompositionLocalProvider(
+                        "primitives", "spinner", "meter", "badge", "status-badge" -> CompositionLocalProvider(
                             LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-                        ) { Primitives() }
+                        ) {
+                            if (route == "primitives") Primitives() else DisplayRoute(route)
+                        }
                         "primitives-motion" -> ShadowMotion()
                         else -> UnknownRoute(route)
                     }
@@ -257,7 +259,7 @@ private fun Primitives() {
 }
 
 @Composable
-private fun Group(title: String, content: @Composable () -> Unit) {
+internal fun Group(title: String, content: @Composable () -> Unit) {
     val colors = PaltaTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BasicText(title, style = PaltaTheme.typography.secondaryStrong, color = { colors.inkMuted })
