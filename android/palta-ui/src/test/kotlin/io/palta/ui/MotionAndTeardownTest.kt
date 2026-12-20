@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.Button
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
 import io.palta.ui.components.Phone
@@ -49,6 +51,7 @@ import io.palta.ui.foundation.rememberPaltaPressState
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.tokens.PaltaTokens
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -67,6 +70,9 @@ private const val SpinnerTag = "spinner"
 private const val MeterTag = "meter"
 private const val ToggleTag = "toggle"
 private const val ToggleTitle = "Starts at boot"
+private const val ButtonHostTag = "button-host"
+private const val ButtonTag = "button"
+private const val ButtonLabel = "Scan again"
 
 private val SpinnerBackdrop = PaltaTokens.carbon.colors.base
 private val SpinnerHead = PaltaTokens.carbon.colors.inkStrong
@@ -75,6 +81,9 @@ private val MeterFill = PaltaTokens.carbon.accents.neutral.accent
 private val MeterTrack = PaltaTokens.carbon.colors.meterTrack.compositeOver(MeterBackdrop)
 private val SwitchThumb = PaltaTokens.carbon.colors.switchThumb
 private val TrackOn = PaltaTokens.carbon.accents.neutral.switchTrackOn
+private val ButtonBackdrop = PaltaTokens.carbon.colors.base
+private val ButtonRest = PaltaTokens.carbon.colors.control
+private val ButtonPressed = PaltaTokens.carbon.colors.pressed
 
 /** Thumb travel from off to on. */
 private const val Travel = 20f
@@ -707,5 +716,111 @@ class MotionAndTeardownTest {
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(2_000)
         assertFalse("frames requested after the loading row left", framePending())
+    }
+
+    private var buttonVisible by mutableStateOf(true)
+    private var buttonLoading by mutableStateOf(false)
+
+    private fun showButton() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.testTag(ButtonHostTag).size(240.dp, 96.dp).background(ButtonBackdrop).padding(24.dp)) {
+                    if (buttonVisible) {
+                        Button(ButtonLabel, onClick = {}, modifier = Modifier.testTag(ButtonTag), loading = buttonLoading)
+                    }
+                }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        now = 0L
+    }
+
+    private fun labelWidth() =
+        compose.onNodeWithText(ButtonLabel, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun buttonTapHoldsItsFillSpringsBackAndLeavesNothingRunning() {
+        showButton()
+        val density = compose.density.density
+        // The button starts 24.dp into the host and is 48.dp tall; its fill shows 8.dp in from its start.
+        val x = (32 * density).roundToInt()
+        val y = (48 * density).roundToInt()
+        val restWidth = labelWidth()
+        val fills = mutableListOf<Pair<Long, Int>>()
+        val scales = mutableListOf<FrameSample>()
+        fun step(ms: Long = Frame) {
+            advance(ms)
+            fills += now to compose.onNodeWithTag(ButtonHostTag).pixels()[x, y]
+            scales += FrameSample(now, 0f, labelWidth() / restWidth)
+        }
+
+        compose.onNodeWithTag(ButtonTag).performTouchInput { down(center) }
+        step()
+        step()
+        step(8)
+        compose.onNodeWithTag(ButtonTag).performTouchInput { up() }
+        while (now + Frame <= hold + Fade + 4 * Frame) step()
+
+        val held = fills.filter { it.first < hold }
+        assertTrue("frames inside the hold", held.size >= 3)
+        held.forEach { (time, fill) ->
+            assertTrue("fill at $time ms, inside the hold", channelDistance(fill, ButtonPressed) <= 2)
+        }
+        fills.filter { it.first >= hold }.zipWithNext().forEach { (a, b) ->
+            assertTrue(
+                "fill turns back toward pressed at ${b.first} ms",
+                channelDistance(b.second, ButtonRest) <= channelDistance(a.second, ButtonRest) + 1,
+            )
+        }
+        assertTrue("fill at rest after the fade", channelDistance(fills.last().second, ButtonRest) <= 2)
+        assertTrue("the button scaled down during the press", scales.minOf { it.scale } < 1f)
+        assertEquals("scale at rest after the tap", 1f, scales.last().scale, 1e-3f)
+        assertSmoothScale(scales)
+
+        compose.runOnIdle {
+            buttonLoading = true
+            Snapshot.sendApplyNotifications()
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("a loading button waits for frames", framePending())
+        compose.runOnIdle {
+            buttonLoading = false
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(400)
+        assertFalse("frames requested after loading ended", framePending())
+
+        compose.runOnIdle {
+            buttonLoading = true
+            Snapshot.sendApplyNotifications()
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.runOnIdle {
+            buttonVisible = false
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2_000)
+        assertFalse("frames requested after the loading button left", framePending())
+
+        compose.runOnIdle {
+            buttonLoading = false
+            buttonVisible = true
+            Snapshot.sendApplyNotifications()
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag(ButtonTag).performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(Frame + 4)
+        val pressed = compose.onNodeWithTag(ButtonHostTag).pixels()[x, y]
+        assertTrue("pressed before removal", channelDistance(pressed, ButtonPressed) <= 2)
+        compose.runOnIdle {
+            buttonVisible = false
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2_000)
+        assertFalse("frames requested after the button left mid-hold", framePending())
     }
 }

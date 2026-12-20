@@ -46,10 +46,17 @@ fun Modifier.pressFeedback(
     pressedScale: Float = 1f,
 ): Modifier = then(PressElement(interactionSource, state, pressedScale))
 
+internal fun Modifier.pressFeedback(
+    interactionSource: InteractionSource,
+    state: PaltaPressState,
+    pressedScale: () -> Float,
+): Modifier = then(PressElement(interactionSource, state, 1f, pressedScale))
+
 private data class PressElement(
     val source: InteractionSource,
     val state: PaltaPressState,
     val pressedScale: Float,
+    val scaleProvider: (() -> Float)? = null,
 ) : ModifierNodeElement<PressNode>() {
     override fun create() = PressNode(this)
     override fun update(node: PressNode) = node.update(this)
@@ -77,11 +84,12 @@ private class PressNode(private var element: PressElement) : Modifier.Node(), La
     }
 
     private fun collectPresses() {
-        val (source, state, pressedScale) = element
+        val (source, state, fixedScale, scaleProvider) = element
         val motion = defaultMotion
         val compression = scale
         collector = coroutineScope.tracked(state) {
             val fill = Animatable(0f)
+            var pressedScale = fixedScale
             var hold: Job? = null
             var fade: Job? = null
             source.interactions.collect { interaction ->
@@ -93,6 +101,7 @@ private class PressNode(private var element: PressElement) : Modifier.Node(), La
                 }
                 if (wasPressed == activePresses.isNotEmpty()) return@collect
                 if (!wasPressed) {
+                    pressedScale = scaleProvider?.invoke() ?: fixedScale
                     hold?.cancel()
                     fade?.cancel()
                     fill.snapTo(1f)
@@ -135,7 +144,7 @@ private class PressNode(private var element: PressElement) : Modifier.Node(), La
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val child = measurable.measure(constraints)
         return layout(child.width, child.height) {
-            if (element.pressedScale == 1f) {
+            if (element.scaleProvider == null && element.pressedScale == 1f) {
                 child.place(0, 0)
             } else {
                 child.placeWithLayer(0, 0) {

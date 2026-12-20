@@ -16,13 +16,16 @@ private const val Gallery = "io.palta.ui.gallery"
 /** Where screen captures go on the device, for the host to pull. */
 private const val Captures = "/data/local/tmp/palta-ui"
 
-internal fun Instrumentation.launchListRoute(device: UiDevice) {
+internal fun Instrumentation.launchListRoute(device: UiDevice) = launchRoute(device, "list")
+
+/** Opens the gallery on [route] in a fresh task and waits until it can take touches. */
+internal fun Instrumentation.launchRoute(device: UiDevice, route: String) {
     val intent = Intent()
         .setClassName(Gallery, "$Gallery.MainActivity")
         .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        .putExtra("route", "list")
+        .putExtra("route", route)
     targetContext.startActivity(intent)
-    check(device.wait(Until.hasObject(By.pkg(Gallery).desc("route:list")), 5000)) { "route list did not open" }
+    check(device.wait(Until.hasObject(By.pkg(Gallery).desc("route:$route")), 5000)) { "route $route did not open" }
     device.waitForIdle()
     // The window's enter transition outlasts idle; a touch sent during it never reaches the row.
     SystemClock.sleep(400L)

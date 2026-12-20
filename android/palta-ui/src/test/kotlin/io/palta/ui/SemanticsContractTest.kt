@@ -21,6 +21,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import io.palta.ui.components.Badge
+import io.palta.ui.components.Button
+import io.palta.ui.components.ButtonSize
+import io.palta.ui.components.ButtonVariant
+import io.palta.ui.components.Callout
 import io.palta.ui.components.EthernetRow
 import io.palta.ui.components.JellyfinRow
 import io.palta.ui.components.ListRow
@@ -31,6 +35,7 @@ import io.palta.ui.components.Separator
 import io.palta.ui.components.StartsAtBootRow
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
+import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -185,5 +190,71 @@ class SemanticsContractTest {
         compose.onNodeWithTag(RowTag).assertTextEquals("Network")
         compose.onNodeWithTag(RowTag, useUnmergedTree = true).onChildren().assertCountEquals(1)
         compose.onNodeWithTag("alone", useUnmergedTree = true).onChildren().assertCountEquals(0)
+    }
+
+    @Test
+    fun buttonIsOneNodeNamedByItsLabelWithDecorativeIcons() {
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    Box(Modifier.testTag("default")) {
+                        Button(
+                            "Install update", onClick = {},
+                            variant = ButtonVariant.Primary, leadingIcon = PaltaIcons.Download,
+                        )
+                    }
+                    Box(Modifier.testTag("icon")) {
+                        Button("Refresh", onClick = {}, size = ButtonSize.Icon, leadingIcon = PaltaIcons.Refresh)
+                    }
+                }
+            }
+        }
+        fun stop(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().traversal().single()
+
+        val default = stop("default")
+        assertEquals("Default role", Role.Button, default.config.getOrNull(SemanticsProperties.Role))
+        assertEquals("Default text", listOf("Install update"), default.texts())
+        assertNull(
+            "Default content description",
+            default.config.getOrNull(SemanticsProperties.ContentDescription),
+        )
+
+        val icon = stop("icon")
+        assertEquals("Icon role", Role.Button, icon.config.getOrNull(SemanticsProperties.Role))
+        assertEquals("Icon name", listOf("Refresh"), icon.config.getOrNull(SemanticsProperties.ContentDescription))
+        assertTrue("Icon has no text", SemanticsProperties.Text !in icon.config)
+    }
+
+    @Test
+    fun calloutReadsAsOneTextStopThenItsActions() {
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.testTag("callout")) {
+                    Callout(
+                        "BoxOS 0.4.2 is ready",
+                        body = "It starts on the next restart.",
+                        tone = PaltaTone.Info,
+                        icon = PaltaIcons.Download,
+                        actions = {
+                            Button("Restart to update", onClick = {}, variant = ButtonVariant.Primary, size = ButtonSize.Small)
+                            Button("Later", onClick = {}, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+                        },
+                    )
+                }
+            }
+        }
+        val stops = compose.onNodeWithTag("callout").fetchSemanticsNode().traversal()
+        assertEquals("stops", 3, stops.size)
+        val (text, restart, later) = stops
+        assertEquals("text stop", listOf("BoxOS 0.4.2 is ready", "It starts on the next restart."), text.texts())
+        assertTrue("the text stop is not focusable", SemanticsProperties.Focused !in text.config)
+        assertNull("the text stop has no role", text.config.getOrNull(SemanticsProperties.Role))
+        assertNull("the text stop has no description", text.config.getOrNull(SemanticsProperties.ContentDescription))
+        for ((node, label) in listOf(restart to "Restart to update", later to "Later")) {
+            assertEquals("$label role", Role.Button, node.config.getOrNull(SemanticsProperties.Role))
+            assertEquals("$label text", listOf(label), node.texts())
+        }
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion), useUnmergedTree = true)
+            .assertCountEquals(0)
     }
 }

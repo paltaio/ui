@@ -1,4 +1,6 @@
 io.palta.ui.components: public @Composable fun Badge(label: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., tone: io.palta.ui.components.PaltaTone = ...): kotlin.Unit
+io.palta.ui.components: public @Composable fun Button(label: kotlin.String, onClick: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier = ..., variant: io.palta.ui.components.ButtonVariant = ..., size: io.palta.ui.components.ButtonSize = ..., leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = ..., enabled: kotlin.Boolean = ..., loading: kotlin.Boolean = ..., loadingLabel: kotlin.String = ...): kotlin.Unit
+io.palta.ui.components: public @Composable fun Callout(title: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., body: kotlin.String? = ..., tone: io.palta.ui.components.PaltaTone = ..., icon: androidx.compose.ui.graphics.vector.ImageVector? = ..., actions: @Composable kotlin.Function1<androidx.compose.foundation.layout.RowScope, kotlin.Unit>? = ...): kotlin.Unit
 io.palta.ui.components: public @Composable fun ListRow(title: kotlin.String, checked: kotlin.Boolean, onCheckedChange: kotlin.Function1<kotlin.Boolean, kotlin.Unit>, modifier: androidx.compose.ui.Modifier = ..., subtitle: kotlin.String? = ..., leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = ..., leadingStatus: io.palta.ui.components.StatusBadgeState? = ..., enabled: kotlin.Boolean = ..., loading: kotlin.Boolean = ..., loadingLabel: kotlin.String = ..., compact: kotlin.Boolean = ..., emphasis: kotlin.Boolean = ...): kotlin.Unit
 io.palta.ui.components: public @Composable fun ListRow(title: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., subtitle: kotlin.String? = ..., value: kotlin.String? = ..., leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = ..., leadingStatus: io.palta.ui.components.StatusBadgeState? = ..., onClick: kotlin.Function0<kotlin.Unit>? = ..., enabled: kotlin.Boolean = ..., compact: kotlin.Boolean = ..., emphasis: kotlin.Boolean = ..., destructive: kotlin.Boolean = ..., trailing: @Composable kotlin.Function1<androidx.compose.foundation.layout.RowScope, kotlin.Unit>? = ..., actions: @Composable kotlin.Function1<androidx.compose.foundation.layout.RowScope, kotlin.Unit>? = ...): kotlin.Unit
 io.palta.ui.components: public @Composable fun Meter(value: kotlin.Float, label: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., valueText: kotlin.String? = ..., tone: io.palta.ui.components.PaltaTone = ...): kotlin.Unit
@@ -128,6 +130,18 @@ public class io.palta.ui.theme.PaltaTypography {
     public val subhead: androidx.compose.ui.text.TextStyle public get
     public val subheadStrong: androidx.compose.ui.text.TextStyle public get
     public val title: androidx.compose.ui.text.TextStyle public get
+}
+public enum class io.palta.ui.components.ButtonSize : kotlin.Enum<io.palta.ui.components.ButtonSize> {
+    entry Default
+    entry Small
+    entry Icon
+}
+public enum class io.palta.ui.components.ButtonVariant : kotlin.Enum<io.palta.ui.components.ButtonVariant> {
+    entry Primary
+    entry Soft
+    entry Ghost
+    entry Danger
+    entry DangerSoft
 }
 public enum class io.palta.ui.components.PaltaTone : kotlin.Enum<io.palta.ui.components.PaltaTone> {
     entry Neutral

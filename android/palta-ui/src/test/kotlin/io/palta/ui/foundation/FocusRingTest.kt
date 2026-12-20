@@ -40,7 +40,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.Button
+import io.palta.ui.components.ButtonSize
 import io.palta.ui.components.ListRow
+import io.palta.ui.components.letPressFade
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.theme.tokens
@@ -58,6 +61,7 @@ private const val Danger = "danger"
 private const val Row = "row"
 private const val Field = "field"
 private const val ListRowTag = "list-row"
+private const val ButtonTag = "button"
 
 private val ControlShape = SquircleShape(14.dp)
 private val RowShape = SquircleShape(10.dp)
@@ -298,5 +302,29 @@ class FocusRingTest {
         row.performKeyInput { pressKey(Key.Enter) }
         compose.waitForIdle()
         assertEquals("clicks from Enter", 1, clicks)
+    }
+
+    @Test
+    fun smallButtonDrawsTheOuterRingOnlyInKeyboardMode() {
+        var clicks = 0
+        compose.setContent {
+            inputModes = LocalInputModeManager.current
+            PaltaTheme {
+                Box(Modifier.testTag(Host).background(Base).padding(24.dp)) {
+                    Button("Stop", onClick = { clicks++ }, modifier = Modifier.testTag(ButtonTag), size = ButtonSize.Small)
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(ButtonTag).performTouchInput { click() }
+        compose.letPressFade()
+        assertEquals("clicks from the tap", 1, clicks)
+        assertOuterRing(ButtonTag, ring = null)
+
+        keyboardMode()
+        compose.onNodeWithText("Stop").requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithTag(ButtonTag).assertIsFocused()
+        assertOuterRing(ButtonTag, Focus)
     }
 }

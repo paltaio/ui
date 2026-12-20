@@ -59,6 +59,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.palta.ui.components.Badge
+import io.palta.ui.components.Button
+import io.palta.ui.components.ButtonVariant
+import io.palta.ui.components.Callout
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
 import io.palta.ui.components.PaltaTone
@@ -116,6 +119,10 @@ private const val FocusRowTag = "leaf-row-focus"
 private const val SeparatorHostTag = "leaf-separators"
 private const val HorizontalTag = "leaf-separator-horizontal"
 private const val VerticalTag = "leaf-separator-vertical"
+private const val PrimaryButtonHostTag = "leaf-button-primary-host"
+private const val SoftButtonHostTag = "leaf-button-soft-host"
+private const val SoftButtonTag = "leaf-button-soft"
+private const val CalloutTag = "leaf-callout"
 
 private val White = Color(0xFFFFFFFF)
 private val PlaneShape = SquircleShape(28.dp)
@@ -263,6 +270,7 @@ private fun Leaves(
     withFoundation: Boolean,
     withComponents: Boolean,
     withList: Boolean,
+    withButtons: Boolean,
 ) {
     Row {
         Column {
@@ -285,6 +293,28 @@ private fun Leaves(
         }
         if (withComponents) ComponentLeaves()
         if (withList) ListLeaves(x.list)
+        if (withButtons) ButtonLeaves()
+    }
+}
+
+/** A Primary button with an icon, a Soft button the test holds pressed, and a Warning callout. */
+@Composable
+private fun ButtonLeaves() {
+    Column {
+        Box(Modifier.testTag(PrimaryButtonHostTag).background(White).padding(8.dp)) {
+            Button("Install update", onClick = {}, variant = ButtonVariant.Primary, leadingIcon = PaltaIcons.Download)
+        }
+        Box(Modifier.testTag(SoftButtonHostTag).background(White).padding(8.dp)) {
+            Button("Scan again", onClick = {}, modifier = Modifier.testTag(SoftButtonTag))
+        }
+        Box(Modifier.width(288.dp).background(White)) {
+            Callout(
+                "Last update rolled back",
+                Modifier.testTag(CalloutTag),
+                body = "0.4.2 did not start on slot B, so the box went back to 0.4.1 on slot A.",
+                tone = PaltaTone.Warning,
+            )
+        }
     }
 }
 
@@ -529,13 +559,14 @@ class ThemeSwitchRecompositionTest {
     // One instance for the whole run: a changing lambda would make the theme re-enter its content.
     private val content: @Composable () -> Unit = {
         recorder.beginLeaves()
-        Leaves(instruments, withControl, withFoundation, withComponents, withList)
+        Leaves(instruments, withControl, withFoundation, withComponents, withList, withButtons)
         recorder.endLeaves()
     }
     private var withControl = false
     private var withFoundation = false
     private var withComponents = false
     private var withList = false
+    private var withButtons = false
 
     // With a spinner on screen the clock stays paused, so its frame loop keeps running. Idling first
     // delivers pending state writes to the recomposer, and one explicit frame then recomposes.
@@ -563,11 +594,13 @@ class ThemeSwitchRecompositionTest {
         foundation: Boolean = false,
         components: Boolean = false,
         list: Boolean = false,
+        buttons: Boolean = false,
     ) {
         withControl = control
         withFoundation = foundation
         withComponents = components
         withList = list
+        withButtons = buttons
         compose.waitForIdle()
         attachObserver()
         if (components) compose.mainClock.autoAdvance = false
@@ -914,6 +947,54 @@ class ThemeSwitchRecompositionTest {
         val vertical = compose.boundsIn(SeparatorHostTag, VerticalTag)
         assertPixel("horizontal separator", lines, horizontal.center.x, horizontal.top, hairline)
         assertPixel("vertical separator", lines, vertical.left, vertical.center.y, hairline)
+
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    fun buttonAndCalloutLeavesRedrawWithoutRecomposing() {
+        start(buttons = true)
+        compose.onNodeWithTag(SoftButtonTag).performTouchInput { down(center) }
+        compose.waitForIdle()
+        recorder.resetCounts()
+
+        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
+        compose.runOnIdle {
+            appearance = PaltaAppearance.Carbon
+            accent = PaltaAccent.Amber
+            appearance = PaltaAppearance.Graphite
+            accent = PaltaAccent.Violet
+            appearance = PaltaAppearance.Paper
+            accent = PaltaAccent.Indigo
+            instruments.flipTick++
+        }
+        compose.waitForIdle()
+
+        val paper = themeTokens(PaltaAppearance.Paper)
+        val colors = paper.colors
+        // Each button starts 8.dp into its host; its fill shows 8.dp further in, at mid-height.
+        val probe = (16 * compose.density.density).roundToInt()
+
+        val primary = compose.onNodeWithTag(PrimaryButtonHostTag).pixels()
+        assertPixel("Primary fill", primary, probe, primary.height / 2, paper.accents.indigo.accent)
+        // Only inside the button: the white host around it is within a few channels of onAccent.
+        val inset = (10 * compose.density.density).roundToInt()
+        var ink = 0
+        for (y in inset until primary.height - inset) {
+            for (x in inset until primary.width - inset) {
+                if (channelDistance(primary[x, y], paper.accents.indigo.onAccent) <= 2) ink++
+            }
+        }
+        assertTrue("Primary label and icon in Paper Indigo's onAccent, matched $ink pixels", ink >= 20)
+
+        val soft = compose.onNodeWithTag(SoftButtonHostTag).pixels()
+        assertPixel("held Soft fill", soft, probe, soft.height / 2, colors.pressed)
+
+        val callout = pixels(CalloutTag).first
+        assertTrue("Warning badge in Paper's tint", callout.countNear(paper.tones.warning.tint) >= 20)
+        assertTrue("Warning glyph in Paper's mark", callout.countNear(paper.tones.warning.inkMuted) >= 20)
 
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)

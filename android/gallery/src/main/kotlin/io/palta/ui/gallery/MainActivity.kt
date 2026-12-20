@@ -113,15 +113,18 @@ class MainActivity : ComponentActivity() {
                     when (route) {
                         null, "synthetic" -> SyntheticList(jank)
                         "motion" -> Motion()
-                        "primitives", "spinner", "meter", "badge", "status-badge", "list" -> CompositionLocalProvider(
-                            LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-                        ) {
-                            when (route) {
-                                "primitives" -> Primitives()
-                                "list" -> ListRoute()
-                                else -> DisplayRoute(route)
+                        "primitives", "spinner", "meter", "badge", "status-badge", "list", "button", "callout" ->
+                            CompositionLocalProvider(
+                                LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                            ) {
+                                when (route) {
+                                    "primitives" -> Primitives()
+                                    "list" -> ListRoute()
+                                    "button" -> ButtonRoute()
+                                    "callout" -> CalloutRoute()
+                                    else -> DisplayRoute(route)
+                                }
                             }
-                        }
                         "primitives-motion" -> ShadowMotion()
                         else -> UnknownRoute(route)
                     }
