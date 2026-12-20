@@ -41,6 +41,7 @@ internal class GoldenGroup(val key: String, val title: String, val content: @Com
 /**
  * Records `src/test/screenshots/<component>_<group>_<variant>.png`. The clock stays paused and each
  * page is captured `100 ms` after it was composed, so a turning spinner always shows the same angle.
+ * [record]'s `act` runs after those `100 ms` and before the capture, to press or focus part of the page.
  */
 internal class GoldenRecorder(private val compose: ComposeContentTestRule, private val component: String) {
     private var group by mutableStateOf<GoldenGroup?>(null)
@@ -58,6 +59,7 @@ internal class GoldenRecorder(private val compose: ComposeContentTestRule, priva
         accentColor: PaltaAccent = PaltaAccent.Neutral,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
         scale: Float = 1f,
+        act: (ComposeContentTestRule.() -> Unit)? = null,
     ) {
         fun select() {
             group = page
@@ -92,6 +94,7 @@ internal class GoldenRecorder(private val compose: ComposeContentTestRule, priva
             compose.mainClock.advanceTimeByFrame()
         }
         compose.mainClock.advanceTimeBy(100)
+        act?.invoke(compose)
         compose.onRoot().captureRoboImage("src/test/screenshots/${component}_${page.key}_$variant.png")
     }
 }

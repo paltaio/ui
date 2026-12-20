@@ -9,16 +9,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.ListRow
+import io.palta.ui.components.Section
+import io.palta.ui.components.holdPress
 import io.palta.ui.foundation.PaltaHaptic
 import io.palta.ui.foundation.PaltaHaptics
 import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.assertPixel
+import io.palta.ui.foundation.boundsIn
 import io.palta.ui.foundation.channelDistance
 import io.palta.ui.foundation.feedbackConstant
 import io.palta.ui.foundation.hex
@@ -128,5 +134,43 @@ class OsVersionBranchesTest {
             channelDistance(corner, accent) > 2,
         )
         assertPixel("center", pixels, pixels.width / 2, pixels.height / 2, accent)
+    }
+
+    @Test
+    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    fun sectionKeepsPressedFillsInsideItsPlaneAndItsShadowOnPaper() {
+        val colors = PaltaAppearance.Paper.tokens.colors
+        compose.setContent {
+            PaltaTheme(PaltaAppearance.Paper) {
+                Box(Modifier.testTag(Container).background(colors.base).padding(bottom = 8.dp)) {
+                    Box(Modifier.width(288.dp)) {
+                        Section {
+                            ListRow("first", Modifier.testTag("first"), onClick = {})
+                            ListRow("last", Modifier.testTag("last"), onClick = {})
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.holdPress(compose.onNodeWithTag("first"))
+        val pixels = compose.onNodeWithTag(Container).pixels()
+        val first = compose.boundsIn(Container, "first")
+        val last = compose.boundsIn(Container, "last")
+        // Pixels this close to the corner point sit at least 3.dp outside the plane, clear of its shadow.
+        val reach = with(compose.density) { 8.dp.roundToPx() }
+        for (v in 0..reach) {
+            for (u in 0..reach - v) {
+                assertPixel("outside the plane at the top-left corner", pixels, first.left + u, first.top + v, colors.base)
+            }
+        }
+        assertPixel("pressed row center", pixels, first.center.x, first.center.y, colors.pressed.compositeOver(colors.group))
+        val below = pixels[last.center.x, last.bottom]
+        val baseSum = ((colors.base.red + colors.base.green + colors.base.blue) * 255).roundToInt()
+        val belowSum = ((below shr 16) and 0xFF) + ((below shr 8) and 0xFF) + (below and 0xFF)
+        assertTrue(
+            "1 px below the plane is darker than base, got ${hex(below)}",
+            channelDistance(below, colors.base) > 2 && belowSum < baseSum,
+        )
     }
 }

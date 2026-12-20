@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -33,8 +34,13 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.ListRow
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.theme.tokens
@@ -51,6 +57,7 @@ private const val Control = "control"
 private const val Danger = "danger"
 private const val Row = "row"
 private const val Field = "field"
+private const val ListRowTag = "list-row"
 
 private val ControlShape = SquircleShape(14.dp)
 private val RowShape = SquircleShape(10.dp)
@@ -254,5 +261,42 @@ class FocusRingTest {
         compose.runOnIdle { key++ }
         compose.waitForIdle()
         assertOuterRing(Control, ring = null)
+    }
+
+    @Test
+    fun standaloneListRowDrawsTheInnerRingAndClicksOnEnter() {
+        var clicks = 0
+        compose.setContent {
+            inputModes = LocalInputModeManager.current
+            PaltaTheme {
+                Box(Modifier.testTag(Host).background(Base).padding(24.dp)) {
+                    ListRow("living-room-tv", Modifier.testTag(ListRowTag), onClick = { clicks++ })
+                }
+            }
+        }
+        compose.waitForIdle()
+        keyboardMode()
+        val row = compose.onNodeWithText("living-room-tv")
+        row.requestFocus()
+        compose.waitForIdle()
+        row.assertIsFocused()
+
+        val pixels = compose.onNodeWithTag(Host).pixels()
+        val box = compose.boundsIn(Host, ListRowTag)
+        val ring = Focus.compositeOver(Base)
+        val midY = (box.top + box.bottom) / 2
+        val midX = (box.left + box.right) / 2
+        for (i in 0 until K) {
+            assertPixel("ring ${i}px inside the left edge", pixels, box.left + i, midY, ring)
+            assertPixel("ring ${i}px inside the right edge", pixels, box.right - 1 - i, midY, ring)
+            assertPixel("ring ${i}px inside the top edge", pixels, midX, box.top + i, ring)
+            assertPixel("ring ${i}px inside the bottom edge", pixels, midX, box.bottom - 1 - i, ring)
+        }
+        assertPixel("no ring ${K}px inside the right edge", pixels, box.right - 1 - K, midY, Base)
+        assertPixel("nothing outside the right edge", pixels, box.right, midY, Base)
+
+        row.performKeyInput { pressKey(Key.Enter) }
+        compose.waitForIdle()
+        assertEquals("clicks from Enter", 1, clicks)
     }
 }

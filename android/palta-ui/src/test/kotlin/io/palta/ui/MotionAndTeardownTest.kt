@@ -20,13 +20,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
+import io.palta.ui.components.Phone
 import io.palta.ui.components.Spinner
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
@@ -34,7 +40,9 @@ import io.palta.ui.components.angleStep
 import io.palta.ui.components.barRow
 import io.palta.ui.components.fillLength
 import io.palta.ui.components.spinnerHeadAngle
+import io.palta.ui.components.thumbCenter
 import io.palta.ui.foundation.PaltaPressState
+import io.palta.ui.foundation.channelDistance
 import io.palta.ui.foundation.pixels
 import io.palta.ui.foundation.pressFeedback
 import io.palta.ui.foundation.rememberPaltaPressState
@@ -57,12 +65,19 @@ private const val ControlTag = "control"
 private const val PressedScale = 0.97f
 private const val SpinnerTag = "spinner"
 private const val MeterTag = "meter"
+private const val ToggleTag = "toggle"
+private const val ToggleTitle = "Starts at boot"
 
 private val SpinnerBackdrop = PaltaTokens.carbon.colors.base
 private val SpinnerHead = PaltaTokens.carbon.colors.inkStrong
 private val MeterBackdrop = PaltaTokens.carbon.colors.group
 private val MeterFill = PaltaTokens.carbon.accents.neutral.accent
 private val MeterTrack = PaltaTokens.carbon.colors.meterTrack.compositeOver(MeterBackdrop)
+private val SwitchThumb = PaltaTokens.carbon.colors.switchThumb
+private val TrackOn = PaltaTokens.carbon.accents.neutral.switchTrackOn
+
+/** Thumb travel from off to on. */
+private const val Travel = 20f
 
 /**
  * A scale backed by snapshot state, like the platform's, so one rule covers normal and reduced
@@ -73,6 +88,9 @@ private class TestMotionScale : MotionDurationScale {
 }
 
 private class FrameSample(val time: Long, val progress: Float, val scale: Float)
+
+/** One frame of a row's switch: the thumb's start in dp from the track's start, and a free track pixel. */
+private class SwitchFrame(val thumb: Float, val track: Int)
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -530,5 +548,164 @@ class MotionAndTeardownTest {
         compose.runOnIdle { visible = false }
         compose.mainClock.advanceTimeByFrame()
         assertFalse("frames requested after the meter left", framePending())
+    }
+
+    private var toggleChecked by mutableStateOf(false)
+    private var toggleLoading by mutableStateOf(false)
+
+    private fun showToggle(visible: () -> Boolean = { true }) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.width(288.dp).background(MeterBackdrop)) {
+                    if (visible()) {
+                        ListRow(
+                            ToggleTitle,
+                            checked = toggleChecked,
+                            onCheckedChange = { toggleChecked = it },
+                            modifier = Modifier.testTag(ToggleTag),
+                            loading = toggleLoading,
+                        )
+                    }
+                }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+    }
+
+    /** Toggles the row through its semantics action, the path TalkBack and the tap both end in. */
+    private fun toggle() = compose.onNodeWithText(ToggleTitle).performSemanticsAction(SemanticsActions.OnClick)
+
+    private fun switchFrame(): SwitchFrame {
+        val pixels = compose.onNodeWithTag(ToggleTag).pixels()
+        val density = compose.density.density
+        val trackStart = pixels.width - 62f * density
+        val y = pixels.height / 2
+        val from = (trackStart + 2f * density).toInt()
+        val until = (pixels.width - 18f * density).toInt()
+        val near = (from until until).filter { channelDistance(pixels[it, y], SwitchThumb) <= 24 }
+        check(near.isNotEmpty()) { "no thumb on the switch's middle row" }
+        // Track pixels clear of the thumb and its shadow: the end the thumb is away from.
+        val free = if ((near.average() - trackStart) / density < 23f) 36f else 10f
+        val track = pixels[(trackStart + free * density).toInt(), y]
+        val center = pixels.thumbCenter(y, from, until, SwitchThumb, Color(track))
+        return SwitchFrame((center - trackStart) / density - 10f, track)
+    }
+
+    private fun switchFrames(count: Int) = List(count) {
+        compose.mainClock.advanceTimeBy(Frame)
+        switchFrame()
+    }
+
+    private fun assertNoJumps(label: String, thumbs: List<Float>) {
+        thumbs.zipWithNext().forEachIndexed { index, (a, b) ->
+            assertTrue("$label: thumb steps ${b - a} dp on frame ${index + 1}", abs(b - a) <= 4f)
+        }
+    }
+
+    /**
+     * From the first frame that moves until the thumb, past its farthest point from [target], comes
+     * within 2.dp of it, no frame repeats the one before: a stall means a spring restarted from rest
+     * instead of carrying its velocity.
+     */
+    private fun assertNoStall(label: String, thumbs: List<Float>, target: Float) {
+        val first = thumbs.zipWithNext().indexOfFirst { (a, b) -> abs(b - a) > 0.02f }
+        check(first >= 0) { "$label: the thumb never moved" }
+        val farthest = thumbs.indices.maxBy { abs(thumbs[it] - target) }
+        val arrived = (farthest until thumbs.size).firstOrNull { abs(thumbs[it] - target) <= 2f } ?: thumbs.size
+        for (index in first + 1 until arrived) {
+            assertTrue(
+                "$label: thumb holds at ${thumbs[index]} dp on frame $index, ${abs(thumbs[index] - target)} dp from $target",
+                abs(thumbs[index] - thumbs[index - 1]) > 0.02f,
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun rowSwitchSpringsOnWithoutJumpsOrStalls() {
+        showToggle()
+        val off = switchFrame()
+        toggle()
+        val frames = switchFrames(40)
+        val thumbs = listOf(off.thumb) + frames.map { it.thumb }
+        val on = off.thumb + Travel
+        assertEquals("thumb travel after 640 ms", on, thumbs.last(), 0.3f)
+        val settled = thumbs.indices.first { index -> thumbs.drop(index).all { abs(it - on) <= 0.3f } }
+        assertTrue("thumb settles ${settled * Frame} ms after the toggle", settled * Frame <= 600)
+        assertNoJumps("off to on", thumbs)
+        assertNoStall("off to on", thumbs, on)
+
+        val distances = (listOf(off.track) + frames.map { it.track }).map { channelDistance(it, TrackOn) }
+        distances.zipWithNext().forEachIndexed { index, (a, b) ->
+            assertTrue("track turns away from the on color on frame ${index + 1}: $a to $b", b <= a + 1)
+        }
+        val started = distances.indexOfFirst { it < distances.first() - 1 }
+        val done = distances.indexOfFirst { it <= 2 }
+        assertTrue("the track reaches the on color", done >= 0)
+        assertTrue("track color takes ${(done - started + 1) * Frame} ms from its first change", (done - started) * Frame <= 200 + Frame)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun rowSwitchToggledBackMidSpringCarriesItsVelocity() {
+        showToggle()
+        val off = switchFrame()
+        toggle()
+        val toward = switchFrames(7) + run {
+            compose.mainClock.advanceTimeBy(8)
+            listOf(switchFrame())
+        }
+        toggle()
+        val back = switchFrames(50)
+        val thumbs = listOf(off.thumb) + toward.map { it.thumb } + back.map { it.thumb }
+        assertTrue("the thumb was moving toward on at 120 ms", toward.last().thumb - toward[toward.size - 2].thumb > 0.5f)
+        assertNoJumps("toggled back at 120 ms", thumbs)
+        assertNoStall("toggled back at 120 ms", toward.map { it.thumb } + back.map { it.thumb }, off.thumb)
+        assertEquals("thumb back at off", off.thumb, thumbs.last(), 0.3f)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun rowSwitchSettlesOnTheNextFrameWithAnimationsOff() {
+        motion.scaleFactor = 0f
+        showToggle()
+        val off = switchFrame()
+        toggle()
+        val frames = switchFrames(5)
+        val moved = frames.first { abs(it.thumb - off.thumb) > 0.05f }
+        assertEquals("thumb on the first frame it moves", off.thumb + Travel, moved.thumb, 0.3f)
+        assertTrue("track on the first frame the thumb moves", channelDistance(moved.track, TrackOn) <= 2)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun rowSwitchRemovedMidSpringOrWhileLoadingLeavesNoAnimation() {
+        var visible by mutableStateOf(true)
+        showToggle { visible }
+        toggle()
+        switchFrames(5)
+        assertTrue("a springing switch waits for frames", framePending())
+        compose.runOnIdle { visible = false }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2_000)
+        assertFalse("frames requested after the row left mid-spring", framePending())
+
+        compose.runOnIdle {
+            toggleLoading = true
+            visible = true
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("a loading switch waits for frames", framePending())
+        compose.runOnIdle { toggleLoading = false }
+        compose.mainClock.advanceTimeBy(400)
+        assertFalse("frames requested after loading ended", framePending())
+
+        compose.runOnIdle { toggleLoading = true }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.runOnIdle { visible = false }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2_000)
+        assertFalse("frames requested after the loading row left", framePending())
     }
 }

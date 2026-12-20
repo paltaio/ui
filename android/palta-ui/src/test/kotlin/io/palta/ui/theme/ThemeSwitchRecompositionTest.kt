@@ -4,10 +4,12 @@ import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,9 +47,11 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -55,8 +59,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.palta.ui.components.Badge
+import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
 import io.palta.ui.components.PaltaTone
+import io.palta.ui.components.Section
+import io.palta.ui.components.Separator
 import io.palta.ui.components.Spinner
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
@@ -102,6 +109,13 @@ private const val SpinnerTag = "leaf-spinner"
 private const val MeterTag = "leaf-meter"
 private const val BadgeTag = "leaf-badge"
 private const val FailedTag = "leaf-status-failed"
+private const val ClickRowTag = "leaf-row-click"
+private const val ToggleRowTag = "leaf-row-toggle"
+private const val PressedRowTag = "leaf-row-pressed"
+private const val FocusRowTag = "leaf-row-focus"
+private const val SeparatorHostTag = "leaf-separators"
+private const val HorizontalTag = "leaf-separator-horizontal"
+private const val VerticalTag = "leaf-separator-vertical"
 
 private val White = Color(0xFFFFFFFF)
 private val PlaneShape = SquircleShape(28.dp)
@@ -227,6 +241,12 @@ private class Instruments(val recorder: ScopeRecorder) {
     var controlInnerScope: RecomposeScope? = null
 
     val foundation = FoundationHandles()
+    val list = ListHandles()
+}
+
+/** What the list leaves hand back so the test can switch input mode. */
+private class ListHandles {
+    lateinit var inputModes: InputModeManager
 }
 
 /** What the foundation leaves hand back so the test can focus, press and switch input mode. */
@@ -237,7 +257,13 @@ private class FoundationHandles {
 }
 
 @Composable
-private fun Leaves(x: Instruments, withControl: Boolean, withFoundation: Boolean, withComponents: Boolean) {
+private fun Leaves(
+    x: Instruments,
+    withControl: Boolean,
+    withFoundation: Boolean,
+    withComponents: Boolean,
+    withList: Boolean,
+) {
     Row {
         Column {
             TextLeaf(x)
@@ -258,6 +284,37 @@ private fun Leaves(x: Instruments, withControl: Boolean, withFoundation: Boolean
             }
         }
         if (withComponents) ComponentLeaves()
+        if (withList) ListLeaves(x.list)
+    }
+}
+
+/** A Section of rows in every state the list draws, and both separators, at the qualifiers' density. */
+@Composable
+private fun ListLeaves(h: ListHandles) {
+    h.inputModes = LocalInputModeManager.current
+    Column {
+        Box(Modifier.width(288.dp).background(Backdrop)) {
+            Section(header = "Paired with this phone", headerAside = "Looking", footer = "Boxes check in once a day.") {
+                ListRow(
+                    "living-room-tv",
+                    Modifier.testTag(ClickRowTag),
+                    subtitle = "Online, 2 of 3 running",
+                    leadingIcon = PaltaIcons.Tv,
+                    leadingStatus = StatusBadgeState.Online,
+                    onClick = {},
+                    trailing = { Badge("Update", tone = PaltaTone.Info) },
+                )
+                ListRow("Starts at boot", checked = true, onCheckedChange = {}, modifier = Modifier.testTag(ToggleRowTag))
+                ListRow("palta-91c0", subtitle = "Paired with another phone", onClick = {}, enabled = false)
+                ListRow("Forget box", leadingIcon = PaltaIcons.Delete, onClick = {}, destructive = true)
+                ListRow("studio-display", Modifier.testTag(PressedRowTag), onClick = {})
+                ListRow("Screen access", checked = false, onCheckedChange = {}, modifier = Modifier.testTag(FocusRowTag))
+            }
+        }
+        Row(Modifier.testTag(SeparatorHostTag).height(48.dp).background(White)) {
+            Box(Modifier.width(120.dp).padding(top = 24.dp)) { Separator(Modifier.testTag(HorizontalTag)) }
+            Separator(Modifier.testTag(VerticalTag), orientation = Orientation.Vertical)
+        }
     }
 }
 
@@ -472,12 +529,13 @@ class ThemeSwitchRecompositionTest {
     // One instance for the whole run: a changing lambda would make the theme re-enter its content.
     private val content: @Composable () -> Unit = {
         recorder.beginLeaves()
-        Leaves(instruments, withControl, withFoundation, withComponents)
+        Leaves(instruments, withControl, withFoundation, withComponents, withList)
         recorder.endLeaves()
     }
     private var withControl = false
     private var withFoundation = false
     private var withComponents = false
+    private var withList = false
 
     // With a spinner on screen the clock stays paused, so its frame loop keeps running. Idling first
     // delivers pending state writes to the recomposer, and one explicit frame then recomposes.
@@ -500,10 +558,16 @@ class ThemeSwitchRecompositionTest {
         assertTrue("no running recomposer to observe", handles.isNotEmpty())
     }
 
-    private fun start(control: Boolean = false, foundation: Boolean = false, components: Boolean = false) {
+    private fun start(
+        control: Boolean = false,
+        foundation: Boolean = false,
+        components: Boolean = false,
+        list: Boolean = false,
+    ) {
         withControl = control
         withFoundation = foundation
         withComponents = components
+        withList = list
         compose.waitForIdle()
         attachObserver()
         if (components) compose.mainClock.autoAdvance = false
@@ -787,6 +851,70 @@ class ThemeSwitchRecompositionTest {
             val matched = pixels(tag).first.countNear(color)
             assertTrue("$tag pixels in the Paper color, matched $matched", matched >= 20)
         }
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    fun listLeavesRedrawWithoutRecomposing() {
+        start(list = true)
+        val h = instruments.list
+        compose.onNodeWithTag(PressedRowTag).performTouchInput { down(center) }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            h.inputModes.requestInputMode(InputMode.Keyboard)
+            check(h.inputModes.inputMode == InputMode.Keyboard) { "keyboard mode was not entered" }
+        }
+        compose.onNode(hasText("Screen access")).requestFocus()
+        compose.waitForIdle()
+        compose.onNode(hasText("Screen access")).assertIsFocused()
+        recorder.resetCounts()
+
+        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
+        compose.runOnIdle {
+            appearance = PaltaAppearance.Carbon
+            accent = PaltaAccent.Amber
+            appearance = PaltaAppearance.Graphite
+            accent = PaltaAccent.Violet
+            appearance = PaltaAppearance.Paper
+            accent = PaltaAccent.Indigo
+            instruments.flipTick++
+        }
+        compose.waitForIdle()
+
+        val paper = themeTokens(PaltaAppearance.Paper)
+        val colors = paper.colors
+        val indigo = paper.accents.indigo
+        val dp = compose.density.density
+
+        val pressed = compose.onNodeWithTag(PressedRowTag).pixels()
+        assertPixel("held row fill", pressed, (8 * dp).roundToInt(), pressed.height / 2, colors.pressed)
+
+        val focused = compose.onNodeWithTag(FocusRowTag).pixels()
+        assertPixel("focus ring", focused, 4, focused.height / 2, indigo.focus.compositeOver(colors.group))
+        assertPixel("plane", focused, focused.width / 2, focused.height / 2, colors.group)
+
+        val toggle = compose.onNodeWithTag(ToggleRowTag).pixels()
+        val trackStart = toggle.width - (62 * dp).roundToInt()
+        assertPixel("on track", toggle, trackStart + (5 * dp).roundToInt(), toggle.height / 2, indigo.switchTrackOn, tolerance = 3)
+
+        val (row, size) = pixels(ClickRowTag)
+        assertTrue("title in inkStrong", row.countNear(colors.inkStrong) >= 20)
+        val dotX = ((16 + 22) * dp).toInt()
+        val dotY = ((size.second - (22 * dp).roundToInt()) / 2f + 21 * dp).toInt()
+        assertTrue(
+            "status dot in Paper's success mark",
+            channelsWithin(row[dotY * size.first + dotX], paper.tones.success.inkMuted.toArgb(), 2),
+        )
+
+        val lines = compose.onNodeWithTag(SeparatorHostTag).pixels()
+        val hairline = colors.hairline.compositeOver(White)
+        val horizontal = compose.boundsIn(SeparatorHostTag, HorizontalTag)
+        val vertical = compose.boundsIn(SeparatorHostTag, VerticalTag)
+        assertPixel("horizontal separator", lines, horizontal.center.x, horizontal.top, hairline)
+        assertPixel("vertical separator", lines, vertical.left, vertical.center.y, hairline)
+
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)
     }

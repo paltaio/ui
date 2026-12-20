@@ -18,15 +18,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.ListRow
+import io.palta.ui.components.Section
+import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaAccent
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
+import io.palta.ui.theme.tokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,6 +46,7 @@ import org.robolectric.annotation.GraphicsMode
 private val PlaneShape = SquircleShape(28.dp)
 private val ControlShape = SquircleShape(14.dp)
 private val GroupShape = SquircleShape(22.dp)
+private const val ListTag = "sections"
 
 private data class Delta(val builds: Int, val allocations: Int, val masks: Int = 0)
 
@@ -260,5 +268,58 @@ class SquircleAllocationTest {
             }
         }
         assertEquals("10 round trips through a warmed list", Delta(0, 0), scrolled)
+    }
+
+    @Test
+    fun warmedListOfSectionsScrollsWithoutBuildingOrAllocatingPaths() {
+        val state = LazyListState()
+        compose.setContent {
+            view = LocalView.current
+            PaltaTheme(PaltaAppearance.Paper) {
+                LazyColumn(
+                    Modifier.testTag(ListTag).fillMaxWidth().height(640.dp).padding(horizontal = 16.dp),
+                    state = state,
+                ) {
+                    items(20, contentType = { 0 }) { section ->
+                        Section(header = "Group $section") {
+                            repeat(5) { row ->
+                                ListRow(
+                                    "Row $row",
+                                    Modifier.testTag("row $section $row"),
+                                    leadingIcon = PaltaIcons.Cube,
+                                    onClick = {},
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.drawFrame(view)
+        val step = with(compose.density) { 64.dp.toPx() }
+
+        val warmUp = measure { scrollRoundTrip(state, step) }
+        assertTrue("Sections entering the viewport during warm-up built paths, got $warmUp", warmUp.builds > 0)
+
+        val scrolled = measure { repeat(10) { scrollRoundTrip(state, step) } }
+        assertEquals("10 round trips through a warmed list of Sections", Delta(0, 0), scrolled)
+
+        // Rows reused by the list still know their place: the second row of the first Section draws its hairline.
+        val colors = PaltaAppearance.Paper.tokens.colors
+        val row = compose.boundsIn(ListTag, "row 0 1")
+        assertPixel(
+            "hairline above the second row after the scrolls",
+            compose.onNodeWithTag(ListTag).pixels(), row.center.x, row.top,
+            colors.hairline.compositeOver(colors.group),
+        )
+    }
+
+    /** Scrolls [state] to its end and back, drawing every frame. */
+    private fun scrollRoundTrip(state: LazyListState, step: Float) {
+        for (direction in floatArrayOf(1f, -1f)) {
+            val more = { if (direction > 0) state.canScrollForward else state.canScrollBackward }
+            while (compose.runOnIdle(more)) frame { state.dispatchRawDelta(direction * step) }
+        }
     }
 }

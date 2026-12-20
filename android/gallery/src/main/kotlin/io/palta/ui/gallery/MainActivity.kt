@@ -49,6 +49,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -107,14 +108,19 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
             PaltaTheme(appearance, accent) {
-                Box(Modifier.fillMaxSize().background(PaltaTheme.colors.base).safeDrawingPadding()) {
+                val colors = PaltaTheme.colors
+                Box(Modifier.fillMaxSize().drawBehind { drawRect(colors.base) }.safeDrawingPadding()) {
                     when (route) {
                         null, "synthetic" -> SyntheticList(jank)
                         "motion" -> Motion()
-                        "primitives", "spinner", "meter", "badge", "status-badge" -> CompositionLocalProvider(
+                        "primitives", "spinner", "meter", "badge", "status-badge", "list" -> CompositionLocalProvider(
                             LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                         ) {
-                            if (route == "primitives") Primitives() else DisplayRoute(route)
+                            when (route) {
+                                "primitives" -> Primitives()
+                                "list" -> ListRoute()
+                                else -> DisplayRoute(route)
+                            }
                         }
                         "primitives-motion" -> ShadowMotion()
                         else -> UnknownRoute(route)

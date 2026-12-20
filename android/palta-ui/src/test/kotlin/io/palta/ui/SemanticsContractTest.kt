@@ -6,19 +6,35 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import io.palta.ui.components.Badge
+import io.palta.ui.components.EthernetRow
+import io.palta.ui.components.JellyfinRow
+import io.palta.ui.components.ListRow
+import io.palta.ui.components.LivingRoomTvRow
 import io.palta.ui.components.PaltaTone
+import io.palta.ui.components.Section
+import io.palta.ui.components.Separator
+import io.palta.ui.components.StartsAtBootRow
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
 import io.palta.ui.theme.PaltaTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +43,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val RowTag = "merged-row"
+private const val SectionTag = "section"
+
+/** Children of the node in traversal order: by `traversalIndex`, then layout order. */
+private fun SemanticsNode.traversal(): List<SemanticsNode> =
+    children.sortedBy { it.config.getOrNull(SemanticsProperties.TraversalIndex) ?: 0f }
+
+private fun SemanticsNode.texts(): List<String> =
+    config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -70,5 +94,96 @@ class SemanticsContractTest {
             .assertTextEquals("Connecting")
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ProgressBarRangeInfo))
+    }
+
+    @Test
+    fun sectionHeaderIsAHeadingAndTheFooterReadsAfterTheRows() {
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.testTag(SectionTag)) {
+                    Section(header = "Paired with this phone", footer = "Boxes check in once a day.") {
+                        ListRow("living-room-tv", onClick = {})
+                        ListRow("studio-display", onClick = {})
+                    }
+                }
+            }
+        }
+        compose.onNode(isHeading()).assertTextEquals("Paired with this phone")
+        val order = compose.onNodeWithTag(SectionTag).fetchSemanticsNode().traversal().map { it.texts() }
+        assertEquals(
+            listOf(
+                listOf("Paired with this phone"),
+                listOf("living-room-tv"),
+                listOf("studio-display"),
+                listOf("Boxes check in once a day."),
+            ),
+            order,
+        )
+    }
+
+    @Test
+    fun rowsExposeOneStopEachAndActionsAfterThem() {
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    Box(Modifier.testTag("clickable")) { LivingRoomTvRow() }
+                    Box(Modifier.testTag("split")) { JellyfinRow() }
+                    Box(Modifier.testTag("toggle")) { StartsAtBootRow() }
+                    Box(Modifier.testTag("static")) { EthernetRow() }
+                    Box(Modifier.testTag("disabled")) {
+                        ListRow("palta-91c0", subtitle = "Paired with another phone", onClick = {}, enabled = false)
+                    }
+                    Box(Modifier.testTag("disabled toggle")) {
+                        ListRow("Privileged", checked = true, onCheckedChange = {}, enabled = false)
+                    }
+                }
+            }
+        }
+        fun stops(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().traversal()
+        fun SemanticsNode.role() = config.getOrNull(SemanticsProperties.Role)
+
+        val clickable = stops("clickable").single()
+        assertEquals("clickable row role", Role.Button, clickable.role())
+        assertEquals("clickable row text", listOf("living-room-tv", "Online, 2 of 3 running", "Update"), clickable.texts())
+        assertTrue("clickable row has no node of its own below it", clickable.children.isEmpty())
+
+        val (row, action) = stops("split")
+        assertEquals("split row role", Role.Button, row.role())
+        assertEquals("action role", Role.Switch, action.role())
+        assertEquals("action name", listOf("Run jellyfin"), action.config.getOrNull(SemanticsProperties.ContentDescription))
+
+        val toggle = stops("toggle").single()
+        assertEquals("toggle row role", Role.Switch, toggle.role())
+        assertEquals("toggle row state", ToggleableState.On, toggle.config.getOrNull(SemanticsProperties.ToggleableState))
+        assertTrue("the drawn switch adds no node", toggle.children.isEmpty())
+
+        val static = stops("static").single()
+        assertNull("static row role", static.role())
+        assertTrue("static row is not focusable", SemanticsProperties.Focused !in static.config)
+        assertEquals("static row text", listOf("Ethernet", "192.0.2.143"), static.texts())
+
+        for (tag in listOf("disabled", "disabled toggle")) {
+            assertTrue("$tag row is disabled", SemanticsProperties.Disabled in stops(tag).single().config)
+        }
+    }
+
+    @Test
+    fun separatorAddsNoNodeAndNoText() {
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    Box(Modifier.testTag(RowTag).semantics(mergeDescendants = true) {}) {
+                        Column {
+                            BasicText("Network")
+                            Separator()
+                        }
+                    }
+                    Box(Modifier.testTag("alone")) { Separator() }
+                }
+            }
+        }
+        compose.onNodeWithTag(RowTag).assertTextEquals("Network")
+        compose.onNodeWithTag(RowTag, useUnmergedTree = true).onChildren().assertCountEquals(1)
+        compose.onNodeWithTag("alone", useUnmergedTree = true).onChildren().assertCountEquals(0)
     }
 }

@@ -1,0 +1,383 @@
+package io.palta.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.dp
+import io.palta.ui.foundation.FocusRingContour
+import io.palta.ui.foundation.FoundationDrawStats
+import io.palta.ui.foundation.PaltaHaptic
+import io.palta.ui.foundation.PaltaPressState
+import io.palta.ui.foundation.addSquircle
+import io.palta.ui.foundation.focusRing
+import io.palta.ui.foundation.newPath
+import io.palta.ui.foundation.pressFeedback
+import io.palta.ui.foundation.rememberPaltaHaptics
+import io.palta.ui.foundation.rememberPaltaPressState
+import io.palta.ui.foundation.resolveRadii
+import io.palta.ui.foundation.squircleCorner
+import io.palta.ui.icons.PaltaIcon
+import io.palta.ui.theme.LocalPaltaColors
+import io.palta.ui.theme.PaltaTheme
+import kotlin.math.roundToInt
+
+/**
+ * A static row, or a button when [onClick] is set. Put non-interactive content in [trailing]
+ * and separately named controls in [actions]. Include the status in the title or subtitle.
+ * Inside a [Section], use a direct child without outer padding or offsets.
+ */
+@Composable
+fun ListRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    value: String? = null,
+    leadingIcon: ImageVector? = null,
+    leadingStatus: StatusBadgeState? = null,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    compact: Boolean = false,
+    emphasis: Boolean = true,
+    destructive: Boolean = false,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val source = if (onClick != null) remember { MutableInteractionSource() } else null
+    val target = if (onClick == null) {
+        Modifier.semantics(mergeDescendants = true) {}
+    } else {
+        Modifier.clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+    }
+    RowLayout(
+        modifier, target, source, title, subtitle, leadingIcon, leadingStatus,
+        enabled, compact, emphasis, destructive, value, trailing, actions,
+    )
+}
+
+/**
+ * A single switch target across the whole row. Loading keeps focus and ignores toggles.
+ * Include the status in the title or subtitle. Place directly in a [Section] without outer padding or offsets.
+ */
+@Composable
+fun ListRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leadingIcon: ImageVector? = null,
+    leadingStatus: StatusBadgeState? = null,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    loadingLabel: String = "Loading",
+    compact: Boolean = false,
+    emphasis: Boolean = true,
+) {
+    val source = remember { MutableInteractionSource() }
+    val haptics = rememberPaltaHaptics()
+    val target = Modifier
+        .toggleable(
+            value = checked, interactionSource = source, indication = null,
+            enabled = enabled, role = Role.Switch,
+            onValueChange = {
+                if (enabled && !loading) {
+                    haptics.perform(PaltaHaptic.Tick)
+                    onCheckedChange(it)
+                }
+            },
+        )
+        .semantics { if (loading) stateDescription = loadingLabel }
+    RowLayout(
+        modifier, target, source, title, subtitle, leadingIcon, leadingStatus,
+        enabled, compact, emphasis, switch = { SwitchVisual(checked, enabled, loading) },
+    )
+}
+
+@Composable
+private fun RowLayout(
+    modifier: Modifier,
+    target: Modifier,
+    source: MutableInteractionSource?,
+    title: String,
+    subtitle: String?,
+    icon: ImageVector?,
+    status: StatusBadgeState?,
+    enabled: Boolean,
+    compact: Boolean,
+    emphasis: Boolean,
+    destructive: Boolean = false,
+    value: String? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+    switch: (@Composable () -> Unit)? = null,
+) {
+    require(status == null || icon != null) { "ListRow leadingStatus needs leadingIcon" }
+    val slot = remember { SectionSlot() }
+    val stacked = LocalDensity.current.fontScale >= 1.3f
+    val minimum = (if (compact) 52.dp else 64.dp) + if (stacked) 8.dp else 0.dp
+    val press = if (source != null) rememberPaltaPressState() else null
+    val feedback = if (source != null && press != null) {
+        Modifier.pressFeedback(source, press, pressedScale = 1f)
+    } else Modifier
+    val ring = if (source != null) {
+        Modifier.focusRing(source, contour = remember(slot) { RowContour(slot) })
+    } else Modifier
+    val type = PaltaTheme.typography
+    val colors = PaltaTheme.colors
+    Layout(
+        modifier = modifier.sectionSlot(slot).then(RowDrawElement(slot, press, icon != null)).then(ring),
+        content = {
+            Row(
+                feedback.then(target).padding(
+                    start = 16.dp, end = if (actions == null) 16.dp else 8.dp, top = 10.dp, bottom = 10.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (icon != null) {
+                        val align = if (stacked) Modifier.alignBy { it.measuredHeight / 2 }
+                        else Modifier.align(Alignment.CenterVertically)
+                        LeadingGlyph(icon, status, align, tint = {
+                            when {
+                                !enabled || status == StatusBadgeState.Offline -> colors.inkFaint
+                                destructive -> colors.danger.ink
+                                else -> colors.inkDefault
+                            }
+                        })
+                    }
+                    val lineCenter = with(LocalDensity.current) { (type.body.lineHeight.toPx() / 2).roundToInt() }
+                    val align = if (stacked && icon != null) Modifier.alignBy { lineCenter }
+                    else Modifier.align(Alignment.CenterVertically)
+                    Column(align, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        BasicText(
+                            title, Modifier.fillMaxWidth(), style = if (emphasis) type.bodyStrong else type.body,
+                            color = {
+                                when {
+                                    !enabled -> colors.inkFaint
+                                    destructive -> colors.danger.ink
+                                    else -> colors.inkStrong
+                                }
+                            },
+                            maxLines = if (stacked) 3 else 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        if (subtitle != null) {
+                            BasicText(
+                                subtitle, Modifier.fillMaxWidth(), style = type.secondary, color = { colors.inkMuted },
+                                maxLines = if (stacked) 4 else 2, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (stacked && value != null) RowValue(value, stacked = true)
+                        if (stacked && trailing != null) {
+                            Row(
+                                Modifier.width(IntrinsicSize.Max).padding(top = 8.dp - 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                content = trailing,
+                            )
+                        }
+                    }
+                }
+                if (!stacked && value != null) RowValue(value, stacked = false)
+                if (!stacked && trailing != null) Row(verticalAlignment = Alignment.CenterVertically, content = trailing)
+                switch?.invoke()
+            }
+            if (actions != null) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
+                )
+            }
+        },
+    ) { children, bounds ->
+        val width = if (bounds.hasBoundedWidth) bounds.maxWidth else bounds.minWidth
+        val end = 16.dp.roundToPx()
+        val action = children.getOrNull(1)?.measure(Constraints(maxWidth = (width - 2 * end).coerceAtLeast(0)))
+        val actionStart = width - end - (action?.width ?: 0)
+        val targetWidth = if (action == null) width else (actionStart - 8.dp.roundToPx()).coerceAtLeast(0)
+        val actionHeight = (action?.height ?: 0) + 2 * 10.dp.roundToPx()
+        val minHeight = bounds.constrainHeight(maxOf(minimum.roundToPx(), actionHeight))
+        val body = children.first().measure(Constraints(targetWidth, targetWidth, minHeight, bounds.maxHeight))
+        layout(width, body.height) {
+            body.placeRelative(0, 0)
+            action?.placeRelative(actionStart, (body.height - action.height) / 2)
+        }
+    }
+}
+
+@Composable
+private fun RowValue(value: String, stacked: Boolean) {
+    val colors = PaltaTheme.colors
+    val cap = if (stacked) Modifier.fillMaxWidth() else Modifier.layout { measurable, bounds ->
+        val child = measurable.measure(bounds.copy(maxWidth = (bounds.maxWidth * 0.6f).roundToInt()))
+        layout(child.width, child.height) { child.place(0, 0) }
+    }
+    BasicText(
+        value, cap, style = PaltaTheme.typography.body, color = { colors.inkMuted },
+        maxLines = if (stacked) 2 else 1, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun LeadingGlyph(icon: ImageVector, status: StatusBadgeState?, modifier: Modifier, tint: ColorProducer) {
+    if (status == null) {
+        PaltaIcon(icon, null, modifier, tint = tint)
+        return
+    }
+    val colors = PaltaTheme.colors
+    val tone = when (status) {
+        StatusBadgeState.Online -> PaltaTone.Success
+        StatusBadgeState.Starting -> PaltaTone.Info
+        StatusBadgeState.Updating, StatusBadgeState.Degraded -> PaltaTone.Warning
+        StatusBadgeState.Failed -> PaltaTone.Danger
+        StatusBadgeState.Offline -> null
+    }
+    Box(
+        modifier.layout { measurable, _ ->
+            val child = measurable.measure(Constraints.fixed(27.dp.roundToPx(), 26.dp.roundToPx()))
+            val side = 22.dp.roundToPx()
+            layout(side, side) { child.placeRelative(0, 0) }
+        }.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            .drawWithContent {
+                drawContent()
+                val x = if (layoutDirection == LayoutDirection.Ltr) 22.dp.toPx() else size.width - 22.dp.toPx()
+                val center = Offset(x, 21.dp.toPx())
+                drawCircle(Color.Transparent, 7.dp.toPx(), center, blendMode = BlendMode.Clear)
+                if (tone == null) {
+                    val stroke = 1.5.dp.toPx()
+                    drawCircle(colors.inkFaint, 5.dp.toPx() - stroke / 2, center, style = Stroke(stroke))
+                } else {
+                    drawCircle(colors.toneMark(tone), 5.dp.toPx(), center)
+                }
+            },
+    ) { PaltaIcon(icon, null, tint = tint) }
+}
+
+private data class RowDrawElement(
+    val slot: SectionSlot,
+    val press: PaltaPressState?,
+    val hasIcon: Boolean,
+) : ModifierNodeElement<RowDrawNode>() {
+    override fun create() = RowDrawNode(this)
+    override fun update(node: RowDrawNode) {
+        node.element = this
+    }
+}
+
+private class RowDrawNode(var element: RowDrawElement) :
+    Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+    private val fill by lazy(LazyThreadSafetyMode.NONE) { newPath() }
+    private val contour by lazy(LazyThreadSafetyMode.NONE) { RowContour(element.slot) }
+    private var rowSize = Size.Unspecified
+    private var planeSize = IntSize.Zero
+    private var top = 0
+    private var direction: LayoutDirection? = null
+    private var scale = 0f
+
+    override fun ContentDrawScope.draw() {
+        val colors = currentValueOf(LocalPaltaColors)
+        val slot = element.slot
+        val progress = element.press?.progress ?: 0f
+        if (progress > 0f) {
+            val plane = if (slot.inSection) slot.planeSize else IntSize.Zero
+            if (rowSize != size || planeSize != plane || top != slot.top ||
+                direction != layoutDirection || scale != density
+            ) {
+                rowSize = size
+                planeSize = plane
+                top = slot.top
+                direction = layoutDirection
+                scale = density
+                contour.slot = slot
+                fill.rewind()
+                with(contour) { build(fill, 0f) }
+            }
+            drawPath(fill, colors.pressed, alpha = progress)
+        }
+        if (slot.inSection && slot.dividerAbove) {
+            val inset = (if (element.hasIcon) 54.dp else 16.dp).roundToPx().toFloat()
+            val x = if (layoutDirection == LayoutDirection.Ltr) inset else 0f
+            if (size.width > inset) {
+                drawRect(colors.hairline, Offset(x, 0f), Size(size.width - inset, hairlinePx().toFloat()))
+            }
+        }
+        drawContent()
+    }
+}
+
+private class RowContour(var slot: SectionSlot) : FocusRingContour {
+    private val row by lazy(LazyThreadSafetyMode.NONE) { newPath() }
+    private val plane by lazy(LazyThreadSafetyMode.NONE) { newPath() }
+
+    override fun DrawScope.build(target: Path, offset: Float) {
+        val box = Rect(-offset, -offset, size.width + offset, size.height + offset)
+        val group = slot.planeSize
+        val top = slot.top.toFloat()
+        val bottom = group.height - top
+        FoundationDrawStats.pathBuilds++
+        if (!slot.inSection) {
+            target.addRect(box)
+            return
+        }
+        val (tl, tr, br, bl) = PlaneShape.resolveRadii(layoutDirection, this)
+        val budget = minOf(group.width, group.height) / 2f
+        val extent = squircleCorner(maxOf(tl, tr, br, bl), PlaneShape.smoothing, budget).p
+        if (top >= extent && bottom - size.height >= extent) {
+            target.addRect(box)
+            return
+        }
+        row.rewind()
+        row.addRect(box)
+        plane.rewind()
+        fun adjust(radius: Float) = (radius + offset).coerceAtLeast(0f)
+        plane.addSquircle(
+            -offset, -top - offset, group.width + offset, bottom + offset,
+            adjust(tl), adjust(tr), adjust(br), adjust(bl), PlaneShape.smoothing,
+        )
+        target.op(row, plane, PathOperation.Intersect)
+    }
+}
