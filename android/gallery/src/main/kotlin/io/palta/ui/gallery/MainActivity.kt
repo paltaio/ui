@@ -63,13 +63,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
-import io.palta.ui.R
 import io.palta.ui.foundation.PaltaFocusRingPlacement
 import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.focusRing
@@ -81,10 +78,11 @@ import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaAccent
 import io.palta.ui.theme.PaltaAppearance
+import io.palta.ui.theme.PaltaFontUi
 import io.palta.ui.theme.PaltaTheme
 
 private val Title = TextStyle(
-    fontFamily = FontFamily(Font(R.font.mona_sans)),
+    fontFamily = PaltaFontUi,
     fontSize = 16.sp,
 )
 
@@ -93,12 +91,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val route = intent.getStringExtra("route")
         val jank = intent.getBooleanExtra("jank", false)
-        val primitives = route == "primitives" || route == "primitives-motion"
         val appearance = PaltaAppearance.entries.firstOrNull {
-            primitives && it.name.equals(intent.getStringExtra("appearance"), ignoreCase = true)
+            it.name.equals(intent.getStringExtra("appearance"), ignoreCase = true)
         } ?: PaltaAppearance.Carbon
         val accent = PaltaAccent.entries.firstOrNull {
-            primitives && it.name.equals(intent.getStringExtra("accent"), ignoreCase = true)
+            it.name.equals(intent.getStringExtra("accent"), ignoreCase = true)
         } ?: PaltaAccent.Neutral
         val rtl = intent.getBooleanExtra("rtl", false)
         val transparent = android.graphics.Color.TRANSPARENT
@@ -112,17 +109,29 @@ class MainActivity : ComponentActivity() {
             PaltaTheme(appearance, accent) {
                 Box(Modifier.fillMaxSize().background(PaltaTheme.colors.base).safeDrawingPadding()) {
                     when (route) {
+                        null, "synthetic" -> SyntheticList(jank)
                         "motion" -> Motion()
                         "primitives" -> CompositionLocalProvider(
                             LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                         ) { Primitives() }
                         "primitives-motion" -> ShadowMotion()
-                        else -> SyntheticList(jank)
+                        else -> UnknownRoute(route)
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun UnknownRoute(route: String) {
+    val colors = PaltaTheme.colors
+    BasicText(
+        "Unknown route: $route",
+        modifier = Modifier.semantics { contentDescription = "route:unknown" }.padding(16.dp),
+        style = Title,
+        color = { colors.inkStrong },
+    )
 }
 
 @Composable
@@ -138,7 +147,7 @@ private fun SyntheticList(jank: Boolean) {
     val titleStyle = Title.copy(color = colors.inkStrong)
     val subtitleStyle = Title.copy(color = muted, fontSize = 14.sp)
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().semantics { contentDescription = "route:synthetic" },
         state = state,
         contentPadding = PaddingValues(16.dp),
     ) {
@@ -180,7 +189,7 @@ private fun Motion() {
         tween(durationMillis = 300),
     )
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().semantics { contentDescription = "route:motion" },
         verticalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -207,7 +216,10 @@ private fun ShadowMotion() {
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
     )
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.fillMaxSize().semantics { contentDescription = "route:primitives-motion" },
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
             Modifier.size(320.dp, 240.dp)
                 .graphicsLayer {
@@ -227,7 +239,8 @@ private fun Primitives() {
     val colors = PaltaTheme.colors
     val floating = SquircleShape(PaltaTheme.shapes.floating)
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().semantics { contentDescription = "route:primitives" }
+            .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(32.dp),
     ) {
         Group("Radii") { Radii() }

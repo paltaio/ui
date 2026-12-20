@@ -199,6 +199,7 @@ function options() {
 			},
 			scenario: { type: 'string', default: 'scroll' },
 			route: { type: 'string', default: 'synthetic' },
+			appearance: { type: 'string', default: 'carbon' },
 			refresh: { type: 'string', default: 'both' },
 			runs: { type: 'string', default: '10' },
 			idle: { type: 'string', default: '5' },
@@ -216,6 +217,8 @@ function options() {
 		throw new Error('Shadow motion requires 120 Hz without --record or --jank');
 	if (!serial || !out) throw new Error('Expected --serial <serial> and --out <dir>');
 	if (!/^[\w.-]+$/.test(route)) throw new Error('Invalid route name');
+	if (!['carbon', 'graphite', 'paper'].includes(values.appearance))
+		throw new Error('Expected --appearance carbon, graphite or paper');
 	if (!['120', '60', 'both'].includes(refresh))
 		throw new Error('Expected --refresh 120, 60 or both');
 	const runs = Number(values.runs);
@@ -334,12 +337,11 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		const result = await shell('cmd', 'package', 'compile', '-m', 'speed', '-f', gallery);
 		if (/failure|error/i.test(result)) throw new Error(result);
 		await put(animation, '1');
-		if (!config.jank) {
-			// Disconnect UiAutomation before collecting frame times.
-			await instrument(false);
-			await stop();
-			await wait(300);
-		}
+		const scroll = !config.jank && config.scenario === 'scroll';
+		await instrument(scroll ? 'scrollSyntheticList' : 'verifyRoute');
+		// Disconnect UiAutomation before collecting frame times.
+		await stop();
+		await wait(300);
 	}
 
 	async function displaySize(): Promise<SwipeCoordinates> {
@@ -388,6 +390,9 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 			'--es',
 			'route',
 			config.route,
+			'--es',
+			'appearance',
+			config.appearance,
 			'--ez',
 			'jank',
 			String(jank)
@@ -395,10 +400,9 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		if (!/^Status: ok$/m.test(output)) throw new Error(output);
 	}
 
-	async function instrument(slowmo: boolean) {
-		const method = slowmo ? 'animateMotionRoute' : 'scrollSyntheticList';
-		const route = config.scenario === 'shadow-motion' ? 'synthetic' : config.route;
-		const args = slowmo ? ['-e', 'slowmo', 'true'] : ['-e', 'route', route];
+	async function instrument(method: 'verifyRoute' | 'scrollSyntheticList' | 'animateMotionRoute') {
+		const args =
+			method === 'animateMotionRoute' ? ['-e', 'slowmo', 'true'] : ['-e', 'route', config.route];
 		const output = await shell(
 			'am',
 			'instrument',
@@ -406,6 +410,9 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 			'-e',
 			'class',
 			`${gallery}.GalleryDeployedPerfTest#${method}`,
+			'-e',
+			'appearance',
+			config.appearance,
 			...args,
 			`${gallery}.test/androidx.test.runner.AndroidJUnitRunner`
 		);
@@ -470,7 +477,7 @@ async function record(
 		async function gesture() {
 			try {
 				await device.wait(200);
-				if (slowmo) return await device.instrument(true);
+				if (slowmo) return await device.instrument('animateMotionRoute');
 				await device.swipePairs(2, size);
 			} finally {
 				await device.cleanup('pkill', '-2', 'screenrecord');
@@ -509,7 +516,11 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 	const runs = [];
 	const motion = config.scenario === 'shadow-motion';
 	const motionSeconds = 10;
-	const minFrames = motion ? Math.floor(0.9 * rate * motionSeconds) : 1;
+	const scrollSeconds = 3.2;
+	const minFrames = motion
+		? Math.floor(0.9 * rate * motionSeconds)
+		: Math.floor(0.5 * rate * scrollSeconds);
+	const minAppFrames = motion ? 100 : 1;
 	const modes = [mode];
 	if (motion) {
 		try {
@@ -536,6 +547,7 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 			await device.reset();
 			await device.swipePairs(2, size);
 			runs.push(await device.frames(undefined, true));
+			modes.push(await device.activeMode());
 		}
 	}
 	const stats = aggregateHistograms(runs);
@@ -543,13 +555,13 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 	const limits =
 		rate === 120 ? { p95: 5.8, p99: 8.3, jankPercent: 1 } : { p95: 12, p99: 16, jankPercent: 0.5 };
 	const checks = {
-		...(motion && { activeMode: modes.every((sample) => matchesRate(sample, rate)) }),
+		activeMode: modes.every((sample) => matchesRate(sample, rate)),
 		frames:
 			totalFrames > 0 &&
 			runs.every(
 				(run) =>
 					run.totalFrames >= minFrames &&
-					run.appFrameMs.length > 0 &&
+					run.appFrameMs.length >= minAppFrames &&
 					Object.values(run.gpuHistogram).some((count) => count > 0)
 			),
 		p95: p95 !== null && p95 <= limits.p95,
@@ -564,7 +576,7 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 			`GPU p95/p99 ${format(gpuP95)}/${format(gpuP99)} ms, jank ${format(jankPercent)}%, ` +
 			`legacy p95/p99 ${format(legacyP95)}/${format(legacyP99)} ms`
 	);
-	return { rate, mode, ...(motion && { modes }), ...stats, limits, checks };
+	return { rate, mode, modes, ...stats, limits, checks };
 }
 
 async function main() {
@@ -616,6 +628,7 @@ async function main() {
 			serial,
 			scenario,
 			route,
+			appearance: config.appearance,
 			jank,
 			runs,
 			baseline: values,

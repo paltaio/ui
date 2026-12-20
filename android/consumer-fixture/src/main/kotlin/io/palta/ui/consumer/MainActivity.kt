@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import io.palta.ui.R
+import io.palta.ui.theme.PaltaFontUi
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,7 +16,7 @@ class MainActivity : ComponentActivity() {
             BasicText(
                 text = "Palta UI consumer",
                 modifier = Modifier.safeDrawingPadding(),
-                style = TextStyle(fontFamily = FontFamily(Font(R.font.mona_sans))),
+                style = TextStyle(fontFamily = PaltaFontUi),
             )
         }
     }

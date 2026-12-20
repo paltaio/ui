@@ -20,13 +20,15 @@ class GalleryDeployedPerfTest {
     private val args = InstrumentationRegistry.getArguments()
     private val device = UiDevice.getInstance(instrumentation)
 
-    private fun launch(route: String) {
+    private fun launch(route: String, appearance: String? = null) {
+        require(route != "unknown") { "Reserved route marker" }
         val intent = Intent()
             .setClassName(Gallery, "$Gallery.MainActivity")
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             .putExtra("route", route)
+        if (appearance != null) intent.putExtra("appearance", appearance)
         instrumentation.targetContext.startActivity(intent)
-        check(device.wait(Until.hasObject(By.pkg(Gallery)), 5000))
+        check(device.wait(Until.hasObject(By.pkg(Gallery).desc("route:$route")), 5000))
     }
 
     // The runner can terminate the gallery process before the host reads its frame stats.
@@ -45,8 +47,13 @@ class GalleryDeployedPerfTest {
     }
 
     @Test
+    fun verifyRoute() {
+        launch(args.getString("route", "synthetic"), args.getString("appearance"))
+    }
+
+    @Test
     fun scrollSyntheticList() {
-        launch(args.getString("route", "synthetic"))
+        launch(args.getString("route", "synthetic"), args.getString("appearance"))
         SystemClock.sleep(300)
         val cx = device.displayWidth / 2
         val h = device.displayHeight
@@ -60,7 +67,7 @@ class GalleryDeployedPerfTest {
 
     @Test
     fun animateMotionRoute() {
-        launch("motion")
+        launch("motion", args.getString("appearance"))
         val control = checkNotNull(device.wait(Until.findObject(By.text("Trigger motion")), 5000))
         val pause = if (args.getString("slowmo").toBoolean()) 3500L else 500L
         repeat(2) {
