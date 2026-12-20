@@ -6,9 +6,11 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import kotlin.concurrent.thread
 import org.junit.Assert.assertTrue
 
 private const val Gallery = "io.palta.ui.gallery"
@@ -18,12 +20,13 @@ private const val Captures = "/data/local/tmp/palta-ui"
 
 internal fun Instrumentation.launchListRoute(device: UiDevice) = launchRoute(device, "list")
 
-/** Opens the gallery on [route] in a fresh task and waits until it can take touches. */
-internal fun Instrumentation.launchRoute(device: UiDevice, route: String) {
+/** Opens the gallery on [route] with string [extras] in a fresh task and waits until it can take touches. */
+internal fun Instrumentation.launchRoute(device: UiDevice, route: String, vararg extras: Pair<String, String>) {
     val intent = Intent()
         .setClassName(Gallery, "$Gallery.MainActivity")
         .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         .putExtra("route", route)
+    for ((name, value) in extras) intent.putExtra(name, value)
     targetContext.startActivity(intent)
     check(device.wait(Until.hasObject(By.pkg(Gallery).desc("route:$route")), 5000)) { "route $route did not open" }
     device.waitForIdle()
@@ -37,6 +40,42 @@ internal fun UiDevice.capture(name: String) {
     executeShellCommand("mkdir -p $Captures")
     executeShellCommand("screencap -p $path")
     assertTrue("$path was not written", executeShellCommand("ls $path").trim() == path)
+}
+
+/**
+ * Records the screen to `Captures/<name>.mp4` at normal speed while [during] runs, then checks the
+ * file landed.
+ */
+internal fun UiDevice.recordScreen(name: String, during: () -> Unit) {
+    val path = "$Captures/$name.mp4"
+    executeShellCommand("mkdir -p $Captures")
+    executeShellCommand("rm -f $path")
+    val recording = thread { executeShellCommand("screenrecord --time-limit 30 $path") }
+    // screenrecord needs a moment before its first frame.
+    SystemClock.sleep(600L)
+    try {
+        during()
+        SystemClock.sleep(400L)
+    } finally {
+        executeShellCommand("pkill -INT screenrecord")
+        recording.join(10_000L)
+    }
+    assertTrue("$path was not written", executeShellCommand("ls $path").trim() == path)
+}
+
+/**
+ * The gallery's tap readout on [route]: the state description of the route's root node, written by
+ * the route when one of its controls acts. Empty until then.
+ */
+internal fun Instrumentation.readout(route: String): String {
+    val pending = ArrayDeque<AccessibilityNodeInfo>()
+    pending += checkNotNull(uiAutomation.rootInActiveWindow) { "no active window" }
+    while (pending.isNotEmpty()) {
+        val node = pending.removeFirst()
+        if (node.contentDescription?.toString() == "route:$route") return node.stateDescription?.toString().orEmpty()
+        for (i in 0 until node.childCount) node.getChild(i)?.let(pending::add)
+    }
+    throw AssertionError("route:$route is not on screen")
 }
 
 /** Holds a real touch at ([x], [y]) past the tap timeout, runs [whileHeld], then lifts it. */

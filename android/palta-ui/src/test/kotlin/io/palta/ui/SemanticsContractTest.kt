@@ -1,10 +1,13 @@
 package io.palta.ui
 
+import android.view.View
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
@@ -16,25 +19,34 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import io.palta.ui.components.Badge
 import io.palta.ui.components.Button
 import io.palta.ui.components.ButtonSize
 import io.palta.ui.components.ButtonVariant
+import io.palta.ui.components.BoxesScreen
 import io.palta.ui.components.Callout
+import io.palta.ui.components.DetailScreen
 import io.palta.ui.components.EthernetRow
+import io.palta.ui.components.HeaderActions
 import io.palta.ui.components.JellyfinRow
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.LivingRoomTvRow
+import io.palta.ui.components.PageHeader
 import io.palta.ui.components.PaltaTone
+import io.palta.ui.components.Phone
+import io.palta.ui.components.ScreenHandles
 import io.palta.ui.components.Section
 import io.palta.ui.components.Separator
 import io.palta.ui.components.StartsAtBootRow
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
+import io.palta.ui.components.scrollList
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaTheme
 import org.junit.Assert.assertEquals
@@ -44,6 +56,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -56,6 +70,10 @@ private fun SemanticsNode.traversal(): List<SemanticsNode> =
 
 private fun SemanticsNode.texts(): List<String> =
     config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+
+/** Names and texts of the node and everything under it, as a reader reaches them. */
+private fun SemanticsNode.readingOrder(): List<String> =
+    config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + texts() + traversal().flatMap { it.readingOrder() }
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -256,5 +274,99 @@ class SemanticsContractTest {
         }
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion), useUnmergedTree = true)
             .assertCountEquals(0)
+    }
+
+    @Test
+    fun pageHeaderIsAGroupReadFirstWithItsHeadingKeptWhileHidden() {
+        compose.setContent {
+            PaltaTheme {
+                PageHeader(
+                    "living-room-tv", Modifier.testTag("header"), onBack = {}, backLabel = "Back to boxes",
+                    titleVisibility = { 0f }, actions = { HeaderActions() },
+                )
+            }
+        }
+        val tagged = compose.onNodeWithTag("header").fetchSemanticsNode()
+        val header = if (SemanticsProperties.IsTraversalGroup in tagged.config) tagged else tagged.children.single()
+        assertEquals("traversal group", true, header.config.getOrNull(SemanticsProperties.IsTraversalGroup))
+        assertEquals("traversal index", -1f, header.config.getOrNull(SemanticsProperties.TraversalIndex))
+        val stops = header.traversal()
+        assertEquals("header stops", 4, stops.size)
+        val (back, title, refresh, more) = stops
+        assertEquals("back role", Role.Button, back.config.getOrNull(SemanticsProperties.Role))
+        assertEquals("back name", listOf("Back to boxes"), back.config.getOrNull(SemanticsProperties.ContentDescription))
+        assertTrue("title is a heading while hidden", SemanticsProperties.Heading in title.config)
+        assertEquals("title text", listOf("living-room-tv"), title.texts())
+        for ((node, label) in listOf(refresh to "Refresh status", more to "More")) {
+            assertEquals("$label role", Role.Button, node.config.getOrNull(SemanticsProperties.Role))
+            assertEquals("$label name", listOf(label), node.config.getOrNull(SemanticsProperties.ContentDescription))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun screenReadsItsHeaderFirstAndKeepsOneHeadingWhileScrolled() {
+        val h = ScreenHandles()
+        compose.setContent { PaltaTheme { DetailScreen(h) } }
+        compose.waitForIdle()
+        assertEquals(
+            "reading order",
+            listOf("Back to boxes", "living-room-tv", "Refresh status", "More", "Box M1, BoxOS 0.4.1", "Online", "Slot A"),
+            compose.onRoot().fetchSemanticsNode().readingOrder().take(7),
+        )
+        fun assertOneTitle() {
+            compose.onAllNodes(hasText("living-room-tv"), useUnmergedTree = true).assertCountEquals(1)
+            compose.onAllNodes(isHeading() and hasText("living-room-tv"), useUnmergedTree = true).assertCountEquals(1)
+        }
+        assertOneTitle()
+        compose.scrollList(h.list, 2000f)
+        compose.waitForIdle()
+        assertOneTitle()
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun screenBottomBarIsAGroupReadLast() {
+        val h = ScreenHandles()
+        compose.setContent { PaltaTheme { BoxesScreen(h) } }
+        compose.waitForIdle()
+        val button = compose.onNode(hasText("Pair a box")).fetchSemanticsNode()
+        val bar = checkNotNull(generateSequence(button.parent) { it.parent }.firstOrNull {
+            it.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true
+        }) { "the bottom bar's button has no traversal group above it" }
+        assertEquals("bottom bar traversal index", 1f, bar.config.getOrNull(SemanticsProperties.TraversalIndex))
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun hiddenCompactTitlesStayVisibleToAccessibilityServices() {
+        val h = ScreenHandles()
+        lateinit var view: View
+        // Compose builds node info only while a touch exploration service is on.
+        val accessibility = shadowOf(RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java))
+        accessibility.setEnabled(true)
+        accessibility.setTouchExplorationEnabled(true)
+        try {
+            compose.setContent {
+                view = LocalView.current
+                PaltaTheme {
+                    Column {
+                        PageHeader("living-room-tv", titleVisibility = { 0f })
+                        Box(Modifier.weight(1f)) { BoxesScreen(h) }
+                    }
+                }
+            }
+            compose.waitForIdle()
+            val provider = compose.runOnIdle { checkNotNull(view.accessibilityNodeProvider) { "no node provider" } }
+            for (title in listOf("living-room-tv", "Boxes")) {
+                val id = compose.onNode(isHeading() and hasText(title)).fetchSemanticsNode().id
+                val info = compose.runOnIdle { checkNotNull(provider.createAccessibilityNodeInfo(id)) { "no node info for $title" } }
+                assertTrue("$title is visible to accessibility services at visibility 0", info.isVisibleToUser)
+                assertTrue("$title is a heading to accessibility services", info.isHeading)
+            }
+        } finally {
+            accessibility.setTouchExplorationEnabled(false)
+            accessibility.setEnabled(false)
+        }
     }
 }

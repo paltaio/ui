@@ -23,9 +23,62 @@ type Setting = MutatedSetting | (typeof readOnlySettings)[number];
 type Histogram = Record<number, number>;
 
 interface SwipeCoordinates {
+	node?: string;
 	cx: number;
 	bottom: number;
 	top: number;
+}
+
+function swipeCoordinates(w: number, h: number, devices: string): SwipeCoordinates {
+	if (!Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w < 2 || h < 2)
+		throw new Error('Invalid display dimensions');
+	const cx = Math.round(w / 2);
+	const bottom = Math.round(h * 0.75);
+	const top = Math.round(h * 0.22);
+	for (const block of devices.split(/^add device \d+:[ \t]*/m).slice(1)) {
+		if (!/\bINPUT_PROP_DIRECT\b/.test(block)) continue;
+		const x = block.match(/\bABS_MT_POSITION_X\b.*/)?.[0];
+		const y = block.match(/\bABS_MT_POSITION_Y\b.*/)?.[0];
+		if (!x || !y) continue;
+		const node = block.split(/\r?\n/, 1)[0]?.trim();
+		if (!node || !/^\/dev\/input\/event\d+$/.test(node))
+			throw new Error('Invalid touchscreen path');
+		const scale = (axis: string, pixels: number) => {
+			const range = axis.match(/\bmin\s+(-?\d+),\s*max\s+(-?\d+)\b/);
+			const min = Number(range?.[1]);
+			const max = Number(range?.[2]);
+			if (!(min >= -2147483648 && min < max && max <= 2147483647))
+				throw new Error(`Invalid touchscreen range: ${axis}`);
+			return (pixel: number) => Math.round(min + (pixel / (pixels - 1)) * (max - min));
+		};
+		const tx = scale(x, w);
+		const ty = scale(y, h);
+		return { node, cx: tx(cx), bottom: ty(bottom), top: ty(top) };
+	}
+	return { cx, bottom, top };
+}
+
+const EV_SYN = 0;
+const EV_KEY = 1;
+const EV_ABS = 3;
+const SYN_REPORT = 0;
+const ABS_MT_SLOT = 47;
+const ABS_MT_POSITION_X = 53;
+const ABS_MT_POSITION_Y = 54;
+const ABS_MT_TRACKING_ID = 57;
+const BTN_TOUCH = 330;
+
+// Each 64-bit input_event starts with a zero timeval.
+function touchPacket(...events: [number, number, number][]) {
+	events.push([EV_SYN, SYN_REPORT, 0]);
+	const data = Buffer.alloc(events.length * 24);
+	for (const [index, [type, code, value]] of events.entries()) {
+		const offset = index * 24 + 16;
+		data.writeUInt16LE(type, offset);
+		data.writeUInt16LE(code, offset + 2);
+		data.writeInt32LE(value, offset + 4);
+	}
+	return data;
 }
 
 function parseHistogram(lines: string[]) {
@@ -246,9 +299,10 @@ async function save(path: string, data: unknown) {
 }
 
 function device(config: ReturnType<typeof options>, signal: AbortSignal) {
-	async function run(args: string[], cleanup = false) {
+	async function run(args: string[], cleanup = false, stdin?: Uint8Array) {
 		if (!cleanup) signal.throwIfAborted();
 		const child = Bun.spawn([config.adb, '-s', config.serial, ...args], {
+			stdin,
 			stdout: 'pipe',
 			stderr: 'pipe',
 			timeout: cleanup ? 5000 : 120000,
@@ -351,14 +405,93 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		if (!dimensions) throw new Error(`Cannot parse display dimensions from wm size: ${output}`);
 		const w = Number(dimensions[1]);
 		const h = Number(dimensions[2]);
-		return { cx: Math.round(w / 2), bottom: Math.round(h * 0.75), top: Math.round(h * 0.22) };
+		return swipeCoordinates(w, h, await shell('getevent', '-pl'));
 	}
 
-	function swipePairs(count: number, { cx, bottom, top }: SwipeCoordinates) {
-		const swipe = (from: number, to: number) =>
-			`input swipe ${cx} ${from} ${cx} ${to} 100 && sleep 0.7`;
-		const pair = `${swipe(bottom, top)} && ${swipe(top, bottom)}`;
-		return shell(Array.from({ length: count }, () => pair).join(' && '));
+	let trackingId = 0;
+	async function touchSwipe(node: string, x: number, from: number, to: number) {
+		signal.throwIfAborted();
+		trackingId = (trackingId % 65535) + 1;
+		const writer = `dd of=${node} bs=24 status=none`;
+		const up = touchPacket([EV_ABS, ABS_MT_TRACKING_ID, -1], [EV_KEY, BTN_TOUCH, 0]);
+		const command = `printf 'R\\n' && exec ${writer}`;
+		const child = Bun.spawn([config.adb, '-s', config.serial, 'shell', command], {
+			stdin: 'pipe',
+			stdout: 'pipe',
+			stderr: 'inherit',
+			timeout: 5000,
+			killSignal: 'SIGKILL'
+		});
+		const stopWriter = () => {
+			if (child.exitCode === null) child.kill('SIGKILL');
+		};
+		// Wait for the remote shell before timing moves, or startup can batch them together.
+		const reader = child.stdout.getReader();
+		signal.addEventListener('abort', stopWriter, { once: true });
+		try {
+			const { value } = await reader.read();
+			signal.throwIfAborted();
+			if (value?.[0] !== 'R'.charCodeAt(0)) throw new Error('Missing touchscreen ready marker');
+		} catch (error) {
+			stopWriter();
+			await child.exited;
+			throw error;
+		} finally {
+			// Once contact starts, cancellation must leave the pipe open for the release packet.
+			signal.removeEventListener('abort', stopWriter);
+			reader.releaseLock();
+		}
+
+		async function send(packet: Buffer) {
+			if (child.exitCode !== null) throw new Error('Touchscreen writer exited early');
+			await child.stdin.write(packet);
+			await child.stdin.flush();
+		}
+		async function release() {
+			try {
+				await send(up);
+				await child.stdin.end();
+				const code = await child.exited;
+				if (code !== 0) throw new Error(`Touchscreen writer exited ${code}`);
+			} catch (error) {
+				stopWriter();
+				await child.exited;
+				// A broken pipe may have left a contact down. Release it on a fresh connection.
+				await run(['shell', writer], true, up);
+				throw error;
+			}
+		}
+		try {
+			await send(
+				touchPacket(
+					[EV_ABS, ABS_MT_SLOT, 0],
+					[EV_ABS, ABS_MT_TRACKING_ID, trackingId],
+					[EV_ABS, ABS_MT_POSITION_X, x],
+					[EV_ABS, ABS_MT_POSITION_Y, from],
+					[EV_KEY, BTN_TOUCH, 1]
+				)
+			);
+			for (let step = 1; step <= 12; step++) {
+				await wait(8);
+				const y = Math.round(from + ((to - from) * step) / 12);
+				await send(touchPacket([EV_ABS, ABS_MT_POSITION_Y, y]));
+			}
+			await wait(8);
+		} finally {
+			await release();
+		}
+	}
+
+	async function swipePairs(count: number, { node, cx, bottom, top }: SwipeCoordinates) {
+		async function swipe(from: number, to: number) {
+			if (node) await touchSwipe(node, cx, from, to);
+			else await shell('input', 'swipe', String(cx), String(from), String(cx), String(to), '100');
+			await wait(700);
+		}
+		for (let i = 0; i < count; i++) {
+			await swipe(bottom, top);
+			await swipe(top, bottom);
+		}
 	}
 
 	async function activeMode() {
@@ -516,7 +649,7 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 	const runs = [];
 	const motion = config.scenario === 'shadow-motion';
 	const motionSeconds = 10;
-	const scrollSeconds = 3.2;
+	const scrollSeconds = 2.0;
 	const minFrames = motion
 		? Math.floor(0.9 * rate * motionSeconds)
 		: Math.floor(0.5 * rate * scrollSeconds);

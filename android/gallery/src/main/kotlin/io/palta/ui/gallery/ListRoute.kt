@@ -252,7 +252,7 @@ private fun ActionButton(label: String, icon: ImageVector? = null, onClick: () -
 }
 
 @Composable
-private fun RunSwitch(name: String, running: Boolean, busy: Boolean, onChange: (Boolean) -> Unit) {
+internal fun RunSwitch(name: String, running: Boolean, busy: Boolean, onChange: (Boolean) -> Unit) {
     val colors = PaltaTheme.colors
     val track = SquircleShape(PaltaTheme.shapes.switchTrack)
     val source = remember { MutableInteractionSource() }

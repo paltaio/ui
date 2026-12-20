@@ -99,6 +99,10 @@ class MainActivity : ComponentActivity() {
             it.name.equals(intent.getStringExtra("accent"), ignoreCase = true)
         } ?: PaltaAccent.Neutral
         val rtl = intent.getBooleanExtra("rtl", false)
+        val largeTitle = intent.getBooleanExtra("largetitle", true)
+        val bottomBar = intent.getBooleanExtra("bottombar", true)
+        val scroll = intent.getIntExtra("scroll", 0)
+        val busy = intent.getBooleanExtra("busy", false)
         val transparent = android.graphics.Color.TRANSPARENT
         val bars = if (appearance == PaltaAppearance.Paper) {
             SystemBarStyle.light(transparent, transparent)
@@ -109,14 +113,20 @@ class MainActivity : ComponentActivity() {
         setContent {
             PaltaTheme(appearance, accent) {
                 val colors = PaltaTheme.colors
+                val direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                if (route == "boxes" || route == "detail" || route == "page-header") {
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                        if (route == "page-header") PageHeaderRoute()
+                        else ScreenRoutes(route, largeTitle, bottomBar, scroll, busy)
+                    }
+                    return@PaltaTheme
+                }
                 Box(Modifier.fillMaxSize().drawBehind { drawRect(colors.base) }.safeDrawingPadding()) {
                     when (route) {
                         null, "synthetic" -> SyntheticList(jank)
                         "motion" -> Motion()
                         "primitives", "spinner", "meter", "badge", "status-badge", "list", "button", "callout" ->
-                            CompositionLocalProvider(
-                                LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-                            ) {
+                            CompositionLocalProvider(LocalLayoutDirection provides direction) {
                                 when (route) {
                                     "primitives" -> Primitives()
                                     "list" -> ListRoute()

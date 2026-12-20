@@ -36,7 +36,7 @@ fun Badge(
 internal fun BadgeLabel(label: String, color: ColorProducer) {
     BasicText(
         label,
-        style = PaltaTheme.typography.secondaryStrong,
+        style = PaltaTheme.typography.secondaryStrong.contentAligned(),
         color = color,
         maxLines = 1,
         softWrap = false,

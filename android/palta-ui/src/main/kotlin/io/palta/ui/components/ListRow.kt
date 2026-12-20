@@ -17,20 +17,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.ColorProducer
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -39,9 +36,13 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
@@ -195,7 +196,8 @@ private fun RowLayout(
                     else Modifier.align(Alignment.CenterVertically)
                     Column(align, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         BasicText(
-                            title, Modifier.fillMaxWidth(), style = if (emphasis) type.bodyStrong else type.body,
+                            title, Modifier.fillMaxWidth(),
+                            style = (if (emphasis) type.bodyStrong else type.body).contentAligned(),
                             color = {
                                 when {
                                     !enabled -> colors.inkFaint
@@ -207,7 +209,8 @@ private fun RowLayout(
                         )
                         if (subtitle != null) {
                             BasicText(
-                                subtitle, Modifier.fillMaxWidth(), style = type.secondary, color = { colors.inkMuted },
+                                subtitle, Modifier.fillMaxWidth(), style = type.secondary.contentAligned(),
+                                color = { colors.inkMuted },
                                 maxLines = if (stacked) 4 else 2, overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -250,6 +253,12 @@ private fun RowLayout(
 }
 
 @Composable
+internal fun TextStyle.contentAligned(): TextStyle = copy(
+    textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left,
+    textDirection = TextDirection.Content,
+)
+
+@Composable
 private fun RowValue(value: String, stacked: Boolean) {
     val colors = PaltaTheme.colors
     val cap = if (stacked) Modifier.fillMaxWidth() else Modifier.layout { measurable, bounds ->
@@ -257,7 +266,7 @@ private fun RowValue(value: String, stacked: Boolean) {
         layout(child.width, child.height) { child.place(0, 0) }
     }
     BasicText(
-        value, cap, style = PaltaTheme.typography.body, color = { colors.inkMuted },
+        value, cap, style = PaltaTheme.typography.body.contentAligned(), color = { colors.inkMuted },
         maxLines = if (stacked) 2 else 1, overflow = TextOverflow.Ellipsis,
     )
 }
@@ -268,7 +277,6 @@ private fun LeadingGlyph(icon: ImageVector, status: StatusBadgeState?, modifier:
         PaltaIcon(icon, null, modifier, tint = tint)
         return
     }
-    val colors = PaltaTheme.colors
     val tone = when (status) {
         StatusBadgeState.Online -> PaltaTone.Success
         StatusBadgeState.Starting -> PaltaTone.Info
@@ -281,20 +289,44 @@ private fun LeadingGlyph(icon: ImageVector, status: StatusBadgeState?, modifier:
             val child = measurable.measure(Constraints.fixed(27.dp.roundToPx(), 26.dp.roundToPx()))
             val side = 22.dp.roundToPx()
             layout(side, side) { child.placeRelative(0, 0) }
-        }.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-            .drawWithContent {
-                drawContent()
-                val x = if (layoutDirection == LayoutDirection.Ltr) 22.dp.toPx() else size.width - 22.dp.toPx()
-                val center = Offset(x, 21.dp.toPx())
-                drawCircle(Color.Transparent, 7.dp.toPx(), center, blendMode = BlendMode.Clear)
-                if (tone == null) {
-                    val stroke = 1.5.dp.toPx()
-                    drawCircle(colors.inkFaint, 5.dp.toPx() - stroke / 2, center, style = Stroke(stroke))
-                } else {
-                    drawCircle(colors.toneMark(tone), 5.dp.toPx(), center)
-                }
-            },
+        }.then(StatusMarkElement(tone)),
     ) { PaltaIcon(icon, null, tint = tint) }
+}
+
+private data class StatusMarkElement(val tone: PaltaTone?) : ModifierNodeElement<StatusMarkNode>() {
+    override fun create() = StatusMarkNode(tone)
+    override fun update(node: StatusMarkNode) {
+        node.tone = tone
+    }
+}
+
+private class StatusMarkNode(var tone: PaltaTone?) :
+    Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+    private val hole = newPath()
+    private var markCenter = Offset.Unspecified
+    private var radius = 0f
+    private lateinit var ring: Stroke
+
+    override fun ContentDrawScope.draw() {
+        val x = if (layoutDirection == LayoutDirection.Ltr) 22.dp.toPx() else size.width - 22.dp.toPx()
+        val mark = Offset(x, 21.dp.toPx())
+        if (mark != markCenter) {
+            markCenter = mark
+            radius = 5.dp.toPx()
+            ring = Stroke(1.5.dp.toPx())
+            hole.rewind()
+            hole.addOval(Rect(markCenter, 7.dp.toPx()))
+            FoundationDrawStats.pathBuilds++
+        }
+        clipPath(hole, ClipOp.Difference) { this@draw.drawContent() }
+        val colors = currentValueOf(LocalPaltaColors)
+        val status = tone
+        if (status == null) {
+            drawCircle(colors.inkFaint, radius - ring.width / 2, markCenter, style = ring)
+        } else {
+            drawCircle(colors.toneMark(status), radius, markCenter)
+        }
+    }
 }
 
 private data class RowDrawElement(

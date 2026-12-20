@@ -85,7 +85,7 @@ fun Section(
             ) {
                 BasicText(
                     header, Modifier.weight(1f).semantics { heading() },
-                    style = type.secondaryStrong, color = { colors.inkMuted },
+                    style = type.secondaryStrong.contentAligned(), color = { colors.inkMuted },
                 )
                 if (headerAside != null) {
                     Row(
@@ -102,7 +102,7 @@ fun Section(
                     ) {
                         BasicText(
                             headerAside, Modifier.weight(1f, fill = false),
-                            style = type.secondary, color = { colors.inkMuted },
+                            style = type.secondary.contentAligned(), color = { colors.inkMuted },
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         actions?.invoke(this)
@@ -139,7 +139,9 @@ fun Section(
             }
         }
         if (footer != null) {
-            BasicText(footer, Modifier.padding(top = 8.dp), style = type.secondary, color = { colors.inkMuted })
+            BasicText(
+                footer, Modifier.padding(top = 8.dp), style = type.secondary.contentAligned(), color = { colors.inkMuted },
+            )
         }
     }
 }

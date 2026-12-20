@@ -13,22 +13,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ExperimentalComposeRuntimeApi
 import androidx.compose.runtime.RecomposeScope
-import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.tooling.CompositionObserver
 import androidx.compose.runtime.tooling.CompositionObserverHandle
-import androidx.compose.runtime.tooling.CompositionRegistrationObserver
-import androidx.compose.runtime.tooling.ObservableComposition
-import androidx.compose.runtime.tooling.observe
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -58,13 +55,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.palta.ui.ScopeRecorder
 import io.palta.ui.components.Badge
 import io.palta.ui.components.Button
 import io.palta.ui.components.ButtonVariant
 import io.palta.ui.components.Callout
+import io.palta.ui.components.HeaderActions
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
+import io.palta.ui.components.PageHeader
 import io.palta.ui.components.PaltaTone
+import io.palta.ui.components.Screen
 import io.palta.ui.components.Section
 import io.palta.ui.components.Separator
 import io.palta.ui.components.Spinner
@@ -84,8 +85,10 @@ import io.palta.ui.foundation.specularRim
 import io.palta.ui.foundation.squircleSurface
 import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.icons.PaltaIcons
+import io.palta.ui.observeCompositions
 import io.palta.ui.tokens.PaltaTokens
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -123,6 +126,9 @@ private const val PrimaryButtonHostTag = "leaf-button-primary-host"
 private const val SoftButtonHostTag = "leaf-button-soft-host"
 private const val SoftButtonTag = "leaf-button-soft"
 private const val CalloutTag = "leaf-callout"
+private const val HeaderTag = "leaf-header"
+private const val ScreenRestTag = "leaf-screen-rest"
+private const val ScreenCrossingTag = "leaf-screen-crossing"
 
 private val White = Color(0xFFFFFFFF)
 private val PlaneShape = SquircleShape(28.dp)
@@ -154,79 +160,6 @@ private fun channelsWithin(actual: Int, expected: Int, tolerance: Int): Boolean 
     return true
 }
 
-/** Records scope entries and invalidations reported by the composition observer. */
-@OptIn(ExperimentalComposeRuntimeApi::class)
-private class ScopeRecorder : CompositionObserver {
-    private var lastEntered: RecomposeScope? = null
-    private var recording = false
-    private var steady = false
-    private val leafScopes = HashSet<RecomposeScope>()
-    private val entries = HashMap<RecomposeScope, Int>()
-    private val invalidations = HashMap<RecomposeScope, Int>()
-
-    var eventCount = 0
-        private set
-
-    val leafScopeCount get() = leafScopes.size
-    val leafEntries get() = entries.values.sum()
-    val leafInvalidations get() = invalidations.values.sum()
-
-    /** The scope whose body is running now, valid only as the first statement of a restartable composable. */
-    fun currentScope(): RecomposeScope? = lastEntered
-
-    /** Called first in the content lambda: every scope entered from here until [endLeaves] is a leaf scope. */
-    fun beginLeaves() {
-        if (!steady) recording = true
-    }
-
-    fun endLeaves() {
-        recording = false
-    }
-
-    /** Called first in a restartable composable the test itself reads state in. */
-    fun excludeCurrent() {
-        lastEntered?.let(leafScopes::remove)
-    }
-
-    /** After this, entries and invalidations of leaf scopes are counted. */
-    fun settle() {
-        recording = false
-        steady = true
-    }
-
-    /** Drops the counts gathered so far, keeping the recorded leaf scopes. */
-    fun resetCounts() {
-        entries.clear()
-        invalidations.clear()
-    }
-
-    fun entriesOf(scope: RecomposeScope) = entries[scope] ?: 0
-    fun invalidationsOf(scope: RecomposeScope) = invalidations[scope] ?: 0
-
-    override fun onBeginComposition(composition: ObservableComposition) {
-        eventCount++
-    }
-
-    override fun onScopeEnter(scope: RecomposeScope) {
-        eventCount++
-        lastEntered = scope
-        if (recording) leafScopes += scope
-        if (steady && scope in leafScopes) entries.merge(scope, 1, Int::plus)
-    }
-
-    override fun onReadInScope(scope: RecomposeScope, value: Any) = Unit
-
-    override fun onScopeExit(scope: RecomposeScope) = Unit
-
-    override fun onEndComposition(composition: ObservableComposition) = Unit
-
-    override fun onScopeInvalidated(scope: RecomposeScope, value: Any?) {
-        if (steady && scope in leafScopes) invalidations.merge(scope, 1, Int::plus)
-    }
-
-    override fun onScopeDisposed(scope: RecomposeScope) = Unit
-}
-
 /** Everything the leaves report back to the test. */
 @Stable
 private class Instruments(val recorder: ScopeRecorder) {
@@ -249,6 +182,12 @@ private class Instruments(val recorder: ScopeRecorder) {
 
     val foundation = FoundationHandles()
     val list = ListHandles()
+    val screens = ScreenLeafHandles()
+}
+
+/** What the screen leaves hand back so the test can scroll one of them to the title crossing. */
+private class ScreenLeafHandles {
+    lateinit var crossing: LazyListState
 }
 
 /** What the list leaves hand back so the test can switch input mode. */
@@ -271,6 +210,7 @@ private fun Leaves(
     withComponents: Boolean,
     withList: Boolean,
     withButtons: Boolean,
+    withScreens: Boolean,
 ) {
     Row {
         Column {
@@ -294,6 +234,45 @@ private fun Leaves(
         if (withComponents) ComponentLeaves()
         if (withList) ListLeaves(x.list)
         if (withButtons) ButtonLeaves()
+        if (withScreens) ScreenLeaves(x.screens)
+    }
+}
+
+@Composable
+private fun LeafScreen(modifier: Modifier, list: LazyListState) {
+    Box(modifier.width(280.dp).height(380.dp)) {
+        Screen(
+            "Boxes",
+            onBack = {},
+            backLabel = "Back to boxes",
+            listState = list,
+            actions = { HeaderActions() },
+            bottomBar = {
+                Button("Pair a box", onClick = {}, modifier = Modifier.weight(1f), variant = ButtonVariant.Primary, leadingIcon = PaltaIcons.Plus)
+            },
+        ) {
+            item {
+                Section(header = "Paired with this phone") {
+                    ListRow("living-room-tv", subtitle = "Online, 2 of 3 running", leadingIcon = PaltaIcons.Tv, onClick = {})
+                    ListRow("studio-display", subtitle = "Online", leadingIcon = PaltaIcons.Monitor, onClick = {})
+                    ListRow("lab-kiosk", subtitle = "Offline, seen 12 min ago", leadingIcon = PaltaIcons.Kiosk, onClick = {})
+                    ListRow("garage-cam", subtitle = "Online", leadingIcon = PaltaIcons.Camera, onClick = {})
+                }
+            }
+        }
+    }
+}
+
+/** A header at half scroll, a Screen at rest and a Screen with its large title half under the header. */
+@Composable
+private fun ScreenLeaves(h: ScreenLeafHandles) {
+    Column {
+        PageHeader(
+            "living-room-tv", Modifier.testTag(HeaderTag).width(280.dp), onBack = {}, backLabel = "Back to boxes",
+            scrollFraction = { 0.5f }, actions = { HeaderActions() },
+        )
+        LeafScreen(Modifier.testTag(ScreenRestTag), rememberLazyListState())
+        LeafScreen(Modifier.testTag(ScreenCrossingTag), rememberLazyListState().also { h.crossing = it })
     }
 }
 
@@ -545,7 +524,7 @@ class ThemeSwitchRecompositionTest {
 
     private val recorder = ScopeRecorder()
     private val instruments = Instruments(recorder)
-    private val handles = mutableListOf<CompositionObserverHandle>()
+    private var handles: List<CompositionObserverHandle> = emptyList()
 
     @After
     fun detach() {
@@ -559,7 +538,7 @@ class ThemeSwitchRecompositionTest {
     // One instance for the whole run: a changing lambda would make the theme re-enter its content.
     private val content: @Composable () -> Unit = {
         recorder.beginLeaves()
-        Leaves(instruments, withControl, withFoundation, withComponents, withList, withButtons)
+        Leaves(instruments, withControl, withFoundation, withComponents, withList, withButtons, withScreens)
         recorder.endLeaves()
     }
     private var withControl = false
@@ -567,6 +546,7 @@ class ThemeSwitchRecompositionTest {
     private var withComponents = false
     private var withList = false
     private var withButtons = false
+    private var withScreens = false
 
     // With a spinner on screen the clock stays paused, so its frame loop keeps running. Idling first
     // delivers pending state writes to the recomposer, and one explicit frame then recomposes.
@@ -575,40 +555,32 @@ class ThemeSwitchRecompositionTest {
         if (withComponents) compose.mainClock.advanceTimeByFrame()
     }
 
-    private fun attachObserver() {
-        val registration = object : CompositionRegistrationObserver {
-            override fun onCompositionRegistered(composition: ObservableComposition) {
-                handles += composition.setObserver(recorder)
-            }
-
-            override fun onCompositionUnregistered(composition: ObservableComposition) = Unit
-        }
-        for (recomposer in Recomposer.runningRecomposers.value) {
-            recomposer.observe(registration)?.let(handles::add)
-        }
-        assertTrue("no running recomposer to observe", handles.isNotEmpty())
-    }
-
     private fun start(
         control: Boolean = false,
         foundation: Boolean = false,
         components: Boolean = false,
         list: Boolean = false,
         buttons: Boolean = false,
+        screens: Boolean = false,
+        beforeSettle: () -> Unit = {},
     ) {
         withControl = control
         withFoundation = foundation
         withComponents = components
         withList = list
         withButtons = buttons
+        withScreens = screens
+        // Lazy list items compose during layout, after the content lambda has returned.
+        recorder.recordUntilSettled = screens
         compose.waitForIdle()
-        attachObserver()
+        handles = observeCompositions(recorder)
         if (components) compose.mainClock.autoAdvance = false
         compose.setContent {
             if (ready) PaltaTheme(appearance, accent, content)
         }
         compose.runOnIdle { ready = true }
         repeat(if (components) 3 else 1) { nextFrame() }
+        beforeSettle()
         recorder.settle()
         assertTrue("the observer saw no composition events", recorder.eventCount > 0)
         assertTrue(
@@ -995,6 +967,53 @@ class ThemeSwitchRecompositionTest {
         val callout = pixels(CalloutTag).first
         assertTrue("Warning badge in Paper's tint", callout.countNear(paper.tones.warning.tint) >= 20)
         assertTrue("Warning glyph in Paper's mark", callout.countNear(paper.tones.warning.inkMuted) >= 20)
+
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    fun pageHeaderAndScreenLeavesRedrawWithoutRecomposing() {
+        start(screens = true) {
+            // Half of the 38.sp title's height past its 4.dp anchor.
+            val density = compose.density
+            val crossing = with(density) { 4.dp.roundToPx() + ceil(38.sp.toPx()) / 2f }
+            compose.runOnIdle { instruments.screens.crossing.dispatchRawDelta(crossing) }
+            nextFrame()
+        }
+        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
+        compose.runOnIdle {
+            appearance = PaltaAppearance.Carbon
+            accent = PaltaAccent.Amber
+            appearance = PaltaAppearance.Graphite
+            accent = PaltaAccent.Violet
+            appearance = PaltaAppearance.Paper
+            accent = PaltaAccent.Indigo
+            instruments.flipTick++
+        }
+        compose.waitForIdle()
+
+        val colors = themeTokens(PaltaAppearance.Paper).colors
+        val halfGroup = colors.group.copy(alpha = 0.5f).compositeOver(colors.base)
+
+        val header = compose.onNodeWithTag(HeaderTag).pixels()
+        assertPixel("header surface at half scroll", header, 2, header.height / 2, halfGroup)
+        val hairline = colors.hairline.copy(alpha = colors.hairline.alpha * 0.5f).compositeOver(halfGroup)
+        assertPixel("header hairline at half scroll", header, 2, header.height - 1, hairline)
+
+        val bottom = (6 * compose.density.density).roundToInt()
+        val rest = compose.onNodeWithTag(ScreenRestTag).pixels()
+        assertPixel("header surface of the screen at rest", rest, 2, 2, colors.base)
+        assertPixel("bottom bar over content", rest, rest.width / 2, rest.height - bottom, colors.group)
+        // Between the 56.dp header and the first row, so the rows' own inkStrong titles cannot stand in for it.
+        val dp = compose.density.density
+        val band = (56 * dp).roundToInt() until (110 * dp).roundToInt()
+        val ink = band.sumOf { y -> (0 until rest.width).count { x -> channelDistance(rest[x, y], colors.inkStrong) <= 2 } }
+        assertTrue("large title in Paper's inkStrong, matched $ink pixels", ink >= 20)
+
+        val crossing = compose.onNodeWithTag(ScreenCrossingTag).pixels()
+        assertPixel("header surface of the screen at the crossing", crossing, 2, 2, colors.group)
 
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)
