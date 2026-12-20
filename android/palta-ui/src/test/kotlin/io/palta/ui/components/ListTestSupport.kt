@@ -17,10 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
@@ -374,24 +372,4 @@ internal class PlaneMask(val width: Int, val height: Int, density: Float, radius
         while (coverage(x(corner, t), y(corner, t)) < 128) t++
         return t
     }
-}
-
-/**
- * Center, in px, of the light switch thumb along pixel row [y] between columns [from] and [until].
- * Each pixel weighs by how far its RGB sum sits from [track] toward [thumb], so antialiased edges count
- * by their share and the darker thumb shadow counts as nothing.
- */
-internal fun Pixels.thumbCenter(y: Int, from: Int, until: Int, thumb: Color, track: Color): Float {
-    fun sum(argb: Int) = ((argb shr 16) and 0xFF) + ((argb shr 8) and 0xFF) + (argb and 0xFF)
-    val low = sum(track.toArgb()).toFloat()
-    val high = sum(thumb.toArgb()).toFloat()
-    var weight = 0f
-    var moment = 0f
-    for (x in from until until) {
-        val share = ((sum(this[x, y]) - low) / (high - low)).coerceIn(0f, 1f)
-        weight += share
-        moment += share * (x + 0.5f)
-    }
-    check(weight > 0f) { "no thumb pixels on row $y" }
-    return moment / weight
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.palta.ui.ScopeRecorder
 import io.palta.ui.components.Badge
+import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
 import io.palta.ui.components.ButtonVariant
 import io.palta.ui.components.Callout
@@ -65,12 +67,17 @@ import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
 import io.palta.ui.components.PageHeader
 import io.palta.ui.components.PaltaTone
+import io.palta.ui.components.RadioGroup
 import io.palta.ui.components.Screen
 import io.palta.ui.components.Section
 import io.palta.ui.components.Separator
 import io.palta.ui.components.Spinner
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
+import io.palta.ui.components.Switch
+import io.palta.ui.components.assertInk
+import io.palta.ui.components.segment
+import io.palta.ui.components.segmentLabel
 import io.palta.ui.foundation.PaltaFocusRingPlacement
 import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.assertPixel
@@ -79,6 +86,7 @@ import io.palta.ui.foundation.channelDistance
 import io.palta.ui.foundation.focusRing
 import io.palta.ui.foundation.pixels
 import io.palta.ui.foundation.pressFeedback
+import io.palta.ui.foundation.rectIn
 import io.palta.ui.foundation.rememberPaltaPressState
 import io.palta.ui.foundation.returnToTouchMode
 import io.palta.ui.foundation.specularRim
@@ -129,6 +137,10 @@ private const val CalloutTag = "leaf-callout"
 private const val HeaderTag = "leaf-header"
 private const val ScreenRestTag = "leaf-screen-rest"
 private const val ScreenCrossingTag = "leaf-screen-crossing"
+private const val SwitchOnTag = "leaf-switch-on"
+private const val SwitchOffTag = "leaf-switch-off"
+private const val SwitchLoadingTag = "leaf-switch-loading"
+private const val SegmentedTag = "leaf-segmented"
 
 private val White = Color(0xFFFFFFFF)
 private val PlaneShape = SquircleShape(28.dp)
@@ -211,6 +223,7 @@ private fun Leaves(
     withList: Boolean,
     withButtons: Boolean,
     withScreens: Boolean,
+    withSwitches: Boolean,
 ) {
     Row {
         Column {
@@ -235,6 +248,7 @@ private fun Leaves(
         if (withList) ListLeaves(x.list)
         if (withButtons) ButtonLeaves()
         if (withScreens) ScreenLeaves(x.screens)
+        if (withSwitches) SwitchLeaves()
     }
 }
 
@@ -273,6 +287,21 @@ private fun ScreenLeaves(h: ScreenLeafHandles) {
         )
         LeafScreen(Modifier.testTag(ScreenRestTag), rememberLazyListState())
         LeafScreen(Modifier.testTag(ScreenCrossingTag), rememberLazyListState().also { h.crossing = it })
+    }
+}
+
+/** An on, an off and a loading Switch, and the Box section with Containers selected, each on white. */
+@Composable
+private fun SwitchLeaves() {
+    Column {
+        Box(Modifier.background(White).padding(8.dp)) { Switch(true, {}, "Run jellyfin", Modifier.testTag(SwitchOnTag)) }
+        Box(Modifier.background(White).padding(8.dp)) { Switch(false, {}, "Run pihole", Modifier.testTag(SwitchOffTag)) }
+        Box(Modifier.background(White).padding(8.dp)) {
+            Switch(false, {}, "Run nginx", Modifier.testTag(SwitchLoadingTag), loading = true)
+        }
+        Box(Modifier.testTag(SegmentedTag).width(288.dp).background(White).padding(8.dp)) {
+            RadioGroup(BoxSection, "Containers", {}, { it }, Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -538,7 +567,7 @@ class ThemeSwitchRecompositionTest {
     // One instance for the whole run: a changing lambda would make the theme re-enter its content.
     private val content: @Composable () -> Unit = {
         recorder.beginLeaves()
-        Leaves(instruments, withControl, withFoundation, withComponents, withList, withButtons, withScreens)
+        Leaves(instruments, withControl, withFoundation, withComponents, withList, withButtons, withScreens, withSwitches)
         recorder.endLeaves()
     }
     private var withControl = false
@@ -547,12 +576,16 @@ class ThemeSwitchRecompositionTest {
     private var withList = false
     private var withButtons = false
     private var withScreens = false
+    private var withSwitches = false
+
+    /** A spinner is on screen, so the clock stays paused. */
+    private val paused get() = withComponents || withSwitches
 
     // With a spinner on screen the clock stays paused, so its frame loop keeps running. Idling first
     // delivers pending state writes to the recomposer, and one explicit frame then recomposes.
     private fun nextFrame() {
         compose.waitForIdle()
-        if (withComponents) compose.mainClock.advanceTimeByFrame()
+        if (paused) compose.mainClock.advanceTimeByFrame()
     }
 
     private fun start(
@@ -562,6 +595,7 @@ class ThemeSwitchRecompositionTest {
         list: Boolean = false,
         buttons: Boolean = false,
         screens: Boolean = false,
+        switches: Boolean = false,
         beforeSettle: () -> Unit = {},
     ) {
         withControl = control
@@ -570,16 +604,17 @@ class ThemeSwitchRecompositionTest {
         withList = list
         withButtons = buttons
         withScreens = screens
+        withSwitches = switches
         // Lazy list items compose during layout, after the content lambda has returned.
         recorder.recordUntilSettled = screens
         compose.waitForIdle()
         handles = observeCompositions(recorder)
-        if (components) compose.mainClock.autoAdvance = false
+        if (paused) compose.mainClock.autoAdvance = false
         compose.setContent {
             if (ready) PaltaTheme(appearance, accent, content)
         }
         compose.runOnIdle { ready = true }
-        repeat(if (components) 3 else 1) { nextFrame() }
+        repeat(if (paused) 3 else 1) { nextFrame() }
         beforeSettle()
         recorder.settle()
         assertTrue("the observer saw no composition events", recorder.eventCount > 0)
@@ -1014,6 +1049,43 @@ class ThemeSwitchRecompositionTest {
 
         val crossing = compose.onNodeWithTag(ScreenCrossingTag).pixels()
         assertPixel("header surface of the screen at the crossing", crossing, 2, 2, colors.group)
+
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    fun switchAndSegmentedLeavesRedrawWithoutRecomposing() {
+        start(switches = true)
+        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
+        flip(PaltaAppearance.Paper to PaltaAccent.Indigo)
+
+        val paper = themeTokens(PaltaAppearance.Paper)
+        val colors = paper.colors
+        val trackOn = paper.accents.indigo.switchTrackOn
+        val dp = compose.density.density
+        fun px(value: Float) = (value * dp).toInt()
+
+        // 5.dp in from the end the thumb is away from.
+        val on = compose.onNodeWithTag(SwitchOnTag).pixels()
+        assertPixel("on track", on, px(5f), on.height / 2, trackOn, tolerance = 3)
+        val off = compose.onNodeWithTag(SwitchOffTag).pixels()
+        assertPixel("off track", off, px(41f), off.height / 2, colors.switchOff, tolerance = 3)
+        val ring = colors.switchOffEdge.compositeOver(colors.switchOff)
+        for (y in 0 until 3) assertPixel("off track ring ${y}px down", off, px(23f), y, ring, tolerance = 3)
+        val loading = compose.onNodeWithTag(SwitchLoadingTag).pixels()
+        assertPixel("loading track", loading, px(41f), loading.height / 2, lerp(colors.switchOff, trackOn, 0.55f), tolerance = 3)
+
+        val segmented = compose.onNodeWithTag(SegmentedTag).pixels()
+        val containers = compose.rectIn(SegmentedTag, compose.segment(SegmentedTag, "Containers"))
+        val system = compose.rectIn(SegmentedTag, compose.segment(SegmentedTag, "System"))
+        assertPixel("thumb under Containers", segmented, containers.left + px(6f), containers.center.y, colors.thumb, tolerance = 3)
+        assertPixel("track in the end padding", segmented, system.right + px(2f), system.center.y, colors.track, tolerance = 3)
+        val containersLabel = compose.rectIn(SegmentedTag, compose.segmentLabel(SegmentedTag, "Containers"))
+        assertInk("Containers label in Paper's inkStrong", segmented, containersLabel, colors.thumb, colors.inkStrong)
+        val statusLabel = compose.rectIn(SegmentedTag, compose.segmentLabel(SegmentedTag, "Status"))
+        assertInk("Status label in Paper's inkMuted", segmented, statusLabel, colors.track, colors.inkMuted)
 
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)

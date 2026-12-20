@@ -1,3 +1,4 @@
+io.palta.ui.components: public @Composable fun <T> RadioGroup(options: kotlin.collections.List<T>, selected: T, onSelect: kotlin.Function1<T, kotlin.Unit>, optionLabel: kotlin.Function1<T, kotlin.String>, modifier: androidx.compose.ui.Modifier = ..., style: io.palta.ui.components.RadioGroupStyle = ..., enabled: kotlin.Boolean = ...): kotlin.Unit
 io.palta.ui.components: public @Composable fun Badge(label: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., tone: io.palta.ui.components.PaltaTone = ...): kotlin.Unit
 io.palta.ui.components: public @Composable fun Button(label: kotlin.String, onClick: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier = ..., variant: io.palta.ui.components.ButtonVariant = ..., size: io.palta.ui.components.ButtonSize = ..., leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = ..., enabled: kotlin.Boolean = ..., loading: kotlin.Boolean = ..., loadingLabel: kotlin.String = ...): kotlin.Unit
 io.palta.ui.components: public @Composable fun Callout(title: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., body: kotlin.String? = ..., tone: io.palta.ui.components.PaltaTone = ..., icon: androidx.compose.ui.graphics.vector.ImageVector? = ..., actions: @Composable kotlin.Function1<androidx.compose.foundation.layout.RowScope, kotlin.Unit>? = ...): kotlin.Unit
@@ -10,6 +11,7 @@ io.palta.ui.components: public @Composable fun Section(modifier: androidx.compos
 io.palta.ui.components: public @Composable fun Separator(modifier: androidx.compose.ui.Modifier = ..., orientation: androidx.compose.foundation.gestures.Orientation = ...): kotlin.Unit
 io.palta.ui.components: public @Composable fun Spinner(contentDescription: kotlin.String?, modifier: androidx.compose.ui.Modifier = ..., size: androidx.compose.ui.unit.Dp = ..., color: androidx.compose.ui.graphics.ColorProducer? = ...): kotlin.Unit
 io.palta.ui.components: public @Composable fun StatusBadge(label: kotlin.String, state: io.palta.ui.components.StatusBadgeState, modifier: androidx.compose.ui.Modifier = ...): kotlin.Unit
+io.palta.ui.components: public @Composable fun Switch(checked: kotlin.Boolean, onCheckedChange: kotlin.Function1<kotlin.Boolean, kotlin.Unit>, contentDescription: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., enabled: kotlin.Boolean = ..., loading: kotlin.Boolean = ..., loadingLabel: kotlin.String = ...): kotlin.Unit
 io.palta.ui.foundation: public @Composable fun rememberPaltaHaptics(): io.palta.ui.foundation.PaltaHaptics
 io.palta.ui.foundation: public @Composable fun rememberPaltaPressState(): io.palta.ui.foundation.PaltaPressState
 io.palta.ui.foundation: public fun androidx.compose.ui.Modifier.focusRing(interactionSource: androidx.compose.foundation.interaction.InteractionSource, shape: io.palta.ui.foundation.SquircleShape, placement: io.palta.ui.foundation.PaltaFocusRingPlacement = ..., danger: kotlin.Boolean = ...): androidx.compose.ui.Modifier
@@ -151,6 +153,9 @@ public enum class io.palta.ui.components.PaltaTone : kotlin.Enum<io.palta.ui.com
     entry Success
     entry Warning
     entry Danger
+}
+public enum class io.palta.ui.components.RadioGroupStyle : kotlin.Enum<io.palta.ui.components.RadioGroupStyle> {
+    entry Segmented
 }
 public enum class io.palta.ui.components.StatusBadgeState : kotlin.Enum<io.palta.ui.components.StatusBadgeState> {
     entry Online

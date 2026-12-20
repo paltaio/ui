@@ -535,12 +535,4 @@ class SectionTest {
             assertTrue("$label no ring ${K}px inside the $edge edge, got ${hex(pixels[x, y])}", !isRing(pixels[x, y]))
         }
     }
-
-    private fun assertDarker(label: String, pixels: Pixels, x: Int, y: Int, than: Color) {
-        val darkness = 765 - (than.red + than.green + than.blue) * 255f
-        assertTrue(
-            "$label at ($x, $y): ${hex(pixels[x, y])} is not darker than ${hex(than.toArgb())}",
-            channelDistance(pixels[x, y], than) > 2 && pixels.darkness(x, y) > darkness,
-        )
-    }
 }

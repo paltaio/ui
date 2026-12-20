@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.ReusableContent
 import androidx.compose.runtime.getValue
@@ -40,10 +41,16 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
 import io.palta.ui.components.ButtonSize
+import io.palta.ui.components.Corner
 import io.palta.ui.components.ListRow
+import io.palta.ui.components.PlaneMask
+import io.palta.ui.components.RadioGroup
+import io.palta.ui.components.Switch
 import io.palta.ui.components.letPressFade
+import io.palta.ui.components.segment
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.theme.tokens
@@ -62,6 +69,7 @@ private const val Row = "row"
 private const val Field = "field"
 private const val ListRowTag = "list-row"
 private const val ButtonTag = "button"
+private const val SwitchTag = "switch"
 
 private val ControlShape = SquircleShape(14.dp)
 private val RowShape = SquircleShape(10.dp)
@@ -326,5 +334,85 @@ class FocusRingTest {
         compose.waitForIdle()
         compose.onNodeWithTag(ButtonTag).assertIsFocused()
         assertOuterRing(ButtonTag, Focus)
+    }
+
+    @Test
+    fun switchDrawsTheOuterRingOnlyInKeyboardMode() {
+        var calls = 0
+        compose.setContent {
+            inputModes = LocalInputModeManager.current
+            PaltaTheme {
+                Box(Modifier.testTag(Host).background(Base).padding(24.dp)) {
+                    Switch(false, { calls++ }, "Run pihole", Modifier.testTag(SwitchTag))
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(SwitchTag).performTouchInput { click() }
+        compose.letPressFade()
+        assertEquals("toggles from the tap", 1, calls)
+        assertOuterRing(SwitchTag, ring = null)
+
+        keyboardMode()
+        compose.onNodeWithTag(SwitchTag).requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithTag(SwitchTag).assertIsFocused()
+        assertOuterRing(SwitchTag, Focus)
+    }
+
+    @Test
+    fun segmentDrawsTheInnerRingInsideItsBoxOnlyInKeyboardMode() {
+        var calls = 0
+        compose.setContent {
+            inputModes = LocalInputModeManager.current
+            PaltaTheme {
+                Box(Modifier.testTag(Host).background(Base).padding(24.dp)) {
+                    RadioGroup(BoxSection, "Status", { calls++ }, { it }, Modifier.width(312.dp))
+                }
+            }
+        }
+        compose.waitForIdle()
+        val segment = compose.segment(Host, "Containers")
+        val box = compose.rectIn(Host, segment)
+        val track = Carbon.colors.track
+        val ring = Focus.compositeOver(track)
+        val midY = (box.top + box.bottom) / 2
+        val midX = (box.left + box.right) / 2
+
+        fun assertEdges(state: String, expected: Color) {
+            val pixels = compose.onNodeWithTag(Host).pixels()
+            for (i in 0 until K) {
+                assertPixel("$state ${i}px inside the end edge", pixels, box.right - 1 - i, midY, expected)
+                assertPixel("$state ${i}px inside the top edge", pixels, midX, box.top + i, expected)
+            }
+        }
+
+        segment.performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals("selections from the tap", 1, calls)
+        assertEdges("after a tap", track)
+
+        keyboardMode()
+        segment.requestFocus()
+        compose.waitForIdle()
+        segment.assertIsFocused()
+        assertEdges("focused", ring)
+        val pixels = compose.onNodeWithTag(Host).pixels()
+        assertPixel("track ${K}px inside the end edge", pixels, box.right - 1 - K, midY, track)
+        assertPixel("track ${K}px inside the top edge", pixels, midX, box.top + K, track)
+        assertPixel("nothing at the end edge", pixels, box.right, midY, track)
+        assertPixel("nothing ${G}px past the end edge", pixels, box.right + G, midY, track)
+
+        // The top-end corner, away from the selected segment's thumb and its shadow.
+        val mask = PlaneMask(box.width, box.height, compose.density.density, radiusDp = 10f)
+        val corner = Corner.TopRight
+        fun at(t: Int) = box.left + mask.x(corner, t) to box.top + mask.y(corner, t)
+        val edge = mask.diagonalEdge(corner)
+        val inside = (edge until edge + K).first { mask.coverage(mask.x(corner, it), mask.y(corner, it)) == 255 }
+        val outside = (0 until edge).last { mask.clearOfContour(mask.x(corner, it), mask.y(corner, it)) }
+        val (ix, iy) = at(inside)
+        assertPixel("ring just inside the 10.dp corner", pixels, ix, iy, ring, tolerance = 3)
+        val (ox, oy) = at(outside)
+        assertPixel("no ring outside the 10.dp corner", pixels, ox, oy, track)
     }
 }

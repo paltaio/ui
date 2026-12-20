@@ -14,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.palta.ui.foundation.SquircleShape
@@ -31,6 +33,7 @@ internal fun SwitchVisual(
     enabled: Boolean,
     loading: Boolean,
     modifier: Modifier = Modifier,
+    stretch: () -> Float = { 0f },
 ) {
     val colors = PaltaTheme.colors
     val direction = LocalLayoutDirection.current
@@ -76,9 +79,13 @@ internal fun SwitchVisual(
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
-            Modifier.size(20.dp)
+            Modifier.layout { measurable, _ ->
+                val width = (20.dp + 4.dp * stretch()).roundToPx()
+                val thumb = measurable.measure(Constraints.fixed(width, 20.dp.roundToPx()))
+                layout(width, thumb.height) { thumb.place(0, 0) }
+            }
                 .graphicsLayer {
-                    val travel = 3.dp.toPx() + 20.dp.toPx() * position.value
+                    val travel = 3.dp.toPx() + (40.dp.toPx() - size.width) * position.value
                     translationX = if (direction == LayoutDirection.Ltr) travel else -travel
                 }
                 .squircleSurface(

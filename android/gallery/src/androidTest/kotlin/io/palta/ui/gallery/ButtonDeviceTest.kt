@@ -1,6 +1,5 @@
 package io.palta.ui.gallery
 
-import android.graphics.Color
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -14,8 +13,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.roundToInt
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,19 +20,10 @@ import org.junit.runner.RunWith
 
 private const val Loading = "Loading"
 
-/** Largest RGB channel difference between two colors. */
-private fun distance(a: Int, b: Int): Int =
-    max(abs(Color.red(a) - Color.red(b)), max(abs(Color.green(a) - Color.green(b)), abs(Color.blue(a) - Color.blue(b))))
-
 @RunWith(AndroidJUnit4::class)
 class ButtonDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
-    private val density = instrumentation.targetContext.resources.displayMetrics.density
-
-    private fun px(dp: Float) = (dp * density).roundToInt()
-
-    private fun screenshot() = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "no screenshot" }
 
     /** The clickable node of the button labeled [label]. */
     private fun button(label: String): UiObject2 {
@@ -61,15 +49,6 @@ class ButtonDeviceTest {
         throw AssertionError("no clickable node holds $label")
     }
 
-    private fun waitUntil(timeoutMillis: Long, condition: () -> Boolean): Boolean {
-        val end = SystemClock.uptimeMillis() + timeoutMillis
-        while (SystemClock.uptimeMillis() < end) {
-            if (condition()) return true
-            SystemClock.sleep(50)
-        }
-        return condition()
-    }
-
     /** Injects one touch event; with [sync] the call returns once the app has received it. */
     private fun touch(action: Int, downTime: Long, x: Float, y: Float, sync: Boolean) {
         val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
@@ -85,7 +64,7 @@ class ButtonDeviceTest {
         // drawn edges are found on screen.
         val bounds = button("Start").visibleBounds
         assertTrue("Start is loading before any tap", stateOf("Start") != Loading)
-        val shot = screenshot()
+        val shot = instrumentation.screenshot()
         val x = bounds.centerX()
         // The middle of the 6.dp gap between the 16.dp icon and the label, inset 14.dp: plain plate,
         // past the corner curve, so the column runs the full 40.dp. The label's ink is close to base.
@@ -125,7 +104,7 @@ class ButtonDeviceTest {
         val y = bounds.centerY()
         SystemClock.sleep(200)
 
-        val shot = screenshot()
+        val shot = instrumentation.screenshot()
         val base = shot.getPixel(px(4f), y)
         assertTrue(
             "no ring 3.dp outside the focused button's end: ${Integer.toHexString(shot.getPixel(ringX, y))} on ${Integer.toHexString(base)}",
@@ -137,7 +116,7 @@ class ButtonDeviceTest {
         device.click(px(4f), y)
         device.waitForIdle()
         SystemClock.sleep(300)
-        val after = screenshot()
+        val after = instrumentation.screenshot()
         assertTrue(
             "ring still drawn after a touch: ${Integer.toHexString(after.getPixel(ringX, y))}",
             distance(after.getPixel(ringX, y), base) <= 6,
@@ -150,7 +129,7 @@ class ButtonDeviceTest {
         val bounds = button("Change source").visibleBounds
         val x = bounds.left + px(12f)
         val y = bounds.centerY()
-        val rest = screenshot().getPixel(x, y)
+        val rest = instrumentation.screenshot().getPixel(x, y)
 
         // Not waiting for the down to land keeps it 40 ms before the up; injecting takes time of its own.
         val down = SystemClock.uptimeMillis()
@@ -164,7 +143,7 @@ class ButtonDeviceTest {
         touch(MotionEvent.ACTION_UP, down, bounds.exactCenterX(), bounds.exactCenterY(), sync = true)
         SystemClock.sleep(16)
         val startedAt = SystemClock.uptimeMillis() - up
-        val pressed = screenshot().getPixel(x, y)
+        val pressed = instrumentation.screenshot().getPixel(x, y)
         val finishedAt = SystemClock.uptimeMillis() - up
         val hold = ViewConfiguration.getPressedStateDuration()
         assertTrue(
@@ -178,7 +157,7 @@ class ButtonDeviceTest {
         )
 
         SystemClock.sleep(600)
-        val after = screenshot().getPixel(x, y)
+        val after = instrumentation.screenshot().getPixel(x, y)
         assertTrue("fill after the fade: ${Integer.toHexString(after)}", distance(after, rest) <= 3)
     }
 }

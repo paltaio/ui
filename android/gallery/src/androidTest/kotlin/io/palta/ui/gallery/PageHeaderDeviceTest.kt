@@ -1,6 +1,5 @@
 package io.palta.ui.gallery
 
-import android.graphics.Color
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -8,8 +7,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,28 +17,10 @@ private const val Gallery = "io.palta.ui.gallery"
 private const val Route = "page-header"
 private const val BackLabel = "Back to boxes"
 
-/** Largest RGB channel difference between two colors. */
-private fun distance(a: Int, b: Int): Int =
-    max(abs(Color.red(a) - Color.red(b)), max(abs(Color.green(a) - Color.green(b)), abs(Color.blue(a) - Color.blue(b))))
-
 @RunWith(AndroidJUnit4::class)
 class PageHeaderDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
-    private val density = instrumentation.targetContext.resources.displayMetrics.density
-
-    private fun px(dp: Float) = (dp * density).roundToInt()
-
-    private fun screenshot() = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "no screenshot" }
-
-    private fun waitUntil(timeoutMillis: Long, condition: () -> Boolean): Boolean {
-        val end = SystemClock.uptimeMillis() + timeoutMillis
-        while (SystemClock.uptimeMillis() < end) {
-            if (condition()) return true
-            SystemClock.sleep(50)
-        }
-        return condition()
-    }
 
     /** The back button of the first specimen with one, the scrolled bar. */
     private fun firstBack(): UiObject2 {
@@ -84,7 +63,7 @@ class PageHeaderDeviceTest {
         assertEquals("the focused back button", expected, target.visibleBounds)
         SystemClock.sleep(200)
 
-        val shot = screenshot()
+        val shot = instrumentation.screenshot()
         val y = expected.centerY()
         val drawnEnd = expected.exactCenterX() + px(20f)
         val ring = shot.getPixel((drawnEnd + px(3f)).roundToInt(), y)
@@ -109,7 +88,7 @@ class PageHeaderDeviceTest {
             checkNotNull(device.findObject(By.text(label))) { "no $label button" }.click()
             device.waitForIdle()
             SystemClock.sleep(300)
-            return screenshot().getPixel(x, y)
+            return instrumentation.screenshot().getPixel(x, y)
         }
 
         val base = set("0")

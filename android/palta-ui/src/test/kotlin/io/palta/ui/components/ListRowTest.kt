@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -45,12 +44,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.palta.ui.foundation.Pixels
 import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.assertPixel
 import io.palta.ui.foundation.boundsIn
 import io.palta.ui.foundation.channelDistance
-import io.palta.ui.foundation.hex
 import io.palta.ui.foundation.pixels
 import io.palta.ui.foundation.squircleSurface
 import io.palta.ui.icons.PaltaIcon
@@ -65,7 +62,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -73,9 +69,6 @@ private const val Host = "host"
 private const val LongValue = "sha256:9f86d081884c7d659a2feaa0c55ad015a"
 private val Looks = listOf(PaltaAppearance.Carbon, PaltaAppearance.Paper)
 private val Carbon = tokensOf(PaltaAppearance.Carbon)
-
-/** A haptic constant the rows never use, performed by the test to mark "nothing since". */
-private const val NoHaptic = HapticFeedbackConstants.KEYBOARD_TAP
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -94,16 +87,6 @@ class ListRowTest {
         compose.onNode(hasText(text) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
 
     private fun textBounds(tag: String, text: String): Rect = textIn(tag, text).fetchSemanticsNode().boundsInRoot
-
-    private fun markHaptics() = compose.runOnIdle { view.performHapticFeedback(NoHaptic) }
-
-    private fun lastHaptic() = compose.runOnIdle { shadowOf(view).lastHapticFeedbackPerformed() }
-
-    /** The farthest pixel from [fill] inside [area] must be within [tolerance] channels of [ink]. */
-    private fun assertInk(label: String, pixels: Pixels, area: IntRect, fill: Color, ink: Color, tolerance: Int) {
-        val found = pixels.farthestFrom(fill, area)
-        assertTrue("$label: expected ${hex(ink.toArgb())}, got ${hex(found)}", channelDistance(found, ink) <= tolerance)
-    }
 
     /** The `22.dp` leading glyph box of a side-by-side LTR row, centered in it, in capture pixels. */
     private fun glyphArea(row: IntRect): IntRect {
@@ -504,35 +487,33 @@ class ListRowTest {
         compose.waitForIdle()
         val before = compose.onNodeWithTag(Host).pixels()
 
-        markHaptics()
+        compose.markHaptics(view)
         compose.onNodeWithTag("row").performTouchInput { click(Offset(width - px(39f), centerY)) }
         compose.letPressFade()
         assertEquals("a tap on the drawn switch", listOf(true), calls)
-        assertEquals("tap haptic", HapticFeedbackConstants.CLOCK_TICK, lastHaptic())
+        assertEquals("tap haptic", HapticFeedbackConstants.CLOCK_TICK, compose.lastHaptic(view))
         val after = compose.onNodeWithTag(Host).pixels()
-        for (y in 0 until before.height) {
-            for (x in 0 until before.width) assertPixel("unchanged before checked", after, x, y, Color(before[x, y]), tolerance = 1)
-        }
+        assertSamePixels("unchanged before checked", after, before)
 
         compose.enterKeyboardMode(modes)
         val row = compose.onNodeWithText("Starts at boot")
         row.requestFocus()
-        markHaptics()
+        compose.markHaptics(view)
         row.performKeyInput { pressKey(Key.Enter) }
         compose.waitForIdle()
         assertEquals("Enter", listOf(true, true), calls)
-        assertEquals("Enter haptic", HapticFeedbackConstants.CLOCK_TICK, lastHaptic())
+        assertEquals("Enter haptic", HapticFeedbackConstants.CLOCK_TICK, compose.lastHaptic(view))
 
-        markHaptics()
+        compose.markHaptics(view)
         row.performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals("semantics toggle", listOf(true, true, true), calls)
-        assertEquals("semantics toggle haptic", HapticFeedbackConstants.CLOCK_TICK, lastHaptic())
+        assertEquals("semantics toggle haptic", HapticFeedbackConstants.CLOCK_TICK, compose.lastHaptic(view))
 
-        markHaptics()
+        compose.markHaptics(view)
         compose.runOnIdle { checked = true }
         compose.waitForIdle()
-        assertEquals("no haptic on a programmatic change", NoHaptic, lastHaptic())
+        assertEquals("no haptic on a programmatic change", NoHaptic, compose.lastHaptic(view))
         val on = compose.onNodeWithTag(Host).pixels()
         val box = compose.boundsIn(Host, "row")
         val switchArea = IntRect(
@@ -558,12 +539,12 @@ class ListRowTest {
             }
         }
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
-        markHaptics()
+        compose.markHaptics(view)
         compose.onNodeWithTag("row").performTouchInput { click() }
         compose.onNodeWithText("Watchdog").performSemanticsAction(SemanticsActions.OnClick)
         compose.mainClock.advanceTimeBy(500)
         assertEquals("calls while loading", 0, calls)
-        assertEquals("haptics while loading", NoHaptic, lastHaptic())
+        assertEquals("haptics while loading", NoHaptic, compose.lastHaptic(view))
         compose.onNodeWithText("Watchdog")
             .assert(isFocusable())
             .assert(hasStateDescription("Loading"))
@@ -581,11 +562,11 @@ class ListRowTest {
                 }
             }
         }
-        markHaptics()
+        compose.markHaptics(view)
         compose.onNodeWithTag("row").performTouchInput { click() }
         compose.waitForIdle()
         assertEquals("calls while disabled", 0, calls)
-        assertEquals("haptics while disabled", NoHaptic, lastHaptic())
+        assertEquals("haptics while disabled", NoHaptic, compose.lastHaptic(view))
         compose.onNodeWithText("Privileged").assert(isNotFocusable())
     }
 }

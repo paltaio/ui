@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import io.palta.ui.components.Badge
+import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
 import io.palta.ui.components.ButtonSize
 import io.palta.ui.components.ButtonVariant
@@ -40,12 +41,14 @@ import io.palta.ui.components.LivingRoomTvRow
 import io.palta.ui.components.PageHeader
 import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Phone
+import io.palta.ui.components.RadioGroup
 import io.palta.ui.components.ScreenHandles
 import io.palta.ui.components.Section
 import io.palta.ui.components.Separator
 import io.palta.ui.components.StartsAtBootRow
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
+import io.palta.ui.components.Switch
 import io.palta.ui.components.scrollList
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaTheme
@@ -367,6 +370,81 @@ class SemanticsContractTest {
         } finally {
             accessibility.setTouchExplorationEnabled(false)
             accessibility.setEnabled(false)
+        }
+    }
+
+    @Test
+    fun switchIsOneNamedToggleThatStaysFocusableWhileLoading() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    Box(Modifier.testTag("idle")) { Switch(false, {}, "Run pihole") }
+                    Box(Modifier.testTag("loading")) { Switch(true, {}, "Run nginx", loading = true) }
+                    Box(Modifier.testTag("disabled")) { Switch(true, {}, "Run unbound", enabled = false) }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        fun stop(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().traversal().single()
+        for ((tag, name, state) in listOf(
+            Triple("idle", "Run pihole", ToggleableState.Off),
+            Triple("loading", "Run nginx", ToggleableState.On),
+            Triple("disabled", "Run unbound", ToggleableState.On),
+        )) {
+            val node = stop(tag)
+            assertEquals("$tag role", Role.Switch, node.config.getOrNull(SemanticsProperties.Role))
+            assertEquals("$tag state", state, node.config.getOrNull(SemanticsProperties.ToggleableState))
+            assertEquals("$tag name", listOf(name), node.config.getOrNull(SemanticsProperties.ContentDescription))
+        }
+
+        val idle = stop("idle")
+        assertTrue("idle switch is focusable", SemanticsProperties.Focused in idle.config)
+        assertNull("idle state description", idle.config.getOrNull(SemanticsProperties.StateDescription))
+
+        val loading = stop("loading")
+        assertEquals("loading state description", "Loading", loading.config.getOrNull(SemanticsProperties.StateDescription))
+        assertTrue("loading switch is focusable", SemanticsProperties.Focused in loading.config)
+        assertTrue("loading switch is not disabled", SemanticsProperties.Disabled !in loading.config)
+
+        val disabled = stop("disabled")
+        assertTrue("disabled switch is disabled", SemanticsProperties.Disabled in disabled.config)
+        assertTrue("disabled switch is not focusable", SemanticsProperties.Focused !in disabled.config)
+    }
+
+    @Test
+    fun segmentedGroupIsANonFocusableCollectionOfRadioStops() {
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    Box(Modifier.testTag("enabled")) { RadioGroup(BoxSection, "Containers", {}, { it }) }
+                    Box(Modifier.testTag("disabled")) { RadioGroup(BoxSection, "Containers", {}, { it }, enabled = false) }
+                }
+            }
+        }
+        for (tag in listOf("enabled", "disabled")) {
+            val group = compose.onNodeWithTag(tag).fetchSemanticsNode().traversal().single()
+            assertTrue("$tag group is not focusable", SemanticsProperties.Focused !in group.config)
+            val info = checkNotNull(group.config.getOrNull(SemanticsProperties.CollectionInfo)) { "$tag group has no collection info" }
+            assertEquals("$tag group rows", 1, info.rowCount)
+            assertEquals("$tag group columns", 3, info.columnCount)
+
+            val segments = group.traversal()
+            assertEquals("$tag segment texts", BoxSection.map { listOf(it) }, segments.map { it.texts() })
+            segments.forEachIndexed { index, segment ->
+                val label = "$tag ${BoxSection[index]}"
+                assertEquals("$label role", Role.RadioButton, segment.config.getOrNull(SemanticsProperties.Role))
+                assertEquals("$label selected", index == 1, segment.config.getOrNull(SemanticsProperties.Selected))
+                val item = checkNotNull(segment.config.getOrNull(SemanticsProperties.CollectionItemInfo)) { "$label has no item info" }
+                assertEquals(
+                    "$label item info",
+                    listOf(0, 1, index, 1),
+                    listOf(item.rowIndex, item.rowSpan, item.columnIndex, item.columnSpan),
+                )
+                val disabled = tag == "disabled"
+                assertEquals("$label disabled", disabled, SemanticsProperties.Disabled in segment.config)
+                assertEquals("$label focusable", !disabled, SemanticsProperties.Focused in segment.config)
+            }
         }
     }
 }

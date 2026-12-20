@@ -1,14 +1,18 @@
 package io.palta.ui.components
 
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.IntRect
 import io.palta.ui.foundation.Pixels
+import io.palta.ui.foundation.assertPixel
 import io.palta.ui.foundation.channelDistance
+import io.palta.ui.foundation.hex
+import io.palta.ui.foundation.rectIn
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.tokens.PaltaTokens
 import kotlin.math.abs
@@ -16,8 +20,10 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sin
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.robolectric.Shadows.shadowOf
 
 /** Robolectric qualifiers for a `392 x 872 dp` phone at density `2.75`. */
 internal const val Phone = "w392dp-h872dp-440dpi"
@@ -66,14 +72,49 @@ internal fun contrast(a: Color, b: Color): Float {
  * Bounds of the text node showing [text], in the pixel space of the capture of [host]; right and
  * bottom are exclusive.
  */
-internal fun ComposeTestRule.textBoundsIn(host: String, text: String): IntRect {
-    val origin = onNodeWithTag(host).fetchSemanticsNode().boundsInRoot
-    val box = onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-    return IntRect(
-        (box.left - origin.left).roundToInt(),
-        (box.top - origin.top).roundToInt(),
-        (box.right - origin.left).roundToInt(),
-        (box.bottom - origin.top).roundToInt(),
+internal fun ComposeTestRule.textBoundsIn(host: String, text: String): IntRect =
+    rectIn(host, onNodeWithText(text, useUnmergedTree = true))
+
+/** A haptic constant no component uses, performed by a test to mark "nothing since". */
+internal const val NoHaptic = HapticFeedbackConstants.KEYBOARD_TAP
+
+/** Performs [NoHaptic] on [view], so [lastHaptic] tells whether anything was performed after it. */
+internal fun ComposeTestRule.markHaptics(view: View) = runOnIdle { view.performHapticFeedback(NoHaptic) }
+
+/** The last haptic constant performed on [view]. */
+internal fun ComposeTestRule.lastHaptic(view: View): Int = runOnIdle { shadowOf(view).lastHapticFeedbackPerformed() }
+
+internal class SwitchState(val key: String, val checked: Boolean, val enabled: Boolean, val loading: Boolean)
+
+internal val SwitchStates = listOf(
+    SwitchState("off", checked = false, enabled = true, loading = false),
+    SwitchState("on", checked = true, enabled = true, loading = false),
+    SwitchState("loading", checked = false, enabled = true, loading = true),
+    SwitchState("disabled off", checked = false, enabled = false, loading = false),
+    SwitchState("disabled on", checked = true, enabled = false, loading = false),
+)
+
+/** Fails unless [actual] has [expected]'s size and every pixel within [tolerance] channels of it. */
+internal fun assertSamePixels(label: String, actual: Pixels, expected: Pixels, tolerance: Int = 1) {
+    assertEquals("$label width", expected.width, actual.width)
+    assertEquals("$label height", expected.height, actual.height)
+    for (y in 0 until expected.height) {
+        for (x in 0 until expected.width) assertPixel(label, actual, x, y, Color(expected[x, y]), tolerance)
+    }
+}
+
+/** The core of the text or mark in [area], its pixel farthest from [fill], must be within [tolerance] channels of [ink]. */
+internal fun assertInk(label: String, pixels: Pixels, area: IntRect, fill: Color, ink: Color, tolerance: Int = 3) {
+    val found = pixels.farthestFrom(fill, area)
+    assertTrue("$label: expected ${hex(ink.toArgb())}, got ${hex(found)}", channelDistance(found, ink) <= tolerance)
+}
+
+/** The pixel at ([x], [y]) must differ from [than] by more than 2 channels and be darker than it. */
+internal fun assertDarker(label: String, pixels: Pixels, x: Int, y: Int, than: Color) {
+    val darkness = 765 - (than.red + than.green + than.blue) * 255f
+    assertTrue(
+        "$label at ($x, $y): ${hex(pixels[x, y])} is not darker than ${hex(than.toArgb())}",
+        channelDistance(pixels[x, y], than) > 2 && pixels.darkness(x, y) > darkness,
     )
 }
 

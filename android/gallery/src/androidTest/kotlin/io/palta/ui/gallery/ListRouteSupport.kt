@@ -2,21 +2,48 @@ package io.palta.ui.gallery
 
 import android.app.Instrumentation
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import kotlin.concurrent.thread
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
 import org.junit.Assert.assertTrue
 
 private const val Gallery = "io.palta.ui.gallery"
 
 /** Where screen captures go on the device, for the host to pull. */
 private const val Captures = "/data/local/tmp/palta-ui"
+
+/** [dp] in whole pixels on the device under test. */
+internal fun px(dp: Float): Int =
+    (dp * InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density).roundToInt()
+
+/** The whole screen as it shows now. */
+internal fun Instrumentation.screenshot(): Bitmap = checkNotNull(uiAutomation.takeScreenshot()) { "no screenshot" }
+
+/** Largest RGB channel difference between two colors. */
+internal fun distance(a: Int, b: Int): Int =
+    max(abs(Color.red(a) - Color.red(b)), max(abs(Color.green(a) - Color.green(b)), abs(Color.blue(a) - Color.blue(b))))
+
+/** Checks [condition] every 50 ms until it holds or [timeoutMillis] pass, and returns its last result. */
+internal fun waitUntil(timeoutMillis: Long, condition: () -> Boolean): Boolean {
+    val end = SystemClock.uptimeMillis() + timeoutMillis
+    while (SystemClock.uptimeMillis() < end) {
+        if (condition()) return true
+        SystemClock.sleep(50)
+    }
+    return condition()
+}
 
 internal fun Instrumentation.launchListRoute(device: UiDevice) = launchRoute(device, "list")
 

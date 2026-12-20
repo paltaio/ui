@@ -38,16 +38,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private class SwitchState(val key: String, val checked: Boolean, val enabled: Boolean, val loading: Boolean)
-
-private val States = listOf(
-    SwitchState("off", checked = false, enabled = true, loading = false),
-    SwitchState("on", checked = true, enabled = true, loading = false),
-    SwitchState("loading", checked = false, enabled = true, loading = true),
-    SwitchState("disabled off", checked = false, enabled = false, loading = false),
-    SwitchState("disabled on", checked = true, enabled = false, loading = false),
-)
-
 private val Looks = listOf(
     PaltaAppearance.Carbon to PaltaAccent.Neutral,
     PaltaAppearance.Carbon to PaltaAccent.Blue,
@@ -78,7 +68,7 @@ class SwitchVisualTest {
                 for ((look, accent) in Looks) {
                     PaltaTheme(look, accent) {
                         val group = PaltaTheme.colors.group
-                        for (state in States) {
+                        for (state in SwitchStates) {
                             Box(Modifier.background(group).padding(8.dp)) {
                                 SwitchVisual(
                                     state.checked, state.enabled, state.loading,
@@ -97,7 +87,7 @@ class SwitchVisualTest {
             val colors = theme.colors
             val trackOn = theme.accents.of(accent).switchTrackOn
             val disabledThumb = lerp(colors.switchThumb, colors.group, 0.45f)
-            for (state in States) {
+            for (state in SwitchStates) {
                 val label = "$look $accent ${state.key}"
                 val pixels = compose.onNodeWithTag(label).pixels()
                 assertEquals("$label width", (46 * compose.density.density).roundToInt().toFloat(), pixels.width.toFloat(), 1f)
@@ -154,7 +144,8 @@ class SwitchVisualTest {
             for (checked in listOf(false, true)) {
                 val pixels = compose.onNodeWithTag("$direction $checked").pixels()
                 val track = if (checked) trackOn else colors.switchOff
-                val center = pixels.thumbCenter(pixels.height / 2, px(2f), pixels.width - px(2f), colors.switchThumb, track) / density
+                val span = pixels.thumbOnRow(pixels.height / 2, colors.switchThumb, track, from = px(2f), until = pixels.width - px(2f))
+                val center = checkNotNull(span) { "no thumb on the $direction ${if (checked) "on" else "off"} switch" }.center / density
                 val atStart = checked == (direction == LayoutDirection.Rtl)
                 val expected = if (atStart) 13f else 33f
                 assertEquals("$direction ${if (checked) "on" else "off"} thumb center in dp", expected, center, 0.4f)

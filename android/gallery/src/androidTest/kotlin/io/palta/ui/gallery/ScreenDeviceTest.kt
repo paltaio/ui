@@ -23,10 +23,6 @@ class ScreenDeviceTest {
     private val resources = instrumentation.targetContext.resources
     private val density = resources.displayMetrics.density
 
-    private fun px(dp: Float) = (dp * density).roundToInt()
-
-    private fun screenshot() = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "no screenshot" }
-
     private fun statusBarHeight(): Int {
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
         check(id != 0) { "no status bar height on this device" }
@@ -72,7 +68,7 @@ class ScreenDeviceTest {
             for ((appearance, darkIcons) in listOf("paper" to true, "carbon" to false)) {
                 instrumentation.launchRoute(device, route, "appearance" to appearance)
                 SystemClock.sleep(300)
-                val shot = screenshot()
+                val shot = instrumentation.screenshot()
                 val surface = Color.luminance(shot.getPixel(px(4f), bar + px(4f)))
                 var icons = 0
                 for (y in 0 until bar) {

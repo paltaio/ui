@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +24,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -30,23 +32,32 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
 import io.palta.ui.components.Phone
+import io.palta.ui.components.RadioGroup
 import io.palta.ui.components.Spinner
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
+import io.palta.ui.components.Switch
+import io.palta.ui.components.ThumbSpan
 import io.palta.ui.components.angleStep
 import io.palta.ui.components.barRow
 import io.palta.ui.components.fillLength
+import io.palta.ui.components.segment
+import io.palta.ui.components.segmentLabel
 import io.palta.ui.components.spinnerHeadAngle
-import io.palta.ui.components.thumbCenter
+import io.palta.ui.components.thumbOnRow
 import io.palta.ui.foundation.PaltaPressState
+import io.palta.ui.foundation.Pixels
 import io.palta.ui.foundation.channelDistance
 import io.palta.ui.foundation.pixels
 import io.palta.ui.foundation.pressFeedback
+import io.palta.ui.foundation.rectIn
 import io.palta.ui.foundation.rememberPaltaPressState
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.tokens.PaltaTokens
@@ -84,6 +95,19 @@ private val TrackOn = PaltaTokens.carbon.accents.neutral.switchTrackOn
 private val ButtonBackdrop = PaltaTokens.carbon.colors.base
 private val ButtonRest = PaltaTokens.carbon.colors.control
 private val ButtonPressed = PaltaTokens.carbon.colors.pressed
+private const val PublicSwitchTag = "public-switch"
+private const val SegmentedTag = "segmented"
+private val SwitchOff = PaltaTokens.carbon.colors.switchOff
+private val SegmentThumb = PaltaTokens.carbon.colors.thumb
+private val SegmentTrack = PaltaTokens.carbon.colors.track
+private val SegmentInkStrong = PaltaTokens.carbon.colors.inkStrong
+private val SegmentInkMuted = PaltaTokens.carbon.colors.inkMuted
+
+/** Largest change in the switch thumb's width from one frame to the next while it stretches, in dp. */
+private const val MaxStretchStep = 2f
+
+/** Largest thumb move from one frame to the next, as a share of a segment's width; the same bound holds a label's color share. */
+private const val MaxSlideStep = 0.35f
 
 /** Thumb travel from off to on. */
 private const val Travel = 20f
@@ -597,7 +621,8 @@ class MotionAndTeardownTest {
         // Track pixels clear of the thumb and its shadow: the end the thumb is away from.
         val free = if ((near.average() - trackStart) / density < 23f) 36f else 10f
         val track = pixels[(trackStart + free * density).toInt(), y]
-        val center = pixels.thumbCenter(y, from, until, SwitchThumb, Color(track))
+        val span = pixels.thumbOnRow(y, SwitchThumb, Color(track), from, until)
+        val center = checkNotNull(span) { "no thumb on the switch's middle row" }.center
         return SwitchFrame((center - trackStart) / density - 10f, track)
     }
 
@@ -822,5 +847,323 @@ class MotionAndTeardownTest {
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(2_000)
         assertFalse("frames requested after the button left mid-hold", framePending())
+    }
+
+    private var publicSwitchVisible by mutableStateOf(true)
+    private var publicSwitchLoading by mutableStateOf(false)
+
+    private fun showPublicSwitch() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.background(MeterBackdrop).padding(24.dp)) {
+                    if (publicSwitchVisible) {
+                        Switch(false, {}, "Run pihole", Modifier.testTag(PublicSwitchTag), loading = publicSwitchLoading)
+                    }
+                }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+    }
+
+    private fun publicSwitch() = compose.onNodeWithTag(PublicSwitchTag)
+
+    /** Width in dp of the off switch's thumb along its middle row, 2.dp in from each end. */
+    private fun stretchWidth(): Float {
+        val pixels = publicSwitch().pixels()
+        val density = compose.density.density
+        val inset = (2 * density).toInt()
+        val span = pixels.thumbOnRow(pixels.height / 2, SwitchThumb, SwitchOff, from = inset, until = pixels.width - inset)
+        return checkNotNull(span) { "no thumb on the switch" }.width / density
+    }
+
+    private fun stretchFrames(count: Int) = List(count) {
+        compose.mainClock.advanceTimeBy(Frame)
+        stretchWidth()
+    }
+
+    /** Widths move only toward [to], by at most [MaxStretchStep] a frame, and end there. */
+    private fun assertStretch(label: String, widths: List<Float>, to: Float) {
+        val from = widths.first()
+        widths.zipWithNext().forEachIndexed { index, (a, b) ->
+            assertTrue("$label: width steps ${b - a} dp on frame ${index + 1}", abs(b - a) <= MaxStretchStep)
+            assertTrue("$label: width turns back from $a to $b dp on frame ${index + 1}", (b - a) * (to - from) >= -0.05f)
+        }
+        assertEquals("$label: width at the end", to, widths.last(), 0.3f)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun publicSwitchPressStretchesAndReturnsWithoutJumps() {
+        showPublicSwitch()
+        val rest = stretchWidth()
+        assertEquals("thumb width at rest", 20f, rest, 0.3f)
+
+        publicSwitch().performTouchInput { down(center) }
+        val grow = listOf(rest) + stretchFrames(16)
+        assertStretch("press", grow, 24f)
+        val started = grow.indexOfFirst { it > rest + 0.05f }
+        val done = grow.indexOfFirst { it >= 24f - 0.3f }
+        assertTrue("the stretch takes ${(done - started) * Frame} ms from its first frame", (done - started) * Frame <= 160 + Frame)
+        publicSwitch().performTouchInput { up() }
+        assertStretch("release", listOf(grow.last()) + stretchFrames(16), 20f)
+
+        publicSwitch().performTouchInput { down(center) }
+        val held = stretchFrames(16)
+        assertEquals("width held before the cancel", 24f, held.last(), 0.3f)
+        publicSwitch().performTouchInput { cancel() }
+        assertStretch("cancel", listOf(held.last()) + stretchFrames(16), 20f)
+    }
+
+    /**
+     * Width in dp of the off thumb along the row 2.dp into it, above where a spinner turns, read
+     * against the track 38.dp in from the start, so a track easing into the loading mix counts as
+     * track.
+     */
+    private fun stretchChord(): Float {
+        val pixels = publicSwitch().pixels()
+        val density = compose.density.density
+        val y = (5 * density).toInt()
+        val track = Color(pixels[(38 * density).toInt(), y])
+        val inset = (2 * density).toInt()
+        val span = pixels.thumbOnRow(y, SwitchThumb, track, from = inset, until = pixels.width - inset)
+        return checkNotNull(span) { "no thumb on the switch's upper row" }.width / density
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun publicSwitchTurningLoadingWhileHeldEasesTheStretchBack() {
+        showPublicSwitch()
+        val rest = stretchChord()
+        publicSwitch().performTouchInput { down(center) }
+        repeat(16) { compose.mainClock.advanceTimeBy(Frame) }
+        val held = stretchChord()
+        assertTrue("thumb stretched while held: $rest dp at rest, $held dp held", held - rest > 2f)
+        compose.runOnIdle {
+            publicSwitchLoading = true
+            Snapshot.sendApplyNotifications()
+        }
+        val back = listOf(held) + List(16) {
+            compose.mainClock.advanceTimeBy(Frame)
+            stretchChord()
+        }
+        assertStretch("loading while held", back, rest)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun publicSwitchStretchSettlesOnTheNextFrameWithAnimationsOff() {
+        motion.scaleFactor = 0f
+        showPublicSwitch()
+        val rest = stretchWidth()
+        publicSwitch().performTouchInput { down(center) }
+        val moved = checkNotNull(stretchFrames(4).firstOrNull { abs(it - rest) > 0.05f }) { "the thumb never stretched" }
+        assertEquals("width on the first frame it changes", 24f, moved, 0.3f)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun publicSwitchAtRestOrRemovedMidStretchRequestsNoFrames() {
+        showPublicSwitch()
+        assertFalse("a switch at rest waits for frames", framePending())
+        publicSwitch().performTouchInput { down(center) }
+        stretchFrames(3)
+        assertTrue("a stretching switch waits for frames", framePending())
+        compose.runOnIdle { publicSwitchVisible = false }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2_000)
+        assertFalse("frames requested after the switch left mid-stretch", framePending())
+    }
+
+    private var segmentSelected by mutableStateOf(BoxSection[0])
+    private var segmentsVisible by mutableStateOf(true)
+
+    private fun showSegments(width: Dp = 360.dp) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.width(width).background(MeterBackdrop)) {
+                    if (segmentsVisible) {
+                        RadioGroup(BoxSection, segmentSelected, {}, { it }, Modifier.fillMaxWidth().testTag(SegmentedTag))
+                    }
+                }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+    }
+
+    private fun segmentPixels() = compose.onNodeWithTag(SegmentedTag).pixels()
+
+    /** The thumb in dp from the track's start, on the row 4.dp into the thumb, above the labels. */
+    private fun segmentThumb(pixels: Pixels = segmentPixels()): ThumbSpan {
+        val density = compose.density.density
+        val padding = (4 * density).toInt()
+        val span = pixels.thumbOnRow((8 * density).toInt(), SegmentThumb, SegmentTrack, from = padding, until = pixels.width - padding)
+        checkNotNull(span) { "no thumb on the segmented track" }
+        return ThumbSpan(span.center / density, span.width / density)
+    }
+
+    private fun segmentFrames(count: Int) = List(count) {
+        compose.mainClock.advanceTimeBy(Frame)
+        segmentThumb()
+    }
+
+    /** Middle and width in dp of each segment, from the track's start. */
+    private fun segmentBoxes(): List<ThumbSpan> {
+        val density = compose.density.density
+        return BoxSection.map {
+            val box = compose.rectIn(SegmentedTag, compose.segment(SegmentedTag, it))
+            ThumbSpan((box.left + box.right) / 2f / density, box.width / density)
+        }
+    }
+
+    /** One pixel inside a glyph of each label, found at rest, where the label's color shows unmixed. */
+    private fun labelCores(selected: String): List<Pair<Int, Int>> {
+        val pixels = segmentPixels()
+        return BoxSection.map { label ->
+            val area = compose.rectIn(SegmentedTag, compose.segmentLabel(SegmentedTag, label))
+            val ink = if (label == selected) SegmentInkStrong else SegmentInkMuted
+            val core = (area.top until area.bottom).firstNotNullOfOrNull { y ->
+                (area.left until area.right).firstOrNull { x -> channelDistance(pixels[x, y], ink) <= 1 }?.let { it to y }
+            }
+            checkNotNull(core) { "no glyph core in $label" }
+        }
+    }
+
+    /** How far the pixel at [core] sits from inkMuted toward inkStrong, read on red, the channel that differs most. */
+    private fun inkShare(pixels: Pixels, core: Pair<Int, Int>): Float {
+        fun red(argb: Int) = (argb shr 16) and 0xFF
+        val muted = red(SegmentInkMuted.toArgb())
+        val strong = red(SegmentInkStrong.toArgb())
+        return (red(pixels[core.first, core.second]) - muted).toFloat() / (strong - muted)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun segmentedThumbGlidesTwoSegmentsWithoutJumpsOrStalls() {
+        showSegments()
+        val boxes = segmentBoxes()
+        val cores = labelCores(BoxSection[0])
+        val rest = segmentPixels()
+        val thumbs = mutableListOf(segmentThumb(rest).center)
+        val inks = mutableListOf(cores.map { inkShare(rest, it) })
+        assertEquals("thumb at rest", boxes[0].center, thumbs.first(), 0.4f)
+
+        compose.runOnIdle { segmentSelected = BoxSection[2] }
+        repeat(40) {
+            compose.mainClock.advanceTimeBy(Frame)
+            val pixels = segmentPixels()
+            thumbs += segmentThumb(pixels).center
+            inks += cores.map { inkShare(pixels, it) }
+        }
+
+        val target = boxes[2].center
+        val bound = MaxSlideStep * boxes[0].width
+        thumbs.zipWithNext().forEachIndexed { index, (a, b) ->
+            assertTrue("thumb steps ${b - a} dp on frame ${index + 1}", abs(b - a) <= bound)
+        }
+        assertTrue("thumb passes System by ${thumbs.max() - target} dp", thumbs.max() - target < 1f)
+        val halfPixel = 0.5f / compose.density.density
+        // Index 38 is the first frame at or past 600 ms.
+        thumbs.drop(38).forEachIndexed { index, thumb ->
+            assertEquals("thumb ${(index + 38) * Frame} ms after the change", target, thumb, halfPixel)
+        }
+        assertNoStall("Status to System", thumbs, target)
+
+        BoxSection.forEachIndexed { which, name ->
+            inks.zipWithNext().forEachIndexed { index, (a, b) ->
+                assertTrue("$name color share steps ${b[which] - a[which]} on frame ${index + 1}", abs(b[which] - a[which]) <= MaxSlideStep)
+            }
+            assertEquals("$name color share at the end", if (which == 2) 1f else 0f, inks.last()[which], 0.05f)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun segmentedThumbSettlesOnAMiddleSegmentWithoutAFinalJump() {
+        showSegments()
+        val boxes = segmentBoxes()
+        compose.runOnIdle { segmentSelected = BoxSection[1] }
+        val thumbs = listOf(segmentThumb().center) + segmentFrames(45).map { it.center }
+        val target = boxes[1].center
+        // Once the thumb has slowed near Containers, the rest of the settle stays as slow.
+        val calm = checkNotNull(
+            (1 until thumbs.size).firstOrNull { abs(thumbs[it] - target) <= 2f && abs(thumbs[it] - thumbs[it - 1]) < 0.5f },
+        ) { "the thumb never slowed near Containers: $thumbs" }
+        for (index in calm + 1 until thumbs.size) {
+            val step = thumbs[index] - thumbs[index - 1]
+            assertTrue("thumb steps $step dp on frame $index, after slowing near Containers on frame $calm", abs(step) <= 0.5f)
+        }
+        assertEquals("thumb at Containers", target, thumbs.last(), 0.5f / compose.density.density)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun segmentedRetargetMidSlideCarriesItsVelocity() {
+        showSegments()
+        val boxes = segmentBoxes()
+        compose.runOnIdle { segmentSelected = BoxSection[2] }
+        val toward = mutableListOf(segmentThumb().center)
+        // Past Containers, so a slide that drops its velocity turns back at once.
+        val past = boxes[1].center + 0.15f * boxes[1].width
+        while (toward.last() < past && toward.size < 20) toward += segmentFrames(1).single().center
+        check(toward.last() >= past) { "the thumb never passed Containers" }
+        compose.mainClock.advanceTimeBy(4)
+        toward += segmentThumb().center
+
+        compose.runOnIdle { segmentSelected = BoxSection[1] }
+        val back = segmentFrames(45).map { it.center }
+        val after = listOf(toward.last()) + back.take(4)
+        val rising = after.zipWithNext().count { (a, b) -> b - a > 0.5f }
+        assertTrue("the thumb kept moving toward System on $rising frames after the retarget: $after", rising >= 2)
+        val bound = MaxSlideStep * boxes[0].width
+        (toward + back).zipWithNext().forEachIndexed { index, (a, b) ->
+            assertTrue("thumb steps ${b - a} dp on frame ${index + 1}", abs(b - a) <= bound)
+        }
+        assertEquals("thumb at Containers", boxes[1].center, back.last(), 0.5f / compose.density.density)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun segmentedThumbWidthFollowsItsPositionAcrossUnequalSegments() {
+        showSegments(288.dp)
+        val boxes = segmentBoxes()
+        assertTrue("segments of one width at 288.dp: ${boxes.map { it.width }}", abs(boxes[1].width - boxes[0].width) > 4f)
+        // The sampled row crosses the corner curves, so it is shorter than the thumb by the same amount at every width.
+        val inset = boxes[0].width - segmentThumb().width
+
+        compose.runOnIdle { segmentSelected = BoxSection[2] }
+        segmentFrames(40).forEachIndexed { index, frame ->
+            val from = if (frame.center <= boxes[1].center) 0 else 1
+            val share = ((frame.center - boxes[from].center) / (boxes[from + 1].center - boxes[from].center)).coerceIn(0f, 1f)
+            val expected = boxes[from].width + (boxes[from + 1].width - boxes[from].width) * share - inset
+            assertEquals("thumb width on frame ${index + 1}, middle at ${frame.center} dp", expected, frame.width, 1f)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun segmentedThumbJumpsWithAnimationsOff() {
+        motion.scaleFactor = 0f
+        showSegments()
+        val boxes = segmentBoxes()
+        val rest = segmentThumb().center
+        compose.runOnIdle { segmentSelected = BoxSection[2] }
+        val moved = checkNotNull(segmentFrames(4).firstOrNull { abs(it.center - rest) > 0.05f }) { "the thumb never moved" }
+        assertEquals("thumb on the first frame it moves", boxes[2].center, moved.center, 0.5f / compose.density.density)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun segmentedAtRestOrRemovedMidSlideRequestsNoFrames() {
+        showSegments()
+        assertFalse("a group at rest waits for frames", framePending())
+        compose.runOnIdle { segmentSelected = BoxSection[2] }
+        segmentFrames(4)
+        assertTrue("a sliding thumb waits for frames", framePending())
+        compose.runOnIdle { segmentsVisible = false }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2_000)
+        assertFalse("frames requested after the group left mid-slide", framePending())
     }
 }

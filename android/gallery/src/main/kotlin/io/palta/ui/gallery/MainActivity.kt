@@ -103,15 +103,10 @@ class MainActivity : ComponentActivity() {
         val bottomBar = intent.getBooleanExtra("bottombar", true)
         val scroll = intent.getIntExtra("scroll", 0)
         val busy = intent.getBooleanExtra("busy", false)
-        val transparent = android.graphics.Color.TRANSPARENT
-        val bars = if (appearance == PaltaAppearance.Paper) {
-            SystemBarStyle.light(transparent, transparent)
-        } else {
-            SystemBarStyle.dark(transparent)
-        }
-        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        setBarAppearance(appearance)
         setContent {
-            PaltaTheme(appearance, accent) {
+            var current by remember { mutableStateOf(appearance) }
+            PaltaTheme(current, accent) {
                 val colors = PaltaTheme.colors
                 val direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
                 if (route == "boxes" || route == "detail" || route == "page-header") {
@@ -125,13 +120,19 @@ class MainActivity : ComponentActivity() {
                     when (route) {
                         null, "synthetic" -> SyntheticList(jank)
                         "motion" -> Motion()
-                        "primitives", "spinner", "meter", "badge", "status-badge", "list", "button", "callout" ->
+                        "primitives", "spinner", "meter", "badge", "status-badge", "list", "button", "callout",
+                        "switch", "radio-group" ->
                             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                                 when (route) {
                                     "primitives" -> Primitives()
                                     "list" -> ListRoute()
                                     "button" -> ButtonRoute()
                                     "callout" -> CalloutRoute()
+                                    "switch" -> SwitchRoute(current)
+                                    "radio-group" -> RadioGroupRoute(current) {
+                                        current = it
+                                        setBarAppearance(it)
+                                    }
                                     else -> DisplayRoute(route)
                                 }
                             }
@@ -141,6 +142,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun setBarAppearance(appearance: PaltaAppearance) {
+        val transparent = android.graphics.Color.TRANSPARENT
+        val bars = if (appearance == PaltaAppearance.Paper) {
+            SystemBarStyle.light(transparent, transparent)
+        } else {
+            SystemBarStyle.dark(transparent)
+        }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
     }
 }
 

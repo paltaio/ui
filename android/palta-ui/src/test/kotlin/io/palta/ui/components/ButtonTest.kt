@@ -132,19 +132,6 @@ class ButtonTest {
 
     private fun lip() = with(compose.density) { 1.dp.roundToPx() }
 
-    private fun assertInk(label: String, pixels: Pixels, area: IntRect, fill: Color, ink: Color) {
-        val found = pixels.farthestFrom(fill, area)
-        assertTrue("$label: expected ${hex(ink.toArgb())}, got ${hex(found)}", channelDistance(found, ink) <= 3)
-    }
-
-    private fun assertDarker(label: String, pixels: Pixels, x: Int, y: Int, than: Color) {
-        val darkness = 765 - (than.red + than.green + than.blue) * 255f
-        assertTrue(
-            "$label at ($x, $y): ${hex(pixels[x, y])} is not darker than ${hex(than.toArgb())}",
-            channelDistance(pixels[x, y], than) > 2 && pixels.darkness(x, y) > darkness,
-        )
-    }
-
     /**
      * Width in px of what is drawn over [backdrop] along pixel row [y] between columns [from] and
      * [until]. The two end pixels count by their antialiased coverage, read against the fill 2 px

@@ -54,10 +54,10 @@ internal fun assertPixel(label: String, pixels: Pixels, x: Int, y: Int, expected
     )
 }
 
-/** Bounds of the node tagged [tag] in the pixel space of the capture of [host]; right and bottom are exclusive. */
-internal fun ComposeTestRule.boundsIn(host: String, tag: String): IntRect {
+/** Bounds of [node] in the pixel space of the capture of [host]; right and bottom are exclusive. */
+internal fun ComposeTestRule.rectIn(host: String, node: SemanticsNodeInteraction): IntRect {
     val origin = onNodeWithTag(host).fetchSemanticsNode().boundsInRoot
-    val box = onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+    val box = node.fetchSemanticsNode().boundsInRoot
     return IntRect(
         (box.left - origin.left).roundToInt(),
         (box.top - origin.top).roundToInt(),
@@ -65,6 +65,9 @@ internal fun ComposeTestRule.boundsIn(host: String, tag: String): IntRect {
         (box.bottom - origin.top).roundToInt(),
     )
 }
+
+/** Bounds of the node tagged [tag] in the pixel space of the capture of [host]; right and bottom are exclusive. */
+internal fun ComposeTestRule.boundsIn(host: String, tag: String): IntRect = rectIn(host, onNodeWithTag(tag))
 
 /**
  * Puts the window holding [composeView] back in touch mode. Robolectric's
