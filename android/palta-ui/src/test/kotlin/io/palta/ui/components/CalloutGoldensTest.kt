@@ -37,9 +37,9 @@ private fun Update() {
     )
 }
 
-private val UpdateGroup = GoldenGroup("1", "Update") { Update() }
+private val UpdateGroup = GoldenGroup("update", "Update") { Update() }
 
-private val WarningGroup = GoldenGroup("2", "Warning") {
+private val WarningGroup = GoldenGroup("warning", "Warning") {
     Callout(
         "Last update rolled back",
         body = "0.4.2 did not start on slot B, so the box went back to 0.4.1 on slot A.",
@@ -47,7 +47,7 @@ private val WarningGroup = GoldenGroup("2", "Warning") {
     )
 }
 
-private val TonesGroup = GoldenGroup("3", "Tones") {
+private val TonesGroup = GoldenGroup("tones", "Tones") {
     Stack {
         Callout("Bluetooth is off", body = "Turn it on to find boxes nearby.")
         Callout("Paired with living-room-tv", tone = PaltaTone.Success)
@@ -59,11 +59,11 @@ private val TonesGroup = GoldenGroup("3", "Tones") {
     }
 }
 
-private val TitleOnlyGroup = GoldenGroup("4", "Title only") {
+private val TitleOnlyGroup = GoldenGroup("title-only", "Title only") {
     Callout("Scanning for nearby boxes", tone = PaltaTone.Info)
 }
 
-private val LongGroup = GoldenGroup("5", "Long") {
+private val LongGroup = GoldenGroup("long", "Long") {
     Callout(
         "Update failed on living-room-tv",
         body = "The download stopped at 62% when the box lost its connection. It kept 0.4.1 and is still " +
@@ -87,7 +87,7 @@ class CalloutGoldensTest {
     private val recorder = GoldenRecorder(compose, "callout")
     private val modes = InputModes()
 
-    private val focusPage = GoldenGroup("1", "Update") {
+    private val focusPage = GoldenGroup("update", "Update") {
         modes.manager = LocalInputModeManager.current
         Update()
     }

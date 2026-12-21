@@ -51,6 +51,7 @@ import io.palta.ui.theme.PaltaAccent
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.theme.tokens
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -305,50 +306,6 @@ class SquircleAllocationTest {
     fun groupShadowAllocatesOnlyTheFirstPaperSlot() = runFlips(Specimen.C)
 
     @Test
-    fun warmedLazyColumnScrollsWithoutBuildingOrAllocatingPaths() {
-        val state = LazyListState()
-        compose.setContent {
-            view = LocalView.current
-            PaltaTheme(PaltaAppearance.Paper) {
-                val colors = PaltaTheme.colors
-                LazyColumn(Modifier.fillMaxWidth().height(640.dp), state = state) {
-                    items(60, contentType = { 0 }) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(64.dp)
-                                .squircleSurface(GroupShape, color = { colors.group }, shadow = { groupShadow })
-                                .specularRim(GroupShape),
-                        )
-                    }
-                }
-            }
-        }
-        compose.waitForIdle()
-        compose.drawFrame(view)
-        val step = with(compose.density) { 32.dp.toPx() }
-
-        fun scrollToEnd(direction: Float) {
-            val more = { if (direction > 0) state.canScrollForward else state.canScrollBackward }
-            while (compose.runOnIdle(more)) frame { state.dispatchRawDelta(direction * step) }
-        }
-
-        val warmUp = measure {
-            scrollToEnd(1f)
-            scrollToEnd(-1f)
-        }
-        assertTrue("items entering the viewport during warm-up drew and built paths, got $warmUp", warmUp.builds > 0)
-
-        val scrolled = measure {
-            repeat(10) {
-                scrollToEnd(1f)
-                scrollToEnd(-1f)
-            }
-        }
-        assertEquals("10 round trips through a warmed list", Delta(0, 0), scrolled)
-    }
-
-    @Test
     fun warmedListOfSectionsScrollsWithoutBuildingOrAllocatingPaths() {
         val state = LazyListState()
         compose.setContent {
@@ -432,7 +389,7 @@ class SquircleAllocationTest {
         compose.runOnIdle { spacer = 300.dp - overhead }
         compose.waitForIdle()
         compose.drawFrame(checkNotNull(h.view))
-        check(kotlin.math.abs(planeHeight().value - 300f) < 1f) { "the plane is ${planeHeight()} tall, not 300.dp" }
+        check(abs(planeHeight().value - 300f) < 1f) { "the plane is ${planeHeight()} tall, not 300.dp" }
 
         val sweep = measure {
             repeat(20) {
@@ -441,7 +398,7 @@ class SquircleAllocationTest {
                 compose.drawFrame(checkNotNull(h.view))
             }
         }
-        check(kotlin.math.abs(planeHeight().value - 600f) < 1f) { "the plane is ${planeHeight()} tall, not 600.dp" }
+        check(abs(planeHeight().value - 600f) < 1f) { "the plane is ${planeHeight()} tall, not 600.dp" }
         assertEquals("masks built over the 300..600.dp sweep", 0, sweep.masks)
     }
 

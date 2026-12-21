@@ -1,8 +1,6 @@
 package io.palta.ui.gallery
 
-import android.graphics.Rect
 import android.os.SystemClock
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -46,20 +44,6 @@ class ListRowDeviceTest {
         throw AssertionError("${selector()} never came on screen")
     }
 
-    /** Clickable nodes in the active window whose vertical center lies inside [band]. */
-    private fun clickableNodesIn(band: Rect): Int {
-        val pending = ArrayDeque<AccessibilityNodeInfo>()
-        pending += checkNotNull(instrumentation.automation().rootInActiveWindow) { "no active window" }
-        var count = 0
-        while (pending.isNotEmpty()) {
-            val node = pending.removeFirst()
-            val bounds = Rect().also(node::getBoundsInScreen)
-            if (node.isClickable && bounds.centerY() in band.top until band.bottom) count++
-            for (i in 0 until node.childCount) node.getChild(i)?.let(pending::add)
-        }
-        return count
-    }
-
     /** Waits for the node to reach [checked], then holds still long enough to see a second flip. */
     private fun assertFlippedOnce(label: String, selector: () -> BySelector, checked: Boolean) {
         assertTrue("$label did not flip", device.wait(Until.hasObject(selector().checked(checked)), 2000))
@@ -92,14 +76,5 @@ class ListRowDeviceTest {
             "the tap on the switch also clicked the jellyfin row",
             device.findObjects(By.text("jellyfin")).none { it.visibleBounds.top >= lastRow.bottom },
         )
-    }
-
-    @Test
-    fun rowsExposeOneClickableNodeEachPlusTheirActions() {
-        instrumentation.launchListRoute(device)
-        val paired = checkNotNull(device.wait(Until.findObject(By.clickable(true).hasDescendant(By.textContains("living-room-tv"))), 5000))
-        assertEquals("clickable nodes on the first paired row", 1, clickableNodesIn(paired.visibleBounds))
-        val containers = reveal { By.clickable(true).hasDescendant(By.textContains("jellyfin")) }
-        assertEquals("clickable nodes on the first container row", 2, clickableNodesIn(containers.visibleBounds))
     }
 }

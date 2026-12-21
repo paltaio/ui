@@ -39,16 +39,16 @@ private fun Specimen(
     )
 }
 
-private val TitleOnly = BleedPage("1", fullScreen = false) { Specimen("Boxes", back = false) }
+private val TitleOnly = BleedPage("title-only", fullScreen = false) { Specimen("Boxes", back = false) }
 
-private val Scrolled = BleedPage("2", fullScreen = false) { Specimen("living-room-tv", fraction = 1f) }
+private val Scrolled = BleedPage("scrolled", fullScreen = false) { Specimen("living-room-tv", fraction = 1f) }
 
-private val Crossing = BleedPage("3", fullScreen = false) {
+private val Crossing = BleedPage("crossing", fullScreen = false) {
     Specimen("living-room-tv", visibility = 0.5f, fraction = 0.5f)
 }
 
 /** Recorded in a 320.dp window. */
-private val LongTitle = BleedPage("4", fullScreen = false) { Specimen("garage-cam-above-the-side-entrance-door") }
+private val LongTitle = BleedPage("long-title", fullScreen = false) { Specimen("garage-cam-above-the-side-entrance-door") }
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

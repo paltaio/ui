@@ -81,11 +81,5 @@ class RadioGroupDeviceTest {
 
         device.pressKeyCode(KeyEvent.KEYCODE_DPAD_CENTER)
         assertTrue("D-pad center did not select Containers", waitUntil(1000) { segment("Containers").isChecked })
-
-        // A touch on the page margin puts the window back in touch mode for the next test.
-        device.click(px(4f), segment("Containers").visibleBounds.centerY())
-        device.waitForIdle()
-        SystemClock.sleep(300)
-        assertTrue("Containers after a touch on the margin", segment("Containers").isChecked)
     }
 }

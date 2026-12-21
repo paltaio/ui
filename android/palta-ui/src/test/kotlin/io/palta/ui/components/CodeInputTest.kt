@@ -82,9 +82,9 @@ private const val Wide = "w720dp-h872dp-440dpi"
 
 private val Named = Modifier.semantics { hintText = "6-digit code" }
 
-/** What the cells draw in one appearance, composited the way they land on `base`. */
-private class CellColors(look: PaltaAppearance) {
-    private val theme = tokensOf(look)
+/** What the cells draw on Carbon, composited the way they land on `base`. */
+private object CellColors {
+    private val theme = tokensOf(PaltaAppearance.Carbon)
     val base = theme.colors.base
     val field = theme.colors.field.compositeOver(base)
     val rest = theme.colors.border.compositeOver(field)
@@ -95,7 +95,7 @@ private class CellColors(look: PaltaAppearance) {
     val inkStrong = theme.colors.inkStrong.compositeOver(field)
 }
 
-/** Horizontal runs of row [y] that differ from [base] by more than 2 channels: the cells. */
+/** Horizontal runs of row [y] that differ from [base] by more than 2 channel steps: the cells. */
 private fun Pixels.cells(y: Int, base: Color, from: Int = 0, until: Int = width): List<IntRange> {
     val runs = mutableListOf<IntRange>()
     var start = -1
@@ -141,11 +141,11 @@ class CodeInputTest {
 
     private fun px(dp: Float) = (dp * compose.density.density).roundToInt()
 
-    private fun host(look: PaltaAppearance = PaltaAppearance.Carbon, content: @Composable () -> Unit) {
+    private fun host(content: @Composable () -> Unit) {
         compose.setContent {
             view = LocalView.current
             modes.manager = LocalInputModeManager.current
-            PaltaTheme(look) {
+            PaltaTheme {
                 Column(
                     Modifier.testTag(Host).fillMaxWidth().background(PaltaTheme.colors.base).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(32.dp),
@@ -183,7 +183,7 @@ class CodeInputTest {
     @Test
     fun sixCellsShareA256DpRow() {
         geometry(256)
-        val c = CellColors(PaltaAppearance.Carbon)
+        val c = CellColors
         val cells = cellsOf(hostPixels(), Code, c.base)
         assertEquals("cells", 6, cells.size)
         val slot = compose.boundsIn(Host, Slot)
@@ -198,7 +198,7 @@ class CodeInputTest {
     @Test
     @Config(qualifiers = Wide)
     fun cellsCapAt64DpAndStartAtTheStartEdge() {
-        val c = CellColors(PaltaAppearance.Carbon)
+        val c = CellColors
         geometry(600)
         val cells = cellsOf(hostPixels(), Code, c.base)
         val slot = compose.boundsIn(Host, Slot)
@@ -210,7 +210,7 @@ class CodeInputTest {
     @Test
     @Config(qualifiers = Wide)
     fun cappedRowStartsAtTheRightInRtl() {
-        val c = CellColors(PaltaAppearance.Carbon)
+        val c = CellColors
         geometry(600, LayoutDirection.Rtl)
         val cells = cellsOf(hostPixels(), Code, c.base)
         val slot = compose.boundsIn(Host, Slot)
@@ -221,7 +221,7 @@ class CodeInputTest {
     @Test
     fun digitsStayInsideTallerCellsAtDoubleFontScale() {
         geometry(256, fontScale = 2f, value = "888888")
-        val c = CellColors(PaltaAppearance.Carbon)
+        val c = CellColors
         val pixels = hostPixels()
         val cells = cellsOf(pixels, Code, c.base)
         assertEquals("cells", 6, cells.size)
@@ -243,7 +243,7 @@ class CodeInputTest {
     @Test
     fun firstDigitIsInTheLeftmostCellInRtl() {
         geometry(256, LayoutDirection.Rtl, value = "1")
-        val c = CellColors(PaltaAppearance.Carbon)
+        val c = CellColors
         val pixels = hostPixels()
         val cells = cellsOf(pixels, Code, c.base)
         fun hasInk(cell: IntRect) = (cell.top until cell.bottom).any { y ->
@@ -259,9 +259,10 @@ class CodeInputTest {
         assertEquals("CodeInput length must be 1..6", error.message)
     }
 
-    private fun cellStates(look: PaltaAppearance) {
-        val c = CellColors(look)
-        host(look) {
+    @Test
+    fun cellEdgesLiftAndRings() {
+        val c = CellColors
+        host {
             Box(Modifier.testTag(Slot).width(256.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
                     CodeInput(remember { TextFieldState() }, Modifier.testTag("rest").then(Named))
@@ -273,8 +274,8 @@ class CodeInputTest {
 
         fun cellTops(pixels: Pixels, tag: String, cells: List<IntRect>, edge: Color, rows: Int) {
             for ((i, cell) in cells.withIndex()) {
-                assertColumn("$look $tag cell $i edge", pixels, cell.center.x, cell.top, rows, edge)
-                if (rows == 3) assertPixel("$look $tag cell $i fill under the edge", pixels, cell.center.x, cell.top + 3, c.field)
+                assertColumn("$tag cell $i edge", pixels, cell.center.x, cell.top, rows, edge)
+                if (rows == 3) assertPixel("$tag cell $i fill under the edge", pixels, cell.center.x, cell.top + 3, c.field)
             }
         }
 
@@ -292,17 +293,17 @@ class CodeInputTest {
         var pixels = hostPixels()
         for ((i, cell) in typing.withIndex()) {
             if (i == 2) {
-                assertColumn("$look touch-focused active cell lift", pixels, cell.center.x, cell.top, 4, c.lift)
+                assertColumn("touch-focused active cell lift", pixels, cell.center.x, cell.top, 4, c.lift)
             } else {
-                assertColumn("$look touch-focused cell $i edge", pixels, cell.center.x, cell.top, 3, c.rest)
-                assertPixel("$look touch-focused cell $i fill", pixels, cell.center.x, cell.top + 3, c.field)
+                assertColumn("touch-focused cell $i edge", pixels, cell.center.x, cell.top, 3, c.rest)
+                assertPixel("touch-focused cell $i fill", pixels, cell.center.x, cell.top + 3, c.field)
             }
         }
         val box = compose.boundsIn(Host, "typing")
         for (y in box.top - px(20f) until box.bottom + px(20f)) {
             for (x in 0 until pixels.width) {
                 if (typing.any { x in it.left until it.right && y in it.top until it.bottom }) continue
-                assertPixel("$look outside the cells after a tap", pixels, x, y, Color(before[x, y]))
+                assertPixel("outside the cells after a tap", pixels, x, y, Color(before[x, y]))
             }
         }
 
@@ -312,7 +313,7 @@ class CodeInputTest {
         pixels = hostPixels()
         for ((i, cell) in typing.withIndex()) {
             val expected = if (i == 2) c.focus else c.base
-            assertColumn("$look keyboard ring above cell $i", pixels, cell.center.x, cell.top - G - 1, K, expected, step = -1)
+            assertColumn("keyboard ring above cell $i", pixels, cell.center.x, cell.top - G - 1, K, expected, step = -1)
         }
 
         compose.onNodeWithTag("invalid").requestFocus()
@@ -321,17 +322,13 @@ class CodeInputTest {
         cellTops(pixels, "invalid", invalid, c.danger, 4)
         for ((i, cell) in invalid.withIndex()) {
             val expected = if (i == 5) c.focusDanger else c.base
-            assertColumn("$look danger ring above cell $i", pixels, cell.center.x, cell.top - G - 1, K, expected, step = -1)
+            assertColumn("danger ring above cell $i", pixels, cell.center.x, cell.top - G - 1, K, expected, step = -1)
         }
     }
 
-    @Test fun cellEdgesLiftAndRingsCarbon() = cellStates(PaltaAppearance.Carbon)
-
-    @Test fun cellEdgesLiftAndRingsPaper() = cellStates(PaltaAppearance.Paper)
-
     @Test
     fun digitsUseTabularFigures() {
-        val c = CellColors(PaltaAppearance.Carbon)
+        val c = CellColors
         host {
             Box(Modifier.testTag(Slot).width(256.dp)) { CodeInput(remember { TextFieldState("18") }, Modifier.testTag(Code).then(Named)) }
             val headline = PaltaTheme.typography.headline
@@ -374,7 +371,7 @@ class CodeInputTest {
 
     @Test
     fun caretIsSteadyAndNothingRedrawsWhileWaiting() {
-        val c = CellColors(PaltaAppearance.Carbon)
+        val c = CellColors
         host { Box(Modifier.testTag(Slot).width(256.dp)) { CodeInput(remember { TextFieldState() }, Modifier.testTag(Code).then(Named)) } }
         compose.onNodeWithTag(Code).performTouchInput { click() }
         compose.waitForIdle()

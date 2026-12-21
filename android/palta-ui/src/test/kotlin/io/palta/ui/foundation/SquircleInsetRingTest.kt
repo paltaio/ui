@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.palta.ui.components.Corner
+import io.palta.ui.components.Phone
 import io.palta.ui.components.PlaneMask
 import io.palta.ui.theme.PaltaTheme
 import org.junit.Assert.assertEquals
@@ -39,7 +40,7 @@ private val Backdrop = Color(0xFFFFFFFF)
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [31, 33, 34, 37], qualifiers = "w392dp-h872dp-440dpi")
+@Config(sdk = [31, 33, 34, 37], qualifiers = Phone)
 class SquircleInsetRingTest {
     @get:Rule val compose = createComposeRule()
 

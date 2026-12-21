@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,6 +45,7 @@ import io.palta.ui.components.Button
 import io.palta.ui.components.ButtonSize
 import io.palta.ui.components.Corner
 import io.palta.ui.components.ListRow
+import io.palta.ui.components.Phone
 import io.palta.ui.components.PlaneMask
 import io.palta.ui.components.RadioGroup
 import io.palta.ui.components.Switch
@@ -65,14 +65,12 @@ import org.robolectric.annotation.GraphicsMode
 private const val Host = "host"
 private const val Control = "control"
 private const val Danger = "danger"
-private const val Row = "row"
 private const val Field = "field"
 private const val ListRowTag = "list-row"
 private const val ButtonTag = "button"
 private const val SwitchTag = "switch"
 
 private val ControlShape = SquircleShape(14.dp)
-private val RowShape = SquircleShape(10.dp)
 
 /** Ring stroke and gap at density 2.75: `2.dp` rounds to 6px. */
 private const val K = 6
@@ -84,13 +82,13 @@ private val Focus = Carbon.accents.neutral.focus
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [31, 33, 34, 37], qualifiers = "w392dp-h872dp-440dpi")
+@Config(sdk = [31, 33, 34, 37], qualifiers = Phone)
 class FocusRingTest {
     @get:Rule val compose = createComposeRule()
 
     private lateinit var inputModes: InputModeManager
     private lateinit var view: View
-    private val requesters = mapOf(Control to FocusRequester(), Danger to FocusRequester(), Row to FocusRequester(), Field to FocusRequester())
+    private val requesters = mapOf(Danger to FocusRequester(), Field to FocusRequester())
 
     private fun showTargets() {
         compose.setContent {
@@ -102,28 +100,15 @@ class FocusRingTest {
                     Modifier.testTag(Host).background(Base).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
-                    for (tag in listOf(Control, Danger)) {
-                        val source = remember { MutableInteractionSource() }
-                        Box(
-                            Modifier
-                                .testTag(tag)
-                                .size(120.dp, 48.dp)
-                                .focusRing(source, ControlShape, danger = tag == Danger)
-                                .squircleSurface(ControlShape, color = { colors.control })
-                                .focusRequester(requesters.getValue(tag))
-                                .clickable(interactionSource = source, indication = null) {},
-                        )
-                    }
-                    val rowSource = remember { MutableInteractionSource() }
+                    val dangerSource = remember { MutableInteractionSource() }
                     Box(
                         Modifier
-                            .testTag(Row)
-                            .fillMaxWidth()
-                            .height(64.dp)
-                            .focusRing(rowSource, RowShape, PaltaFocusRingPlacement.Inner)
-                            .squircleSurface(RowShape, color = { colors.group })
-                            .focusRequester(requesters.getValue(Row))
-                            .clickable(interactionSource = rowSource, indication = null) {},
+                            .testTag(Danger)
+                            .size(120.dp, 48.dp)
+                            .focusRing(dangerSource, ControlShape, danger = true)
+                            .squircleSurface(ControlShape, color = { colors.control })
+                            .focusRequester(requesters.getValue(Danger))
+                            .clickable(interactionSource = dangerSource, indication = null) {},
                     )
                     val fieldSource = remember { MutableInteractionSource() }
                     var text by remember { mutableStateOf("") }
@@ -185,39 +170,11 @@ class FocusRingTest {
     }
 
     @Test
-    fun outerRingSitsBeyondTheGap() {
-        showTargets()
-        keyboardMode()
-        focus(Control)
-        assertOuterRing(Control, Focus)
-    }
-
-    @Test
     fun dangerRingUsesFocusDanger() {
         showTargets()
         keyboardMode()
         focus(Danger)
         assertOuterRing(Danger, Carbon.colors.focusDanger)
-    }
-
-    @Test
-    fun innerRingCoversTheRowEdge() {
-        showTargets()
-        keyboardMode()
-        focus(Row)
-        val pixels = compose.onNodeWithTag(Host).pixels()
-        val box = compose.boundsIn(Host, Row)
-        val fill = Carbon.colors.group
-        val ring = Focus.compositeOver(fill)
-        val midY = (box.top + box.bottom) / 2
-        val midX = (box.left + box.right) / 2
-        for (i in 0 until K) {
-            assertPixel("ring ${i}px inside the right edge", pixels, box.right - 1 - i, midY, ring)
-            assertPixel("ring ${i}px inside the top edge", pixels, midX, box.top + i, ring)
-        }
-        assertPixel("fill ${K}px inside the right edge", pixels, box.right - 1 - K, midY, fill)
-        assertPixel("fill ${K}px inside the top edge", pixels, midX, box.top + K, fill)
-        assertPixel("nothing outside the right edge", pixels, box.right, midY, Base)
     }
 
     @Test

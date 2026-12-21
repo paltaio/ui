@@ -11,9 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.tooling.CompositionObserverHandle
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.core.view.WindowCompat
 import io.palta.ui.ScopeRecorder
 import io.palta.ui.observeCompositions
@@ -103,11 +101,8 @@ class ScreenSystemBarsTest {
             }
         }
         compose.waitForIdle()
-        compose.onRoot().captureToImage()
         flip(PaltaAppearance.Paper)
-        compose.onRoot().captureToImage()
         flip(PaltaAppearance.Carbon)
-        compose.onRoot().captureToImage()
         assertEquals("the activity window's light icon flags", true to true, lightBars())
     }
 }

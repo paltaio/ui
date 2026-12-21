@@ -17,13 +17,11 @@ import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -66,13 +64,9 @@ fun Meter(
             progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
         },
         content = {
-            val labelAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left
             BasicText(
                 label,
-                style = PaltaTheme.typography.secondary.copy(
-                    textDirection = TextDirection.Content,
-                    textAlign = labelAlign,
-                ),
+                style = PaltaTheme.typography.secondary.contentAligned(),
                 color = { colors.inkMuted },
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

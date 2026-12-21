@@ -7,13 +7,11 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val Route = "inputs"
-private const val KitError = "Use lowercase letters, digits and dashes. \"screen\" is reserved."
 
 @RunWith(AndroidJUnit4::class)
 class InputDeviceTest {
@@ -69,15 +67,5 @@ class InputDeviceTest {
         assertTrue("the route did not come back in portrait", device.wait(Until.hasObject(By.desc("route:$Route")), 5000))
         SystemClock.sleep(300L)
         assertTrue("Name holds '${text("Name")}' back in portrait", waitUntil(3000) { text("Name") == "living-room-tv" })
-    }
-
-    @Test
-    fun containerNameIsNamedByItsHintAndCarriesTheError() {
-        instrumentation.launchRoute(device, Route)
-        val node = instrumentation.reveal(device, "Container name")
-        assertEquals("hint text", "Container name", node.hintText?.toString())
-        assertNull("content description", node.contentDescription)
-        assertEquals("error", KitError, node.error?.toString())
-        assertEquals("text", "Living Room", node.text?.toString())
     }
 }

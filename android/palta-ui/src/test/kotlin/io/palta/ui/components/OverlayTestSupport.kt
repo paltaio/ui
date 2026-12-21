@@ -515,7 +515,7 @@ internal const val ContainerTitle = "jellyfin"
 internal const val NetworkTitle = "Network"
 internal const val PlainText = "Boxes on this network show up here once they finish starting."
 
-/** The gallery's sheet specimens. */
+/** The sheets [SpecimenSheet] shows. */
 internal enum class SheetSpecimen(val key: String, val title: String?, val subtitle: String?) {
     Pair("pair", PairTitle, PairSubtitle),
     Container("container", ContainerTitle, "jellyfin 10.10.3, signed"),
@@ -537,7 +537,7 @@ internal fun longParagraph(n: Int) =
     "$n. The update keeps your containers and their data. Boxes restart one at a time, so a screen stays on while the next one updates."
 
 /**
- * [specimen] as the gallery opens it, plane tagged [PlaneTag], with [OverlayProbe] first in its
+ * [specimen] in a [Sheet], plane tagged [PlaneTag], with [OverlayProbe] first in its
  * content and [corners] as the display's corners. Every callback goes to [h]'s log through
  * [onDismissRequest] and the buttons; nothing here hides the sheet. With [focusCode], the pair
  * sheet focuses its code input when it opens.

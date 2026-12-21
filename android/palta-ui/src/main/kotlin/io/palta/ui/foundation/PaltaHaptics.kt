@@ -10,11 +10,11 @@ import androidx.compose.ui.platform.LocalView
 
 enum class PaltaHaptic { Confirm, Reject, Tick, SegmentTick, LongPress }
 
-internal fun PaltaHaptic.feedbackConstant(sdkInt: Int = Build.VERSION.SDK_INT): Int = when (this) {
+internal fun PaltaHaptic.feedbackConstant(): Int = when (this) {
     PaltaHaptic.Confirm -> HapticFeedbackConstants.CONFIRM
     PaltaHaptic.Reject -> HapticFeedbackConstants.REJECT
     PaltaHaptic.Tick -> HapticFeedbackConstants.CLOCK_TICK
-    PaltaHaptic.SegmentTick -> if (sdkInt >= 34) {
+    PaltaHaptic.SegmentTick -> if (Build.VERSION.SDK_INT >= 34) {
         HapticFeedbackConstants.SEGMENT_TICK
     } else {
         HapticFeedbackConstants.CLOCK_TICK

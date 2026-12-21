@@ -123,7 +123,7 @@ internal fun SettingsRoute(
         item {
             Section(header = "Gallery") {
                 ListRow(
-                    "Component kit", subtitle = "All palta-ui components at phone sizes",
+                    "Component kit", subtitle = "palta-ui components at phone sizes",
                     leadingIcon = PaltaIcons.Layers, onClick = onOpenKit,
                 )
                 Separator(Modifier.padding(start = 16.dp))

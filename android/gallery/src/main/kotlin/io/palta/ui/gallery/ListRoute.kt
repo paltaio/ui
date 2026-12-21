@@ -1,8 +1,6 @@
 package io.palta.ui.gallery
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,45 +11,34 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.palta.ui.components.Badge
+import io.palta.ui.components.Button
+import io.palta.ui.components.ButtonSize
+import io.palta.ui.components.ButtonVariant
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Section
 import io.palta.ui.components.Separator
 import io.palta.ui.components.Spinner
 import io.palta.ui.components.StatusBadgeState
-import io.palta.ui.foundation.PaltaHaptic
+import io.palta.ui.components.Switch
 import io.palta.ui.foundation.SquircleShape
-import io.palta.ui.foundation.focusRing
-import io.palta.ui.foundation.pressFeedback
-import io.palta.ui.foundation.rememberPaltaHaptics
-import io.palta.ui.foundation.rememberPaltaPressState
 import io.palta.ui.foundation.specularRim
 import io.palta.ui.foundation.squircleSurface
-import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaTheme
 
@@ -154,12 +141,12 @@ private fun Nearby(looking: Boolean, onScan: (() -> Unit)? = null) {
         header = "Nearby",
         headerAside = if (looking) "Looking" else null,
         actions = if (onScan == null) null else {
-            { ActionButton("Scan again", PaltaIcons.Refresh, onScan) }
+            { Button("Scan again", onScan, variant = ButtonVariant.Ghost, size = ButtonSize.Small, leadingIcon = PaltaIcons.Refresh) }
         },
     ) {
         ListRow(
             "palta-3f2a", subtitle = if (paired) "Paired" else "Ready to pair", leadingIcon = PaltaIcons.Bluetooth,
-            actions = { ActionButton(if (paired) "Unpair" else "Pair") { paired = !paired } },
+            actions = { Button(if (paired) "Unpair" else "Pair", { paired = !paired }, size = ButtonSize.Small) },
         )
         ListRow(
             "palta-91c0", subtitle = "Paired with another phone", leadingIcon = PaltaIcons.Bluetooth,
@@ -202,7 +189,12 @@ private fun Containers() {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     Section(
         header = "Containers", footer = selected,
-        actions = { ActionButton("Add", PaltaIcons.Plus) { selected = "Add container" } },
+        actions = {
+            Button(
+                "Add", { selected = "Add container" }, variant = ButtonVariant.Ghost,
+                size = ButtonSize.Small, leadingIcon = PaltaIcons.Plus,
+            )
+        },
     ) {
         for (name in listOf("jellyfin", "kodi-screen", "pihole", "nginx")) {
             val busy = name == "nginx"
@@ -220,69 +212,8 @@ private fun Containers() {
                         Caption("Starting")
                     }
                 },
-                actions = { RunSwitch(name, running, busy) { running = it } },
+                actions = { Switch(running, { running = it }, "Run $name", loading = busy) },
             )
-        }
-    }
-}
-
-@Composable
-private fun ActionButton(label: String, icon: ImageVector? = null, onClick: () -> Unit) {
-    val colors = PaltaTheme.colors
-    val shape = SquircleShape(PaltaTheme.shapes.control)
-    val source = remember { MutableInteractionSource() }
-    val press = rememberPaltaPressState()
-    Row(
-        Modifier.heightIn(min = 40.dp).focusRing(source, shape).pressFeedback(source, press, 0.97f)
-            .squircleSurface(
-                shape,
-                color = { lerp(if (icon == null) colors.control else Color.Transparent, colors.pressed, press.progress) },
-                shadow = { if (icon == null) controlEdge else emptyList() },
-            )
-            .clickable(source, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) PaltaIcon(icon, null, size = 16.dp)
-        BasicText(label, style = PaltaTheme.typography.subheadStrong, color = {
-            if (icon == null) colors.inkStrong else colors.inkDefault
-        })
-    }
-}
-
-@Composable
-internal fun RunSwitch(name: String, running: Boolean, busy: Boolean, onChange: (Boolean) -> Unit) {
-    val colors = PaltaTheme.colors
-    val track = SquircleShape(PaltaTheme.shapes.switchTrack)
-    val source = remember { MutableInteractionSource() }
-    val haptics = rememberPaltaHaptics()
-    Box(
-        Modifier.size(46.dp, 26.dp).focusRing(source, track)
-            .toggleable(running, source, indication = null, role = Role.Switch) {
-                if (!busy) {
-                    haptics.perform(PaltaHaptic.Tick)
-                    onChange(it)
-                }
-            }
-            .semantics {
-                contentDescription = "Run $name"
-                if (busy) stateDescription = "Loading"
-            }
-            .squircleSurface(track, color = {
-                when {
-                    busy -> lerp(colors.switchOff, colors.switchTrackOn, 0.55f)
-                    running -> colors.switchTrackOn
-                    else -> colors.switchOff
-                }
-            }).padding(horizontal = 3.dp),
-        contentAlignment = if (running) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Box(
-            Modifier.size(20.dp).squircleSurface(SquircleShape(10.dp), { colors.switchThumb }) { switchThumbShadow },
-            contentAlignment = Alignment.Center,
-        ) {
-            if (busy) Spinner(null, size = 13.dp, color = { if (colors.isDark) colors.thumb else colors.inkMuted })
         }
     }
 }

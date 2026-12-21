@@ -30,14 +30,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.palta.ui.components.Phone
+import io.palta.ui.foundation.goldenPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
-private fun goldenPath(name: String): String = "src/test/screenshots/$name.png"
 
 private const val WrappingSample = "Aa 0123 The quick brown fox jumps over the lazy dog"
 
@@ -206,7 +206,7 @@ private fun Specimen(sample: String = "Aa 0123") {
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "w392dp-h872dp-440dpi")
+@Config(sdk = [37], qualifiers = Phone)
 class PaltaThemeGoldensTest {
     @get:Rule val compose = createComposeRule()
 

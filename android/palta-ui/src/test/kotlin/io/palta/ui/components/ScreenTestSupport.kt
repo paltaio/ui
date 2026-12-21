@@ -145,7 +145,7 @@ private val PairedBoxes = listOf(
     PairedBox("office-tv", "Online, nothing running", PaltaIcons.Tv, StatusBadgeState.Online),
 )
 
-/** The Boxes screen as the gallery shows it. Paired rows and "My code" count their taps in [h]. */
+/** A Boxes list screen. Paired rows and "My code" count their taps in [h]. */
 @Composable
 internal fun BoxesScreen(h: ScreenHandles, bottomBar: Boolean = true) {
     h.view = LocalView.current
@@ -232,7 +232,7 @@ internal fun HeaderActions() {
     Button("More", onClick = {}, variant = ButtonVariant.Ghost, size = ButtonSize.Icon, leadingIcon = PaltaIcons.MoreVertical)
 }
 
-/** The living-room-tv detail screen as the gallery shows it, at rest. */
+/** A detail screen for living-room-tv. */
 @Composable
 internal fun DetailScreen(h: ScreenHandles) {
     h.view = LocalView.current

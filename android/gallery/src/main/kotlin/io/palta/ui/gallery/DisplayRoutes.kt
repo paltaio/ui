@@ -1,7 +1,5 @@
 package io.palta.ui.gallery
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,18 +20,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.palta.ui.components.Badge
+import io.palta.ui.components.Button
+import io.palta.ui.components.ButtonSize
 import io.palta.ui.components.Meter
 import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Spinner
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
 import io.palta.ui.foundation.SquircleShape
-import io.palta.ui.foundation.focusRing
 import io.palta.ui.foundation.specularRim
 import io.palta.ui.foundation.squircleSurface
 import io.palta.ui.theme.PaltaTheme
@@ -127,20 +125,7 @@ internal fun downloadProgressText(percent: Int): String =
 private fun Download() {
     var percent by remember { mutableIntStateOf(42) }
     Meter(percent / 100f, "Downloading", valueText = downloadProgressText(percent))
-    val colors = PaltaTheme.colors
-    val shape = SquircleShape(PaltaTheme.shapes.control)
-    val source = remember { MutableInteractionSource() }
-    BasicText(
-        "Step",
-        modifier = Modifier.focusRing(source, shape)
-            .squircleSurface(shape, { colors.control })
-            .clickable(interactionSource = source, indication = null, role = Role.Button) {
-                percent = if (percent + 17 > 100) 0 else percent + 17
-            }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        style = PaltaTheme.typography.bodyStrong,
-        color = { colors.inkStrong },
-    )
+    Button("Step", { percent = if (percent + 17 > 100) 0 else percent + 17 }, size = ButtonSize.Small)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

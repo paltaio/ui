@@ -503,7 +503,7 @@ class SheetTest {
     }
 
     @Test
-    fun vetoedDragDismissalSpringsBackToRest() {
+    fun dragDismissalTheCallerIgnoresSpringsBackToRest() {
         openPaused()
         pressHandle()
         dragBy(slop + 130f * density, 4f)
@@ -514,7 +514,7 @@ class SheetTest {
         repeat(90) { frame() }
         assertEquals("dismiss requests", 1, h.count("dismiss"))
         assertSettlesBack(listOf(held) + frames.map { it.first })
-        assertEquals("shown dialogs after the veto", 1, shownDialogs())
+        assertEquals("shown dialogs after the ignored dismissal", 1, shownDialogs())
     }
 
     @Test
@@ -642,7 +642,7 @@ class SheetTest {
 
     @Test
     @Config(qualifiers = Landscape)
-    fun shortWindowFlipKeepsFocusAndTheTypedCode() {
+    fun keyboardInAShortWindowKeepsFocusAndTheTypedCode() {
         openSpecimen(SheetSpecimen.Pair, LandscapeBare)
         compose.onNodeWithText(PairTitle, useUnmergedTree = true)
             .assert(!hasAnyAncestor(Scrolls), messagePrefixOnError = { "the header scrolls before the keyboard opens" })

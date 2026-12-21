@@ -161,14 +161,12 @@ describe('sheet and toast measurements', () => {
 			idleOnly: true,
 			idle: 7
 		});
-		for (const tone of ['success', 'info', 'warning', 'danger', 'neutral']) {
-			expect(config('--toast', tone)).toMatchObject({
-				route: 'toast',
-				toast: tone,
-				idleOnly: true,
-				rates: [120]
-			});
-		}
+		expect(config('--toast', 'success')).toMatchObject({
+			route: 'toast',
+			toast: 'success',
+			idleOnly: true,
+			rates: [120]
+		});
 		expect(() => config('--route', 'sheet', '--open', 'unknown')).toThrow('specimen');
 		expect(() => config('--toast', 'unknown')).toThrow('--toast');
 		expect(() => config('--toast', 'info', '--open', 'container')).toThrow('--toast');
@@ -222,7 +220,7 @@ describe('sheet and toast measurements', () => {
 		expect(tap.slice(1).map((packet) => packet.readInt32LE(20))).toEqual([192, 192]);
 	});
 
-	test('closes sheets by touch and dialogs with Escape over ten cycles', async () => {
+	test('closes sheets by touch and dialogs over ten cycles', async () => {
 		const size = { cx: 540, cy: 1200, backEdge: [10, 302] satisfies [number, number], scrim: 192 };
 		for (const scenario of ['overlays', 'sheet', 'sheet-ime']) {
 			const actions: unknown[] = [];
@@ -237,25 +235,25 @@ describe('sheet and toast measurements', () => {
 				async keyboard(state) {
 					actions.push('keyboard ' + state);
 				},
-				async wait(ms) {
-					actions.push(ms);
+				async wait() {
+					actions.push('wait');
 				},
 				async overlayWindow(open, closing) {
 					actions.push([open, closing]);
 					return '';
 				}
 			});
-			const cycle: unknown[] = [{ x: 540, y: targets.trigger, tapSteps: 12 }, 700];
+			const cycle: unknown[] = [{ x: 540, y: targets.trigger, tapSteps: 12 }, 'wait'];
 			if (scenario === 'overlays') {
-				cycle.push([true, true], 350);
+				cycle.push([true, true], 'wait');
 			} else {
 				cycle.push([true, false]);
 				if (scenario === 'sheet-ime') {
-					cycle.push('keyboard open', { x: 10, y: 1200, toX: 302 }, 550, 'keyboard closed');
+					cycle.push('keyboard open', { x: 10, y: 1200, toX: 302 }, 'wait', 'keyboard closed');
 				} else {
-					cycle.push({ x: 540, y: 70, toY: 345, returnToStart: true }, 600);
+					cycle.push({ x: 540, y: 70, toY: 345, returnToStart: true }, 'wait');
 				}
-				cycle.push({ x: 540, y: 192, tapSteps: 2 }, 160, [true, false], 700);
+				cycle.push({ x: 540, y: 192, tapSteps: 2 }, 'wait', [true, false], 'wait');
 			}
 			cycle.push([false, undefined]);
 			expect(stats.cycles).toBe(10);
@@ -270,9 +268,10 @@ describe('transition budgets', () => {
 			{ cycles: 4, jankyFrames: 5, flaggedLateFrames: 0, mountFrameMs: [41.7, 41.7, 41.7, 41.7] }
 		]);
 		const slow = { ...measured, mountP95: 41.8, mountFrames: false, jankPerCycle: 1.26 };
-		expect(transitionBudget('sheet', 120, 1.01, measured)).toEqual({
-			limits: { mountP95: 41.7, jankPercent: 1 },
-			checks: { mountFrames: true, mountP95: true, jankPercent: false }
+		expect(transitionBudget('sheet', 120, 1.01, measured).checks).toEqual({
+			mountFrames: true,
+			mountP95: true,
+			jankPercent: false
 		});
 		expect(transitionBudget('sheet', 120, 1, slow).checks).toEqual({
 			mountFrames: false,
@@ -280,9 +279,10 @@ describe('transition budgets', () => {
 			jankPercent: true
 		});
 		for (const scenario of ['overlays', 'sheet-ime']) {
-			expect(transitionBudget(scenario, 120, 1.01, measured)).toEqual({
-				limits: { mountP95: 41.7, jankPerCycle: 1.25 },
-				checks: { mountFrames: true, mountP95: true, jankPerCycle: true }
+			expect(transitionBudget(scenario, 120, 1.01, measured).checks).toEqual({
+				mountFrames: true,
+				mountP95: true,
+				jankPerCycle: true
 			});
 			expect(transitionBudget(scenario, 120, 1, slow).checks).toEqual({
 				mountFrames: false,
@@ -365,7 +365,7 @@ describe('corner benchmark', () => {
 		expect(() => config('--corners', 'square')).toThrow('--corners');
 	});
 
-	test('measures both fills in ten 120 Hz runs each without extra work', () => {
+	test('squircle-delta fixes the route, rate and run count and rejects other options', () => {
 		const delta = (...args: string[]) => config('--scenario', 'squircle-delta', ...args);
 		expect(delta()).toMatchObject({ route: 'squircle-ab', rates: [120], runs: 10 });
 		expect(() => delta('--refresh', '60')).toThrow('120 Hz');

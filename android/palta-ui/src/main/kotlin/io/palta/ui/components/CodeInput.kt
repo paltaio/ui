@@ -197,7 +197,7 @@ private fun CodeCells(
     }
     Layout(
         modifier = Modifier.fillMaxWidth().height(max(56.dp, lineHeight + 8.dp))
-            .clearAndSetSemantics {}.inputOpacity(enabled).rejectShake(invalid)
+            .clearAndSetSemantics {}.disabledOpacity(enabled).rejectShake(invalid)
             .focusRing(source, contour, danger = invalid),
         content = {
             repeat(length) { index ->

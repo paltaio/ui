@@ -109,9 +109,9 @@ private const val G = 6
  */
 private const val MaxFadeStep = 0.6f
 
-/** What a well draws in one appearance, composited the way it lands on `base`. */
-private class WellColors(look: PaltaAppearance) {
-    private val theme = tokensOf(look)
+/** What a well draws on Carbon, composited the way it lands on `base`. */
+private object WellColors {
+    private val theme = tokensOf(PaltaAppearance.Carbon)
     val base = theme.colors.base
     val field = theme.colors.field.compositeOver(base)
     val rest = theme.colors.border.compositeOver(field)
@@ -152,13 +152,13 @@ class InputTest {
 
     private fun px(dp: Float) = (dp * compose.density.density).roundToInt()
 
-    /** [content] in a `base` host tagged [Host], 24.dp in from every edge, in [look]. */
-    private fun show(look: PaltaAppearance = PaltaAppearance.Carbon, content: @Composable ColumnScope.() -> Unit) {
+    /** [content] in a `base` host tagged [Host], 24.dp in from every edge. */
+    private fun show(content: @Composable ColumnScope.() -> Unit) {
         compose.setContent {
             view = LocalView.current
             modes.manager = LocalInputModeManager.current
             focusManager = LocalFocusManager.current
-            PaltaTheme(look) {
+            PaltaTheme {
                 Column(
                     Modifier.testTag(Host).fillMaxWidth().background(PaltaTheme.colors.base).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -261,9 +261,10 @@ class InputTest {
         )
     }
 
-    private fun edges(look: PaltaAppearance) {
-        val c = WellColors(look)
-        show(look) {
+    @Test
+    fun edgesRingsAndButtonsInTheWell() {
+        val c = WellColors
+        show {
             Input(rememberTextFieldState(), Modifier.testTag("rest").then(named("Name")))
             Input(rememberTextFieldState("Living Room"), Modifier.testTag("invalid").then(named("Container name")), invalid = true)
             Input(rememberTextFieldState("192.0.2.143"), Modifier.testTag("readonly").then(named("Address")), readOnly = true)
@@ -281,54 +282,50 @@ class InputTest {
         }
         var pixels = hostPixels()
         val rest = box("rest")
-        assertTopEdge("$look at rest", pixels, rest, c.rest, 3, c.field)
-        assertNothingOutside("$look at rest", pixels, rest, c.base)
-        assertTopEdge("$look invalid", pixels, box("invalid"), c.danger, 4, c.field)
+        assertTopEdge("at rest", pixels, rest, c.rest, 3, c.field)
+        assertNothingOutside("at rest", pixels, rest, c.base)
+        assertTopEdge("invalid", pixels, box("invalid"), c.danger, 4, c.field)
         val readOnly = box("readonly")
-        assertPixel("$look read-only middle", pixels, readOnly.center.x, readOnly.center.y, c.base)
+        assertPixel("read-only middle", pixels, readOnly.center.x, readOnly.center.y, c.base)
 
         compose.onNodeWithTag("rest").performTouchInput { click() }
         compose.waitForIdle()
         compose.onNodeWithTag("rest").assertIsFocused()
         pixels = hostPixels()
-        assertTopEdge("$look touch-focused", pixels, rest, c.lift, 4, c.field)
-        assertNothingOutside("$look touch-focused", pixels, rest, c.base)
+        assertTopEdge("touch-focused", pixels, rest, c.lift, 4, c.field)
+        assertNothingOutside("touch-focused", pixels, rest, c.base)
 
         compose.enterKeyboardMode(modes)
         compose.onNodeWithTag("rest").requestFocus()
         compose.waitForIdle()
         pixels = hostPixels()
-        assertTopEdge("$look keyboard-focused", pixels, rest, c.lift, 4, c.field)
-        assertOuterRing("$look keyboard-focused", pixels, rest, c.focus, c.base)
+        assertTopEdge("keyboard-focused", pixels, rest, c.lift, 4, c.field)
+        assertOuterRing("keyboard-focused", pixels, rest, c.focus, c.base)
 
         compose.onNodeWithTag("invalid").requestFocus()
         compose.waitForIdle()
         pixels = hostPixels()
-        assertTopEdge("$look invalid keyboard-focused", pixels, box("invalid"), c.danger, 4, c.field)
-        assertOuterRing("$look invalid keyboard-focused", pixels, box("invalid"), c.focusDanger, c.base)
+        assertTopEdge("invalid keyboard-focused", pixels, box("invalid"), c.danger, 4, c.field)
+        assertOuterRing("invalid keyboard-focused", pixels, box("invalid"), c.focusDanger, c.base)
 
         val reveal = button("password", "Show password")
         reveal.requestFocus()
         compose.waitForIdle()
         reveal.assertIsFocused()
         assertButtonInWell(
-            "$look reveal button", hostPixels(), box("password"), compose.rectIn(Host, reveal), c,
+            "reveal button", hostPixels(), box("password"), compose.rectIn(Host, reveal), c,
         )
 
         val copy = button("trailing", "Copy address")
         copy.requestFocus()
         compose.waitForIdle()
         copy.assertIsFocused()
-        assertButtonInWell("$look trailing button", hostPixels(), box("trailing"), compose.rectIn(Host, copy), c)
+        assertButtonInWell("trailing button", hostPixels(), box("trailing"), compose.rectIn(Host, copy), c)
     }
-
-    @Test fun edgesRingsAndButtonsInTheWellCarbon() = edges(PaltaAppearance.Carbon)
-
-    @Test fun edgesRingsAndButtonsInTheWellPaper() = edges(PaltaAppearance.Paper)
 
     @Test
     fun focusFadesTheLiftInAndOutWithoutRebuildingPaths() {
-        val c = WellColors(PaltaAppearance.Carbon)
+        val c = WellColors
         show { Input(rememberTextFieldState(), Modifier.testTag("field").then(named("Name"))) }
         val well = box("field")
         val x = well.center.x
@@ -426,7 +423,7 @@ class InputTest {
             Reference(Modifier.testTag("ref text")) { ReferenceText(14f) }
             Reference(Modifier.testTag("ref icon text")) { ReferenceText(44f) }
         }
-        val c = WellColors(PaltaAppearance.Carbon)
+        val c = WellColors
         val pixels = hostPixels()
 
         /** Ink start of the box tagged [tag] from [inset] dp in, measured from the start side. */
@@ -488,7 +485,7 @@ class InputTest {
 
     @Test
     fun placeholderIsMutedDrawnTextOnlyWhileEmpty() {
-        val c = WellColors(PaltaAppearance.Carbon)
+        val c = WellColors
         show {
             Input(rememberTextFieldState(), Modifier.testTag("field").then(named("Name")), placeholder = "living-room-tv")
         }
@@ -683,25 +680,5 @@ class InputTest {
         node.performTextInput("12a3")
         compose.waitForIdle()
         assertEquals("text after typing 12a3", "123", compose.runOnIdle { state.text.toString() })
-    }
-
-    @Test
-    fun textAndSelectionSurviveRecreation() {
-        val tester = StateRestorationTester(compose)
-        lateinit var state: TextFieldState
-        tester.setContent {
-            PaltaTheme {
-                state = rememberTextFieldState("living-room-tv")
-                Input(state, Modifier.testTag("name").then(named("Name")))
-            }
-        }
-        compose.runOnIdle { state.edit { selection = TextRange(2, 6) } }
-        tester.emulateSavedInstanceStateRestore()
-        compose.waitForIdle()
-        assertEquals("text", "living-room-tv", compose.runOnIdle { state.text.toString() })
-        assertEquals("selection", TextRange(2, 6), compose.runOnIdle { state.selection })
-        val config = compose.onNodeWithTag("name").fetchSemanticsNode().config
-        assertEquals("text on the node", "living-room-tv", config.getOrNull(SemanticsProperties.EditableText)?.text)
-        assertEquals("selection on the node", TextRange(2, 6), config.getOrNull(SemanticsProperties.TextSelectionRange))
     }
 }

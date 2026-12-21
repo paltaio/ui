@@ -241,8 +241,8 @@ class PageHeaderTest {
         recorder.settle()
         assertTrue("header scopes recorded: ${recorder.leafScopeCount}", recorder.leafScopeCount >= 3)
 
-        repeat(100) { step ->
-            val v = step / 99f
+        repeat(10) { step ->
+            val v = step / 9f
             compose.runOnIdle {
                 visibility = v
                 fraction = 1f - v

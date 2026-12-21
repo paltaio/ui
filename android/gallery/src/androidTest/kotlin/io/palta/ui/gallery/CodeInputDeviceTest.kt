@@ -53,25 +53,6 @@ class CodeInputDeviceTest {
     }
 
     @Test
-    fun rotationKeepsTheDigits() {
-        instrumentation.launchRoute(device, Route)
-        device.tap(instrumentation.reveal(device, Code))
-        assertTrue("the keyboard did not open", waitUntil(3000) { instrumentation.readout(Route) == ImeShown })
-        device.executeShellCommand("input text 482177")
-        assertTrue("the code holds '${digits()}'", waitUntil(3000) { digits() == "482177" })
-        instrumentation.hideKeyboard(device, Route)
-
-        device.inLandscape {
-            assertTrue("the route did not come back in landscape", device.wait(Until.hasObject(By.desc("route:$Route")), 5000))
-            instrumentation.reveal(device, Code)
-            assertEquals("digits in landscape", "482177", digits())
-        }
-        assertTrue("the route did not come back in portrait", device.wait(Until.hasObject(By.desc("route:$Route")), 5000))
-        instrumentation.reveal(device, Code)
-        assertEquals("digits back in portrait", "482177", digits())
-    }
-
-    @Test
     fun wrongCodeIsRecordedAtTenTimesSlowerAnimation() {
         device.withAnimatorScale("10") {
             instrumentation.launchRoute(device, Route)

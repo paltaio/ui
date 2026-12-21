@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,11 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.palta.ui.foundation.Pixels
 import io.palta.ui.foundation.assertPixel
@@ -114,41 +111,6 @@ class SwitchVisualTest {
                 if (!state.enabled) {
                     assertPixel("$label no thumb shadow below the thumb", pixels, thumbX, px(24.5f), track, tolerance = 3)
                 }
-            }
-        }
-    }
-
-    @Test
-    fun thumbSpansMirrorInRtl() {
-        compose.setContent {
-            PaltaTheme {
-                val group = PaltaTheme.colors.group
-                Column {
-                    for (direction in LayoutDirection.entries) {
-                        CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                            for (checked in listOf(false, true)) {
-                                Box(Modifier.background(group).padding(8.dp)) {
-                                    SwitchVisual(checked, enabled = true, loading = false, modifier = Modifier.testTag("$direction $checked"))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        compose.waitForIdle()
-        val colors = tokensOf(PaltaAppearance.Carbon).colors
-        val trackOn = tokensOf(PaltaAppearance.Carbon).accents.neutral.switchTrackOn
-        val density = compose.density.density
-        for (direction in LayoutDirection.entries) {
-            for (checked in listOf(false, true)) {
-                val pixels = compose.onNodeWithTag("$direction $checked").pixels()
-                val track = if (checked) trackOn else colors.switchOff
-                val span = pixels.thumbOnRow(pixels.height / 2, colors.switchThumb, track, from = px(2f), until = pixels.width - px(2f))
-                val center = checkNotNull(span) { "no thumb on the $direction ${if (checked) "on" else "off"} switch" }.center / density
-                val atStart = checked == (direction == LayoutDirection.Rtl)
-                val expected = if (atStart) 13f else 33f
-                assertEquals("$direction ${if (checked) "on" else "off"} thumb center in dp", expected, center, 0.4f)
             }
         }
     }

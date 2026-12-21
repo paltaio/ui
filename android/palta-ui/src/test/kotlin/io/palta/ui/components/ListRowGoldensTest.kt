@@ -30,14 +30,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val Paired = GoldenGroup("1", "Paired") { PairedSection() }
-private val Nearby = GoldenGroup("2", "Nearby") { NearbySections() }
-private val Toggles = GoldenGroup("3", "Switch") { SwitchSection() }
-private val Network = GoldenGroup("4", "Network") { NetworkSection() }
-private val Containers = GoldenGroup("5", "Containers") { ContainersSection() }
-private val OnlyRow = GoldenGroup("6", "Only row and footer") { UpdateSourceSection() }
+private val Paired = GoldenGroup("paired", "Paired") { PairedSection() }
+private val Nearby = GoldenGroup("nearby", "Nearby") { NearbySections() }
+private val Toggles = GoldenGroup("switch", "Switch") { SwitchSection() }
+private val Network = GoldenGroup("network", "Network") { NetworkSection() }
+private val Containers = GoldenGroup("containers", "Containers") { ContainersSection() }
+private val OnlyRow = GoldenGroup("only-row", "Only row and footer") { UpdateSourceSection() }
 
-private val Standalone = GoldenGroup("7", "Standalone") {
+private val Standalone = GoldenGroup("standalone", "Standalone") {
     val colors = PaltaTheme.colors
     val shape = remember { SquircleShape(28.dp) }
     Column {
@@ -61,7 +61,7 @@ private val Standalone = GoldenGroup("7", "Standalone") {
     }
 }
 
-private val LongText = GoldenGroup("8", "Long text") {
+private val LongText = GoldenGroup("long", "Long text") {
     Section(header = "Long text") {
         ListRow(
             "palta-living-room-television-display-controller-unit-0001-ab",
@@ -102,10 +102,10 @@ private val Disabled = GoldenGroup("disabled", "Disabled") {
     }
 }
 
-/** Groups 1-6 are the same pages SectionGoldensTest records, so only their violet accent is recorded here. */
+/** Pages SectionGoldensTest records in every appearance; the Paper violet accent is recorded here. */
 private val SharedGroups = listOf(Paired, Nearby, Toggles, Network, Containers, OnlyRow)
 
-/** Layout variants of the groups SectionGoldensTest does not record in them. */
+/** Groups recorded in RTL, at double font scale and at `320.dp`, which SectionGoldensTest does not do for them. */
 private val LayoutGroups = listOf(Toggles, Containers, LongText)
 
 @RunWith(RobolectricTestRunner::class)

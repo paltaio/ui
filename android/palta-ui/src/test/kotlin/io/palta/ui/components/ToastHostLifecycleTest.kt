@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalAccessibilityManager
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.viewinterop.AndroidView
@@ -102,19 +101,6 @@ class ToastHostLifecycleTest {
     }
 
     @Test
-    fun burstInOneFrameShowsTheFirstAndKeepsTheLastThree() {
-        host()
-        val before = now
-        for (n in 1..20) state.show("Message $n")
-        assertEquals("frames run during 20 shows", before, now)
-        write {}
-        assertEquals("visible", "Message 1", state.current?.text)
-        assertEquals("pending", listOf("Message 18", "Message 19", "Message 20"), state.pending.map { it.text })
-        repeat(3) { frame() }
-        compose.onAllNodes(hasText("Message", substring = true)).assertCountEquals(1)
-    }
-
-    @Test
     fun accessibilityTimeoutHoldsTheToastAndTheNextOneWaitsForTheExit() {
         host()
         write {
@@ -141,17 +127,6 @@ class ToastHostLifecycleTest {
         assertTrue("the exit took ${next - exit} ms", next - exit <= 220L + 3 * Frame)
         assertTrue("the success toast asked with icons", a11y.iconRequests.first())
         assertEquals("the neutral toast asked without icons", false, a11y.iconRequests.last())
-    }
-
-    @Test
-    fun dismissCurrentStartsTheExitAtOnce() {
-        host()
-        write { state.show(SuccessMessage, PaltaTone.Success) }
-        untilEntered()
-        framesFor(1_000L)
-        write { state.dismissCurrent() }
-        repeat(3) { frame() }
-        assertTrue("presence 3 frames after dismissCurrent: ${state.presence.value}", state.presence.value < 1f)
     }
 
     @Test

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.palta.ui.components.Phone
 import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaAppearance
@@ -60,8 +61,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
-private fun goldenPath(name: String): String = "src/test/screenshots/$name.png"
 
 private enum class Group(val key: String, val title: String) {
     Radii("radii", "Radii"),
@@ -318,7 +317,7 @@ private fun FocusGroup(targets: FocusTargets) {
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "w392dp-h872dp-440dpi")
+@Config(sdk = [37], qualifiers = Phone)
 class FoundationGoldensTest {
     @get:Rule val compose = createComposeRule()
 

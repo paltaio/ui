@@ -128,7 +128,7 @@ internal class OverlayState(
             back.snapTo(0f)
             return
         }
-        // A close can arrive in the same frame that the veto spring starts.
+        // The caller can hide the overlay in the same frame that the spring back to open starts.
         if (!opening) back.stop()
         val target = if (opening) 1f else 0f
         val velocity = takeVelocity()
@@ -150,7 +150,7 @@ internal class OverlayState(
                 if (!opening) OverlayDrawStats.scrimAlpha = 0f
             }
             if (opening && back.value != 0f) launch { back.animateTo(0f, motion.sheet.toSpringSpec()) }
-            // A veto can replace the presence spring while the scrim is still entering.
+            // If the caller ignores a dismiss request, requestDismiss replaces this spring while the scrim is still entering.
             launch { presence.animateTo(target, spec, initialVelocity = velocity) }
         }
         if (!opening) back.snapTo(0f)

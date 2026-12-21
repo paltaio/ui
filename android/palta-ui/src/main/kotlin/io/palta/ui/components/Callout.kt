@@ -15,11 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.specularRim
@@ -36,10 +32,6 @@ private fun defaultGlyph(tone: PaltaTone) = when (tone) {
     PaltaTone.Danger -> PaltaIcons.WarningCircle
 }
 
-private class TitleAlignment {
-    var center = 0
-}
-
 @Composable
 fun Callout(
     title: String,
@@ -51,9 +43,8 @@ fun Callout(
 ) {
     val colors = PaltaTheme.colors
     val type = PaltaTheme.typography
-    val textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left
     val shape = SquircleShape(PaltaTheme.shapes.plane)
-    val firstLine = remember { TitleAlignment() }
+    val firstLine = remember { FirstLine() }
     Row(
         modifier.fillMaxWidth()
             .squircleSurface(shape, color = { colors.group }, shadow = { groupShadow })
@@ -71,7 +62,7 @@ fun Callout(
             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 BasicText(
                     title,
-                    style = type.bodyStrong.copy(textDirection = TextDirection.Content, textAlign = textAlign),
+                    style = type.bodyStrong.contentAligned(),
                     color = { colors.inkStrong },
                     onTextLayout = {
                         firstLine.center = ((it.getLineTop(0) + it.getLineBottom(0)) / 2).roundToInt()
@@ -80,7 +71,7 @@ fun Callout(
                 if (body != null) {
                     BasicText(
                         body,
-                        style = type.subhead.copy(textDirection = TextDirection.Content, textAlign = textAlign),
+                        style = type.subhead.contentAligned(),
                         color = { colors.inkMuted },
                     )
                 }

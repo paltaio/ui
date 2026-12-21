@@ -1,6 +1,5 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { icons as fluent } from '@iconify-json/fluent';
 import { icons as ph } from '@iconify-json/ph';
 import { getIconData, iconToSVG } from '@iconify/utils';
 
@@ -10,10 +9,7 @@ export const output = join(
 	'../../android/palta-ui/src/main/kotlin/io/palta/ui/icons/PaltaIcons.kt'
 );
 
-const sets = new Map([
-	['fluent', fluent],
-	['ph', ph]
-]);
+const sets = new Map([['ph', ph]]);
 const commands: Record<string, [string, number]> = {
 	M: ['moveTo', 2],
 	L: ['lineTo', 2],

@@ -1105,7 +1105,7 @@ async function measure(
 
 async function main() {
 	const config = options();
-	const { serial, scenario, route, jank, runs, out } = config;
+	const { scenario, route, jank, runs, out } = config;
 	await mkdir(out, { recursive: true });
 	const controller = new AbortController();
 	const cancel = () => controller.abort();
@@ -1169,7 +1169,6 @@ async function main() {
 		}
 		const failed = budgets.filter((budget) => !budget.passed);
 		await save(join(out, 'perf-summary.json'), {
-			serial,
 			scenario,
 			route,
 			appearance: config.appearance,

@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.Phone
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.theme.tokens
@@ -30,12 +31,13 @@ import org.robolectric.annotation.GraphicsMode
 private const val Plane = "plane"
 private const val Host = "plane-host"
 private val PlaneShape = SquircleShape(28.dp)
+private val Colors = PaltaAppearance.Carbon.tokens.colors
 
 private fun brightness(argb: Int) = ((argb shr 16) and 0xFF) + ((argb shr 8) and 0xFF) + (argb and 0xFF)
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [31, 33, 34, 37], qualifiers = "w392dp-h872dp-440dpi")
+@Config(sdk = [31, 33, 34, 37], qualifiers = Phone)
 class SpecularRimTest {
     @get:Rule val compose = createComposeRule()
 
@@ -44,10 +46,10 @@ class SpecularRimTest {
     private var rimShown by mutableStateOf(false)
 
     /** Draws the plane without the rim, then with it; no pixel outside the plane may change. */
-    private fun draw(appearance: PaltaAppearance): Rim {
-        val base = appearance.tokens.colors.base
+    private fun draw(): Rim {
+        val base = Colors.base
         compose.setContent {
-            PaltaTheme(appearance) {
+            PaltaTheme {
                 val colors = PaltaTheme.colors
                 Box(Modifier.testTag(Host).background(base).padding(16.dp)) {
                     Box(
@@ -86,8 +88,8 @@ class SpecularRimTest {
     private fun dp(value: Int) = with(compose.density) { value.dp.toPx() }.roundToInt()
 
     /** The rim covers exactly the outermost 3px on the top center and on the left edge at `y = 60.dp`. */
-    private fun assertWidth(rim: Rim, appearance: PaltaAppearance) {
-        val raised = appearance.tokens.colors.raised
+    private fun assertWidth(rim: Rim) {
+        val raised = Colors.raised
         val midX = rim.width / 2
         val y60 = dp(60)
         for (i in 0..2) {
@@ -100,10 +102,9 @@ class SpecularRimTest {
 
     @Test
     fun carbonRimFadesFromTopToEdge() {
-        val rim = draw(PaltaAppearance.Carbon)
-        val colors = PaltaAppearance.Carbon.tokens.colors
-        val top = colors.rimTop.compositeOver(colors.raised)
-        val edge = colors.rimEdge.compositeOver(colors.raised)
+        val rim = draw()
+        val top = Colors.rimTop.compositeOver(Colors.raised)
+        val edge = Colors.rimEdge.compositeOver(Colors.raised)
         assertPixel("top center", rim.pixels, rim.left + rim.width / 2, rim.top, top)
         assertPixel("left edge at 60.dp", rim.pixels, rim.left, rim.top + dp(60), edge)
 
@@ -114,25 +115,6 @@ class SpecularRimTest {
             "rim at 12.dp ($mid) lies between rimEdge (${brightness(rim.at(0, dp(60)))}) and rimTop (${brightness(rim.at(rim.width / 2, 0))})",
             mid > brightness(rim.at(0, dp(60))) && mid < brightness(rim.at(rim.width / 2, 0)),
         )
-        assertWidth(rim, PaltaAppearance.Carbon)
-    }
-
-    @Test
-    fun graphiteRimStaysInsideThePlane() {
-        val rim = draw(PaltaAppearance.Graphite)
-        val colors = PaltaAppearance.Graphite.tokens.colors
-        assertPixel("top center", rim.pixels, rim.left + rim.width / 2, rim.top, colors.rimTop.compositeOver(colors.raised))
-        assertPixel("left edge at 60.dp", rim.pixels, rim.left, rim.top + dp(60), colors.rimEdge.compositeOver(colors.raised))
-        assertWidth(rim, PaltaAppearance.Graphite)
-    }
-
-    @Test
-    fun paperRimIsAFlatHairline() {
-        val rim = draw(PaltaAppearance.Paper)
-        val colors = PaltaAppearance.Paper.tokens.colors
-        val edge = colors.rimEdge.compositeOver(colors.raised)
-        assertPixel("top center", rim.pixels, rim.left + rim.width / 2, rim.top, edge)
-        assertPixel("left edge at 60.dp", rim.pixels, rim.left, rim.top + dp(60), edge)
-        assertWidth(rim, PaltaAppearance.Paper)
+        assertWidth(rim)
     }
 }

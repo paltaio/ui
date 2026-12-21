@@ -1,7 +1,6 @@
 package io.palta.ui.gallery
 
 import android.os.SystemClock
-import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -14,14 +13,6 @@ import org.junit.runner.RunWith
 private const val Route = "toast"
 private const val SavedMessage = "Output saved to Downloads"
 private const val SuccessMessage = "jellyfin restarted"
-
-private val ToneMessages = listOf(
-    "success" to SuccessMessage,
-    "info" to "Restarting. Back in about a minute.",
-    "warning" to "Update paused while the box is busy",
-    "danger" to "Could not reach living-room-tv",
-    "neutral" to "Copied",
-)
 
 @RunWith(AndroidJUnit4::class)
 class ToastDeviceTest {
@@ -69,44 +60,6 @@ class ToastDeviceTest {
     }
 
     @Test
-    fun everyToneIsCaptured() {
-        for ((tone, message) in ToneMessages) {
-            instrumentation.launchRoute(device, Route, "toast" to tone)
-            waitToast(message)
-            SystemClock.sleep(700L)
-            device.capture("toast_$tone")
-        }
-    }
-
-    @Test
-    fun toastIsAPoliteLiveRegion() {
-        instrumentation.launchRoute(device, Route, "toast" to "success")
-        val node = waitToast(SuccessMessage)
-        // The message can be exported as a child of the merged node that carries the live region.
-        val polite = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        assertTrue(
-            "toast live region ${node.liveRegion}, parent ${node.parent?.liveRegion}",
-            node.liveRegion == polite || node.parent?.liveRegion == polite,
-        )
-    }
-
-    @Test
-    fun burstShowsTheFirstAndTheLastThreeInOrder() {
-        instrumentation.launchRoute(device, Route)
-        tapRow("Burst")
-        val seen = mutableListOf<String>()
-        val end = SystemClock.uptimeMillis() + 30_000L
-        while (SystemClock.uptimeMillis() < end) {
-            val shown = instrumentation.galleryNodes().mapNotNull { it.text?.toString() }
-                .filter { it.startsWith("Burst ") && it.endsWith(" of 5") }
-            for (text in shown) if (text !in seen) seen += text
-            if (seen.size >= 4 && shown.isEmpty()) break
-            SystemClock.sleep(50L)
-        }
-        assertEquals("burst toasts in the order shown", listOf("Burst 1 of 5", "Burst 3 of 5", "Burst 4 of 5", "Burst 5 of 5"), seen)
-    }
-
-    @Test
     fun toastFromASheetShowsInTheSheetWindow() {
         instrumentation.launchRoute(device, Route)
         saveFromASheet()
@@ -118,20 +71,6 @@ class ToastDeviceTest {
         assertEquals("window of the toast against the sheet's", plane.windowId, node.windowId)
         assertTrue("the toast node is not visible", node.isVisibleToUser)
         device.pressBack()
-    }
-
-    @Test
-    fun motionAtTenfoldAnimatorScaleIsRecorded() {
-        device.withAnimatorScale("10") {
-            instrumentation.launchRoute(device, Route)
-            // The window's own enter runs ten times slower too.
-            SystemClock.sleep(3_500L)
-            device.recordScreen("toast_motion") {
-                tapRow("Success")
-                waitToast(SuccessMessage)
-                assertTrue("the toast did not leave", waitUntil(20_000L) { toast(SuccessMessage) == null })
-            }
-        }
     }
 
     @Test

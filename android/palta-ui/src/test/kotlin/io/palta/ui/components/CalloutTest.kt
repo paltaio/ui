@@ -305,7 +305,7 @@ class CalloutTest {
                     worst = maxOf(worst, channelDistance(pixels[origin + x, origin + y], Color(reference[x, y])))
                 }
             }
-            assertTrue("$key glyph differs from its reference by $worst channels", worst <= 3)
+            assertTrue("$key glyph differs from its reference by $worst channel steps", worst <= 3)
         }
     }
 }

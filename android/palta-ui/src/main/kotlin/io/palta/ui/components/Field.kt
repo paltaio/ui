@@ -48,7 +48,7 @@ private val Balanced = LineBreak(
     wordBreak = LineBreak.WordBreak.Default,
 )
 
-private class FirstLine {
+internal class FirstLine {
     var center = 0
 }
 

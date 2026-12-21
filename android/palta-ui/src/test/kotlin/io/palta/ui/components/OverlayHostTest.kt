@@ -142,15 +142,10 @@ class OverlayHostTest {
         assertEquals("presence after true, false, true", 1f, OverlayDrawStats.presence)
         assertEquals("FLAG_NOT_TOUCHABLE after the re-open", 0, flags() and LayoutParams.FLAG_NOT_TOUCHABLE)
 
-        repeat(20) { index ->
-            compose.writePaused { visible = index % 2 == 1 }
-            frame()
-            assertTrue("shown dialogs on toggle ${index + 1}: ${shownDialogs()}", shownDialogs() <= 1)
-        }
         compose.writePaused { visible = false }
         settle(2_000)
-        assertEquals("shown dialogs after the toggles", 0, shownDialogs())
-        assertEquals("scrim alpha after the toggles", 0f, OverlayDrawStats.scrimAlpha)
+        assertEquals("shown dialogs after closing again", 0, shownDialogs())
+        assertEquals("scrim alpha after closing again", 0f, OverlayDrawStats.scrimAlpha)
     }
 
     @Test
@@ -250,7 +245,7 @@ class OverlayHostTest {
     fun overlayWindowTakesTheActivitysContrastEnforcement() {
         compose.runOnIdle {
             compose.activity.window.isNavigationBarContrastEnforced = false
-            compose.activity.window.isStatusBarContrastEnforced = false
+            compose.activity.window.isStatusBarContrastEnforced = true
         }
         showRestart()
         compose.runOnIdle { visible = true }

@@ -32,7 +32,7 @@ import io.palta.ui.theme.PaltaTheme
 
 private fun Float.clampedFraction() = if (isNaN()) 0f else coerceIn(0f, 1f)
 
-/** A top bar with a single-line heading. Both providers take values from 0 to 1. */
+/** A top bar with a single-line heading. [titleVisibility] and [scrollFraction] return values from 0 to 1. */
 @Composable
 fun PageHeader(
     title: String,

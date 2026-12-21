@@ -221,64 +221,62 @@ private fun BoxesRoute(
     } else {
         null
     }
-    Box(Modifier.fillMaxSize()) {
-        Screen(
-            title = "Boxes",
-            modifier = Modifier.route("boxes", ""),
-            largeTitle = largeTitle,
-            subtitle = if (largeTitle) "$online online, $updateCount ready" else null,
-            listState = list,
-            actions = {
-                Button(
-                    "Settings", onClick = onSettings, variant = ButtonVariant.Ghost,
-                    size = ButtonSize.Icon, leadingIcon = PaltaIcons.Settings,
+    Screen(
+        title = "Boxes",
+        modifier = Modifier.route("boxes", ""),
+        largeTitle = largeTitle,
+        subtitle = if (largeTitle) "$online online, $updateCount ready" else null,
+        listState = list,
+        actions = {
+            Button(
+                "Settings", onClick = onSettings, variant = ButtonVariant.Ghost,
+                size = ButtonSize.Icon, leadingIcon = PaltaIcons.Settings,
+            )
+        },
+        bottomBar = bar,
+    ) {
+        if (boxes.isNotEmpty()) item(key = "paired") {
+            Section(header = "Paired with this phone") {
+                for (box in boxes) {
+                    ListRow(
+                        box.name, subtitle = box.subtitle, leadingIcon = box.icon, leadingStatus = box.status,
+                        onClick = { onOpen(box) },
+                        trailing = if (box.update) ({ Badge("Update", tone = PaltaTone.Info) }) else null,
+                    )
+                }
+            }
+        }
+        item(key = "nearby") {
+            Section(
+                header = "Nearby",
+                headerAside = if (scanning) "Looking" else null,
+                actions = {
+                    if (scanning) Spinner(null) else Button(
+                        "Scan again", onClick = { scanning = true }, variant = ButtonVariant.Ghost,
+                        size = ButtonSize.Small, leadingIcon = PaltaIcons.Refresh,
+                    )
+                },
+            ) {
+                if (!paired) ListRow(
+                    PairTarget, subtitle = "Ready to pair", leadingIcon = PaltaIcons.Bluetooth,
+                    actions = { Button("Pair", onClick = onPair, size = ButtonSize.Small) },
                 )
-            },
-            bottomBar = bar,
-        ) {
-            if (boxes.isNotEmpty()) item(key = "paired") {
-                Section(header = "Paired with this phone") {
-                    for (box in boxes) {
-                        ListRow(
-                            box.name, subtitle = box.subtitle, leadingIcon = box.icon, leadingStatus = box.status,
-                            onClick = { onOpen(box) },
-                            trailing = if (box.update) ({ Badge("Update", tone = PaltaTone.Info) }) else null,
-                        )
-                    }
-                }
+                ListRow(
+                    "palta-91c0", subtitle = "Paired with another phone", leadingIcon = PaltaIcons.Bluetooth,
+                    onClick = {}, enabled = false,
+                )
             }
-            item(key = "nearby") {
-                Section(
-                    header = "Nearby",
-                    headerAside = if (scanning) "Looking" else null,
-                    actions = {
-                        if (scanning) Spinner(null) else Button(
-                            "Scan again", onClick = { scanning = true }, variant = ButtonVariant.Ghost,
-                            size = ButtonSize.Small, leadingIcon = PaltaIcons.Refresh,
-                        )
-                    },
-                ) {
-                    if (!paired) ListRow(
-                        PairTarget, subtitle = "Ready to pair", leadingIcon = PaltaIcons.Bluetooth,
-                        actions = { Button("Pair", onClick = onPair, size = ButtonSize.Small) },
-                    )
-                    ListRow(
-                        "palta-91c0", subtitle = "Paired with another phone", leadingIcon = PaltaIcons.Bluetooth,
-                        onClick = {}, enabled = false,
-                    )
-                }
-            }
-            item(key = "phone") {
-                Section(header = "This phone") {
-                    ListRow(
-                        "My code", subtitle = "Key 7f3a 91c2 0d4e", leadingIcon = PaltaIcons.QrCode,
-                        onClick = { toast.show("Phone key 7f3a 91c2 0d4e 58b1", PaltaTone.Info) },
-                    )
-                    ListRow(
-                        "Scan a phone's code", subtitle = "Let another phone manage your boxes",
-                        leadingIcon = PaltaIcons.Phone, onClick = { toast.show("Open My code on the other phone", PaltaTone.Info) },
-                    )
-                }
+        }
+        item(key = "phone") {
+            Section(header = "This phone") {
+                ListRow(
+                    "My code", subtitle = "Key 7f3a 91c2 0d4e", leadingIcon = PaltaIcons.QrCode,
+                    onClick = { toast.show("Phone key 7f3a 91c2 0d4e 58b1", PaltaTone.Info) },
+                )
+                ListRow(
+                    "Scan a phone's code", subtitle = "Let another phone manage your boxes",
+                    leadingIcon = PaltaIcons.Phone, onClick = { toast.show("Open My code on the other phone", PaltaTone.Info) },
+                )
             }
         }
     }

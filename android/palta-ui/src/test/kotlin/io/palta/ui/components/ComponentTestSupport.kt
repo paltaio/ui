@@ -103,7 +103,7 @@ internal val SwitchStates = listOf(
     SwitchState("disabled on", checked = true, enabled = false, loading = false),
 )
 
-/** Fails unless [actual] has [expected]'s size and every pixel within [tolerance] channels of it. */
+/** Fails unless [actual] has [expected]'s size and every pixel within [tolerance] channel steps of it. */
 internal fun assertSamePixels(label: String, actual: Pixels, expected: Pixels, tolerance: Int = 1) {
     assertEquals("$label width", expected.width, actual.width)
     assertEquals("$label height", expected.height, actual.height)
@@ -112,13 +112,13 @@ internal fun assertSamePixels(label: String, actual: Pixels, expected: Pixels, t
     }
 }
 
-/** The core of the text or mark in [area], its pixel farthest from [fill], must be within [tolerance] channels of [ink]. */
+/** The core of the text or mark in [area], its pixel farthest from [fill], must be within [tolerance] channel steps of [ink]. */
 internal fun assertInk(label: String, pixels: Pixels, area: IntRect, fill: Color, ink: Color, tolerance: Int = 3) {
     val found = pixels.farthestFrom(fill, area)
     assertTrue("$label: expected ${hex(ink.toArgb())}, got ${hex(found)}", channelDistance(found, ink) <= tolerance)
 }
 
-/** The pixel at ([x], [y]) must differ from [than] by more than 2 channels and be darker than it. */
+/** The pixel at ([x], [y]) must differ from [than] by more than 2 channel steps and be darker than it. */
 internal fun assertDarker(label: String, pixels: Pixels, x: Int, y: Int, than: Color) {
     val darkness = 765 - (than.red + than.green + than.blue) * 255f
     assertTrue(
@@ -224,7 +224,7 @@ internal fun hasHint(label: String) = SemanticsMatcher.expectValue(SemanticsProp
 
 /**
  * Fails unless [count] pixels of column [x], from row [from] and moving by [step] rows, are within
- * [tolerance] channels of [expected].
+ * [tolerance] channel steps of [expected].
  */
 internal fun assertColumn(
     label: String,
@@ -241,7 +241,7 @@ internal fun assertColumn(
 
 /**
  * The first column, walking from [from] toward [until] (exclusive, in either direction), with a
- * pixel in [rows] more than [threshold] channels from [fill]; null when there is none.
+ * pixel in [rows] more than [threshold] channel steps from [fill]; null when there is none.
  */
 internal fun Pixels.inkColumn(rows: IntRange, from: Int, until: Int, fill: Color, threshold: Int = 40): Int? {
     val step = if (until >= from) 1 else -1

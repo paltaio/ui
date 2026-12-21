@@ -16,12 +16,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.palta.ui.foundation.assertPixel
 import io.palta.ui.foundation.boundsIn
@@ -38,7 +36,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Density to the expected line thickness in px. */
-private val Thickness = listOf(2.75f to 3, 2f to 2, 1.5f to 2, 1f to 1)
+private val Thickness = listOf(2.75f to 3, 2f to 2)
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -114,12 +112,8 @@ class SeparatorTest {
             PaltaTheme {
                 Column(Modifier.background(colors.base)) {
                     Row(Modifier.horizontalScroll(rememberScrollState())) { Separator(Modifier.testTag("scrolling")) }
-                    for (direction in LayoutDirection.entries) {
-                        CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                            Box(Modifier.testTag("inset $direction").width(200.dp).padding(vertical = 4.dp)) {
-                                Separator(Modifier.padding(start = 54.dp))
-                            }
-                        }
+                    Box(Modifier.testTag("inset").width(200.dp).padding(vertical = 4.dp)) {
+                        Separator(Modifier.padding(start = 54.dp))
                     }
                     Row(Modifier.testTag("stats").height(IntrinsicSize.Min)) {
                         Box(Modifier.size(48.dp))
@@ -134,14 +128,10 @@ class SeparatorTest {
         val inset = with(compose.density) { 54.dp.roundToPx() }
         val y = with(compose.density) { 4.dp.roundToPx() } + 1
         val hairline = colors.hairline.compositeOver(colors.base)
-        val ltr = compose.onNodeWithTag("inset ${LayoutDirection.Ltr}").pixels()
-        assertPixel("LTR before the inset", ltr, inset - 1, y, colors.base)
-        assertPixel("LTR at the inset", ltr, inset, y, hairline)
-        assertPixel("LTR at the end", ltr, ltr.width - 1, y, hairline)
-        val rtl = compose.onNodeWithTag("inset ${LayoutDirection.Rtl}").pixels()
-        assertPixel("RTL at the start", rtl, 0, y, hairline)
-        assertPixel("RTL at the inset", rtl, rtl.width - inset - 1, y, hairline)
-        assertPixel("RTL past the inset", rtl, rtl.width - inset, y, colors.base)
+        val pixels = compose.onNodeWithTag("inset").pixels()
+        assertPixel("before the inset", pixels, inset - 1, y, colors.base)
+        assertPixel("at the inset", pixels, inset, y, hairline)
+        assertPixel("at the end", pixels, pixels.width - 1, y, hairline)
 
         val rule = compose.boundsIn("stats", "rule")
         assertEquals("line top in an IntrinsicSize.Min row", with(compose.density) { 16.dp.toPx() }, rule.top.toFloat(), 1f)

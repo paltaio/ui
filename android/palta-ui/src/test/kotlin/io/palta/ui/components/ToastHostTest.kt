@@ -437,7 +437,7 @@ class ToastHostTest {
         val removed = now
         val texts = mutableListOf<String?>()
         var exit: Long? = null
-        // B leaves on the removal frame; A sees itself as the driver and starts its effect on the next.
+        // The removed host leaves on the removal frame; the older one starts driving the toast on the next.
         var first = true
         var driving: Long? = null
         while (now < removed + 3_000L + 600L) {

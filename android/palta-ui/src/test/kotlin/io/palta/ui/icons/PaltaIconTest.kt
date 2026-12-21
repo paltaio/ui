@@ -7,7 +7,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalDensity
@@ -19,7 +18,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -28,9 +26,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.assertSamePixels
+import io.palta.ui.foundation.Pixels
+import io.palta.ui.foundation.pixels
 import io.palta.ui.theme.PaltaTheme
 import kotlin.math.abs
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,34 +44,32 @@ private const val BoxTag = "icon-box"
 private val Tint = Color(0xFFFF0000)
 private val Backdrop = Color(0xFFFFFFFF)
 
-/** Captured pixels of a red glyph on a white backdrop. */
-private class Pixels(val width: Int, val height: Int, val argb: IntArray) {
-    /** Share of the pixel covered by the tint, from 0 (backdrop) to 1 (tint). */
-    fun coverage(x: Int, y: Int): Float = 1f - ((argb[y * width + x] shr 8) and 0xFF) / 255f
+/** Share of the pixel covered by the red tint, from 0 (white backdrop) to 1 (tint). */
+private fun Pixels.coverage(x: Int, y: Int): Float = 1f - ((this[x, y] shr 8) and 0xFF) / 255f
 
-    fun sum(xs: IntRange, ys: IntRange): Float {
-        var total = 0f
-        for (y in ys) for (x in xs) total += coverage(x, y)
-        return total
-    }
+private fun Pixels.sum(xs: IntRange, ys: IntRange): Float {
+    var total = 0f
+    for (y in ys) for (x in xs) total += coverage(x, y)
+    return total
+}
 
-    fun boundingBox(threshold: Float = 0.5f): IntArray {
-        var left = width
-        var top = height
-        var right = -1
-        var bottom = -1
-        for (y in 0 until height) {
-            for (x in 0 until width) {
-                if (coverage(x, y) > threshold) {
-                    if (x < left) left = x
-                    if (x > right) right = x
-                    if (y < top) top = y
-                    if (y > bottom) bottom = y
-                }
+/** Left, top, right and bottom of the pixels more than half covered, all inclusive. */
+private fun Pixels.boundingBox(): IntArray {
+    var left = width
+    var top = height
+    var right = -1
+    var bottom = -1
+    for (y in 0 until height) {
+        for (x in 0 until width) {
+            if (coverage(x, y) > 0.5f) {
+                if (x < left) left = x
+                if (x > right) right = x
+                if (y < top) top = y
+                if (y > bottom) bottom = y
             }
         }
-        return intArrayOf(left, top, right, bottom)
     }
+    return intArrayOf(left, top, right, bottom)
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -137,12 +135,7 @@ class PaltaIconTest {
             }
         }
         compose.waitForIdle()
-        return directions.indices.map { index ->
-            val bitmap = compose.onNodeWithTag("$BoxTag-$index").captureToImage().asAndroidBitmap()
-            val argb = IntArray(bitmap.width * bitmap.height)
-            bitmap.getPixels(argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            Pixels(bitmap.width, bitmap.height, argb)
-        }
+        return directions.indices.map { index -> compose.onNodeWithTag("$BoxTag-$index").pixels() }
     }
 
     @Test
@@ -161,8 +154,7 @@ class PaltaIconTest {
     fun playIsIdenticalInBothDirections() {
         val (ltr, rtl) = capture(PaltaIcons.Play, listOf(LayoutDirection.Ltr, LayoutDirection.Rtl))
         assertTrue("Play drew nothing", ltr.sum(0 until ltr.width, 0 until ltr.height) > 1f)
-        assertEquals(ltr.width, rtl.width)
-        assertTrue("Play differs between LTR and RTL", ltr.argb.contentEquals(rtl.argb))
+        assertSamePixels("Play in RTL against LTR", rtl, ltr, tolerance = 0)
     }
 
     @Test

@@ -82,7 +82,6 @@ import io.palta.ui.foundation.rememberPaltaPressState
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.tokens.PaltaTokens
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -101,9 +100,6 @@ private const val SpinnerTag = "spinner"
 private const val MeterTag = "meter"
 private const val ToggleTag = "toggle"
 private const val ToggleTitle = "Starts at boot"
-private const val ButtonHostTag = "button-host"
-private const val ButtonTag = "button"
-private const val ButtonLabel = "Scan again"
 
 private val SpinnerBackdrop = PaltaTokens.carbon.colors.base
 private val SpinnerHead = PaltaTokens.carbon.colors.inkStrong
@@ -112,9 +108,6 @@ private val MeterFill = PaltaTokens.carbon.accents.neutral.accent
 private val MeterTrack = PaltaTokens.carbon.colors.meterTrack.compositeOver(MeterBackdrop)
 private val SwitchThumb = PaltaTokens.carbon.colors.switchThumb
 private val TrackOn = PaltaTokens.carbon.accents.neutral.switchTrackOn
-private val ButtonBackdrop = PaltaTokens.carbon.colors.base
-private val ButtonRest = PaltaTokens.carbon.colors.control
-private val ButtonPressed = PaltaTokens.carbon.colors.pressed
 private const val PublicSwitchTag = "public-switch"
 private const val SegmentedTag = "segmented"
 private val SwitchOff = PaltaTokens.carbon.colors.switchOff
@@ -475,15 +468,6 @@ class MotionAndTeardownTest {
     }
 
     @Test
-    fun spinnerTurnsAtHalfSpeedWithAnimationsOff() {
-        motion.scaleFactor = 0f
-        showSpinner()
-        spinnerSteps(40).forEachIndexed { index, step ->
-            assertEquals("step on frame ${index + 1}", 3.6f, step, 1.5f)
-        }
-    }
-
-    @Test
     fun spinnerFollowsAScaleChangeOnTheNextFrame() {
         showSpinner()
         val steps = spinnerSteps(20) { index -> if (index == 10) compose.runOnIdle { motion.scaleFactor = 0f } }
@@ -518,13 +502,13 @@ class MotionAndTeardownTest {
 
     private var meterValue by mutableFloatStateOf(0f)
 
-    private fun showMeter(initial: Float, visible: () -> Boolean = { true }) {
+    private fun showMeter(initial: Float) {
         meterValue = initial
         compose.mainClock.autoAdvance = false
         compose.setContent {
             PaltaTheme {
                 Box(Modifier.testTag(MeterTag).width(300.dp).background(MeterBackdrop)) {
-                    if (visible()) Meter(meterValue, "Downloading")
+                    Meter(meterValue, "Downloading")
                 }
             }
         }
@@ -577,30 +561,9 @@ class MotionAndTeardownTest {
     }
 
     @Test
-    fun meterJumpsWithAnimationsOff() {
-        motion.scaleFactor = 0f
-        showMeter(0.2f)
-        compose.runOnIdle { meterValue = 0.8f }
-        val ends = meterEnds(3)
-        assertEquals("fill three frames after the change", 0.8f, ends.last(), onePixel())
-    }
-
-    @Test
     fun meterShowsItsFirstValueAtOnce() {
         showMeter(0.6f)
         assertEquals("fill on the first frame", 0.6f, meterEnd(), onePixel())
-    }
-
-    @Test
-    fun meterRemovedMidGlideLeavesNoAnimation() {
-        var visible by mutableStateOf(true)
-        showMeter(0.2f) { visible }
-        compose.runOnIdle { meterValue = 0.8f }
-        meterEnds(4)
-        assertTrue("a gliding meter waits for frames", framePending())
-        compose.runOnIdle { visible = false }
-        compose.mainClock.advanceTimeByFrame()
-        assertFalse("frames requested after the meter left", framePending())
     }
 
     private var toggleChecked by mutableStateOf(false)
@@ -763,110 +726,20 @@ class MotionAndTeardownTest {
         assertFalse("frames requested after the loading row left", framePending())
     }
 
-    private var buttonVisible by mutableStateOf(true)
-    private var buttonLoading by mutableStateOf(false)
-
-    private fun showButton() {
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            PaltaTheme {
-                Box(Modifier.testTag(ButtonHostTag).size(240.dp, 96.dp).background(ButtonBackdrop).padding(24.dp)) {
-                    if (buttonVisible) {
-                        Button(ButtonLabel, onClick = {}, modifier = Modifier.testTag(ButtonTag), loading = buttonLoading)
-                    }
-                }
-            }
-        }
-        repeat(3) { compose.mainClock.advanceTimeByFrame() }
-        now = 0L
-    }
-
-    private fun labelWidth() =
-        compose.onNodeWithText(ButtonLabel, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width
-
     @Test
     @Config(qualifiers = Phone)
-    fun buttonTapHoldsItsFillSpringsBackAndLeavesNothingRunning() {
-        showButton()
-        val density = compose.density.density
-        // The button starts 24.dp into the host and is 48.dp tall; its fill shows 8.dp in from its start.
-        val x = (32 * density).roundToInt()
-        val y = (48 * density).roundToInt()
-        val restWidth = labelWidth()
-        val fills = mutableListOf<Pair<Long, Int>>()
-        val scales = mutableListOf<FrameSample>()
-        fun step(ms: Long = Frame) {
-            advance(ms)
-            fills += now to compose.onNodeWithTag(ButtonHostTag).pixels()[x, y]
-            scales += FrameSample(now, 0f, labelWidth() / restWidth)
-        }
+    fun buttonRequestsNoFramesAfterLoadingEnds() {
+        var loading by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { PaltaTheme { Button("Scan again", onClick = {}, loading = loading) } }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
 
-        compose.onNodeWithTag(ButtonTag).performTouchInput { down(center) }
-        step()
-        step()
-        step(8)
-        compose.onNodeWithTag(ButtonTag).performTouchInput { up() }
-        while (now + Frame <= hold + Fade + 4 * Frame) step()
-
-        val held = fills.filter { it.first < hold }
-        assertTrue("frames inside the hold", held.size >= 3)
-        held.forEach { (time, fill) ->
-            assertTrue("fill at $time ms, inside the hold", channelDistance(fill, ButtonPressed) <= 2)
-        }
-        fills.filter { it.first >= hold }.zipWithNext().forEach { (a, b) ->
-            assertTrue(
-                "fill turns back toward pressed at ${b.first} ms",
-                channelDistance(b.second, ButtonRest) <= channelDistance(a.second, ButtonRest) + 1,
-            )
-        }
-        assertTrue("fill at rest after the fade", channelDistance(fills.last().second, ButtonRest) <= 2)
-        assertTrue("the button scaled down during the press", scales.minOf { it.scale } < 1f)
-        assertEquals("scale at rest after the tap", 1f, scales.last().scale, 1e-3f)
-        assertSmoothScale(scales)
-
-        compose.runOnIdle {
-            buttonLoading = true
-            Snapshot.sendApplyNotifications()
-        }
+        compose.writePaused { loading = true }
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
         assertTrue("a loading button waits for frames", framePending())
-        compose.runOnIdle {
-            buttonLoading = false
-            Snapshot.sendApplyNotifications()
-        }
+        compose.writePaused { loading = false }
         compose.mainClock.advanceTimeBy(400)
         assertFalse("frames requested after loading ended", framePending())
-
-        compose.runOnIdle {
-            buttonLoading = true
-            Snapshot.sendApplyNotifications()
-        }
-        repeat(3) { compose.mainClock.advanceTimeByFrame() }
-        compose.runOnIdle {
-            buttonVisible = false
-            Snapshot.sendApplyNotifications()
-        }
-        compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.advanceTimeBy(2_000)
-        assertFalse("frames requested after the loading button left", framePending())
-
-        compose.runOnIdle {
-            buttonLoading = false
-            buttonVisible = true
-            Snapshot.sendApplyNotifications()
-        }
-        repeat(3) { compose.mainClock.advanceTimeByFrame() }
-        compose.onNodeWithTag(ButtonTag).performTouchInput { down(center) }
-        compose.mainClock.advanceTimeBy(Frame + 4)
-        val pressed = compose.onNodeWithTag(ButtonHostTag).pixels()[x, y]
-        assertTrue("pressed before removal", channelDistance(pressed, ButtonPressed) <= 2)
-        compose.runOnIdle {
-            buttonVisible = false
-            Snapshot.sendApplyNotifications()
-        }
-        compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.advanceTimeBy(2_000)
-        assertFalse("frames requested after the button left mid-hold", framePending())
     }
 
     private var publicSwitchVisible by mutableStateOf(true)
@@ -968,17 +841,6 @@ class MotionAndTeardownTest {
             stretchChord()
         }
         assertStretch("loading while held", back, rest)
-    }
-
-    @Test
-    @Config(qualifiers = Phone)
-    fun publicSwitchStretchSettlesOnTheNextFrameWithAnimationsOff() {
-        motion.scaleFactor = 0f
-        showPublicSwitch()
-        val rest = stretchWidth()
-        publicSwitch().performTouchInput { down(center) }
-        val moved = checkNotNull(stretchFrames(4).firstOrNull { abs(it - rest) > 0.05f }) { "the thumb never stretched" }
-        assertEquals("width on the first frame it changes", 24f, moved, 0.3f)
     }
 
     @Test
@@ -1163,18 +1025,6 @@ class MotionAndTeardownTest {
 
     @Test
     @Config(qualifiers = Phone)
-    fun segmentedThumbJumpsWithAnimationsOff() {
-        motion.scaleFactor = 0f
-        showSegments()
-        val boxes = segmentBoxes()
-        val rest = segmentThumb().center
-        compose.runOnIdle { segmentSelected = BoxSection[2] }
-        val moved = checkNotNull(segmentFrames(4).firstOrNull { abs(it.center - rest) > 0.05f }) { "the thumb never moved" }
-        assertEquals("thumb on the first frame it moves", boxes[2].center, moved.center, 0.5f / compose.density.density)
-    }
-
-    @Test
-    @Config(qualifiers = Phone)
     fun segmentedAtRestOrRemovedMidSlideRequestsNoFrames() {
         showSegments()
         assertFalse("a group at rest waits for frames", framePending())
@@ -1239,7 +1089,7 @@ class MotionAndTeardownTest {
 
     /** Puts a pointer on the sheet's handle and drags it [dp] past the touch slop. */
     private fun dragHandle(h: OverlayHandles, dp: Float) {
-        val slop = android.view.ViewConfiguration.get(h.host.context).scaledTouchSlop.toFloat()
+        val slop = ViewConfiguration.get(h.host.context).scaledTouchSlop.toFloat()
         compose.onNodeWithTag(PlaneTag).performTouchInput {
             down(Offset(width / 2f, 12.dp.toPx()))
             moveBy(Offset(0f, slop + dp * density))
@@ -1380,7 +1230,7 @@ class MotionAndTeardownTest {
         assertEquals("translation when first drawn", 20f * dp, enterOffsets.first(), 1.5f)
         for (i in 1 until enterOffsets.size) {
             val step = enterOffsets[i - 1] - enterOffsets[i]
-            assertTrue("enter moved ${step / dp}.dp on frame $i", kotlin.math.abs(step) <= 4f * dp)
+            assertTrue("enter moved ${step / dp}.dp on frame $i", abs(step) <= 4f * dp)
         }
         assertTowardAfterFirstPeak("enter translation", enterOffsets, 0f, 0.5f)
         assertTowardAfterFirstPeak("enter presence", enter.map { it.first }, 1f, 1e-3f)

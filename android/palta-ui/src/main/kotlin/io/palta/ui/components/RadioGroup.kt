@@ -16,8 +16,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -106,15 +104,11 @@ private fun <T> Segmented(
             }
         }
     }
-    val opacity = if (enabled) Modifier else Modifier.graphicsLayer {
-        alpha = 0.4f
-        compositingStrategy = CompositingStrategy.ModulateAlpha
-    }
     val count = options.size
     Layout(
         modifier = modifier.selectableGroup()
             .semantics { collectionInfo = CollectionInfo(1, count) }
-            .then(opacity)
+            .disabledOpacity(enabled)
             .squircleSurface(track, { colors.track })
             .padding(4.dp),
         content = {

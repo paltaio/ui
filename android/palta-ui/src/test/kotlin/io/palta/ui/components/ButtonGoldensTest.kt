@@ -62,9 +62,9 @@ private fun Wrapping(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-private val VariantsGroup = GoldenGroup("1", "Variants") { Variants() }
+private val VariantsGroup = GoldenGroup("variants", "Variants") { Variants() }
 
-private val SmallGroup = GoldenGroup("2", "Small") {
+private val SmallGroup = GoldenGroup("small", "Small") {
     Wrapping {
         Button("Start", onClick = {}, variant = ButtonVariant.Primary, size = ButtonSize.Small, leadingIcon = PaltaIcons.Play)
         Button("Stop", onClick = {}, size = ButtonSize.Small)
@@ -72,7 +72,7 @@ private val SmallGroup = GoldenGroup("2", "Small") {
     }
 }
 
-private val IconGroup = GoldenGroup("3", "Icon") {
+private val IconGroup = GoldenGroup("icon", "Icon") {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button("Refresh", onClick = {}, size = ButtonSize.Icon, leadingIcon = PaltaIcons.Refresh)
         Button(
@@ -82,7 +82,7 @@ private val IconGroup = GoldenGroup("3", "Icon") {
     }
 }
 
-private val StatesGroup = GoldenGroup("4", "States") {
+private val StatesGroup = GoldenGroup("states", "States") {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Wrapping {
             Button("Install", onClick = {}, variant = ButtonVariant.Primary, leadingIcon = PaltaIcons.Download, loading = true)
@@ -96,7 +96,7 @@ private val StatesGroup = GoldenGroup("4", "States") {
     }
 }
 
-private val PlaneGroup = GoldenGroup("6", "In a plane") {
+private val PlaneGroup = GoldenGroup("plane", "In a plane") {
     GoldenPlane {
         Wrapping {
             Button("Restart to update", onClick = {}, variant = ButtonVariant.Primary, size = ButtonSize.Small)

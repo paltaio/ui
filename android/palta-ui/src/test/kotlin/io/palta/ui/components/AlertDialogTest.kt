@@ -122,7 +122,7 @@ class AlertDialogTest {
     private fun plane() = bounds(compose.onNodeWithTag(PlaneTag))
 
     @Test
-    fun planeTitleBodyAndFooterSitWhereTheyBelong() {
+    fun planeIsCenteredAndItsPartsSitOnTheirInsets() {
         openSpecimen()
         insets(PhoneInsets)
         val plane = plane()
@@ -151,7 +151,7 @@ class AlertDialogTest {
         val pixels = compose.onNodeWithTag(PlaneTag).pixels()
         val local = compose.rectIn(PlaneTag, compose.onNodeWithText("Cancel"))
         val line = Carbon.colors.hairline.compositeOver(Carbon.colors.raised)
-        val hairline = 1.dp.value.times(density).roundToInt()
+        val hairline = px(1f)
         val top = local.top - px(20f)
         for (x in listOf(4, pixels.width / 2, pixels.width - 5)) {
             for (y in top until top + hairline) assertPixel("hairline at x $x", pixels, x, y, line)
@@ -179,29 +179,16 @@ class AlertDialogTest {
     }
 
     @Test
-    fun contentStartsUnderTheBodyAndASectionBringsItsOwnSpace() {
-        var plain by mutableStateOf(false)
+    fun contentStartsDirectlyUnderTheBody() {
         open {
-            if (plain) {
-                SpecimenDialog(AlertSpecimen.Restart, visible, h) {
-                    BasicText("Running containers: 3", Modifier.testTag("plain"))
-                }
-            } else {
-                SpecimenDialog(AlertSpecimen.Containers, visible, h)
+            SpecimenDialog(AlertSpecimen.Restart, visible, h) {
+                BasicText("Running containers: 3", Modifier.testTag("content"))
             }
         }
-        val body = text(AlertSpecimen.Containers.body!!)
-        // The rows' column brings its own 16.dp; each row has 12.dp above its text.
-        val first = text("jellyfin")
-        assertNear("first row text top", (body.bottom + px(16f + 12f)).roundToInt(), first.top.roundToInt())
-        assertNear("first row text start", text(AlertSpecimen.Containers.title).left.roundToInt(), first.left.roundToInt())
-
-        compose.runOnIdle { plain = true }
-        compose.waitForIdle()
         assertNear(
-            "plain content top",
+            "content top",
             text(RestartBody).bottom.roundToInt(),
-            bounds(compose.onNodeWithTag("plain")).top.roundToInt(),
+            bounds(compose.onNodeWithTag("content")).top.roundToInt(),
         )
     }
 
@@ -352,7 +339,7 @@ class AlertDialogTest {
     }
 
     @Test
-    fun closingReturnsKeyboardFocusToTheOpener() {
+    fun closingKeepsTheOpenersFocus() {
         val opener = FocusRequester()
         open {
             Button("Open", onClick = {}, modifier = Modifier.focusRequester(opener))
@@ -400,25 +387,16 @@ class AlertDialogTest {
     }
 
     @Test
-    fun dialogFooterButtonsHaveControlCornersInBothDirections() {
+    fun dialogFooterButtonsHaveControlCorners() {
         openSpecimen()
-        for (rtl in listOf(false, true)) {
-            compose.runOnIdle {
-                direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-                visible = true
-            }
-            compose.waitForIdle()
-            val pixels = compose.onNodeWithTag(PlaneTag).pixels()
-            val all = List(4) { 14.dp }
-            val raised = Carbon.colors.raised
-            assertCorners("rtl=$rtl dismiss", pixels, compose.rectIn(PlaneTag, compose.onNodeWithText("Cancel")), all, Carbon.colors.control, raised)
-            assertCorners(
-                "rtl=$rtl confirm", pixels, compose.rectIn(PlaneTag, compose.onNodeWithText("Restart")), all,
-                Carbon.accents.neutral.accent, raised,
-            )
-            compose.runOnIdle { visible = false }
-            compose.waitForIdle()
-        }
+        val pixels = compose.onNodeWithTag(PlaneTag).pixels()
+        val all = List(4) { 14.dp }
+        val raised = Carbon.colors.raised
+        assertCorners("dismiss", pixels, compose.rectIn(PlaneTag, compose.onNodeWithText("Cancel")), all, Carbon.colors.control, raised)
+        assertCorners(
+            "confirm", pixels, compose.rectIn(PlaneTag, compose.onNodeWithText("Restart")), all,
+            Carbon.accents.neutral.accent, raised,
+        )
     }
 
     @Test

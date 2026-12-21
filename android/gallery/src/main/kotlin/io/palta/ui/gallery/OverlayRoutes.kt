@@ -46,7 +46,7 @@ import io.palta.ui.theme.PaltaTheme
 import kotlinx.coroutines.delay
 
 private const val RestartTitle = "Restart living-room-tv?"
-private const val RestartBody = "The screen goes dark for about a minute. Running containers stop and start again."
+internal const val RestartBody = "The screen goes dark for about a minute. Running containers stop and start again."
 
 private enum class DialogExample(val key: String, val title: String, val body: String?, val confirm: String) {
     Restart("restart", RestartTitle, RestartBody, "Restart"),
@@ -268,7 +268,7 @@ private fun MenuExample(
 }
 
 @Composable
-private fun HoldBack(percent: Int?) {
+internal fun HoldBack(percent: Int?) {
     if (percent == null) return
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher ?: return
     LaunchedEffect(dispatcher, percent) {

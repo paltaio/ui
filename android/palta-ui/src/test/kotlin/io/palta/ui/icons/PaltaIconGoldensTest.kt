@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.palta.ui.components.Phone
+import io.palta.ui.foundation.goldenPath
 import io.palta.ui.theme.PaltaAccent
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
@@ -29,8 +31,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
-private fun goldenPath(name: String): String = "src/test/screenshots/$name.png"
 
 /** Every glyph exposed by [PaltaIcons], by its getter, in name order. */
 private val AllIcons: List<ImageVector> = PaltaIcons.javaClass.methods
@@ -95,7 +95,7 @@ private fun BackRow() {
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "w392dp-h872dp-440dpi")
+@Config(sdk = [37], qualifiers = Phone)
 class PaltaIconGoldensTest {
     @get:Rule val compose = createComposeRule()
 

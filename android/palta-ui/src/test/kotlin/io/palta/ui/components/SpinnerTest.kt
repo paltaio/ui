@@ -37,7 +37,7 @@ class SpinnerTest {
     @get:Rule val compose = createComposeRule()
 
     /** A spinner inside a merging host; the clock is paused so the frame loop keeps running. */
-    private fun hosted(description: String?) {
+    private fun hosted(description: String) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             PaltaTheme {
@@ -56,18 +56,8 @@ class SpinnerTest {
     }
 
     @Test
-    fun nullDescriptionAddsNothingToTheSemanticsTree() {
-        hosted(null)
-        assertDecorative()
-    }
-
-    @Test
     fun emptyDescriptionAddsNothingToTheSemanticsTree() {
         hosted("")
-        assertDecorative()
-    }
-
-    private fun assertDecorative() {
         compose.onNodeWithTag(HostTag, useUnmergedTree = true).onChildren().assertCountEquals(0)
         compose.onNodeWithTag(HostTag)
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))

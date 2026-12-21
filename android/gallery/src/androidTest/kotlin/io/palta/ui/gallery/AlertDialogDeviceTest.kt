@@ -8,17 +8,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.junit.runners.MethodSorters
 
 private const val Route = "overlays"
 private const val RestartTitle = "Restart living-room-tv?"
 
-// Names sort in run order, so the keyboard inset check runs first: it shows whether the dialog
-// window receives window insets at all, which the other dialog checks rely on.
-@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @RunWith(AndroidJUnit4::class)
 class AlertDialogDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()

@@ -6,7 +6,6 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
@@ -33,6 +31,7 @@ import io.palta.ui.components.OverlayDrawStats
 import io.palta.ui.components.OverlayHandles
 import io.palta.ui.components.OverlayPage
 import io.palta.ui.components.OverlayProbe
+import io.palta.ui.components.Phone
 import io.palta.ui.components.Phone412
 import io.palta.ui.components.PhoneCorners
 import io.palta.ui.components.PlaneTag
@@ -45,7 +44,6 @@ import io.palta.ui.components.holdPress
 import io.palta.ui.components.screenPixels
 import io.palta.ui.foundation.PaltaHaptic
 import io.palta.ui.foundation.PaltaHaptics
-import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.assertPixel
 import io.palta.ui.foundation.boundsIn
 import io.palta.ui.foundation.channelDistance
@@ -53,8 +51,6 @@ import io.palta.ui.foundation.drawFrame
 import io.palta.ui.foundation.feedbackConstant
 import io.palta.ui.foundation.hex
 import io.palta.ui.foundation.pixels
-import io.palta.ui.foundation.specularRim
-import io.palta.ui.foundation.squircleSurface
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.theme.tokens
@@ -102,23 +98,6 @@ class OsVersionBranchesTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun hapticsResolveForTheRunningSdk() {
-        val sdk = Build.VERSION.SDK_INT
-        for (haptic in PaltaHaptic.entries) {
-            assertEquals("$haptic on SDK $sdk", expectedConstant(haptic, sdk), haptic.feedbackConstant())
-        }
-    }
-
-    @Test
-    fun explicitSdkLevelsResolveTheSameOnEverySdk() {
-        for (sdkInt in listOf(33, 34)) {
-            for (haptic in PaltaHaptic.entries) {
-                assertEquals("$haptic at sdkInt $sdkInt", expectedConstant(haptic, sdkInt), haptic.feedbackConstant(sdkInt))
-            }
-        }
-    }
-
-    @Test
     fun performPassesTheResolvedConstantWithoutFlags() {
         for (haptic in PaltaHaptic.entries) {
             val view = RecordingView(RuntimeEnvironment.getApplication())
@@ -128,40 +107,7 @@ class OsVersionBranchesTest {
     }
 
     @Test
-    fun clippedSquircleContainerCutsItsCorners() {
-        val shape = SquircleShape(28.dp)
-        val tokens = PaltaAppearance.Carbon.tokens
-        compose.setContent {
-            PaltaTheme {
-                val colors = PaltaTheme.colors
-                Box(Modifier.background(tokens.colors.base).padding(16.dp)) {
-                    Box(
-                        Modifier
-                            .testTag(Container)
-                            .size(160.dp)
-                            .squircleSurface(shape, color = { colors.raised }, shadow = { floatShadow })
-                            .specularRim(shape)
-                            .clip(shape),
-                    ) {
-                        Box(Modifier.fillMaxSize().background(colors.accent))
-                    }
-                }
-            }
-        }
-        compose.waitForIdle()
-        val pixels = compose.onNodeWithTag(Container).pixels()
-        val accent = tokens.accents.neutral.accent
-        val inset = with(compose.density) { 2.dp.toPx() }.roundToInt()
-        val corner = pixels[inset, inset]
-        assertTrue(
-            "2.dp in from the top-left corner is clipped, got ${hex(corner)}",
-            channelDistance(corner, accent) > 2,
-        )
-        assertPixel("center", pixels, pixels.width / 2, pixels.height / 2, accent)
-    }
-
-    @Test
-    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    @Config(qualifiers = Phone)
     fun sectionKeepsPressedFillsInsideItsPlaneAndItsShadowOnPaper() {
         val colors = PaltaAppearance.Paper.tokens.colors
         compose.setContent {

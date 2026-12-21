@@ -276,7 +276,7 @@ class SwitchTest {
     }
 
     @Test
-    fun loadingAndDisabledSwitchesIgnoreEveryInput() {
+    fun loadingSwitchIgnoresEveryInputAndADisabledOneIgnoresTaps() {
         var calls = 0
         compose.mainClock.autoAdvance = false
         compose.setContent {

@@ -32,14 +32,14 @@ private const val Tolerance = 1e-3f
 
 private class Sample(val x: Float, val y: Float, val degrees: Double)
 
-/** Position and tangent angle every [step] px of length along the first contour of [path]. */
-private fun samples(path: android.graphics.Path, step: Float = 0.25f): List<Sample> {
+/** Position and tangent angle every `0.25` px of length along the first contour of [path]. */
+private fun samples(path: android.graphics.Path): List<Sample> {
     val measure = PathMeasure(path, false)
     val pos = FloatArray(2)
     val tan = FloatArray(2)
-    val count = (measure.length / step).toInt()
+    val count = (measure.length / 0.25f).toInt()
     return List(count + 1) { index ->
-        measure.getPosTan(index * step, pos, tan)
+        measure.getPosTan(index * 0.25f, pos, tan)
         Sample(pos[0], pos[1], Math.toDegrees(atan2(tan[1].toDouble(), tan[0].toDouble())))
     }
 }

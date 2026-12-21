@@ -131,7 +131,7 @@ class OverlayPredictiveBackTest {
     }
 
     @Test
-    fun vetoedCommitSpringsBackAndStaysOpen() {
+    fun commitTheCallerIgnoresSpringsBackAndStaysOpen() {
         openRestart()
         hold(0.6f)
         compose.runOnIdle { h.dispatcher.onBackPressed() }
@@ -140,10 +140,10 @@ class OverlayPredictiveBackTest {
             OverlayDrawStats.back
         }
         assertEquals("dismiss requests after the commit", 1, h.count("dismiss"))
-        assertTrue("back below 0.6 within 3 frames of the veto: $values", values.last() < 0.6f)
+        assertTrue("back below 0.6 within 3 frames of the commit: $values", values.last() < 0.6f)
         settle()
-        assertEquals("shown dialogs after the veto", 1, shownDialogs())
-        assertEquals("presence after the veto", 1f, OverlayDrawStats.presence)
+        assertEquals("shown dialogs after the ignored commit", 1, shownDialogs())
+        assertEquals("presence after the ignored commit", 1f, OverlayDrawStats.presence)
     }
 
     @Test

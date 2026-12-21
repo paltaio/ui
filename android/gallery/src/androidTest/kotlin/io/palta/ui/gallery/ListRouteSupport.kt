@@ -14,7 +14,6 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
-import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.EditorInfo
@@ -191,18 +190,6 @@ internal fun Instrumentation.touch(downTime: Long, action: Int, x: Float, y: Flo
         check(automation().injectInputEvent(event, true)) { "touch action $action was not injected" }
     } finally {
         event.recycle()
-    }
-}
-
-/** Holds a real touch at ([x], [y]) past the tap timeout, runs [whileHeld], then lifts it. */
-internal fun Instrumentation.holdTouch(x: Float, y: Float, whileHeld: () -> Unit) {
-    val downTime = SystemClock.uptimeMillis()
-    touch(downTime, MotionEvent.ACTION_DOWN, x, y)
-    try {
-        SystemClock.sleep(ViewConfiguration.getTapTimeout() + 250L)
-        whileHeld()
-    } finally {
-        touch(downTime, MotionEvent.ACTION_UP, x, y)
     }
 }
 

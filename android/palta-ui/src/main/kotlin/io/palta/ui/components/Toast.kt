@@ -197,16 +197,12 @@ private fun ToastLayer(
     }
 }
 
-private class ToastLine {
-    var center = 0
-}
-
 @Composable
 private fun ToastPlane(state: ToastHostState, message: ToastMessage, target: Boolean) {
     val colors = PaltaTheme.colors
     val shape = SquircleShape(PaltaTheme.shapes.toast)
     val window = System.identityHashCode(LocalView.current.rootView)
-    val line = remember { ToastLine() }
+    val line = remember { FirstLine() }
     val icon = when (message.tone) {
         PaltaTone.Info -> PaltaIcons.Info
         PaltaTone.Success -> PaltaIcons.CheckCircle

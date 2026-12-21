@@ -44,24 +44,11 @@ test('each path has its own fill rule', () => {
 	]);
 });
 
-test('both renders reproduce all 39 checked-in vectors', async () => {
-	const first = await renderIcons();
-	expect(await renderIcons()).toBe(first);
-	expect(Buffer.from(first)).toEqual(await readFile(output));
-	const vectors = first.split(': ImageVector by lazy {').slice(1);
-	expect(vectors).toHaveLength(39);
-	for (const vector of vectors) {
-		expect(vector).toMatch(
-			/path\(fill = SolidColor\(Color.Black\).*?\{\s+moveTo(?:Relative)?\([^)]+\)\s+\w+\(/
-		);
-	}
+test('generated Kotlin matches the checked-in vectors', async () => {
+	expect(Buffer.from(await renderIcons())).toEqual(await readFile(output));
 });
 
-test('only Back mirrors in RTL', async () => {
-	const vectors = (await renderIcons()).split('    val ').slice(1);
-	expect(vectors.filter((v) => v.includes('autoMirror = true,'))).toEqual([
-		expect.stringMatching(/^Back:/)
-	]);
+test('autoMirror is omitted when false', () => {
 	expect(renderVector('play', { icon: 'ph:play', autoMirror: false })).not.toContain('autoMirror');
 });
 

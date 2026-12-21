@@ -22,14 +22,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val Paired = GoldenGroup("1", "Paired") { PairedSection() }
-private val Nearby = GoldenGroup("2", "Nearby") { NearbySections() }
-private val Toggles = GoldenGroup("3", "Switch") { SwitchSection() }
-private val Network = GoldenGroup("4", "Network") { NetworkSection() }
-private val Containers = GoldenGroup("5", "Containers") { ContainersSection() }
-private val OnlyRow = GoldenGroup("6", "Only row and footer") { UpdateSourceSection() }
+private val Paired = GoldenGroup("paired", "Paired") { PairedSection() }
+private val Nearby = GoldenGroup("nearby", "Nearby") { NearbySections() }
+private val Toggles = GoldenGroup("switch", "Switch") { SwitchSection() }
+private val Network = GoldenGroup("network", "Network") { NetworkSection() }
+private val Containers = GoldenGroup("containers", "Containers") { ContainersSection() }
+private val OnlyRow = GoldenGroup("only-row", "Only row and footer") { UpdateSourceSection() }
 
-private val WiFi = GoldenGroup("7", "Non-row first child") {
+private val WiFi = GoldenGroup("non-row-first", "Non-row first child") {
     val colors = PaltaTheme.colors
     Section(header = "Wi-Fi") {
         Column(Modifier.padding(16.dp)) {
@@ -44,7 +44,7 @@ private val WiFi = GoldenGroup("7", "Non-row first child") {
     }
 }
 
-private val LongHeader = GoldenGroup("8", "Long header") {
+private val LongHeader = GoldenGroup("long-header", "Long header") {
     Section(header = "Boxes paired with this phone and seen on the nearby networks", headerAside = "Scanning nearby") {
         ListRow("palta-3f2a", subtitle = "Ready to pair", leadingIcon = PaltaIcons.Bluetooth, onClick = {})
     }

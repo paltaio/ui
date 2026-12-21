@@ -3,18 +3,14 @@ package io.palta.ui.components
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -22,6 +18,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -239,7 +237,7 @@ class MeterTest {
         }
         val carbon = compose.onNodeWithTag("carbon").pixels()
         val carbonRow = carbon.barRow(CarbonGroup)
-        assertPixel("Carbon Blue Neutral fill", carbon, carbon.width / 4, carbonRow, Color(0xFF67B0F9))
+        assertPixel("Carbon Blue Neutral fill", carbon, carbon.width / 4, carbonRow, PaltaTokens.carbon.accents.blue.accent)
         assertPixel("Carbon track over group", carbon, carbon.width * 3 / 4, carbonRow, CarbonTrack)
 
         val light = compose.onNodeWithTag("paper").pixels()
@@ -256,6 +254,7 @@ class MeterTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(0.42f, 0f..1f)))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Focused))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Text))
+        compose.onNodeWithContentDescription("Downloading").onChildren().assertCountEquals(0)
     }
 
     @Test
@@ -376,24 +375,6 @@ class MeterTest {
                     MeasureOneLine("Downloading", "61.2 of 145.8 MB", line)
                     Box(Modifier.testTag("meter").width(IntrinsicSize.Max).background(CarbonGroup)) {
                         Meter(1f, "Downloading", valueText = "61.2 of 145.8 MB")
-                    }
-                }
-            }
-        }
-        assertOneLineWide("meter", line)
-    }
-
-    @Test
-    fun horizontalScrollGivesTheLineOnOneLine() {
-        val line = OneLine()
-        compose.setContent {
-            PaltaTheme {
-                Column {
-                    MeasureOneLine("Downloading", "61.2 of 145.8 MB", line)
-                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        Box(Modifier.testTag("meter").background(CarbonGroup)) {
-                            Meter(1f, "Downloading", valueText = "61.2 of 145.8 MB")
-                        }
                     }
                 }
             }

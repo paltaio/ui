@@ -62,7 +62,7 @@ internal fun inputFade(active: Boolean): State<Float> = animateFloatAsState(
     if (active) 1f else 0f, tween(120, easing = PaltaTheme.motion.pressReleaseEasing),
 )
 
-internal fun Modifier.inputOpacity(enabled: Boolean): Modifier = if (enabled) this else graphicsLayer {
+internal fun Modifier.disabledOpacity(enabled: Boolean): Modifier = if (enabled) this else graphicsLayer {
     alpha = 0.4f
     compositingStrategy = CompositingStrategy.ModulateAlpha
 }
@@ -118,7 +118,7 @@ fun Input(
     val shape = SquircleShape(PaltaTheme.shapes.control)
     var revealed by rememberSaveable(password) { mutableStateOf(false) }
     val well = modifier.focusRing(source, shape, danger = invalidNow)
-        .inputOpacity(enabled)
+        .disabledOpacity(enabled)
         .inputWell(shape, enabled && focused, inputFade(invalidNow), readOnly)
         .fieldSemantics(field)
     val decorator = TextFieldDecorator { inner ->

@@ -3,8 +3,6 @@ package io.palta.ui.gallery
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.ViewConfiguration
-import androidx.activity.BackEventCompat
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -310,30 +308,27 @@ private fun RowScope.ForgetBox(confirm: () -> Unit) {
 
 @Composable
 private fun HoldGesture(examples: SheetExamples, drag: Int, back: Int?) {
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    var dragReady by remember { mutableStateOf(drag == 0) }
+    if (dragReady) HoldBack(back)
+    if (drag == 0) return
     val view = LocalView.current
     val density = LocalDensity.current.density
     LaunchedEffect(Unit) {
-        if (drag != 0) {
-            delay(900)
-            val plane = examples.plane?.takeIf { it.isAttached }?.boundsInWindow() ?: return@LaunchedEffect
-            val time = SystemClock.uptimeMillis()
-            val y = plane.top + 12f * density
-            val slop = ViewConfiguration.get(view.context).scaledTouchSlop
-            fun send(action: Int, position: Float) {
-                val event = MotionEvent.obtain(time, SystemClock.uptimeMillis(), action, plane.center.x, position, 0)
-                try {
-                    view.rootView.dispatchTouchEvent(event)
-                } finally {
-                    event.recycle()
-                }
+        delay(900)
+        val plane = examples.plane?.takeIf { it.isAttached }?.boundsInWindow() ?: return@LaunchedEffect
+        val time = SystemClock.uptimeMillis()
+        val y = plane.top + 12f * density
+        val slop = ViewConfiguration.get(view.context).scaledTouchSlop
+        fun send(action: Int, position: Float) {
+            val event = MotionEvent.obtain(time, SystemClock.uptimeMillis(), action, plane.center.x, position, 0)
+            try {
+                view.rootView.dispatchTouchEvent(event)
+            } finally {
+                event.recycle()
             }
-            send(MotionEvent.ACTION_DOWN, y)
-            send(MotionEvent.ACTION_MOVE, y + drag * density + if (drag > 0) slop else -slop)
         }
-        if (back != null && dispatcher != null) {
-            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
-            dispatcher.dispatchOnBackProgressed(BackEventCompat(0f, 0f, back / 100f, BackEventCompat.EDGE_LEFT))
-        }
+        send(MotionEvent.ACTION_DOWN, y)
+        send(MotionEvent.ACTION_MOVE, y + drag * density + if (drag > 0) slop else -slop)
+        if (back != null) dragReady = true
     }
 }

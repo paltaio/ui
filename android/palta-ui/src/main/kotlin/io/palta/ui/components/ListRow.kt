@@ -129,7 +129,7 @@ fun ListRow(
             value = checked, interactionSource = source, indication = null,
             enabled = enabled, role = Role.Switch,
             onValueChange = {
-                if (enabled && !loading) {
+                if (!loading) {
                     haptics.perform(PaltaHaptic.Tick)
                     onCheckedChange(it)
                 }

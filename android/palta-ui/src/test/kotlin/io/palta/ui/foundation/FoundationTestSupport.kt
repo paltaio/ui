@@ -21,6 +21,9 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import org.junit.Assert.assertTrue
 
+/** Path of the golden named [name], from the module directory. */
+internal fun goldenPath(name: String): String = "src/test/screenshots/$name.png"
+
 /** Captured ARGB pixels of one node. */
 internal class Pixels(val width: Int, val height: Int, private val argb: IntArray) {
     operator fun get(x: Int, y: Int): Int = argb[y * width + x]

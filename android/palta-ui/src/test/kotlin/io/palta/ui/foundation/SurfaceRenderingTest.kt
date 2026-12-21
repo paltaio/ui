@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.Phone
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaColors
 import io.palta.ui.theme.PaltaElevation
@@ -60,7 +61,7 @@ private fun Specimen(
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [31, 33, 34, 37], qualifiers = "w392dp-h872dp-440dpi")
+@Config(sdk = [31, 33, 34, 37], qualifiers = Phone)
 class SurfaceRenderingTest {
     @get:Rule val compose = createComposeRule()
 

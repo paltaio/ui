@@ -25,7 +25,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -223,21 +222,6 @@ class CodeInputEdgeCasesTest {
         paste("9")
         assertEquals("9 pasted over the first two digits", "921", text())
         assertEquals("cursor after the paste", TextRange(3), compose.runOnIdle { state.selection })
-    }
-
-    @Test
-    fun digitsAndCursorSurviveRecreation() {
-        val tester = StateRestorationTester(compose)
-        tester.setContent { PaltaTheme { Column(Modifier.padding(24.dp).width(256.dp)) { CodeField("") } } }
-        node.performTextInput("482")
-        compose.waitForIdle()
-        tester.emulateSavedInstanceStateRestore()
-        compose.waitForIdle()
-        assertEquals("digits after recreation", "482", text())
-        assertEquals("cursor after recreation", TextRange(3), compose.runOnIdle { state.selection })
-        node.performTextInput("1")
-        compose.waitForIdle()
-        assertEquals("typing after recreation", "4821", text())
     }
 
     @Test

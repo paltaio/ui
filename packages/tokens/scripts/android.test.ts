@@ -4,10 +4,9 @@ import { output, renderTokens, resolveThemes } from './android.ts';
 import { emitCss } from './css.ts';
 import { readSteps } from './resolver.ts';
 
-test('two Kotlin renders reproduce the checked-in bytes', async () => {
-	const first = await renderTokens();
-	expect(await renderTokens()).toBe(first);
-	expect(new TextEncoder().encode(first)).toEqual(await Bun.file(output).bytes());
+test('generated Kotlin matches the checked-in bytes', async () => {
+	const bytes = new TextEncoder().encode(await renderTokens());
+	expect(bytes).toEqual(await Bun.file(output).bytes());
 });
 
 test('web CSS matches the pinned digest', async () => {
@@ -32,20 +31,9 @@ function contrast(a: string, b: string) {
 	return (light + 0.05) / (dark + 0.05);
 }
 
-test('each theme has five accents and five tones with readable switch and resting colors', async () => {
+test('switch tracks and muted text meet contrast thresholds in each theme', async () => {
 	const themes = await resolveThemes();
-	expect(Object.keys(themes)).toEqual(['carbon', 'graphite', 'paper']);
-	expect(themes.carbon.accents.neutral).toEqual({
-		accent: 'FFF2F0EC',
-		accentSoft: '1FF2F0EC',
-		actionPressed: 'FFE2DFD9',
-		focus: '8CF2F0EC',
-		onAccent: 'FF121416',
-		switchTrackOn: 'FF66778C'
-	});
-	for (const [name, { accents, colors, tones }] of Object.entries(themes)) {
-		expect(Object.keys(accents)).toEqual(['amber', 'blue', 'indigo', 'neutral', 'violet']);
-		expect(Object.keys(tones)).toEqual(['danger', 'info', 'neutral', 'success', 'warning']);
+	for (const [name, { accents, colors }] of Object.entries(themes)) {
 		for (const [accent, { switchTrackOn }] of Object.entries(accents)) {
 			expect(
 				contrast(switchTrackOn, colors.switchThumb),

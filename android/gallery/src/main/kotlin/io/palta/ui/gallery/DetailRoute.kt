@@ -264,7 +264,7 @@ internal fun RestartDialog(
             restart()
         },
         modifier = modifier,
-        body = "The screen goes dark for about a minute. Running containers stop and start again.",
+        body = RestartBody,
     )
 }
 

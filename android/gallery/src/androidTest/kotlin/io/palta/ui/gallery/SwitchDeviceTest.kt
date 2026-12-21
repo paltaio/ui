@@ -87,11 +87,5 @@ class SwitchDeviceTest {
         assertTrue("Enter did not toggle $Standalone", waitUntil(1000) { standalone().isChecked != before })
         SystemClock.sleep(600)
         assertEquals("$Standalone after one Enter", !before, standalone().isChecked)
-
-        // A touch on the page margin puts the window back in touch mode for the next test.
-        device.click(px(4f), standalone().visibleBounds.centerY())
-        device.waitForIdle()
-        SystemClock.sleep(300)
-        assertEquals("$Standalone after a touch on the margin", !before, standalone().isChecked)
     }
 }

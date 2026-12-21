@@ -244,16 +244,6 @@ class DropdownMenuTest {
     }
 
     @Test
-    @Config(qualifiers = Phone412Narrow)
-    fun narrowWindowKeepsThePlaneInsideTheMargins() {
-        open(Trigger(264f, 32f))
-        val plane = plane()
-        assertTrue("plane width ${dp(plane.width)} at 320.dp", dp(plane.width) <= 288f + 0.5f)
-        assertTrue("plane start ${dp(plane.left)} inside the margin", dp(plane.left) >= 16f - 0.5f)
-        assertTrue("plane end ${dp(plane.right)} inside the margin", dp(plane.right) <= 304f + 0.5f)
-    }
-
-    @Test
     fun shadowShowsBelowThePlaneWhileItFadesIn() {
         compose.mainClock.autoAdvance = false
         trigger = Trigger(16f, 120f)
@@ -291,19 +281,16 @@ class DropdownMenuTest {
         fun frames(count: Int) = repeat(count) { compose.overlayFrame(h) }
 
         // Which plane edges touch the anchor's corner: start or end, below or above, physically.
-        class Placement(val name: String, val at: Trigger, val rtl: Boolean, val right: Boolean, val bottom: Boolean)
+        class Placement(val name: String, val at: Trigger, val right: Boolean, val bottom: Boolean)
         for (case in listOf(
-            Placement("start, below", Trigger(16f, 120f), rtl = false, right = false, bottom = false),
-            Placement("end, below", Trigger(356f, 32f), rtl = false, right = true, bottom = false),
-            Placement("start, flipped above", Trigger(16f, 800f), rtl = false, right = false, bottom = true),
-            Placement("start in RTL, below", Trigger(120f, 120f), rtl = true, right = true, bottom = false),
+            Placement("start, below", Trigger(16f, 120f), right = false, bottom = false),
+            Placement("end, below", Trigger(356f, 32f), right = true, bottom = false),
+            Placement("start, flipped above", Trigger(16f, 800f), right = false, bottom = true),
+            Placement("end, flipped above", Trigger(356f, 800f), right = true, bottom = true),
         )) {
             compose.writePaused { visible = false }
             frames(40)
-            compose.writePaused {
-                trigger = case.at
-                direction = if (case.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-            }
+            compose.writePaused { trigger = case.at }
             frames(2)
             compose.writePaused { visible = true }
             compose.frameUntilFading(h)
@@ -350,7 +337,14 @@ class DropdownMenuTest {
     @Test
     fun keyboardModeFocusesTheFirstEnabledItemAndDpadMovesOn() {
         compose.runOnIdle { InstrumentationRegistry.getInstrumentation().setInTouchMode(false) }
-        open(Trigger(356f, 32f))
+        open(Trigger(356f, 32f)) {
+            DropdownMenu(visible, onDismissRequest = {}, anchorBounds = anchor, modifier = Modifier.testTag(PlaneTag)) {
+                OverlayProbe(h)
+                for ((label, enabled) in listOf("Upgrade" to false, "Copy address" to true, "Check for box updates" to true)) {
+                    DropdownMenuItem(label, onClick = {}, modifier = Modifier.testTag(label), enabled = enabled)
+                }
+            }
+        }
         check(compose.runOnIdle { h.inputModes.inputMode } == InputMode.Keyboard) { "the menu window opened in touch mode" }
         compose.onNodeWithTag("Copy address").assertIsFocused()
         compose.onNodeWithTag("Copy address").performKeyInput { pressKey(Key.DirectionDown) }

@@ -45,8 +45,8 @@ private fun CopyAddress() {
     Button("Copy address", {}, variant = ButtonVariant.Ghost, size = ButtonSize.Icon, leadingIcon = PaltaIcons.Link)
 }
 
-/** The kit: three Fields in a Section whose only child is a padded column. */
-private val Kit = GoldenGroup("kit", "Kit") {
+/** Three Fields in a Section, inside one padded column. */
+private val ThreeFields = GoldenGroup("fields", "Input and field") {
     Section {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Field("Name", hint = "Lowercase letters, digits and dashes, up to 32.") {
@@ -179,7 +179,7 @@ class InputGoldensTest {
 
     @Test
     fun groupsInEachAppearance() {
-        for (group in listOf(Kit, States, Keyboard)) {
+        for (group in listOf(ThreeFields, States, Keyboard)) {
             for (look in PaltaAppearance.entries) recorder.record(group, look.name.lowercase(), look)
         }
     }
@@ -190,8 +190,8 @@ class InputGoldensTest {
     }
 
     @Test
-    fun kitAndStatesInRtlAndAtDoubleFontScale() {
-        for (group in listOf(Kit, States)) {
+    fun fieldsAndStatesInRtlAndAtDoubleFontScale() {
+        for (group in listOf(ThreeFields, States)) {
             recorder.record(group, "rtl", layoutDirection = LayoutDirection.Rtl)
             recorder.record(group, "font2x", scale = 2f)
         }
@@ -199,8 +199,8 @@ class InputGoldensTest {
 
     @Test
     @Config(qualifiers = Phone320)
-    fun kitAndStatesAt320Dp() {
-        for (group in listOf(Kit, States)) recorder.record(group, "320dp")
+    fun fieldsAndStatesAt320Dp() {
+        for (group in listOf(ThreeFields, States)) recorder.record(group, "320dp")
     }
 
     @Test fun statesCarbon() = states(PaltaAppearance.Carbon)

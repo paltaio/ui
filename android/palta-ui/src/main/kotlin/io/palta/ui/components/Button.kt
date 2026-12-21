@@ -11,8 +11,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
@@ -127,15 +125,11 @@ internal fun ButtonImpl(
     val pressedScale = remember { { if (interactive) scale.value else 1f } }
     val insetEdges = if (enabled) null else remember { InsetEdges() }
     val skipDisabledAlpha = LocalButtonSkipDisabledAlpha.current
-    val opacity = if (enabled || skipDisabledAlpha) Modifier else Modifier.graphicsLayer {
-        alpha = 0.4f
-        compositingStrategy = CompositingStrategy.ModulateAlpha
-    }
     val slot = if (LocalOverlayFooter.current != null) remember { FooterSlot() } else null
     val contour = remember(slot, shape) { { slot?.shape ?: shape } }
     val root = if (slot == null) modifier else modifier.footerSlot(slot)
     val surface = root.focusRing(source, contour, focusPlacement)
-        .then(opacity)
+        .disabledOpacity(enabled || skipDisabledAlpha)
         .pressFeedback(source, press, pressedScale)
         .squircleSurface(
             contour,

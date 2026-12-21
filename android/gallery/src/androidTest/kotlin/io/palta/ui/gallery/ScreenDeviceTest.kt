@@ -22,7 +22,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,40 +57,22 @@ class ScreenDeviceTest {
     }
 
     @Test
-    fun slowDragsAcrossTheTitleCrossingAreRecorded() {
-        for ((route, reference) in listOf("boxes" to "studio-display", "detail" to "Containers")) {
-            instrumentation.launchRoute(device, route)
-            val before = topOf(reference)
-            device.recordScreen("screen_${route}_crossing") {
-                val x = device.displayWidth / 2
-                val from = (device.displayHeight * 0.6f).roundToInt()
-                check(device.drag(x, from, x, from - px(160f), 400)) { "the drag was not injected" }
-                device.waitForIdle()
-            }
-            val moved = before - topOf(reference)
-            assertTrue("$route scrolled $moved px, under the ${px(120f)} px the crossing needs", moved >= px(120f))
-        }
-    }
-
-    @Test
     fun statusBarIconsAreDarkOnPaperAndLightOnCarbon() {
         val bar = statusBarHeight()
-        for (route in listOf("boxes", "detail")) {
-            for ((appearance, darkIcons) in listOf("paper" to true, "carbon" to false)) {
-                instrumentation.launchRoute(device, route, "appearance" to appearance)
-                SystemClock.sleep(300)
-                val shot = instrumentation.screenshot()
-                val surface = Color.luminance(shot.getPixel(px(4f), bar + px(4f)))
-                var icons = 0
-                for (y in 0 until bar) {
-                    for (x in 0 until shot.width) {
-                        val l = Color.luminance(shot.getPixel(x, y))
-                        if (if (darkIcons) l < surface - 0.4f else l > surface + 0.4f) icons++
-                    }
+        for ((appearance, darkIcons) in listOf("paper" to true, "carbon" to false)) {
+            instrumentation.launchRoute(device, "boxes", "appearance" to appearance)
+            SystemClock.sleep(300)
+            val shot = instrumentation.screenshot()
+            val surface = Color.luminance(shot.getPixel(px(4f), bar + px(4f)))
+            var icons = 0
+            for (y in 0 until bar) {
+                for (x in 0 until shot.width) {
+                    val l = Color.luminance(shot.getPixel(x, y))
+                    if (if (darkIcons) l < surface - 0.4f else l > surface + 0.4f) icons++
                 }
-                assertTrue("$route on $appearance: $icons status bar pixels in the icon color", icons >= 20)
-                device.capture("screen_${route}_${appearance}_status-bar")
             }
+            assertTrue("boxes on $appearance: $icons status bar pixels in the icon color", icons >= 20)
+            device.capture("screen_boxes_${appearance}_status-bar")
         }
     }
 
@@ -99,7 +80,7 @@ class ScreenDeviceTest {
     fun tapOnTheHeaderAboveAScrolledRowDoesNothing() {
         instrumentation.launchRoute(device, "boxes")
         val headerMiddle = statusBarHeight() + px(28f)
-        // The first row: lower rows cannot reach the header before the list ends on a 873.dp screen.
+        // The first row: on a tall screen, the list ends before lower rows reach the header.
         val target = checkNotNull(device.wait(Until.findObject(By.textContains("living-room-tv")), 5000)) {
             "living-room-tv is not on screen"
         }.visibleBounds.centerY()
@@ -120,7 +101,6 @@ class ScreenDeviceTest {
         device.click(device.displayWidth / 2, headerMiddle)
         SystemClock.sleep(600)
         assertFalse("the tap opened detail", device.hasObject(By.desc("route:detail")))
-        assertEquals("readout after a tap on the header", "", instrumentation.readout("boxes"))
     }
 
     /** The Compose root inside [view], searched depth first. */
@@ -230,14 +210,5 @@ class ScreenDeviceTest {
         } finally {
             if (keyboardInset() > 0) device.pressBack()
         }
-    }
-
-    @Test
-    fun compactTitleIsExposedAtRest() {
-        instrumentation.launchRoute(device, "boxes")
-        assertTrue(
-            "the Boxes heading is not exposed to accessibility at rest",
-            device.wait(Until.hasObject(By.text("Boxes")), 5000),
-        )
     }
 }

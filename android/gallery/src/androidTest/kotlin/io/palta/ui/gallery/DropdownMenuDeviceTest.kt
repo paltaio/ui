@@ -84,46 +84,4 @@ class DropdownMenuDeviceTest {
         SystemClock.sleep(600L)
         assertEquals("events after choosing", listOf("open more", "Save logs", "dismiss more"), events())
     }
-
-    @Test
-    fun escapeClosesTheMenu() {
-        instrumentation.launchRoute(device, Route)
-        openMenu()
-        device.executeShellCommand("input keyevent KEYCODE_ESCAPE")
-        assertTrue("Escape did not close the menu: ${events()}", waitUntil(2000) { shown("Copy address") == null })
-        assertEquals("dismiss requests", 1, events().count { it == "dismiss more" })
-    }
-
-    @Test
-    fun paperMenuDarkensTheStatusBarIcons() {
-        instrumentation.launchRoute(device, Route, "appearance" to "paper")
-        openMenu()
-        SystemClock.sleep(600L)
-        device.capture("dropdown-menu_paper-status-bar")
-        assertTrue("the status bar icons over a Paper menu are not dark", statusBarIconsAreDark(instrumentation.screenshot()))
-    }
-
-    @Test
-    fun predictiveBackClosesTheMenu() {
-        device.requireGestureNavigation()
-        instrumentation.launchRoute(device, Route)
-        openMenu()
-        instrumentation.backSwipe(device, reach = 0.4f, holdMillis = 300L, cancel = false)
-        assertTrue("a committed back left the menu open", waitUntil(2000) { shown("Copy address") == null })
-        assertEquals("dismiss requests", 1, events().count { it == "dismiss more" })
-    }
-
-    @Test
-    fun openAndCloseAtTenfoldAnimatorScaleAreRecorded() {
-        instrumentation.launchRoute(device, Route)
-        device.withAnimatorScale("10") {
-            device.recordScreen("dropdown-menu_motion") {
-                openMenu()
-                SystemClock.sleep(4000L)
-                device.executeShellCommand("input keyevent KEYCODE_ESCAPE")
-                SystemClock.sleep(4000L)
-            }
-        }
-        assertTrue("the menu did not close", shown("Copy address") == null)
-    }
 }

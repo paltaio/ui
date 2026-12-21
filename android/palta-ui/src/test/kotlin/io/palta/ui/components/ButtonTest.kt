@@ -13,7 +13,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -422,10 +421,7 @@ class ButtonTest {
         val base = Carbon.colors.base
         val node = compose.onNodeWithTag("button")
         compose.holdPress(node)
-        compose.runOnIdle {
-            label = "Scan again now"
-            Snapshot.sendApplyNotifications()
-        }
+        compose.writePaused { label = "Scan again now" }
         compose.mainClock.advanceTimeBy(200)
         val held = compose.onNodeWithTag(Host).pixels()
         assertPixel("fill held through the recomposition", held, probe, y, Carbon.colors.pressed)
@@ -522,10 +518,10 @@ class ButtonTest {
                     val idleCy = idleBox.center.y.toFloat()
                     assertTrue("the idle icon reaches past the spinner's circle", farthestOutside(after, idleSlot, cx, idleCy) > 24)
                     val left = farthestOutside(after, slot, cx, cy)
-                    assertTrue("icon drawn while loading at $scale: $left channels from the fill", left <= 3)
+                    assertTrue("icon drawn while loading at $scale: $left channel steps from the fill", left <= 3)
                 } else {
                     val left = farthestOutside(after, label, cx, cy)
-                    assertTrue("label drawn while loading at $scale: $left channels from the fill", left <= 3)
+                    assertTrue("label drawn while loading at $scale: $left channel steps from the fill", left <= 3)
                 }
             }
         }
@@ -562,10 +558,7 @@ class ButtonTest {
         val node = compose.onNodeWithTag("button")
         compose.holdPress(node)
         assertPixel("held", compose.onNodeWithTag(Host).pixels(), x, box.center.y, Carbon.colors.pressed)
-        compose.runOnIdle {
-            loading = true
-            Snapshot.sendApplyNotifications()
-        }
+        compose.writePaused { loading = true }
         compose.mainClock.advanceTimeByFrame()
         assertPixel("held after loading turned on", compose.onNodeWithTag(Host).pixels(), x, box.center.y, Carbon.colors.control)
         compose.release(node)

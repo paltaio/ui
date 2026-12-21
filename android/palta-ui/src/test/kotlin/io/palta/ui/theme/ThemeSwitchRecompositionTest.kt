@@ -39,17 +39,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -82,6 +79,7 @@ import io.palta.ui.components.MenuSpecimen
 import io.palta.ui.components.MenuTrigger
 import io.palta.ui.components.OverlayHandles
 import io.palta.ui.components.OverlayPage
+import io.palta.ui.components.Phone
 import io.palta.ui.components.Phone412
 import io.palta.ui.components.PlaneTag
 import io.palta.ui.components.SheetSpecimen
@@ -128,8 +126,6 @@ import io.palta.ui.foundation.squircleSurface
 import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.observeCompositions
-import io.palta.ui.tokens.PaltaTokens
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import org.junit.After
@@ -193,23 +189,9 @@ private val Combinations = PaltaAppearance.entries.flatMap { appearance ->
     PaltaAccent.entries.map { accent -> appearance to accent }
 }
 
-private fun themeTokens(appearance: PaltaAppearance): PaltaTokens.Theme = when (appearance) {
-    PaltaAppearance.Carbon -> PaltaTokens.carbon
-    PaltaAppearance.Graphite -> PaltaTokens.graphite
-    PaltaAppearance.Paper -> PaltaTokens.paper
-}
-
-private fun IntArray.countNear(expected: Color, tolerance: Int = 2): Int {
-    val target = expected.toArgb()
-    return count { channelsWithin(it, target, tolerance) }
-}
-
-private fun channelsWithin(actual: Int, expected: Int, tolerance: Int): Boolean {
-    for (shift in intArrayOf(0, 8, 16)) {
-        if (abs(((actual shr shift) and 0xFF) - ((expected shr shift) and 0xFF)) > tolerance) return false
-    }
-    return true
-}
+/** Pixels within 2 channel steps of [expected]. */
+private fun Pixels.countNear(expected: Color): Int =
+    (0 until height).sumOf { y -> (0 until width).count { x -> channelDistance(this[x, y], expected) <= 2 } }
 
 /** Everything the leaves report back to the test. */
 @Stable
@@ -708,9 +690,9 @@ class ThemeSwitchRecompositionTest {
             recorder.leafScopeCount >= 6,
         )
         assertEquals(1, instruments.probeValues.size)
-        assertEquals(themeTokens(PaltaAppearance.Carbon).colors.inkStrong, instruments.probeValues.single())
+        assertEquals(PaltaAppearance.Carbon.tokens.colors.inkStrong, instruments.probeValues.single())
         assertEquals(1, instruments.coProbeValues.size)
-        assertEquals(themeTokens(PaltaAppearance.Carbon).colors.inkStrong, instruments.coProbeValues.single())
+        assertEquals(PaltaAppearance.Carbon.tokens.colors.inkStrong, instruments.coProbeValues.single())
     }
 
     private fun flip(to: Pair<PaltaAppearance, PaltaAccent>) {
@@ -722,40 +704,45 @@ class ThemeSwitchRecompositionTest {
         nextFrame()
     }
 
-    private fun pixels(tag: String): Pair<IntArray, Pair<Int, Int>> {
-        val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
-        val out = IntArray(bitmap.width * bitmap.height)
-        bitmap.getPixels(out, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        return out to (bitmap.width to bitmap.height)
+    private fun fiftyFlipsAndABurstToPaperIndigo() {
+        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
+        compose.runOnIdle {
+            appearance = PaltaAppearance.Carbon
+            accent = PaltaAccent.Amber
+            appearance = PaltaAppearance.Graphite
+            accent = PaltaAccent.Violet
+            appearance = PaltaAppearance.Paper
+            accent = PaltaAccent.Indigo
+            instruments.flipTick++
+        }
+        compose.waitForIdle()
     }
 
     private fun assertRendered(combination: Pair<PaltaAppearance, PaltaAccent>) {
-        val tokens = themeTokens(combination.first)
+        val tokens = combination.first.tokens
         val label = "$combination"
 
-        val text = pixels(TextTag).first
+        val text = compose.onNodeWithTag(TextTag).pixels()
         assertTrue(
             "text at $label should draw inkStrong, matched ${text.countNear(tokens.colors.inkStrong)} pixels",
             text.countNear(tokens.colors.inkStrong) >= 20,
         )
 
-        val (box, size) = pixels(BoxTag)
-        val (width, height) = size
+        val box = compose.onNodeWithTag(BoxTag).pixels()
         val group = tokens.colors.group
         val shadow = tokens.elevation.floatShadow.first().color.compositeOver(group)
         val marker = if (combination.first == PaltaAppearance.Paper) LightMarker else DarkMarker
-        fun at(x: Int, y: Int) = box[y * width + x]
-        assertTrue("box center at $label", channelsWithin(at(width / 2, height / 2), shadow.toArgb(), 3))
-        assertTrue("box marker at $label", channelsWithin(at(width / 16, height / 16), marker.toArgb(), 2))
-        assertTrue("box fill at $label", channelsWithin(at(width - 2, height - 2), group.toArgb(), 2))
+        assertPixel("box center at $label", box, box.width / 2, box.height / 2, shadow, tolerance = 3)
+        assertPixel("box marker at $label", box, box.width / 16, box.height / 16, marker)
+        assertPixel("box fill at $label", box, box.width - 2, box.height - 2, group)
 
-        val defaultIcon = pixels(DefaultIconTag).first
+        val defaultIcon = compose.onNodeWithTag(DefaultIconTag).pixels()
         assertTrue(
             "default icon tint at $label, matched ${defaultIcon.countNear(tokens.colors.inkDefault)} pixels",
             defaultIcon.countNear(tokens.colors.inkDefault) >= 20,
         )
 
-        val explicitIcon = pixels(ExplicitIconTag).first
+        val explicitIcon = compose.onNodeWithTag(ExplicitIconTag).pixels()
         assertTrue(
             "explicit icon tint at $label, matched ${explicitIcon.countNear(tokens.tones.danger.ink)} pixels",
             explicitIcon.countNear(tokens.tones.danger.ink) >= 20,
@@ -778,8 +765,8 @@ class ThemeSwitchRecompositionTest {
             val recordedBefore = instruments.probeValues.size
             val coRecordedBefore = instruments.coProbeValues.size
             flip(next)
-            val expectedInk = themeTokens(next.first).colors.inkStrong
-            val inkChanged = themeTokens(previous.first).colors.inkStrong != expectedInk
+            val expectedInk = next.first.tokens.colors.inkStrong
+            val inkChanged = previous.first.tokens.colors.inkStrong != expectedInk
             assertEquals(
                 "probe compositions on flip $index to $next",
                 if (inkChanged) 1 else 0,
@@ -812,12 +799,12 @@ class ThemeSwitchRecompositionTest {
         }
         compose.waitForIdle()
         assertEquals("one probe composition for the burst", 1, instruments.probeValues.size - recordedBeforeBurst)
-        assertEquals(themeTokens(PaltaAppearance.Paper).colors.inkStrong, instruments.probeValues.last())
+        assertEquals(PaltaAppearance.Paper.tokens.colors.inkStrong, instruments.probeValues.last())
         val burstRecorded = instruments.coProbeValues.subList(coRecordedBeforeBurst, instruments.coProbeValues.size)
         assertTrue("co-invalidated probe composed in the burst", burstRecorded.isNotEmpty())
         assertEquals(
             "co-invalidated probe values in the burst",
-            List(burstRecorded.size) { themeTokens(PaltaAppearance.Paper).colors.inkStrong },
+            List(burstRecorded.size) { PaltaAppearance.Paper.tokens.colors.inkStrong },
             burstRecorded.toList(),
         )
 
@@ -884,7 +871,7 @@ class ThemeSwitchRecompositionTest {
     }
 
     private fun assertFoundationRendered(appearance: PaltaAppearance, accent: PaltaAccent, ringShown: Boolean) {
-        val tokens = themeTokens(appearance)
+        val tokens = appearance.tokens
         val colors = tokens.colors
         val label = "$appearance $accent, ring ${if (ringShown) "shown" else "hidden"}"
 
@@ -932,17 +919,7 @@ class ThemeSwitchRecompositionTest {
         assertFoundationRendered(PaltaAppearance.Carbon, PaltaAccent.Neutral, ringShown = true)
         recorder.resetCounts()
 
-        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
-        compose.runOnIdle {
-            appearance = PaltaAppearance.Carbon
-            accent = PaltaAccent.Amber
-            appearance = PaltaAppearance.Graphite
-            accent = PaltaAccent.Violet
-            appearance = PaltaAppearance.Paper
-            accent = PaltaAccent.Indigo
-            instruments.flipTick++
-        }
-        compose.waitForIdle()
+        fiftyFlipsAndABurstToPaperIndigo()
         assertFoundationRendered(PaltaAppearance.Paper, PaltaAccent.Indigo, ringShown = true)
 
         compose.runOnIdle { returnToTouchMode(f.view) }
@@ -965,7 +942,7 @@ class ThemeSwitchRecompositionTest {
         repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
         flip(PaltaAppearance.Paper to PaltaAccent.Amber)
 
-        val paper = themeTokens(PaltaAppearance.Paper)
+        val paper = PaltaAppearance.Paper.tokens
         val expected = listOf(
             SpinnerTag to paper.colors.inkMuted,
             MeterTag to paper.tones.warning.inkMuted,
@@ -973,7 +950,7 @@ class ThemeSwitchRecompositionTest {
             FailedTag to paper.tones.danger.inkMuted,
         )
         for ((tag, color) in expected) {
-            val matched = pixels(tag).first.countNear(color)
+            val matched = compose.onNodeWithTag(tag).pixels().countNear(color)
             assertTrue("$tag pixels in the Paper color, matched $matched", matched >= 20)
         }
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
@@ -981,7 +958,7 @@ class ThemeSwitchRecompositionTest {
     }
 
     @Test
-    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    @Config(qualifiers = Phone)
     fun listLeavesRedrawWithoutRecomposing() {
         start(list = true)
         val h = instruments.list
@@ -996,19 +973,9 @@ class ThemeSwitchRecompositionTest {
         compose.onNode(hasText("Screen access")).assertIsFocused()
         recorder.resetCounts()
 
-        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
-        compose.runOnIdle {
-            appearance = PaltaAppearance.Carbon
-            accent = PaltaAccent.Amber
-            appearance = PaltaAppearance.Graphite
-            accent = PaltaAccent.Violet
-            appearance = PaltaAppearance.Paper
-            accent = PaltaAccent.Indigo
-            instruments.flipTick++
-        }
-        compose.waitForIdle()
+        fiftyFlipsAndABurstToPaperIndigo()
 
-        val paper = themeTokens(PaltaAppearance.Paper)
+        val paper = PaltaAppearance.Paper.tokens
         val colors = paper.colors
         val indigo = paper.accents.indigo
         val dp = compose.density.density
@@ -1024,14 +991,11 @@ class ThemeSwitchRecompositionTest {
         val trackStart = toggle.width - (62 * dp).roundToInt()
         assertPixel("on track", toggle, trackStart + (5 * dp).roundToInt(), toggle.height / 2, indigo.switchTrackOn, tolerance = 3)
 
-        val (row, size) = pixels(ClickRowTag)
+        val row = compose.onNodeWithTag(ClickRowTag).pixels()
         assertTrue("title in inkStrong", row.countNear(colors.inkStrong) >= 20)
         val dotX = ((16 + 22) * dp).toInt()
-        val dotY = ((size.second - (22 * dp).roundToInt()) / 2f + 21 * dp).toInt()
-        assertTrue(
-            "status dot in Paper's success mark",
-            channelsWithin(row[dotY * size.first + dotX], paper.tones.success.inkMuted.toArgb(), 2),
-        )
+        val dotY = ((row.height - (22 * dp).roundToInt()) / 2f + 21 * dp).toInt()
+        assertPixel("status dot in Paper's success mark", row, dotX, dotY, paper.tones.success.inkMuted)
 
         val lines = compose.onNodeWithTag(SeparatorHostTag).pixels()
         val hairline = colors.hairline.compositeOver(White)
@@ -1045,26 +1009,16 @@ class ThemeSwitchRecompositionTest {
     }
 
     @Test
-    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    @Config(qualifiers = Phone)
     fun buttonAndCalloutLeavesRedrawWithoutRecomposing() {
         start(buttons = true)
         compose.onNodeWithTag(SoftButtonTag).performTouchInput { down(center) }
         compose.waitForIdle()
         recorder.resetCounts()
 
-        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
-        compose.runOnIdle {
-            appearance = PaltaAppearance.Carbon
-            accent = PaltaAccent.Amber
-            appearance = PaltaAppearance.Graphite
-            accent = PaltaAccent.Violet
-            appearance = PaltaAppearance.Paper
-            accent = PaltaAccent.Indigo
-            instruments.flipTick++
-        }
-        compose.waitForIdle()
+        fiftyFlipsAndABurstToPaperIndigo()
 
-        val paper = themeTokens(PaltaAppearance.Paper)
+        val paper = PaltaAppearance.Paper.tokens
         val colors = paper.colors
         // Each button starts 8.dp into its host; its fill shows 8.dp further in, at mid-height.
         val probe = (16 * compose.density.density).roundToInt()
@@ -1084,7 +1038,7 @@ class ThemeSwitchRecompositionTest {
         val soft = compose.onNodeWithTag(SoftButtonHostTag).pixels()
         assertPixel("held Soft fill", soft, probe, soft.height / 2, colors.pressed)
 
-        val callout = pixels(CalloutTag).first
+        val callout = compose.onNodeWithTag(CalloutTag).pixels()
         assertTrue("Warning badge in Paper's tint", callout.countNear(paper.tones.warning.tint) >= 20)
         assertTrue("Warning glyph in Paper's mark", callout.countNear(paper.tones.warning.inkMuted) >= 20)
 
@@ -1093,7 +1047,7 @@ class ThemeSwitchRecompositionTest {
     }
 
     @Test
-    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    @Config(qualifiers = Phone)
     fun pageHeaderAndScreenLeavesRedrawWithoutRecomposing() {
         start(screens = true) {
             // Half of the 38.sp title's height past its 4.dp anchor.
@@ -1102,19 +1056,9 @@ class ThemeSwitchRecompositionTest {
             compose.runOnIdle { instruments.screens.crossing.dispatchRawDelta(crossing) }
             nextFrame()
         }
-        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
-        compose.runOnIdle {
-            appearance = PaltaAppearance.Carbon
-            accent = PaltaAccent.Amber
-            appearance = PaltaAppearance.Graphite
-            accent = PaltaAccent.Violet
-            appearance = PaltaAppearance.Paper
-            accent = PaltaAccent.Indigo
-            instruments.flipTick++
-        }
-        compose.waitForIdle()
+        fiftyFlipsAndABurstToPaperIndigo()
 
-        val colors = themeTokens(PaltaAppearance.Paper).colors
+        val colors = PaltaAppearance.Paper.tokens.colors
         val halfGroup = colors.group.copy(alpha = 0.5f).compositeOver(colors.base)
 
         val header = compose.onNodeWithTag(HeaderTag).pixels()
@@ -1140,13 +1084,13 @@ class ThemeSwitchRecompositionTest {
     }
 
     @Test
-    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    @Config(qualifiers = Phone)
     fun switchAndSegmentedLeavesRedrawWithoutRecomposing() {
         start(switches = true)
         repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
         flip(PaltaAppearance.Paper to PaltaAccent.Indigo)
 
-        val paper = themeTokens(PaltaAppearance.Paper)
+        val paper = PaltaAppearance.Paper.tokens
         val colors = paper.colors
         val trackOn = paper.accents.indigo.switchTrackOn
         val dp = compose.density.density
@@ -1183,7 +1127,7 @@ class ThemeSwitchRecompositionTest {
     }
 
     @Test
-    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    @Config(qualifiers = Phone)
     fun inputLeafRecomposesAtMostOncePerFlipAndTheRowBesideItNever() {
         start(inputs = true)
         recorder.resetCounts()
@@ -1191,7 +1135,7 @@ class ThemeSwitchRecompositionTest {
         flip(PaltaAppearance.Paper to PaltaAccent.Indigo)
         val flips = 51
 
-        val colors = themeTokens(PaltaAppearance.Paper).colors
+        val colors = PaltaAppearance.Paper.tokens.colors
         val field = colors.field.compositeOver(White)
         val muted = colors.inkMuted.compositeOver(field)
         val dp = compose.density.density
@@ -1214,24 +1158,16 @@ class ThemeSwitchRecompositionTest {
     }
 
     @Test
-    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    @Config(qualifiers = Phone)
     fun fieldAndCodeInputLeavesRedrawWithoutRecomposing() {
         start(codeInputs = true) {
             compose.onNodeWithTag(CodeFocusedTag).requestFocus()
             compose.waitForIdle()
             compose.onNodeWithTag(CodeFocusedTag).assertIsFocused()
         }
-        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
-        compose.runOnIdle {
-            appearance = PaltaAppearance.Carbon
-            accent = PaltaAccent.Amber
-            appearance = PaltaAppearance.Paper
-            accent = PaltaAccent.Indigo
-            instruments.flipTick++
-        }
-        compose.waitForIdle()
+        fiftyFlipsAndABurstToPaperIndigo()
 
-        val paper = themeTokens(PaltaAppearance.Paper)
+        val paper = PaltaAppearance.Paper.tokens
         val colors = paper.colors
         val field = colors.field.compositeOver(White)
         val danger = paper.tones.danger.ink.compositeOver(White)
@@ -1289,19 +1225,6 @@ class ThemeSwitchRecompositionTest {
         recorder.resetCounts()
     }
 
-    private fun fiftyFlipsAndABurstToPaperIndigo() {
-        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
-        compose.runOnIdle {
-            appearance = PaltaAppearance.Carbon
-            accent = PaltaAccent.Amber
-            appearance = PaltaAppearance.Graphite
-            accent = PaltaAccent.Violet
-            appearance = PaltaAppearance.Paper
-            accent = PaltaAccent.Indigo
-        }
-        compose.waitForIdle()
-    }
-
     @Test
     @Config(qualifiers = Phone412)
     fun alertDialogRedrawsWithoutRecomposing() {
@@ -1312,7 +1235,7 @@ class ThemeSwitchRecompositionTest {
         }
         fiftyFlipsAndABurstToPaperIndigo()
 
-        val paper = themeTokens(PaltaAppearance.Paper)
+        val paper = PaltaAppearance.Paper.tokens
         val plane = compose.onNodeWithTag(PlaneTag).pixels()
         val dp = compose.density.density
         assertPixel("plane fill above the title", plane, plane.width / 2, (12 * dp).roundToInt(), paper.colors.raised)
@@ -1350,7 +1273,7 @@ class ThemeSwitchRecompositionTest {
         }
         fiftyFlipsAndABurstToPaperIndigo()
 
-        val paper = themeTokens(PaltaAppearance.Paper)
+        val paper = PaltaAppearance.Paper.tokens
         val raised = paper.colors.raised
         val plane = compose.onNodeWithTag(PlaneTag).pixels()
         val pressed = compose.rectIn(PlaneTag, compose.onNodeWithTag("Copy address"))
@@ -1381,7 +1304,7 @@ class ThemeSwitchRecompositionTest {
         }
         fiftyFlipsAndABurstToPaperIndigo()
 
-        val paper = themeTokens(PaltaAppearance.Paper)
+        val paper = PaltaAppearance.Paper.tokens
         val plane = compose.onNodeWithTag(PlaneTag).pixels()
         val dp = compose.density.density
         assertPixel("plane fill beside the handle", plane, plane.width / 4, (12 * dp).roundToInt(), paper.colors.raised)

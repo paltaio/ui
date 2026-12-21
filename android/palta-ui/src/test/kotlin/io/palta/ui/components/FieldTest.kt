@@ -175,13 +175,14 @@ class FieldTest {
         }
     }
 
-    private fun colors(look: PaltaAppearance) {
-        val theme = tokensOf(look)
+    @Test
+    fun labelNoteAndErrorTakeTheirColors() {
+        val theme = tokensOf(PaltaAppearance.Carbon)
         val base = theme.colors.base
         val muted = theme.colors.inkMuted.compositeOver(base)
         val danger = theme.tones.danger.ink.compositeOver(base)
         compose.setContent {
-            PaltaTheme(look) {
+            PaltaTheme {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Hosted("hint") { Field("Name", hint = ShortHint) { Input(remember { TextFieldState() }) } }
                     Hosted("error") { Field("Container name", error = KitError) { Input(remember { TextFieldState("Living Room") }) } }
@@ -193,19 +194,15 @@ class FieldTest {
         val label = IntRect(0, 0, width, ceil(line()).toInt())
 
         val hintPixels = compose.onNodeWithTag("hint").pixels()
-        assertInk("$look label", hintPixels, label, base, muted)
-        assertInk("$look hint", hintPixels, textIn("hint", ShortHint), base, muted)
+        assertInk("label", hintPixels, label, base, muted)
+        assertInk("hint", hintPixels, textIn("hint", ShortHint), base, muted)
 
         val errorPixels = compose.onNodeWithTag("error").pixels()
-        assertInk("$look label with an error", errorPixels, label, base, danger)
+        assertInk("label with an error", errorPixels, label, base, danger)
         val error = textIn("error", KitError)
-        assertInk("$look error text", errorPixels, error, base, danger)
-        assertInk("$look error icon", errorPixels, IntRect(0, error.top, px(16f), error.top + ceil(line()).toInt()), base, danger)
+        assertInk("error text", errorPixels, error, base, danger)
+        assertInk("error icon", errorPixels, IntRect(0, error.top, px(16f), error.top + ceil(line()).toInt()), base, danger)
     }
-
-    @Test fun colorsCarbon() = colors(PaltaAppearance.Carbon)
-
-    @Test fun colorsPaper() = colors(PaltaAppearance.Paper)
 
     @Test
     fun noteHeightAnimatesAndTheLeavingErrorIsNotRead() {

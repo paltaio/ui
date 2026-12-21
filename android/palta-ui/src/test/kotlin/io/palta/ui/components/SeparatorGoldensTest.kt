@@ -28,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val Lines = GoldenGroup("1", "Lines") {
+private val Lines = GoldenGroup("lines", "Lines") {
     Column {
         Separator()
         Spacer(Modifier.height(16.dp))
@@ -36,7 +36,7 @@ private val Lines = GoldenGroup("1", "Lines") {
     }
 }
 
-private val Or = GoldenGroup("2", "Or") {
+private val Or = GoldenGroup("or", "Or") {
     val colors = PaltaTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
         Separator(Modifier.weight(1f))
@@ -59,7 +59,7 @@ private fun Stat(label: String, value: String, modifier: Modifier) {
     }
 }
 
-private val Stats = GoldenGroup("3", "Stats") {
+private val Stats = GoldenGroup("stats", "Stats") {
     val colors = PaltaTheme.colors
     val radius = PaltaTheme.shapes.plane
     val shape = remember(radius) { SquircleShape(radius) }

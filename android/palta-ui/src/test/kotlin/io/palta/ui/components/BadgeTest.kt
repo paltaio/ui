@@ -11,11 +11,9 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.palta.ui.foundation.assertPixel
@@ -121,10 +119,8 @@ class BadgeTest {
         val badge = bounds("badge")
         assertTrue("width ${badge.width} px over 120.dp", badge.width <= px(120f) + 0.5f)
         assertEquals("height", px(24f), badge.height, 1f)
-        val layouts = mutableListOf<TextLayoutResult>()
-        val node = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
-        checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action).invoke(layouts)
-        assertEquals("lines", 1, layouts.single().lineCount)
-        assertTrue("the label overflows into an ellipsis", layouts.single().hasVisualOverflow)
+        val layout = compose.onNodeWithText(label, useUnmergedTree = true).textLayout()
+        assertEquals("lines", 1, layout.lineCount)
+        assertTrue("the label overflows into an ellipsis", layout.hasVisualOverflow)
     }
 }
