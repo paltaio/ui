@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -99,9 +100,10 @@ internal fun DetailRoute(
             FlowRow(
                 Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 StatusBadge(if (box.online) "Online" else "Offline", box.status)
-                Badge("Slot ${box.slot}")
+                Badge("Slot ${box.slot}", Modifier.heightIn(min = 26.dp))
             }
         }
         if (!box.online) {
@@ -320,7 +322,9 @@ private fun RowScope.Reading(
 ) {
     val colors = PaltaTheme.colors
     val type = PaltaTheme.typography
-    Column(Modifier.weight(1f).fillMaxHeight().padding(14.dp)) {
+    Column(
+        Modifier.weight(1f).fillMaxHeight().padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 16.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PaltaIcon(icon, null, size = 16.dp, tint = { colors.inkMuted })
             BasicText(label, style = type.secondaryStrong, color = { colors.inkMuted })
