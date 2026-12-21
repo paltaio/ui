@@ -2,14 +2,14 @@ package io.palta.ui.gallery
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -20,12 +20,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -34,18 +35,22 @@ import io.palta.ui.components.Badge
 import io.palta.ui.components.Button
 import io.palta.ui.components.ButtonSize
 import io.palta.ui.components.ButtonVariant
-import io.palta.ui.components.Callout
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.PageHeader
 import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Screen
 import io.palta.ui.components.Section
-import io.palta.ui.components.StatusBadge
-import io.palta.ui.components.StatusBadgeState
+import io.palta.ui.components.Spinner
+import io.palta.ui.components.ToastHost
+import io.palta.ui.components.ToastHostState
+import io.palta.ui.components.rememberToastHostState
 import io.palta.ui.icons.PaltaIcons
+import io.palta.ui.theme.PaltaAccent
+import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
+import kotlinx.coroutines.delay
 
-private fun Modifier.route(name: String, readout: String) = semantics {
+internal fun Modifier.route(name: String, readout: String) = semantics {
     contentDescription = "route:$name"
     stateDescription = readout
 }
@@ -93,31 +98,87 @@ internal fun PageHeaderRoute() {
 }
 
 @Composable
-internal fun ScreenRoutes(route: String, largeTitle: Boolean, bottomBar: Boolean, scroll: Int, busy: Boolean) {
-    var detail by rememberSaveable { mutableStateOf(route == "detail") }
-    var readout by rememberSaveable { mutableStateOf("") }
-    val boxes = rememberLazyListState()
-    val back = { detail = false }
-    BackHandler(enabled = detail, onBack = back)
-    if (detail) {
-        DetailRoute(
-            largeTitle, busy, if (route == "detail") scroll else 0,
-            onBack = back,
-        )
-    } else {
-        BoxesRoute(
-            Modifier.route("boxes", readout), boxes, largeTitle, bottomBar, if (route == "boxes") scroll else 0,
-            onAction = { readout = it },
-            onOpen = {
-                readout = it
-                detail = true
-            },
-        )
+internal fun ScreenRoutes(
+    route: String,
+    largeTitle: Boolean,
+    bottomBar: Boolean,
+    scroll: Int,
+    busy: Boolean,
+    open: String?,
+    ime: Boolean,
+    corners: CornerMode,
+    appearance: PaltaAppearance,
+    accent: PaltaAccent,
+    onAppearanceChange: (PaltaAppearance) -> Unit,
+    onAccentChange: (PaltaAccent) -> Unit,
+) {
+    var page by rememberSaveable { mutableStateOf(route) }
+    var overlay by remember { mutableStateOf(open.takeIf { page == route }) }
+    var mode by rememberSaveable { mutableStateOf(corners) }
+    val initial = remember { pairedBoxes() }
+    val catalog = remember { (initial + nearbyBox()).associateBy { it.name } }
+    var pairedNames by rememberSaveable { mutableStateOf(initial.map { it.name }) }
+    var selectedName by rememberSaveable { mutableStateOf(initial.first().name) }
+    val boxes = remember(pairedNames) { pairedNames.mapNotNull(catalog::get) }
+    val selected = catalog[selectedName] ?: initial.first()
+    val list = rememberLazyListState()
+    val settings = rememberLazyListState()
+    val phone = remember { PhoneSettings() }
+    val toast = rememberToastHostState()
+    val scope = rememberCoroutineScope()
+    fun navigate(destination: String) {
+        overlay = null
+        page = destination
+    }
+    val back = { navigate(if (page == "kit" || page == "squircle-ab") "settings" else "boxes") }
+    BackHandler(enabled = page != "boxes", onBack = back)
+    Box(Modifier.fillMaxSize()) {
+        when (page) {
+            "boxes" -> BoxesRoute(
+                boxes, list, largeTitle, bottomBar, if (route == "boxes") scroll else 0,
+                pairOpen = overlay == "pair", ime = ime, toast = toast,
+                onPair = {
+                    if (PairTarget in pairedNames) {
+                        toast.show("No other boxes are ready to pair", PaltaTone.Info)
+                    } else {
+                        overlay = "pair"
+                    }
+                },
+                onDismiss = { overlay = null },
+                onPaired = {
+                    overlay = null
+                    if (PairTarget !in pairedNames) pairedNames = listOf(PairTarget) + pairedNames
+                    toast.show("Paired with $PairTarget", PaltaTone.Success)
+                },
+                onSettings = { navigate("settings") },
+                onOpen = {
+                    selectedName = it.name
+                    navigate("detail")
+                },
+            )
+            "detail" -> DetailRoute(
+                selected, largeTitle, busy, if (route == "detail") scroll else 0,
+                overlay, { overlay = it }, toast, scope, back,
+                onForget = {
+                    pairedNames = pairedNames - selected.name
+                    toast.show("Forgot ${selected.name}", PaltaTone.Success)
+                    back()
+                },
+            )
+            "settings" -> SettingsRoute(
+                settings, if (route == "settings") scroll else 0, phone, appearance, accent,
+                onAppearanceChange, onAccentChange, mode, { mode = it },
+                toast, back, onOpenKit = { navigate("kit") }, onOpenBenchmark = { navigate("squircle-ab") },
+            )
+            "kit" -> KitRoute(toast, back)
+            "squircle-ab" -> CornerBenchmark(mode, { mode = it }, back)
+        }
+        ToastHost(toast, Modifier.fillMaxSize())
     }
 }
 
 @Composable
-private fun InitialScroll(list: LazyListState, offset: Int) {
+internal fun InitialScroll(list: LazyListState, offset: Int) {
     if (offset <= 0) return
     LaunchedEffect(list, offset) {
         withFrameNanos {}
@@ -125,207 +186,102 @@ private fun InitialScroll(list: LazyListState, offset: Int) {
     }
 }
 
-private class PairedBox(
-    val name: String,
-    val subtitle: String,
-    val icon: ImageVector,
-    val status: StatusBadgeState,
-    val update: Boolean = false,
-)
-
-private val PairedBoxes = listOf(
-    PairedBox("living-room-tv", "Online, 2 of 3 running", PaltaIcons.Tv, StatusBadgeState.Online, update = true),
-    PairedBox("studio-display", "Online, 1 running", PaltaIcons.Monitor, StatusBadgeState.Online),
-    PairedBox("lab-kiosk", "Offline, seen 12 min ago", PaltaIcons.Kiosk, StatusBadgeState.Offline, update = true),
-    PairedBox("garage-cam", "Online, 1 of 2 running", PaltaIcons.Camera, StatusBadgeState.Online),
-    PairedBox("hall-sign", "Online, 1 running", PaltaIcons.Kiosk, StatusBadgeState.Online),
-    PairedBox("kitchen-frame", "Online, 1 running", PaltaIcons.Image, StatusBadgeState.Online),
-    PairedBox("office-tv", "Online, nothing running", PaltaIcons.Tv, StatusBadgeState.Online),
-)
-
 @Composable
 private fun BoxesRoute(
-    modifier: Modifier,
+    boxes: List<PairedBox>,
     list: LazyListState,
     largeTitle: Boolean,
     bottomBar: Boolean,
     scroll: Int,
-    onAction: (String) -> Unit,
-    onOpen: (String) -> Unit,
+    pairOpen: Boolean,
+    ime: Boolean,
+    toast: ToastHostState,
+    onPair: () -> Unit,
+    onDismiss: () -> Unit,
+    onPaired: () -> Unit,
+    onSettings: () -> Unit,
+    onOpen: (PairedBox) -> Unit,
 ) {
     InitialScroll(list, scroll)
+    val online = boxes.count { it.online }
+    val updates = boxes.count { it.update }
+    val updateCount = if (updates == 1) "1 update" else "$updates updates"
+    val paired = boxes.any { it.name == PairTarget }
+    var scanning by remember { mutableStateOf(false) }
+    if (scanning) LaunchedEffect(Unit) {
+        delay(2000)
+        scanning = false
+    }
     val bar: (@Composable RowScope.() -> Unit)? = if (bottomBar) {
         {
             Button(
-                "Pair a box", onClick = { onAction("Pair a box") }, modifier = Modifier.weight(1f),
+                "Pair a box", onClick = onPair, modifier = Modifier.weight(1f),
                 variant = ButtonVariant.Primary, size = ButtonSize.Default, leadingIcon = PaltaIcons.Plus,
             )
         }
     } else {
         null
     }
-    Screen(
-        title = "Boxes",
-        modifier = modifier,
-        largeTitle = largeTitle,
-        subtitle = if (largeTitle) "6 online, 2 updates ready" else null,
-        listState = list,
-        actions = {
-            Button(
-                "Settings", onClick = { onAction("Settings") }, variant = ButtonVariant.Ghost,
-                size = ButtonSize.Icon, leadingIcon = PaltaIcons.Settings,
-            )
-        },
-        bottomBar = bar,
-    ) {
-        item(key = "paired") {
-            Section(header = "Paired with this phone") {
-                for (box in PairedBoxes) {
+    Box(Modifier.fillMaxSize().then(if (pairOpen) Modifier.consumeWindowInsets(WindowInsets.ime) else Modifier)) {
+        Screen(
+            title = "Boxes",
+            modifier = Modifier.route("boxes", ""),
+            largeTitle = largeTitle,
+            subtitle = if (largeTitle) "$online online, $updateCount ready" else null,
+            listState = list,
+            actions = {
+                Button(
+                    "Settings", onClick = onSettings, variant = ButtonVariant.Ghost,
+                    size = ButtonSize.Icon, leadingIcon = PaltaIcons.Settings,
+                )
+            },
+            bottomBar = bar,
+        ) {
+            if (boxes.isNotEmpty()) item(key = "paired") {
+                Section(header = "Paired with this phone") {
+                    for (box in boxes) {
+                        ListRow(
+                            box.name, subtitle = box.subtitle, leadingIcon = box.icon, leadingStatus = box.status,
+                            onClick = { onOpen(box) },
+                            trailing = if (box.update) ({ Badge("Update", tone = PaltaTone.Info) }) else null,
+                        )
+                    }
+                }
+            }
+            item(key = "nearby") {
+                Section(
+                    header = "Nearby",
+                    headerAside = if (scanning) "Looking" else null,
+                    actions = {
+                        if (scanning) Spinner(null) else Button(
+                            "Scan again", onClick = { scanning = true }, variant = ButtonVariant.Ghost,
+                            size = ButtonSize.Small, leadingIcon = PaltaIcons.Refresh,
+                        )
+                    },
+                ) {
+                    if (!paired) ListRow(
+                        PairTarget, subtitle = "Ready to pair", leadingIcon = PaltaIcons.Bluetooth,
+                        actions = { Button("Pair", onClick = onPair, size = ButtonSize.Small) },
+                    )
                     ListRow(
-                        box.name, subtitle = box.subtitle, leadingIcon = box.icon, leadingStatus = box.status,
-                        onClick = { onOpen(box.name) },
-                        trailing = if (box.update) ({ Badge("Update", tone = PaltaTone.Info) }) else null,
+                        "palta-91c0", subtitle = "Paired with another phone", leadingIcon = PaltaIcons.Bluetooth,
+                        onClick = {}, enabled = false,
+                    )
+                }
+            }
+            item(key = "phone") {
+                Section(header = "This phone") {
+                    ListRow(
+                        "My code", subtitle = "Key 7f3a 91c2 0d4e", leadingIcon = PaltaIcons.QrCode,
+                        onClick = { toast.show("Phone key 7f3a 91c2 0d4e 58b1", PaltaTone.Info) },
+                    )
+                    ListRow(
+                        "Scan a phone's code", subtitle = "Let another phone manage your boxes",
+                        leadingIcon = PaltaIcons.Phone, onClick = { toast.show("Open My code on the other phone", PaltaTone.Info) },
                     )
                 }
             }
         }
-        item(key = "nearby") {
-            Section(
-                header = "Nearby",
-                actions = {
-                    Button(
-                        "Scan again", onClick = { onAction("Scan again") }, variant = ButtonVariant.Ghost,
-                        size = ButtonSize.Small, leadingIcon = PaltaIcons.Refresh,
-                    )
-                },
-            ) {
-                ListRow(
-                    "palta-3f2a", subtitle = "Ready to pair", leadingIcon = PaltaIcons.Bluetooth,
-                    actions = { Button("Pair", onClick = { onAction("Pair") }, size = ButtonSize.Small) },
-                )
-                ListRow(
-                    "palta-91c0", subtitle = "Paired with another phone", leadingIcon = PaltaIcons.Bluetooth,
-                    onClick = {}, enabled = false,
-                )
-            }
-        }
-        item(key = "phone") {
-            Section(header = "This phone") {
-                ListRow(
-                    "My code", subtitle = "Key 7f3a 91c2 0d4e", leadingIcon = PaltaIcons.QrCode,
-                    onClick = { onAction("My code") },
-                )
-                ListRow(
-                    "Scan a phone's code", subtitle = "Let another phone manage your boxes",
-                    leadingIcon = PaltaIcons.Phone, onClick = { onAction("Scan a phone's code") },
-                )
-            }
-        }
     }
-}
-
-@Composable
-private fun ContainerRow(name: String, started: Boolean, busy: Boolean = false, onAction: (String) -> Unit) {
-    var running by rememberSaveable { mutableStateOf(started) }
-    ListRow(
-        name,
-        subtitle = when {
-            busy -> "Starting"
-            running -> "Running"
-            else -> "Stopped"
-        },
-        leadingIcon = PaltaIcons.Cube,
-        leadingStatus = if (running || busy) null else StatusBadgeState.Offline,
-        onClick = { onAction(name) },
-        actions = { RunSwitch(name, running, busy) { running = it } },
-    )
-}
-
-@Composable
-private fun DetailRoute(largeTitle: Boolean, busy: Boolean, scroll: Int, onBack: () -> Unit) {
-    var readout by rememberSaveable { mutableStateOf("") }
-    val list = rememberLazyListState()
-    InitialScroll(list, scroll)
-    Screen(
-        title = "living-room-tv",
-        modifier = Modifier.route("detail", readout),
-        largeTitle = largeTitle,
-        subtitle = if (largeTitle) "Box M1, BoxOS 0.4.1" else null,
-        icon = if (largeTitle) PaltaIcons.Tv else null,
-        onBack = onBack,
-        backLabel = "Back to boxes",
-        listState = list,
-        actions = { HeaderActions { readout = it } },
-    ) {
-        item(key = "status") {
-            FlowRow(
-                Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StatusBadge("Online", StatusBadgeState.Online)
-                Badge("Slot A")
-            }
-        }
-        item(key = "update") {
-            Callout(
-                "BoxOS 0.4.2 is ready",
-                modifier = Modifier.padding(top = 16.dp),
-                body = "It starts on the next restart. If it fails to start, the box goes back to 0.4.1.",
-                tone = PaltaTone.Info,
-                icon = PaltaIcons.Download,
-                actions = {
-                    Button(
-                        "Restart to update", onClick = { readout = "Restart to update" },
-                        variant = ButtonVariant.Primary, size = ButtonSize.Small,
-                    )
-                    Button("Later", onClick = { readout = "Later" }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-                },
-            )
-        }
-        item(key = "containers") {
-            Section(
-                header = "Containers",
-                actions = {
-                    Button(
-                        "Add", onClick = { readout = "Add" }, variant = ButtonVariant.Ghost,
-                        size = ButtonSize.Small, leadingIcon = PaltaIcons.Plus,
-                    )
-                },
-            ) {
-                ContainerRow("jellyfin", started = true) { readout = it }
-                ContainerRow("kodi-screen", started = true) { readout = it }
-                ContainerRow("pihole", started = false, busy = busy) { readout = it }
-            }
-        }
-        item(key = "network") {
-            Section(header = "Network") {
-                ListRow("Ethernet", value = "192.0.2.143", leadingIcon = PaltaIcons.Plug, compact = true, emphasis = false)
-                ListRow("Wi-Fi", value = "Off", leadingIcon = PaltaIcons.Wifi, compact = true, emphasis = false)
-                ListRow(
-                    "Bluetooth", value = "00:00:5E:00:53:07", leadingIcon = PaltaIcons.Bluetooth,
-                    compact = true, emphasis = false,
-                )
-            }
-        }
-        item(key = "system") {
-            Section(header = "System") {
-                ListRow("Up for", value = "6 d 14 h", leadingIcon = PaltaIcons.Clock, compact = true, emphasis = false)
-                ListRow("Boot", value = "Trial on next boot", leadingIcon = PaltaIcons.ShieldCheck, compact = true, emphasis = false)
-                ListRow(
-                    "Update source", value = "Image default", leadingIcon = PaltaIcons.Globe,
-                    onClick = { readout = "Update source" }, compact = true, emphasis = false,
-                )
-            }
-        }
-        item(key = "actions") {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button("Restart box", onClick = { readout = "Restart box" }, modifier = Modifier.weight(1f))
-                Button(
-                    "Forget box", onClick = { readout = "Forget box" },
-                    modifier = Modifier.weight(1f), variant = ButtonVariant.DangerSoft,
-                )
-            }
-        }
-    }
+    PairSheet(pairOpen, ime, onDismiss, onPaired)
 }

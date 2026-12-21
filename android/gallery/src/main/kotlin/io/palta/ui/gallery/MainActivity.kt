@@ -91,25 +91,28 @@ private val Title = TextStyle(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val route = intent.getStringExtra("route")
-        val jank = intent.getBooleanExtra("jank", false)
+        val route = intent.getStringExtra("route") ?: "boxes"
+        val corners = CornerMode.entries.firstOrNull { it.key == intent.getStringExtra("corners") } ?: CornerMode.Squircle
+        fun flag(name: String, default: Boolean = false) =
+            intent.getStringExtra(name)?.toBooleanStrictOrNull() ?: intent.getBooleanExtra(name, default)
+        val jank = flag("jank")
         val appearance = PaltaAppearance.entries.firstOrNull {
             it.name.equals(intent.getStringExtra("appearance"), ignoreCase = true)
         } ?: PaltaAppearance.Carbon
         val accent = PaltaAccent.entries.firstOrNull {
             it.name.equals(intent.getStringExtra("accent"), ignoreCase = true)
         } ?: PaltaAccent.Neutral
-        val rtl = intent.getBooleanExtra("rtl", false)
-        val largeTitle = intent.getBooleanExtra("largetitle", true)
-        val bottomBar = intent.getBooleanExtra("bottombar", true)
-        val scroll = intent.getIntExtra("scroll", 0)
-        val busy = intent.getBooleanExtra("busy", false)
+        val rtl = flag("rtl")
+        val largeTitle = flag("largetitle", true)
+        val bottomBar = flag("bottombar", true)
+        val scroll = intent.getStringExtra("scroll")?.toIntOrNull() ?: intent.getIntExtra("scroll", 0)
+        val busy = flag("busy")
         val open = intent.getStringExtra("open")
         val debug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         val drag = if (debug) {
             intent.getStringExtra("drag")?.toIntOrNull() ?: intent.getIntExtra("drag", 0)
         } else 0
-        val ime = intent.getStringExtra("ime")?.toBoolean() ?: intent.getBooleanExtra("ime", false)
+        val ime = flag("ime")
         val toast = intent.getStringExtra("toast")
         val back = if (debug) {
             val progress = intent.getStringExtra("back")?.toIntOrNull() ?: intent.getIntExtra("back", -1)
@@ -118,11 +121,13 @@ class MainActivity : ComponentActivity() {
         setBarAppearance(appearance)
         setContent {
             var current by remember { mutableStateOf(appearance) }
-            PaltaTheme(current, accent) {
+            var currentAccent by remember { mutableStateOf(accent) }
+            PaltaTheme(current, currentAccent) {
                 val colors = PaltaTheme.colors
                 val direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
                 if (route == "overlays" || route == "sheet" || route == "toast" ||
-                    route == "boxes" || route == "detail" || route == "page-header"
+                    route == "boxes" || route == "detail" || route == "page-header" ||
+                    route == "settings" || route == "kit" || route == "squircle-ab"
                 ) {
                     CompositionLocalProvider(LocalLayoutDirection provides direction) {
                         when (route) {
@@ -130,14 +135,21 @@ class MainActivity : ComponentActivity() {
                             "sheet" -> SheetRoute(open, ime, drag, back)
                             "toast" -> ToastRoute(toast)
                             "page-header" -> PageHeaderRoute()
-                            else -> ScreenRoutes(route, largeTitle, bottomBar, scroll, busy)
+                            else -> ScreenRoutes(
+                                route, largeTitle, bottomBar, scroll, busy, open, ime, corners, current, currentAccent,
+                                onAppearanceChange = {
+                                    current = it
+                                    setBarAppearance(it)
+                                },
+                                onAccentChange = { currentAccent = it },
+                            )
                         }
                     }
                     return@PaltaTheme
                 }
                 Box(Modifier.fillMaxSize().drawBehind { drawRect(colors.base) }.safeDrawingPadding()) {
                     when (route) {
-                        null, "synthetic" -> SyntheticList(jank)
+                        "synthetic" -> SyntheticList(jank)
                         "motion" -> Motion()
                         "primitives", "spinner", "meter", "badge", "status-badge", "list", "button", "callout",
                         "switch", "radio-group", "inputs" ->

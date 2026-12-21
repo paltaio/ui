@@ -116,15 +116,17 @@ private fun Meters() {
         }
     }
     Group("Long text") {
-        Plane { Meter(0.42f, "Downloading the update for living-room-tv", valueText = "61.2 of 145.8 MB") }
+        Plane { Meter(0.42f, "Downloading the update for living-room-tv", valueText = downloadProgressText(42)) }
     }
 }
+
+internal fun downloadProgressText(percent: Int): String =
+    String.format(Locale.US, "%.1f of 145.8 MB", 145.8 * percent / 100)
 
 @Composable
 private fun Download() {
     var percent by remember { mutableIntStateOf(42) }
-    val amount = String.format(Locale.US, "%.1f of 145.8 MB", 145.8 * percent / 100)
-    Meter(percent / 100f, "Downloading", valueText = amount)
+    Meter(percent / 100f, "Downloading", valueText = downloadProgressText(percent))
     val colors = PaltaTheme.colors
     val shape = SquircleShape(PaltaTheme.shapes.control)
     val source = remember { MutableInteractionSource() }
@@ -143,7 +145,7 @@ private fun Download() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(itemVerticalAlignment: Alignment.Vertical = Alignment.Top, content: @Composable () -> Unit) {
+internal fun Chips(itemVerticalAlignment: Alignment.Vertical = Alignment.Top, content: @Composable () -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -154,7 +156,7 @@ private fun Chips(itemVerticalAlignment: Alignment.Vertical = Alignment.Top, con
 }
 
 @Composable
-private fun BadgeTones() {
+internal fun BadgeTones() {
     Chips {
         Badge("Signed")
         Badge("Update", tone = PaltaTone.Info)

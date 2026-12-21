@@ -181,8 +181,6 @@ internal fun SheetRoute(initial: String?, ime: Boolean, drag: Int, back: Int?) {
 
 @Composable
 private fun PairBody(examples: SheetExamples, focusCode: Boolean, loading: Boolean, result: (Boolean) -> Unit) {
-    val colors = PaltaTheme.colors
-    val type = PaltaTheme.typography
     val code = rememberTextFieldState()
     val focus = remember { FocusRequester() }
     val ime = WindowInsets.ime
@@ -191,19 +189,33 @@ private fun PairBody(examples: SheetExamples, focusCode: Boolean, loading: Boole
     LaunchedEffect(ime, density) {
         snapshotFlow { ime.getBottom(density) }.collect { examples.log("ime $it") }
     }
-    if (focusCode) {
-        val windowInfo = LocalWindowInfo.current
-        LaunchedEffect(windowInfo) {
-            snapshotFlow { windowInfo.isWindowFocused }.first { it }
-            focus.requestFocus()
-        }
-    }
+    if (focusCode) FocusWhenWindowReady(focus)
     if (loading && examples.visible) LaunchedEffect(code.text) {
         delay(1_100L)
-        val paired = code.text.toString() == "482193"
+        val paired = code.text.toString() == PairCode
         if (!paired) error = "Wrong code. Check the box screen and try again."
         result(paired)
     }
+    PairFields(loading = false, scan = { examples.log("scan") }) {
+        Field("6-digit code", hint = "Shown on the box screen", error = error) {
+            CodeInput(code, Modifier.focusRequester(focus))
+        }
+    }
+}
+
+@Composable
+internal fun FocusWhenWindowReady(focus: FocusRequester) {
+    val window = LocalWindowInfo.current
+    LaunchedEffect(window, focus) {
+        snapshotFlow { window.isWindowFocused }.first { it }
+        focus.requestFocus()
+    }
+}
+
+@Composable
+internal fun PairFields(loading: Boolean, scan: () -> Unit, field: @Composable () -> Unit) {
+    val colors = PaltaTheme.colors
+    val type = PaltaTheme.typography
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         PaltaIcon(PaltaIcons.Bluetooth, null, size = 20.dp, tint = { colors.inkMuted })
         BasicText(
@@ -214,23 +226,19 @@ private fun PairBody(examples: SheetExamples, focusCode: Boolean, loading: Boole
         StatusBadge("Ready", StatusBadgeState.Online)
     }
     Button(
-        "Scan the QR code", { examples.log("scan") }, Modifier.fillMaxWidth().padding(top = 12.dp),
-        ButtonVariant.Soft, leadingIcon = PaltaIcons.Scan,
+        "Scan the QR code", scan, Modifier.fillMaxWidth().padding(top = 12.dp),
+        ButtonVariant.Soft, leadingIcon = PaltaIcons.Scan, loading = loading,
     )
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Separator(Modifier.weight(1f))
         BasicText("or enter the code", Modifier.padding(horizontal = 12.dp), style = type.secondaryStrong, color = { colors.inkMuted })
         Separator(Modifier.weight(1f))
     }
-    Field("6-digit code", hint = "Shown on the box screen", error = error) {
-        CodeInput(code, Modifier.focusRequester(focus))
-    }
+    field()
 }
 
 @Composable
 private fun ContainerBody(save: () -> Unit) {
-    val colors = PaltaTheme.colors
-    val type = PaltaTheme.typography
     StatusBadge("Running", StatusBadgeState.Online, Modifier.padding(top = 12.dp))
     Column(Modifier.padding(top = 12.dp)) {
         KeyValue("Image", "jellyfin/jellyfin:10.10.3")
@@ -241,20 +249,30 @@ private fun ContainerBody(save: () -> Unit) {
         Separator()
         KeyValue("Memory", "412 MB")
     }
+    ContainerOutputBlock(
+        "[info] Starting Jellyfin 10.10.3\n[info] Loading plugins: 4 found\n[info] Startup complete 0:00:03",
+        save,
+    )
+}
+
+@Composable
+internal fun ContainerOutputBlock(logs: String, onSave: () -> Unit) {
+    val colors = PaltaTheme.colors
+    val type = PaltaTheme.typography
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicText("Output", Modifier.weight(1f), style = type.secondaryStrong, color = { colors.inkMuted })
-        Button("Save output", save, variant = ButtonVariant.Ghost, size = ButtonSize.Icon, leadingIcon = PaltaIcons.Download)
+        Button("Save output", onSave, variant = ButtonVariant.Ghost, size = ButtonSize.Icon, leadingIcon = PaltaIcons.Download)
     }
     val shape = SquircleShape(PaltaTheme.shapes.control)
     BasicText(
-        "[info] Starting Jellyfin 10.10.3\n[info] Loading plugins: 4 found\n[info] Startup complete 0:00:03",
+        logs,
         Modifier.fillMaxWidth().padding(top = 4.dp).squircleSurface(shape, { colors.base }).padding(12.dp),
         style = type.mono.copy(textDirection = TextDirection.Ltr), color = { colors.inkDefault },
     )
 }
 
 @Composable
-private fun KeyValue(label: String, value: String) {
+internal fun KeyValue(label: String, value: String) {
     val colors = PaltaTheme.colors
     val style = PaltaTheme.typography.body.copy(textDirection = TextDirection.Content)
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {

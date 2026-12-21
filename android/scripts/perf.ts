@@ -327,6 +327,27 @@ export function countMp4VideoFrames(data: Uint8Array): number {
 	throw new Error('Missing MP4 video track');
 }
 
+function parseCorners(value = 'squircle'): 'squircle' | 'rounded' {
+	if (value !== 'squircle' && value !== 'rounded')
+		throw new Error('Expected --corners squircle or rounded');
+	return value;
+}
+
+interface CornerSummary {
+	p95: number | null;
+	gpuP95: number | null;
+}
+
+export function aggregateCornerDelta<T extends CornerSummary>(squircle: T, rounded: T) {
+	const delta = (a: number | null, b: number | null) => (a === null || b === null ? null : a - b);
+	return {
+		squircle,
+		rounded,
+		appP95DeltaMs: delta(squircle.p95, rounded.p95),
+		gpuP95DeltaMs: delta(squircle.gpuP95, rounded.gpuP95)
+	};
+}
+
 export function options(args = process.argv.slice(2)) {
 	const apkDir = join(import.meta.dirname, '../gallery/build/outputs/apk');
 	const { values } = parseArgs({
@@ -340,7 +361,8 @@ export function options(args = process.argv.slice(2)) {
 				default: join(apkDir, 'androidTest/debug/gallery-debug-androidTest.apk')
 			},
 			scenario: { type: 'string', default: 'scroll' },
-			route: { type: 'string', default: 'synthetic' },
+			route: { type: 'string' },
+			corners: { type: 'string' },
 			open: { type: 'string' },
 			toast: { type: 'string' },
 			appearance: { type: 'string', default: 'carbon' },
@@ -353,12 +375,24 @@ export function options(args = process.argv.slice(2)) {
 			adb: { type: 'string', default: process.env.ADB ?? 'adb' }
 		}
 	});
-	const { serial, out, refresh, route, scenario } = values;
+	const { serial, out, refresh, scenario } = values;
+	const delta = scenario === 'squircle-delta';
+	const route = values.route ?? (delta ? 'squircle-ab' : 'synthetic');
+	const corners = parseCorners(values.corners);
+	if (
+		delta &&
+		(route !== 'squircle-ab' || values.open !== undefined || values.corners !== undefined)
+	)
+		throw new Error(
+			'squircle-delta measures both modes on squircle-ab without --open or --corners'
+		);
 	const sheet = scenario === 'sheet' || scenario === 'sheet-ime';
 	const motion = scenario === 'shadow-motion';
 	const overlays = scenario === 'overlays';
-	if (scenario !== 'scroll' && !motion && !overlays && !sheet)
-		throw new Error('Expected --scenario scroll, shadow-motion, overlays, sheet or sheet-ime');
+	if (scenario !== 'scroll' && !motion && !overlays && !sheet && !delta)
+		throw new Error(
+			'Expected --scenario scroll, shadow-motion, overlays, sheet, sheet-ime or squircle-delta'
+		);
 	const { toast, open } = values;
 	if (
 		toast !== undefined &&
@@ -379,11 +413,9 @@ export function options(args = process.argv.slice(2)) {
 		!['container', 'pair', 'network', 'long', 'plain', 'nested'].includes(open)
 	)
 		throw new Error('Unknown sheet specimen');
-	const requires120 = motion || overlays || sheet || idleOnly;
+	const requires120 = delta || motion || overlays || sheet || idleOnly;
 	if (requires120 && (refresh === '60' || values.record || values.jank))
-		throw new Error(
-			'Overlay, shadow, and static measurements require 120 Hz without --record or --jank'
-		);
+		throw new Error('These measurements require 120 Hz without --record or --jank');
 	if (!serial || !out) throw new Error('Expected --serial <serial> and --out <dir>');
 	if (!/^[\w.-]+$/.test(route)) throw new Error('Invalid route name');
 	if (!['carbon', 'graphite', 'paper'].includes(values.appearance))
@@ -394,6 +426,7 @@ export function options(args = process.argv.slice(2)) {
 	const idle = Number(values.idle);
 	if (!Number.isSafeInteger(runs) || runs < 1)
 		throw new Error('Expected a positive integer for --runs');
+	if (delta && runs !== 10) throw new Error('squircle-delta requires 10 runs per mode');
 	if (idleOnly && idle === 0)
 		throw new Error('Expected a positive --idle interval for a static measurement');
 	if (!values.idle || !Number.isFinite(idle) || idle < 0 || idle * 1000 > 2147483647) {
@@ -401,6 +434,8 @@ export function options(args = process.argv.slice(2)) {
 	}
 	return {
 		...values,
+		corners,
+		delta,
 		serial,
 		out,
 		runs,
@@ -632,7 +667,12 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		if (/failure|error/i.test(result)) throw new Error(result);
 		await put(animation, '1');
 		const scroll = !config.jank && !config.idleOnly && config.scenario === 'scroll';
-		await instrument(scroll ? 'scrollSyntheticList' : 'verifyRoute');
+		if (config.delta) {
+			await instrument('verifyRoute', 'squircle');
+			await instrument('verifyRoute', 'rounded');
+		} else {
+			await instrument(scroll ? 'scrollSyntheticList' : 'verifyRoute');
+		}
 		// Disconnect UiAutomation before collecting frame times.
 		await stop();
 		await wait(300);
@@ -741,7 +781,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 	}
 
 	const stop = () => shell('am', 'force-stop', gallery);
-	async function launch(jank: boolean, open?: string) {
+	async function launch(jank: boolean, open?: string, corners = config.corners) {
 		const output = await shell(
 			'am',
 			'start',
@@ -754,6 +794,9 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 			'--es',
 			'appearance',
 			config.appearance,
+			'--es',
+			'corners',
+			corners,
 			'--ez',
 			'jank',
 			String(jank),
@@ -812,7 +855,10 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		return { ...totals, ...stats };
 	}
 
-	async function instrument(method: 'verifyRoute' | 'scrollSyntheticList' | 'animateMotionRoute') {
+	async function instrument(
+		method: 'verifyRoute' | 'scrollSyntheticList' | 'animateMotionRoute',
+		corners = config.corners
+	) {
 		const args =
 			method === 'animateMotionRoute' ? ['-e', 'slowmo', 'true'] : ['-e', 'route', config.route];
 		const output = await shell(
@@ -825,6 +871,9 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 			'-e',
 			'appearance',
 			config.appearance,
+			'-e',
+			'corners',
+			corners,
 			...args,
 			`${gallery}.test/androidx.test.runner.AndroidJUnitRunner`
 		);
@@ -955,7 +1004,12 @@ export function transitionBudget(
 	};
 }
 
-async function measure(device: Device, config: ReturnType<typeof options>, rate: number) {
+async function measure(
+	device: Device,
+	config: ReturnType<typeof options>,
+	rate: number,
+	corners = config.corners
+) {
 	const mode = await device.refresh(rate);
 	const runs = [];
 	const motion = config.scenario === 'shadow-motion';
@@ -996,7 +1050,7 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 	} else {
 		const size = await device.displaySize();
 		await device.stop();
-		await device.launch(config.jank);
+		await device.launch(config.jank, undefined, corners);
 		await device.wait(600);
 		await device.swipePairs(1, size);
 		await device.wait(300);
@@ -1044,8 +1098,8 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 		modes,
 		...stats,
 		...overlay,
-		limits: { ...limits, ...transition.limits },
-		checks
+		limits: config.delta ? {} : { ...limits, ...transition.limits },
+		checks: config.delta ? { activeMode: checks.activeMode, frames: checks.frames } : checks
 	};
 }
 
@@ -1068,7 +1122,21 @@ async function main() {
 			const mode = await phone.refresh(120);
 			budgets.push({ name: '120 Hz activeMode', passed: matchesRate(mode, 120) });
 		}
-		for (const rate of config.idleOnly ? [] : config.rates) {
+		let squircleDelta;
+		if (config.delta) {
+			const squircle = await measure(phone, config, 120, 'squircle');
+			const rounded = await measure(phone, config, 120, 'rounded');
+			squircleDelta = aggregateCornerDelta(squircle, rounded);
+			for (const [mode, result] of Object.entries({ squircle, rounded })) {
+				for (const [name, passed] of Object.entries(result.checks)) {
+					budgets.push({ name: `${mode} 120 Hz ${name}`, passed });
+				}
+			}
+			const app = squircleDelta.appP95DeltaMs?.toFixed(2) ?? '-';
+			const gpu = squircleDelta.gpuP95DeltaMs?.toFixed(2) ?? '-';
+			console.log(`Squircle vs Rounded P95 delta: app ${app} ms, GPU ${gpu} ms`);
+		}
+		for (const rate of config.idleOnly || config.delta ? [] : config.rates) {
 			const result = await measure(phone, config, rate);
 			refresh.push(result);
 			for (const [name, passed] of Object.entries(result.checks)) {
@@ -1076,7 +1144,7 @@ async function main() {
 			}
 		}
 		let idle = null;
-		if (scenario !== 'shadow-motion' && config.idle > 0) {
+		if (!config.delta && scenario !== 'shadow-motion' && config.idle > 0) {
 			await phone.stop();
 			await phone.launch(false, config.open);
 			await phone.wait(1000);
@@ -1105,6 +1173,8 @@ async function main() {
 			scenario,
 			route,
 			appearance: config.appearance,
+			corners: config.delta ? undefined : config.corners,
+			squircleDelta,
 			jank,
 			runs,
 			baseline: values,

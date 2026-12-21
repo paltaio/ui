@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+	aggregateCornerDelta,
 	aggregateHistograms,
 	aggregateOverlays,
 	countMp4VideoFrames,
@@ -14,6 +15,8 @@ import {
 	transitionBudget,
 	waitForKeyboard
 } from './perf.ts';
+
+const config = (...args: string[]) => options(['--serial', 'test', '--out', 'results', ...args]);
 
 describe('gfxinfo', () => {
 	test('uses process histograms and frame times from both windows', async () => {
@@ -138,8 +141,6 @@ describe('screenrecord MP4', () => {
 });
 
 describe('sheet and toast measurements', () => {
-	const config = (...args: string[]) => options(['--serial', 'test', '--out', 'results', ...args]);
-
 	test('runs both sheet scenarios on the sheet route at 120 Hz', () => {
 		for (const scenario of ['sheet', 'sheet-ime']) {
 			expect(config('--scenario', scenario)).toMatchObject({
@@ -353,5 +354,42 @@ describe('transition budgets', () => {
 				now
 			)
 		).rejects.toThrow('Pair keyboard did not open');
+	});
+});
+
+describe('corner benchmark', () => {
+	test('accepts only the two plane fills', () => {
+		expect(config().corners).toBe('squircle');
+		expect(config('--corners', 'rounded').corners).toBe('rounded');
+		expect(config('--corners', 'squircle').corners).toBe('squircle');
+		expect(() => config('--corners', 'square')).toThrow('--corners');
+	});
+
+	test('measures both fills in ten 120 Hz runs each without extra work', () => {
+		const delta = (...args: string[]) => config('--scenario', 'squircle-delta', ...args);
+		expect(delta()).toMatchObject({ route: 'squircle-ab', rates: [120], runs: 10 });
+		expect(() => delta('--refresh', '60')).toThrow('120 Hz');
+		expect(() => delta('--record')).toThrow('without --record');
+		expect(() => delta('--jank')).toThrow('or --jank');
+		expect(() => delta('--runs', '9')).toThrow('10 runs per mode');
+		expect(() => delta('--route', 'synthetic')).toThrow('both modes on squircle-ab');
+		expect(() => delta('--corners', 'rounded')).toThrow('without --open or --corners');
+		expect(() => delta('--open', 'pair')).toThrow('without --open');
+		expect(() => delta('--toast', 'info')).toThrow('--toast');
+	});
+
+	test('subtracts rounded P95 from squircle P95 and preserves missing samples', () => {
+		const squircle = { p95: 8, gpuP95: 3 };
+		const rounded = { p95: 6, gpuP95: 4 };
+		expect(aggregateCornerDelta(squircle, rounded)).toEqual({
+			squircle,
+			rounded,
+			appP95DeltaMs: 2,
+			gpuP95DeltaMs: -1
+		});
+		expect(aggregateCornerDelta({ p95: null, gpuP95: 3 }, { p95: 6, gpuP95: null })).toMatchObject({
+			appP95DeltaMs: null,
+			gpuP95DeltaMs: null
+		});
 	});
 });
