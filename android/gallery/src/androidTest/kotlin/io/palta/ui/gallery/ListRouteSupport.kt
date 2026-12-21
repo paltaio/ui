@@ -16,6 +16,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.EditorInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -109,7 +110,10 @@ internal fun Instrumentation.launchRoute(device: UiDevice, route: String, vararg
         .putExtra("route", route)
     for ((name, value) in extras) intent.putExtra(name, value)
     targetContext.startActivity(intent)
-    check(device.wait(Until.hasObject(By.pkg(Gallery).desc("route:$route")), 5000)) { "route $route did not open" }
+    // A dialog opened on launch is the active window, so the route's root is looked up in every window.
+    check(waitUntil(5000) { galleryNodes().any { it.contentDescription?.toString() == "route:$route" } }) {
+        "route $route did not open"
+    }
     device.waitForIdle()
     // The window's enter transition outlasts idle; a touch sent during it never reaches the row.
     SystemClock.sleep(400L)
@@ -167,16 +171,20 @@ internal fun UiDevice.recordScreen(name: String, during: () -> Unit) {
 
 /**
  * The gallery's tap readout on [route]: the state description of the route's root node, written by
- * the route when one of its controls acts. Empty until then.
+ * the route when one of its controls acts. Empty until then. The root is looked up in every gallery
+ * window for up to 1 s: while a full-screen dialog window covers the Activity's, the system leaves
+ * the Activity window out of the window list until the dialog window is gone.
  */
 internal fun Instrumentation.readout(route: String): String {
-    val root = nodes().firstOrNull { it.contentDescription?.toString() == "route:$route" }
-        ?: throw AssertionError("route:$route is not on screen")
-    return root.stateDescription?.toString().orEmpty()
+    var root: AccessibilityNodeInfo? = null
+    waitUntil(1_000L) {
+        galleryNodes().firstOrNull { it.contentDescription?.toString() == "route:$route" }.also { root = it } != null
+    }
+    return checkNotNull(root) { "route:$route is not on screen" }.stateDescription?.toString().orEmpty()
 }
 
 /** Injects one touch screen event of the gesture that went down at [downTime]. */
-private fun Instrumentation.touch(downTime: Long, action: Int, x: Float, y: Float) {
+internal fun Instrumentation.touch(downTime: Long, action: Int, x: Float, y: Float) {
     val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
     event.source = InputDevice.SOURCE_TOUCHSCREEN
     try {
@@ -198,16 +206,38 @@ internal fun Instrumentation.holdTouch(x: Float, y: Float, whileHeld: () -> Unit
     }
 }
 
+/** Every gallery window on screen with its root node. */
+private fun Instrumentation.galleryWindows(): List<Pair<AccessibilityWindowInfo, AccessibilityNodeInfo>> =
+    automation().windows
+        .mapNotNull { window -> window.root?.takeIf { it.packageName?.toString() == Gallery }?.let { window to it } }
+
 /**
  * The root of the gallery's largest window, so a popup or TalkBack's overlay is never read in its
- * place; the active window's root when no gallery window is listed.
+ * place, and the lowest of them when a dialog window covers the same area as the Activity's; the
+ * active window's root when no gallery window is listed.
  */
 private fun Instrumentation.galleryRoot(): AccessibilityNodeInfo? {
-    val automation = automation()
-    val gallery = automation.windows
-        .mapNotNull { window -> window.root?.takeIf { it.packageName?.toString() == Gallery }?.let { window to it } }
-        .maxByOrNull { (window, _) -> Rect().also(window::getBoundsInScreen).let { it.width() * it.height() } }
-    return gallery?.second ?: automation.rootInActiveWindow
+    val gallery = galleryWindows().maxWithOrNull(
+        compareBy<Pair<AccessibilityWindowInfo, AccessibilityNodeInfo>>(
+            { (window, _) -> Rect().also(window::getBoundsInScreen).let { it.width() * it.height() } },
+            { (window, _) -> -window.layer },
+        ),
+    )
+    return gallery?.second ?: automation().rootInActiveWindow
+}
+
+/** Every node under [root], breadth first, refreshed first where the cache can be stale. */
+private fun walk(root: AccessibilityNodeInfo, refreshEach: Boolean): List<AccessibilityNodeInfo> {
+    val found = mutableListOf<AccessibilityNodeInfo>()
+    val pending = ArrayDeque<AccessibilityNodeInfo>()
+    pending += root
+    while (pending.isNotEmpty()) {
+        val node = pending.removeFirst()
+        if (refreshEach && !node.refresh()) continue
+        found += node
+        for (i in 0 until node.childCount) node.getChild(i)?.let(pending::add)
+    }
+    return found
 }
 
 /**
@@ -219,16 +249,14 @@ internal fun Instrumentation.nodes(): List<AccessibilityNodeInfo> {
     val refreshEach = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
     if (!refreshEach) automation().clearCache()
     waitUntil(2000) { galleryRoot() != null }
-    val found = mutableListOf<AccessibilityNodeInfo>()
-    val pending = ArrayDeque<AccessibilityNodeInfo>()
-    pending += checkNotNull(galleryRoot()) { "no gallery window or active window" }
-    while (pending.isNotEmpty()) {
-        val node = pending.removeFirst()
-        if (refreshEach && !node.refresh()) continue
-        found += node
-        for (i in 0 until node.childCount) node.getChild(i)?.let(pending::add)
-    }
-    return found
+    return walk(checkNotNull(galleryRoot()) { "no gallery window or active window" }, refreshEach)
+}
+
+/** Every node in every gallery window as it is now, an open dialog's included. */
+internal fun Instrumentation.galleryNodes(): List<AccessibilityNodeInfo> {
+    val refreshEach = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+    if (!refreshEach) automation().clearCache()
+    return galleryWindows().flatMap { (_, root) -> walk(root, refreshEach) }
 }
 
 /** The editable node named [hint] through its hint text, or null while it is not in the window. */
@@ -392,3 +420,70 @@ internal fun UiDevice.withAnimatorScale(scale: String, block: () -> Unit) =
         executeShellCommand("settings put global animator_duration_scale $scale")
         block()
     }
+
+/** The events [route] reports, oldest first: its readout split at ", ". */
+internal fun Instrumentation.events(route: String): List<String> =
+    readout(route).split(", ").filter { it.isNotEmpty() }
+
+/** Fails unless the device navigates by gestures, which predictive back needs. */
+internal fun UiDevice.requireGestureNavigation() {
+    val mode = executeShellCommand("settings get secure navigation_mode").trim()
+    check(mode == "2") { "predictive back needs gesture navigation; navigation_mode is $mode" }
+}
+
+/**
+ * A back gesture from the screen's left edge at mid-height: the touch moves to [reach] of the
+ * screen width over 400 ms and holds for [holdMillis]. With [cancel], it slides back to the edge
+ * before lifting, which cancels the gesture; otherwise it lifts where it is, which commits it.
+ */
+internal fun Instrumentation.backSwipe(device: UiDevice, reach: Float, holdMillis: Long, cancel: Boolean) {
+    val y = device.displayHeight / 2f
+    val edge = 2f
+    val far = device.displayWidth * reach
+    val downTime = SystemClock.uptimeMillis()
+    touch(downTime, MotionEvent.ACTION_DOWN, edge, y)
+    var x = edge
+    try {
+        for (step in 1..20) {
+            SystemClock.sleep(20L)
+            x = edge + (far - edge) * step / 20
+            touch(downTime, MotionEvent.ACTION_MOVE, x, y)
+        }
+        val end = SystemClock.uptimeMillis() + holdMillis
+        while (SystemClock.uptimeMillis() < end) {
+            SystemClock.sleep(20L)
+            touch(downTime, MotionEvent.ACTION_MOVE, x, y)
+        }
+        if (cancel) {
+            for (step in 1..15) {
+                SystemClock.sleep(20L)
+                x = far + (edge - far) * step / 15
+                touch(downTime, MotionEvent.ACTION_MOVE, x, y)
+            }
+        }
+    } finally {
+        touch(downTime, MotionEvent.ACTION_UP, x, y)
+    }
+}
+
+/**
+ * True when the status bar's icons in [screen] are darker than the bar behind them: among the
+ * bar's pixels that stand out from its median luminance by more than 60, at least 20 are darker
+ * and more are darker than lighter.
+ */
+internal fun statusBarIconsAreDark(screen: Bitmap): Boolean {
+    val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+    val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+    val height = if (id != 0) resources.getDimensionPixelSize(id) else px(24f)
+    val luminance = IntArray(screen.width * height)
+    for (y in 0 until height) {
+        for (x in 0 until screen.width) {
+            val c = screen.getPixel(x, y)
+            luminance[y * screen.width + x] = (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000
+        }
+    }
+    val median = luminance.sorted()[luminance.size / 2]
+    val darker = luminance.count { it < median - 60 }
+    val lighter = luminance.count { it > median + 60 }
+    return darker >= 20 && darker > lighter
+}

@@ -77,7 +77,9 @@ class SquircleAllocationTest {
     private var accent by mutableStateOf(PaltaAccent.Neutral)
     private var tick by mutableIntStateOf(0)
     private var planeWidth by mutableStateOf(200.dp)
+    private var planeHeight by mutableStateOf(120.dp)
     private var colorReads = 0
+    private var firstDraw = Delta(0, 0)
 
     private lateinit var inputModes: InputModeManager
     private lateinit var view: View
@@ -102,7 +104,8 @@ class SquircleAllocationTest {
         compose.drawFrame(view)
     }
 
-    private fun show(specimen: Specimen) {
+    /** Shows [specimen] and draws it once; returns what that first draw built. */
+    private fun show(specimen: Specimen): Delta = measure {
         compose.setContent {
             inputModes = LocalInputModeManager.current
             view = LocalView.current
@@ -114,7 +117,7 @@ class SquircleAllocationTest {
                             val source = remember { MutableInteractionSource() }
                             Box(
                                 Modifier
-                                    .size(planeWidth, 120.dp)
+                                    .size(planeWidth, planeHeight)
                                     .focusRing(source, PlaneShape)
                                     .squircleSurface(
                                         PlaneShape,
@@ -162,8 +165,9 @@ class SquircleAllocationTest {
 
     private fun flipAppearance(to: PaltaAppearance) = measure { frame { appearance = to } }
 
+    /** Runs the draw and flip steps on [specimen]; [firstDraw] holds what its first draw built. */
     private fun runFlips(specimen: Specimen) {
-        show(specimen)
+        firstDraw = show(specimen)
 
         val readsBefore = colorReads
         assertEquals(
@@ -206,10 +210,64 @@ class SquircleAllocationTest {
     @Test
     fun planeWithShadowRimAndRingBuildsOnlyOnASizeChange() {
         runFlips(Specimen.A)
-        val resize = measure { frame { planeWidth = 220.dp } }
-        assertTrue("a size change rebuilds, got $resize", resize.builds > 0)
-        assertEquals("a size change allocates nothing", 0, resize.allocations)
-        assertEquals("a size change rebuilds one mask per blurred drop layer", 2, resize.masks)
+        assertEquals("the first draw builds one mask per blurred drop layer", 2, firstDraw.masks)
+        val wider = measure { frame { planeWidth = 220.dp } }
+        assertTrue("a size change rebuilds paths, got $wider", wider.builds > 0)
+        assertEquals("a size change allocates nothing", 0, wider.allocations)
+        assertEquals("a width change, both masks collapsed along x", 0, wider.masks)
+        // At 120.dp the ambient mask's y axis is not collapsed: 390 x 294 becomes 390 x 321.
+        val taller = measure { frame { planeHeight = 140.dp } }
+        assertEquals("a height change rebuilds only the ambient mask", 1, taller.masks)
+    }
+
+    @Test
+    fun tallDockedPlaneBuildsNoMaskWhileItsHeightChanges() {
+        var height by mutableStateOf(300.dp)
+        var bottom by mutableStateOf(37.8.dp)
+        compose.setContent {
+            view = LocalView.current
+            PaltaTheme {
+                val colors = PaltaTheme.colors
+                val shape = SquircleShape(28.dp, 28.dp, bottom, bottom)
+                Box(Modifier.padding(48.dp)) {
+                    Box(
+                        Modifier
+                            .size(376.7.dp, height)
+                            .squircleSurface(shape, color = { tick; colors.raised }, shadow = { floatShadow }),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.drawFrame(view)
+        val sweep = measure { repeat(20) { frame { height += 15.dp } } }
+        check(height == 600.dp)
+        assertEquals("masks built over the 300..600.dp sweep", 0, sweep.masks)
+        assertEquals("paths allocated over the sweep", 0, sweep.allocations)
+        val corners = measure { frame { bottom = 28.dp } }
+        assertEquals("masks built when the bottom radii change", 2, corners.masks)
+    }
+
+    @Test
+    fun shapeProviderWithEqualShapesBuildsNothing() {
+        compose.setContent {
+            view = LocalView.current
+            PaltaTheme {
+                val colors = PaltaTheme.colors
+                val shape = remember { { SquircleShape(28.dp) } }
+                Box(Modifier.padding(48.dp)) {
+                    Box(
+                        Modifier
+                            .size(200.dp, 120.dp)
+                            .squircleSurface(shape, color = { tick; colors.raised }, shadow = { floatShadow }),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.drawFrame(view)
+        val draws = measure { repeat(100) { frame { tick++ } } }
+        assertEquals("100 draws with a new equal shape each time", Delta(0, 0), draws)
     }
 
     @Test

@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -22,13 +27,19 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import io.palta.ui.components.AlertSpecimen
 import io.palta.ui.components.Badge
 import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
@@ -47,13 +58,22 @@ import io.palta.ui.components.JellyfinRow
 import io.palta.ui.components.KitError
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.LivingRoomTvRow
+import io.palta.ui.components.MenuSpecimen
+import io.palta.ui.components.MenuTrigger
+import io.palta.ui.components.OverlayHandles
+import io.palta.ui.components.OverlayPage
 import io.palta.ui.components.PageHeader
 import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Phone
+import io.palta.ui.components.Phone412
 import io.palta.ui.components.RadioGroup
+import io.palta.ui.components.RestartBody
+import io.palta.ui.components.RestartTitle
 import io.palta.ui.components.ScreenHandles
 import io.palta.ui.components.Section
 import io.palta.ui.components.Separator
+import io.palta.ui.components.SpecimenDialog
+import io.palta.ui.components.SpecimenMenu
 import io.palta.ui.components.StartsAtBootRow
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
@@ -592,5 +612,60 @@ class SemanticsContractTest {
         assertEquals("standalone hint", "PIN", pin.config.getOrNull(SemanticsProperties.HintText))
         assertNull("standalone content description", pin.config.getOrNull(SemanticsProperties.ContentDescription))
         assertEquals("standalone max length", 4, pin.config.getOrNull(SemanticsProperties.MaxTextLength))
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun alertDialogIsOnePaneNamedByItsTitleAndReadTitleFirst() {
+        val h = OverlayHandles()
+        var visible by mutableStateOf(false)
+        compose.setContent { PaltaTheme { OverlayPage(h) { SpecimenDialog(AlertSpecimen.Restart, visible, h) } } }
+        compose.onAllNodes(hasText(RestartTitle) or hasText(RestartBody), useUnmergedTree = true).assertCountEquals(0)
+
+        compose.runOnIdle { visible = true }
+        compose.waitForIdle()
+        compose.onAllNodes(isDialog()).assertCountEquals(1)
+        compose.onAllNodes(
+            SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, RestartTitle) and
+                (isDialog() or hasAnyAncestor(isDialog())),
+        ).assertCountEquals(1)
+        compose.onNodeWithText(RestartTitle, useUnmergedTree = true).assert(isHeading())
+        val read = compose.onNode(isDialog()).fetchSemanticsNode().readingOrder()
+            .filter { it in setOf(RestartTitle, RestartBody, "Cancel", "Restart") }
+        assertEquals("reading order", listOf(RestartTitle, RestartBody, "Cancel", "Restart"), read)
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun dropdownMenuOffersDismissAndReadsEachItemAsOneButton() {
+        val h = OverlayHandles()
+        var anchor by mutableStateOf(Rect.Zero)
+        compose.setContent {
+            PaltaTheme {
+                OverlayPage(h) {
+                    MenuTrigger(356.dp, 32.dp, 40.dp, 40.dp) { anchor = it }
+                    SpecimenMenu(MenuSpecimen.Destructive, true, anchor, h)
+                }
+            }
+        }
+        compose.waitForIdle()
+        for (entry in MenuSpecimen.Destructive.entries) {
+            val item = compose.onNodeWithTag(entry.label).fetchSemanticsNode()
+            assertEquals("${entry.label} role", Role.Button, item.config.getOrNull(SemanticsProperties.Role))
+            assertEquals("${entry.label} text", listOf(entry.label), item.texts())
+            assertNull("${entry.label} description", item.config.getOrNull(SemanticsProperties.ContentDescription))
+            val described = compose.onNodeWithTag(entry.label, useUnmergedTree = true).fetchSemanticsNode().descendants()
+                .filter { it.config.getOrNull(SemanticsProperties.ContentDescription) != null }
+            assertEquals("${entry.label} children with a description", 0, described.size)
+            assertEquals(
+                "${entry.label} disabled",
+                !entry.enabled,
+                SemanticsProperties.Disabled in item.config,
+            )
+        }
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and hasAnyAncestor(isDialog()))
+            .performSemanticsAction(SemanticsActions.Dismiss)
+        compose.waitForIdle()
+        assertEquals("dismiss requests from the dismiss action", 1, h.count("dismiss"))
     }
 }

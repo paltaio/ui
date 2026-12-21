@@ -34,12 +34,17 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.AlertSpecimen
 import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
+import io.palta.ui.components.OverlayHandles
+import io.palta.ui.components.OverlayPage
 import io.palta.ui.components.Phone
+import io.palta.ui.components.Phone412
 import io.palta.ui.components.RadioGroup
+import io.palta.ui.components.SpecimenDialog
 import io.palta.ui.components.Spinner
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
@@ -50,8 +55,10 @@ import io.palta.ui.components.barRow
 import io.palta.ui.components.fillLength
 import io.palta.ui.components.segment
 import io.palta.ui.components.segmentLabel
+import io.palta.ui.components.shownDialogs
 import io.palta.ui.components.spinnerHeadAngle
 import io.palta.ui.components.thumbOnRow
+import io.palta.ui.components.writePaused
 import io.palta.ui.foundation.PaltaPressState
 import io.palta.ui.foundation.Pixels
 import io.palta.ui.foundation.channelDistance
@@ -1165,5 +1172,41 @@ class MotionAndTeardownTest {
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(2_000)
         assertFalse("frames requested after the group left mid-slide", framePending())
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun overlayLeavingMidEnterOrMidExitTakesItsWindowAndRegistryEntry() {
+        val h = OverlayHandles()
+        var present by mutableStateOf(true)
+        var visible by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { PaltaTheme { OverlayPage(h) { if (present) SpecimenDialog(AlertSpecimen.Restart, visible, h) } } }
+        advance(Frame)
+
+        fun assertGone(after: String) {
+            advance(Frame)
+            assertEquals("shown dialogs one frame after $after", 0, shownDialogs())
+            assertTrue("registered overlays after $after", checkNotNull(h.registry).overlays.isEmpty())
+            advance(2_000)
+            assertEquals("shown dialogs 2 s after $after", 0, shownDialogs())
+        }
+
+        compose.writePaused { visible = true }
+        advance(Frame)
+        advance(14)
+        assertEquals("shown dialogs 30 ms into the enter", 1, shownDialogs())
+        assertEquals("registered overlays 30 ms into the enter", 1, h.registry?.overlays?.size)
+        compose.writePaused { present = false }
+        assertGone("leaving 30 ms into the enter")
+
+        compose.writePaused { present = true }
+        advance(1_000)
+        compose.writePaused { visible = false }
+        advance(Frame)
+        advance(14)
+        assertEquals("shown dialogs 30 ms into the exit", 1, shownDialogs())
+        compose.writePaused { present = false }
+        assertGone("leaving 30 ms into the exit")
     }
 }

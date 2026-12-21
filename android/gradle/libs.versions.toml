@@ -3,6 +3,7 @@ agp = "9.4.1"
 kotlin = "2.4.21"
 composeBom = "2026.12.00"
 activityCompose = "1.13.0"
+navigationeventCompose = "1.1.0"
 coreKtx = "1.20.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
@@ -23,6 +24,7 @@ androidx-compose-animation = { module = "androidx.compose.animation:animation" }
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationeventCompose" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

@@ -15,16 +15,18 @@ import androidx.compose.ui.unit.dp
 import io.palta.ui.theme.LocalPaltaColors
 import kotlin.math.min
 
-fun Modifier.specularRim(shape: SquircleShape): Modifier = then(RimElement(shape))
+fun Modifier.specularRim(shape: SquircleShape): Modifier = specularRim(FixedSquircle(shape))
 
-private data class RimElement(val shape: SquircleShape) : ModifierNodeElement<RimNode>() {
+internal fun Modifier.specularRim(shape: () -> SquircleShape): Modifier = then(RimElement(shape))
+
+private data class RimElement(val shape: () -> SquircleShape) : ModifierNodeElement<RimNode>() {
     override fun create() = RimNode(shape)
     override fun update(node: RimNode) {
         node.shape = shape
     }
 }
 
-private class RimNode(var shape: SquircleShape) :
+private class RimNode(var shape: () -> SquircleShape) :
     Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
     private val contour by lazy(LazyThreadSafetyMode.NONE) { SquirclePath() }
     private val paint = Paint().apply { style = PaintingStyle.Stroke }
@@ -38,7 +40,7 @@ private class RimNode(var shape: SquircleShape) :
         val colors = currentValueOf(LocalPaltaColors)
         val width = 1.dp.roundToPx().coerceAtLeast(1).toFloat()
         if (size.minDimension <= width) return
-        if (contour.update(this, shape, -width / 2f)) paint.strokeWidth = width
+        if (contour.update(this, shape(), -width / 2f)) paint.strokeWidth = width
         if (top != colors.rimTop || edge != colors.rimEdge || shaderHeight != size.height || shaderDensity != density) {
             top = colors.rimTop
             edge = colors.rimEdge

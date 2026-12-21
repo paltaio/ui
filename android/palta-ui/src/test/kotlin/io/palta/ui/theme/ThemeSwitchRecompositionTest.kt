@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -50,6 +51,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.platform.testTag
@@ -62,6 +64,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.palta.ui.ScopeRecorder
+import io.palta.ui.components.AlertSpecimen
 import io.palta.ui.components.Badge
 import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
@@ -72,6 +75,14 @@ import io.palta.ui.components.CodeInput
 import io.palta.ui.components.Field
 import io.palta.ui.components.HeaderActions
 import io.palta.ui.components.Input
+import io.palta.ui.components.MenuSpecimen
+import io.palta.ui.components.MenuTrigger
+import io.palta.ui.components.OverlayHandles
+import io.palta.ui.components.OverlayPage
+import io.palta.ui.components.Phone412
+import io.palta.ui.components.PlaneTag
+import io.palta.ui.components.SpecimenDialog
+import io.palta.ui.components.SpecimenMenu
 import io.palta.ui.components.hasHint
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
@@ -1237,5 +1248,108 @@ class ThemeSwitchRecompositionTest {
 
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    // Set before startOverlay composes it; the lambda below reads it once per composition.
+    private var overlayContent: @Composable () -> Unit = {}
+
+    // One instance for the whole run, as [content].
+    private val overlayLeaves: @Composable () -> Unit = {
+        recorder.beginLeaves()
+        overlayContent()
+        recorder.endLeaves()
+    }
+
+    /** Composes [leaves] with an overlay open, runs [beforeSettle], then counts from there on. */
+    private fun startOverlay(leaves: @Composable () -> Unit, beforeSettle: () -> Unit) {
+        overlayContent = leaves
+        // The overlay window composes after the content lambda returns.
+        recorder.recordUntilSettled = true
+        compose.waitForIdle()
+        handles = observeCompositions(recorder)
+        compose.setContent {
+            if (ready) PaltaTheme(appearance, accent, overlayLeaves)
+        }
+        compose.runOnIdle { ready = true }
+        compose.waitForIdle()
+        beforeSettle()
+        recorder.settle()
+        assertTrue("overlay scopes recorded: ${recorder.leafScopeCount}", recorder.leafScopeCount >= 6)
+        recorder.resetCounts()
+    }
+
+    private fun fiftyFlipsAndABurstToPaperIndigo() {
+        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
+        compose.runOnIdle {
+            appearance = PaltaAppearance.Carbon
+            accent = PaltaAccent.Amber
+            appearance = PaltaAppearance.Graphite
+            accent = PaltaAccent.Violet
+            appearance = PaltaAppearance.Paper
+            accent = PaltaAccent.Indigo
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun alertDialogRedrawsWithoutRecomposing() {
+        val h = OverlayHandles()
+        startOverlay({ OverlayPage(h) { SpecimenDialog(AlertSpecimen.Restart, true, h) } }) {
+            compose.onNodeWithText("Restart").performTouchInput { down(center) }
+            compose.waitForIdle()
+        }
+        fiftyFlipsAndABurstToPaperIndigo()
+
+        val paper = themeTokens(PaltaAppearance.Paper)
+        val plane = compose.onNodeWithTag(PlaneTag).pixels()
+        val dp = compose.density.density
+        assertPixel("plane fill above the title", plane, plane.width / 2, (12 * dp).roundToInt(), paper.colors.raised)
+        val confirm = compose.rectIn(PlaneTag, compose.onNodeWithText("Restart"))
+        assertPixel(
+            "held confirm fill", plane, confirm.left + (8 * dp).roundToInt(), confirm.center.y,
+            paper.accents.indigo.actionPressed,
+        )
+        assertEquals("overlay scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("overlay scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun dropdownMenuRedrawsWithoutRecomposing() {
+        val h = OverlayHandles()
+        var anchor by mutableStateOf(Rect.Zero)
+        startOverlay(
+            {
+                OverlayPage(h) {
+                    MenuTrigger(356.dp, 32.dp, 40.dp, 40.dp) { anchor = it }
+                    SpecimenMenu(MenuSpecimen.Actions, true, anchor, h)
+                }
+            },
+        ) {
+            compose.onNodeWithTag("Copy address").performTouchInput { down(center) }
+            // Inside the plane's scroll container the press waits out the tap timeout.
+            compose.mainClock.advanceTimeBy(200)
+            compose.runOnIdle {
+                h.inputModes.requestInputMode(InputMode.Keyboard)
+                check(h.inputModes.inputMode == InputMode.Keyboard)
+            }
+            compose.onNodeWithTag("Save logs").requestFocus()
+            compose.waitForIdle()
+        }
+        fiftyFlipsAndABurstToPaperIndigo()
+
+        val paper = themeTokens(PaltaAppearance.Paper)
+        val raised = paper.colors.raised
+        val plane = compose.onNodeWithTag(PlaneTag).pixels()
+        val pressed = compose.rectIn(PlaneTag, compose.onNodeWithTag("Copy address"))
+        assertPixel(
+            "held item fill", plane, pressed.right - (4 * compose.density.density).roundToInt(), pressed.center.y,
+            paper.colors.pressed.compositeOver(raised),
+        )
+        val focused = compose.rectIn(PlaneTag, compose.onNodeWithTag("Save logs"))
+        assertPixel("focused item ring", plane, focused.left + 1, focused.center.y, paper.accents.indigo.focus.compositeOver(raised))
+        assertEquals("menu scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("menu scope entries", 0, recorder.leafEntries)
     }
 }

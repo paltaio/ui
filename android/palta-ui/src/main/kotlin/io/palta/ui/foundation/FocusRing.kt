@@ -28,6 +28,13 @@ fun Modifier.focusRing(
     shape: SquircleShape,
     placement: PaltaFocusRingPlacement = PaltaFocusRingPlacement.Outer,
     danger: Boolean = false,
+): Modifier = focusRing(interactionSource, FixedSquircle(shape), placement, danger)
+
+internal fun Modifier.focusRing(
+    interactionSource: InteractionSource,
+    shape: () -> SquircleShape,
+    placement: PaltaFocusRingPlacement = PaltaFocusRingPlacement.Outer,
+    danger: Boolean = false,
 ): Modifier = then(FocusElement(interactionSource, shape, placement, danger))
 
 internal fun interface FocusRingContour {
@@ -42,7 +49,7 @@ internal fun Modifier.focusRing(
 
 private data class FocusElement(
     val source: InteractionSource,
-    val shape: SquircleShape?,
+    val shape: (() -> SquircleShape)?,
     val placement: PaltaFocusRingPlacement,
     val danger: Boolean,
     val contour: FocusRingContour? = null,
@@ -106,7 +113,7 @@ private class FocusNode(private var element: FocusElement) :
             with(custom) { build(customPath, offset) }
             customPath
         } else {
-            outline.update(this, checkNotNull(element.shape), offset)
+            outline.update(this, checkNotNull(element.shape)(), offset)
             outline.path
         }
         drawPath(path, if (element.danger) colors.focusDanger else colors.focus, style = stroke)

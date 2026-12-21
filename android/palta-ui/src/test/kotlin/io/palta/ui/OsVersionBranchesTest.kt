@@ -10,15 +10,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.AlertSpecimen
 import io.palta.ui.components.ListRow
+import io.palta.ui.components.MenuSpecimen
+import io.palta.ui.components.MenuTrigger
+import io.palta.ui.components.OverlayDrawStats
+import io.palta.ui.components.OverlayHandles
+import io.palta.ui.components.OverlayPage
+import io.palta.ui.components.Phone412
 import io.palta.ui.components.Section
+import io.palta.ui.components.SpecimenDialog
+import io.palta.ui.components.SpecimenMenu
 import io.palta.ui.components.holdPress
 import io.palta.ui.foundation.PaltaHaptic
 import io.palta.ui.foundation.PaltaHaptics
@@ -26,6 +39,7 @@ import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.assertPixel
 import io.palta.ui.foundation.boundsIn
 import io.palta.ui.foundation.channelDistance
+import io.palta.ui.foundation.drawFrame
 import io.palta.ui.foundation.feedbackConstant
 import io.palta.ui.foundation.hex
 import io.palta.ui.foundation.pixels
@@ -172,5 +186,39 @@ class OsVersionBranchesTest {
             "1 px below the plane is darker than base, got ${hex(below)}",
             channelDistance(below, colors.base) > 2 && belowSum < baseSum,
         )
+    }
+
+    @Test
+    @Config(sdk = [31, 33], qualifiers = Phone412)
+    fun overlayBackDismissesWithoutProgressBeforeSdk34() {
+        val h = OverlayHandles()
+        var dialog by mutableStateOf(false)
+        var menu by mutableStateOf(false)
+        var anchor by mutableStateOf(Rect.Zero)
+        compose.setContent {
+            PaltaTheme {
+                OverlayPage(h) {
+                    MenuTrigger(356.dp, 32.dp, 40.dp, 40.dp) { anchor = it }
+                    SpecimenDialog(AlertSpecimen.Restart, dialog, h)
+                    SpecimenMenu(MenuSpecimen.Actions, menu, anchor, h)
+                }
+            }
+        }
+        for ((name, open) in listOf<Pair<String, (Boolean) -> Unit>>("dialog" to { dialog = it }, "menu" to { menu = it })) {
+            // Cleared before opening, so only the opening overlay's own drawing can set it.
+            OverlayDrawStats.back = Float.NaN
+            compose.runOnIdle { open(true) }
+            compose.waitForIdle()
+            compose.drawFrame(checkNotNull(h.view))
+            assertEquals("$name back progress drawn on open", 0f, OverlayDrawStats.back)
+            val before = h.count("dismiss")
+            compose.runOnIdle { h.dispatcher.onBackPressed() }
+            compose.waitForIdle()
+            compose.drawFrame(checkNotNull(h.view))
+            assertEquals("$name dismiss requests after back", before + 1, h.count("dismiss"))
+            assertEquals("$name back progress drawn", 0f, OverlayDrawStats.back)
+            compose.runOnIdle { open(false) }
+            compose.waitForIdle()
+        }
     }
 }

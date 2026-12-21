@@ -131,11 +131,14 @@ internal fun ButtonImpl(
         alpha = 0.4f
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }
-    val surface = modifier.focusRing(source, shape, focusPlacement)
+    val slot = if (LocalOverlayFooter.current != null) remember { FooterSlot() } else null
+    val contour = remember(slot, shape) { { slot?.shape ?: shape } }
+    val root = if (slot == null) modifier else modifier.footerSlot(slot)
+    val surface = root.focusRing(source, contour, focusPlacement)
         .then(opacity)
         .pressFeedback(source, press, pressedScale)
         .squircleSurface(
-            shape,
+            contour,
             color = { colors.buttonFill(variant, if (interactive) press.progress else 0f) },
             shadow = {
                 val layers = when (variant) {
@@ -188,8 +191,8 @@ internal fun ButtonImpl(
         val loose = bounds.copy(minWidth = 0, minHeight = 0)
         val padding = if (small) 14.dp else 18.dp
         val gap = if (small) 6.dp else 8.dp
-        val slot = if (hasIcon) iconSize + gap else 0.dp
-        val reserved = (padding * 2 + slot).roundToPx()
+        val iconSlot = if (hasIcon) iconSize + gap else 0.dp
+        val reserved = (padding * 2 + iconSlot).roundToPx()
         val verticalPadding = 12.dp.roundToPx()
         val text = if (iconOnly) null else children.first().measure(
             loose.offset(horizontal = -reserved, vertical = -verticalPadding),
@@ -207,7 +210,7 @@ internal fun ButtonImpl(
         layout(width, height) {
             val start = (width - naturalWidth) / 2
             if (text != null) {
-                val x = (start + (padding + slot).roundToPx()).coerceAtMost(width - text.width)
+                val x = (start + (padding + iconSlot).roundToPx()).coerceAtMost(width - text.width)
                 text.placeRelative(x, (height - text.height) / 2)
             }
             if (glyph != null) {

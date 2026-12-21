@@ -67,6 +67,10 @@ class SquircleShape(
     }
 }
 
+internal data class FixedSquircle(private val shape: SquircleShape) : () -> SquircleShape {
+    override fun invoke() = shape
+}
+
 internal data class ResolvedRadii(val tl: Float, val tr: Float, val br: Float, val bl: Float)
 
 internal fun SquircleShape.resolveRadii(layoutDirection: LayoutDirection, density: Density): ResolvedRadii =
@@ -84,9 +88,12 @@ internal class SquircleCorner(
     val arc: Float, val alpha: Float,
 )
 
+internal fun cornerSmoothing(r: Double, smoothing: Float, budget: Float): Double =
+    if (r == 0.0) 0.0 else min(smoothing.toDouble(), budget / r - 1).coerceIn(0.0, 1.0)
+
 internal fun squircleCorner(radius: Float, smoothing: Float, budget: Float): SquircleCorner {
     val r = min(radius, budget).toDouble()
-    val s = if (r == 0.0) 0.0 else min(smoothing.toDouble(), budget / r - 1).coerceIn(0.0, 1.0)
+    val s = cornerSmoothing(r, smoothing, budget)
     if (s == 0.0) return SquircleCorner(r.toFloat(), 0f, r.toFloat(), 0f, 0f, 0f, 0f, 90f, 0f)
     val p = min((1 + s) * r, budget.toDouble())
     val arc = 90 * (1 - s)
@@ -150,8 +157,8 @@ private fun Path.corner(x: Float, y: Float, dx: Float, dy: Float, corner: Squirc
 internal fun Path.addSquircle(
     left: Float, top: Float, right: Float, bottom: Float,
     tl: Float, tr: Float, br: Float, bl: Float, smoothing: Float,
+    budget: Float = min(right - left, bottom - top) / 2f,
 ) {
-    val budget = min(right - left, bottom - top) / 2f
     if (budget <= 0f) return
     val start = squircleCorner(tl, smoothing, budget)
     fun resolve(radius: Float) = if (radius == tl) start else squircleCorner(radius, smoothing, budget)
@@ -170,7 +177,8 @@ internal class SquirclePath {
     private var density = 0f
     private var shape: SquircleShape? = null
     private var offset = 0f
-    private lateinit var radii: ResolvedRadii
+    lateinit var radii: ResolvedRadii
+        private set
 
     fun update(scope: DrawScope, shape: SquircleShape, offset: Float = 0f): Boolean {
         if (size == scope.size && direction == scope.layoutDirection && density == scope.density &&

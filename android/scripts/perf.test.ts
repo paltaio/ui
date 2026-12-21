@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { aggregateHistograms, countMp4VideoFrames, parseGfxInfo } from './perf.ts';
+import {
+	aggregateHistograms,
+	aggregateOverlays,
+	countMp4VideoFrames,
+	parseFrameStats,
+	parseGfxInfo
+} from './perf.ts';
 
 describe('gfxinfo', () => {
 	test('uses process histograms and frame times from both windows', async () => {
@@ -40,6 +46,59 @@ describe('gfxinfo', () => {
 	test('rejects a missing process jank count even when a window reports one', () => {
 		const dump = 'Total frames rendered: 1\nProfile data in ms:\nWindow: Dialog\nJanky frames: 0';
 		expect(() => parseGfxInfo(dump)).toThrow('Missing gfxinfo frame counts');
+	});
+});
+
+describe('overlay frames', () => {
+	function profile(...rows: string[]) {
+		return [
+			'---PROFILEDATA---',
+			'Flags,FrameCompleted,FrameDeadline,IntendedVsync',
+			...rows,
+			'---PROFILEDATA---'
+		].join('\n');
+	}
+
+	test('measures only dialog mounts with ordered timestamps', () => {
+		const activity = profile('1,40000000,30000000,10000000');
+		const dialog = profile(
+			'3,9007199294740993,0,9007199254740992',
+			'2,9000000,8000000,7000000',
+			'1,9000000,8000000,0',
+			'1,9000000,8000000,9000001',
+			'1,9000000,8000000,9000000',
+			'1,9000000,8000000'
+		);
+		expect(parseFrameStats(activity + dialog).mountFrameMs).toEqual([40.000001, 0]);
+	});
+
+	test('counts flagged missed deadlines across both windows', () => {
+		const activity = profile('1,11,10,0', '1,11,11,1', '3,9,0,1');
+		const dialog = profile('3,12,10,1', '0,11,10,1', '1,9,10,1', '1,invalid,1,1');
+		expect(parseFrameStats(activity + dialog).flaggedLateFrames).toBe(2);
+	});
+
+	test('counts repeated window history only once across cycles', () => {
+		const seen = new Set<string>();
+		const activity = profile('1,3000000,2000000,1000000');
+		const mount = '1,6000000,5000000,3000000';
+		parseFrameStats(activity + profile(mount), seen);
+		const next = parseFrameStats(activity + profile(mount, '1,9000000,8000000,7000000'), seen);
+		expect(next.mountFrameMs).toEqual([2]);
+		expect(next.flaggedLateFrames).toBe(1);
+	});
+
+	test('pools mount latency and subtracts late frames before dividing by cycles', () => {
+		const runs = [
+			{ cycles: 2, jankyFrames: 5, flaggedLateFrames: 1, mountFrameMs: [40] },
+			{ cycles: 1, jankyFrames: 1, flaggedLateFrames: 2, mountFrameMs: [10, 20] }
+		];
+		const stats = aggregateOverlays(runs);
+		expect(stats.mountFrames).toBe(false);
+		expect(stats.mountP95).toBeCloseTo(38);
+		expect(stats.jankPerCycle).toBe(1);
+		expect(aggregateOverlays(runs.slice(1)).jankPerCycle).toBe(0);
+		expect(aggregateOverlays([]).jankPerCycle).toBeNull();
 	});
 });
 

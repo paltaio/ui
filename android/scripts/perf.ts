@@ -27,6 +27,7 @@ interface SwipeCoordinates {
 	cx: number;
 	bottom: number;
 	top: number;
+	restart: number;
 }
 
 function swipeCoordinates(w: number, h: number, devices: string): SwipeCoordinates {
@@ -53,7 +54,7 @@ function swipeCoordinates(w: number, h: number, devices: string): SwipeCoordinat
 		};
 		const tx = scale(x, w);
 		const ty = scale(y, h);
-		return { node, cx: tx(cx), bottom: ty(bottom), top: ty(top) };
+		return { node, cx: tx(cx), bottom: ty(bottom), top: ty(top), restart: ty(Math.round(h / 4)) };
 	}
 	throw new Error('No multitouch touchscreen with INPUT_PROP_DIRECT found');
 }
@@ -96,9 +97,14 @@ function frameValue(value: string | undefined) {
 	return value && /^\d+$/.test(value) ? BigInt(value) : null;
 }
 
-function parseAppFrames(output: string) {
+export function parseFrameStats(output: string, seen?: Set<string>) {
+	const flagged = seen ?? new Set<string>();
 	const appFrameMs: number[] = [];
+	const mountFrameMs: number[] = [];
+	let flaggedLateFrames = 0;
+	let windowIndex = -1;
 	for (const [, section] of output.matchAll(/---PROFILEDATA---(.*?)---PROFILEDATA---/gs)) {
+		windowIndex++;
 		if (!section) continue;
 		const lines = section.trim().split(/\r?\n/);
 		const header = lines.findIndex((line) => line.trimStart().startsWith('Flags,'));
@@ -110,12 +116,27 @@ function parseAppFrames(output: string) {
 		const syncIndex = columns.indexOf('SyncStart');
 		const swapIndex = columns.indexOf('SwapBuffers');
 		const dequeueIndex = columns.indexOf('DequeueBufferDuration');
-		if ([flagsIndex, inputIndex, queuedIndex, syncIndex, swapIndex, dequeueIndex].includes(-1))
-			continue;
+		const intendedIndex = columns.indexOf('IntendedVsync');
+		const deadlineIndex = columns.indexOf('FrameDeadline');
+		const completedIndex = columns.indexOf('FrameCompleted');
 		for (const line of lines.slice(header + 1)) {
-			const row = line.trim().split(',');
+			const key = line.trim();
+			const row = key.split(',');
 			const flags = frameValue(row[flagsIndex]);
-			if (flags === null || (flags & 1n) !== 0n) continue;
+			if (flags === null) continue;
+			if ((flags & 1n) !== 0n) {
+				// The first block belongs to the Activity. Only dialog windows contribute mount latency.
+				const completed = frameValue(row[completedIndex]);
+				if (completed === null || completed <= 0n) continue;
+				if (flagged.has(key)) continue;
+				flagged.add(key);
+				const deadline = frameValue(row[deadlineIndex]);
+				if (deadline !== null && deadline > 0n && completed > deadline) flaggedLateFrames++;
+				const intended = frameValue(row[intendedIndex]);
+				if (windowIndex > 0 && intended !== null && intended > 0n && completed >= intended)
+					mountFrameMs.push(Number(completed - intended) / 1e6);
+				continue;
+			}
 			const inputStart = frameValue(row[inputIndex]);
 			const syncQueued = frameValue(row[queuedIndex]);
 			if (inputStart === null || syncQueued === null) continue;
@@ -124,13 +145,15 @@ function parseAppFrames(output: string) {
 			const swapBuffers = frameValue(row[swapIndex]);
 			if (syncStart === null || swapBuffers === null) continue;
 			if (syncStart < syncQueued || swapBuffers < syncStart) continue;
+			if (dequeueIndex < 0 || seen?.has(key)) continue;
+			seen?.add(key);
 			const dequeue = frameValue(row[dequeueIndex]) ?? 0n;
 			const ui = syncQueued - inputStart;
 			const rt = swapBuffers - syncStart - dequeue;
 			appFrameMs.push(Number(ui + (rt > 0n ? rt : 0n)) / 1e6);
 		}
 	}
-	return appFrameMs;
+	return { appFrameMs, mountFrameMs, flaggedLateFrames };
 }
 
 export function parseGfxInfo(output: string) {
@@ -142,7 +165,7 @@ export function parseGfxInfo(output: string) {
 	return {
 		totalFrames: Number(total[1]),
 		jankyFrames: Number(jank?.[1] ?? 0),
-		appFrameMs: parseAppFrames(output),
+		appFrameMs: parseFrameStats(output).appFrameMs,
 		gpuHistogram: parseHistogram(summary.match(/^[ \t]*GPU HISTOGRAM:.*$/gm) ?? []),
 		histogram: parseHistogram(summary.match(/^[ \t]*HISTOGRAM:.*$/gm) ?? [])
 	};
@@ -204,6 +227,27 @@ export function aggregateHistograms(runs: ReturnType<typeof parseGfxInfo>[]) {
 	};
 }
 
+interface OverlayRun {
+	cycles: number;
+	jankyFrames: number;
+	flaggedLateFrames: number;
+	mountFrameMs: number[];
+}
+
+export function aggregateOverlays(runs: OverlayRun[]) {
+	const totalCycles = runs.reduce((sum, run) => sum + run.cycles, 0);
+	const totalFlaggedLate = runs.reduce((sum, run) => sum + run.flaggedLateFrames, 0);
+	const totalJanky = runs.reduce((sum, run) => sum + run.jankyFrames, 0);
+	const mounts = runs.flatMap((run) => run.mountFrameMs).sort((a, b) => a - b);
+	return {
+		totalCycles,
+		totalFlaggedLate,
+		mountFrames: runs.every((run) => run.mountFrameMs.length >= run.cycles),
+		mountP95: percentile(mounts, 0.95),
+		jankPerCycle: totalCycles > 0 ? Math.max(0, totalJanky - totalFlaggedLate) / totalCycles : null
+	};
+}
+
 // Box lengths include the header. A zero length extends to the end of the parent.
 function* boxes(parent: Buffer, type: string) {
 	for (let offset = 0; offset < parent.length;) {
@@ -254,6 +298,7 @@ function options() {
 			},
 			scenario: { type: 'string', default: 'scroll' },
 			route: { type: 'string', default: 'synthetic' },
+			open: { type: 'string' },
 			appearance: { type: 'string', default: 'carbon' },
 			refresh: { type: 'string', default: 'both' },
 			runs: { type: 'string', default: '10' },
@@ -265,11 +310,18 @@ function options() {
 		}
 	});
 	const { serial, out, refresh, route, scenario } = values;
-	if (scenario !== 'scroll' && scenario !== 'shadow-motion')
-		throw new Error('Expected --scenario scroll or shadow-motion');
+	if (scenario !== 'scroll' && scenario !== 'shadow-motion' && scenario !== 'overlays')
+		throw new Error('Expected --scenario scroll, shadow-motion or overlays');
 	const motion = scenario === 'shadow-motion';
-	if (motion && (refresh === '60' || values.record || values.jank))
-		throw new Error('Shadow motion requires 120 Hz without --record or --jank');
+	const overlays = scenario === 'overlays';
+	const idleOnly = values.open !== undefined && scenario === 'scroll';
+	if (values.open !== undefined && (!/^[\w.-]+$/.test(values.open) || motion))
+		throw new Error('Expected --open <key> on a static route or overlays');
+	const requires120 = motion || overlays || idleOnly;
+	if (requires120 && (refresh === '60' || values.record || values.jank))
+		throw new Error(
+			'Overlay, shadow, and static --open measurements require 120 Hz without --record or --jank'
+		);
 	if (!serial || !out) throw new Error('Expected --serial <serial> and --out <dir>');
 	if (!/^[\w.-]+$/.test(route)) throw new Error('Invalid route name');
 	if (!['carbon', 'graphite', 'paper'].includes(values.appearance))
@@ -280,6 +332,7 @@ function options() {
 	const idle = Number(values.idle);
 	if (!Number.isSafeInteger(runs) || runs < 1)
 		throw new Error('Expected a positive integer for --runs');
+	if (idleOnly && idle === 0) throw new Error('Expected a positive --idle interval with --open');
 	if (!values.idle || !Number.isFinite(idle) || idle < 0 || idle * 1000 > 2147483647) {
 		throw new Error('Invalid idle interval');
 	}
@@ -289,8 +342,14 @@ function options() {
 		out,
 		runs,
 		idle,
-		route: motion ? 'primitives-motion' : route,
-		rates: motion ? [120] : refresh === 'both' ? [120, 60] : [Number(refresh)]
+		idleOnly,
+		open: values.open ?? (overlays ? 'restart' : undefined),
+		route: motion
+			? 'primitives-motion'
+			: overlays || (idleOnly && route === 'synthetic')
+				? 'overlays'
+				: route,
+		rates: requires120 ? [120] : refresh === 'both' ? [120, 60] : [Number(refresh)]
 	};
 }
 
@@ -393,7 +452,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		const result = await shell('cmd', 'package', 'compile', '-m', 'speed', '-f', gallery);
 		if (/failure|error/i.test(result)) throw new Error(result);
 		await put(animation, '1');
-		const scroll = !config.jank && config.scenario === 'scroll';
+		const scroll = !config.jank && !config.idleOnly && config.scenario === 'scroll';
 		await instrument(scroll ? 'scrollSyntheticList' : 'verifyRoute');
 		// Disconnect UiAutomation before collecting frame times.
 		await stop();
@@ -514,7 +573,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 	}
 
 	const stop = () => shell('am', 'force-stop', gallery);
-	async function launch(jank: boolean) {
+	async function launch(jank: boolean, open?: string) {
 		const output = await shell(
 			'am',
 			'start',
@@ -529,9 +588,45 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 			config.appearance,
 			'--ez',
 			'jank',
-			String(jank)
+			String(jank),
+			...(open ? ['--es', 'open', open] : [])
 		);
 		if (!/^Status: ok$/m.test(output)) throw new Error(output);
+	}
+
+	async function overlayWindow(open: boolean, closing = false) {
+		const prefix = closing ? 'input keyevent KEYCODE_ESCAPE && sleep 0.16 && ' : '';
+		const dump = await shell(`${prefix}dumpsys gfxinfo ${gallery} framestats`);
+		const count = dump.match(/^\s*Window:/gm)?.length ?? 0;
+		if (count !== (open ? 2 : 1))
+			throw new Error(
+				`Expected the overlay to be ${open ? 'open' : 'closed'}, found ${count} windows`
+			);
+		return dump;
+	}
+
+	async function overlayRun({ node, cx, restart }: SwipeCoordinates) {
+		// The Activity keeps its own frame history across dialog windows.
+		const seen = new Set<string>();
+		const cycles = 10;
+		const appFrameMs: number[] = [];
+		const mountFrameMs: number[] = [];
+		let flaggedLateFrames = 0;
+		await reset();
+		for (let i = 0; i < cycles; i++) {
+			await touchSwipe(node, cx, restart, restart);
+			await wait(700);
+			// Read the window before its 280 ms exit disposes its per-frame history.
+			const dump = await overlayWindow(true, true);
+			const cycle = parseFrameStats(dump, seen);
+			appFrameMs.push(...cycle.appFrameMs);
+			mountFrameMs.push(...cycle.mountFrameMs);
+			flaggedLateFrames += cycle.flaggedLateFrames;
+			await wait(350);
+			await overlayWindow(false);
+		}
+		const totals = await frames();
+		return { ...totals, cycles, appFrameMs, mountFrameMs, flaggedLateFrames };
 	}
 
 	async function instrument(method: 'verifyRoute' | 'scrollSyntheticList' | 'animateMotionRoute') {
@@ -576,6 +671,8 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		prepare,
 		displaySize,
 		swipePairs,
+		overlayRun,
+		overlayWindow,
 		activeMode,
 		refresh,
 		stop,
@@ -654,9 +751,21 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 	const minFrames = motion
 		? Math.floor(0.9 * rate * motionSeconds)
 		: Math.floor(0.5 * rate * scrollSeconds);
-	const minAppFrames = motion ? 100 : 1;
+	const overlays = config.scenario === 'overlays';
+	const minAppFrames = motion || overlays ? 100 : 1;
 	const modes = [mode];
-	if (motion) {
+	let overlay: ReturnType<typeof aggregateOverlays> | undefined;
+	if (overlays) {
+		const size = await device.displaySize();
+		await device.stop();
+		await device.launch(false);
+		await device.wait(1000);
+		for (let i = 0; i < config.runs; i++) {
+			runs.push(await device.overlayRun(size));
+			modes.push(await device.activeMode());
+		}
+		overlay = aggregateOverlays(runs);
+	} else if (motion) {
 		try {
 			for (let i = 0; i < config.runs; i++) {
 				await device.stop();
@@ -688,6 +797,7 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 	const { totalFrames, p95, p99, gpuP95, gpuP99, legacyP95, legacyP99, jankPercent } = stats;
 	const limits =
 		rate === 120 ? { p95: 5.8, p99: 8.3, jankPercent: 1 } : { p95: 12, p99: 16, jankPercent: 0.5 };
+	const overlayLimits = { mountP95: 41.7, jankPerCycle: 1.25 };
 	const checks = {
 		activeMode: modes.every((sample) => matchesRate(sample, rate)),
 		frames:
@@ -702,7 +812,14 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 		p99: p99 !== null && p99 <= limits.p99,
 		gpuP95: gpuP95 !== null && gpuP95 <= limits.p95,
 		gpuP99: gpuP99 !== null && gpuP99 <= limits.p99,
-		jankPercent: jankPercent !== null && jankPercent <= limits.jankPercent
+		...(overlay
+			? {
+					mountFrames: overlay.mountFrames,
+					mountP95: overlay.mountP95 !== null && overlay.mountP95 <= overlayLimits.mountP95,
+					jankPerCycle:
+						overlay.jankPerCycle !== null && overlay.jankPerCycle <= overlayLimits.jankPerCycle
+				}
+			: { jankPercent: jankPercent !== null && jankPercent <= limits.jankPercent })
 	};
 	const format = (ms: number | null) => ms?.toFixed(2) ?? '-';
 	console.log(
@@ -710,7 +827,20 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 			`GPU p95/p99 ${format(gpuP95)}/${format(gpuP99)} ms, jank ${format(jankPercent)}%, ` +
 			`legacy p95/p99 ${format(legacyP95)}/${format(legacyP99)} ms`
 	);
-	return { rate, mode, modes, ...stats, limits, checks };
+	if (overlay) {
+		console.log(
+			`mount p95 ${format(overlay.mountP95)} ms, jank/cycle ${format(overlay.jankPerCycle)}`
+		);
+	}
+	return {
+		rate,
+		mode,
+		modes,
+		...stats,
+		...overlay,
+		limits: overlay ? { p95: limits.p95, p99: limits.p99, ...overlayLimits } : limits,
+		checks
+	};
 }
 
 async function main() {
@@ -728,7 +858,11 @@ async function main() {
 		await phone.prepare();
 		const refresh = [];
 		const budgets = [];
-		for (const rate of config.rates) {
+		if (config.idleOnly) {
+			const mode = await phone.refresh(120);
+			budgets.push({ name: '120 Hz activeMode', passed: matchesRate(mode, 120) });
+		}
+		for (const rate of config.idleOnly ? [] : config.rates) {
 			const result = await measure(phone, config, rate);
 			refresh.push(result);
 			for (const [name, passed] of Object.entries(result.checks)) {
@@ -736,14 +870,15 @@ async function main() {
 			}
 		}
 		let idle = null;
-		if (scenario === 'scroll' && config.idle > 0) {
+		if (scenario !== 'shadow-motion' && config.idle > 0) {
 			await phone.stop();
-			await phone.launch(false);
+			await phone.launch(false, config.open);
 			await phone.wait(1000);
+			if (config.open && route === 'overlays') await phone.overlayWindow(true);
 			await phone.reset();
 			await phone.wait(config.idle * 1000);
 			const { totalFrames } = await phone.frames();
-			idle = { seconds: config.idle, totalFrames };
+			idle = { seconds: config.idle, totalFrames, open: config.open };
 			console.log(`Idle: ${totalFrames} frames in ${config.idle} s`);
 			budgets.push({ name: 'idle', passed: totalFrames === 0 });
 		}

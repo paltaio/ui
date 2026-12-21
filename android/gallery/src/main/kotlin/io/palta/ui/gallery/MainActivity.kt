@@ -1,5 +1,6 @@
 package io.palta.ui.gallery
 
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -103,16 +104,24 @@ class MainActivity : ComponentActivity() {
         val bottomBar = intent.getBooleanExtra("bottombar", true)
         val scroll = intent.getIntExtra("scroll", 0)
         val busy = intent.getBooleanExtra("busy", false)
+        val open = intent.getStringExtra("open")
+        val back = if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            val progress = intent.getStringExtra("back")?.toIntOrNull() ?: intent.getIntExtra("back", -1)
+            progress.takeIf { it in 0..100 }
+        } else null
         setBarAppearance(appearance)
         setContent {
             var current by remember { mutableStateOf(appearance) }
             PaltaTheme(current, accent) {
                 val colors = PaltaTheme.colors
                 val direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-                if (route == "boxes" || route == "detail" || route == "page-header") {
+                if (route == "overlays" || route == "boxes" || route == "detail" || route == "page-header") {
                     CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                        if (route == "page-header") PageHeaderRoute()
-                        else ScreenRoutes(route, largeTitle, bottomBar, scroll, busy)
+                        when (route) {
+                            "overlays" -> OverlayRoute(open, back)
+                            "page-header" -> PageHeaderRoute()
+                            else -> ScreenRoutes(route, largeTitle, bottomBar, scroll, busy)
+                        }
                     }
                     return@PaltaTheme
                 }

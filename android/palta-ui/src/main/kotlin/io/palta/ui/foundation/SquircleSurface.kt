@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.os.Trace
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Path
@@ -19,7 +20,9 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.palta.ui.theme.LocalPaltaElevation
 import io.palta.ui.theme.PaltaElevation
@@ -34,10 +37,16 @@ fun Modifier.squircleSurface(
     shape: SquircleShape,
     color: ColorProducer,
     shadow: (PaltaElevation.() -> List<PaltaShadowLayer>)? = null,
+): Modifier = squircleSurface(FixedSquircle(shape), color, shadow)
+
+internal fun Modifier.squircleSurface(
+    shape: () -> SquircleShape,
+    color: ColorProducer,
+    shadow: (PaltaElevation.() -> List<PaltaShadowLayer>)? = null,
 ): Modifier = then(SurfaceElement(shape, color, shadow))
 
 private data class SurfaceElement(
-    val shape: SquircleShape,
+    val shape: () -> SquircleShape,
     val color: ColorProducer,
     val shadow: (PaltaElevation.() -> List<PaltaShadowLayer>)?,
 ) : ModifierNodeElement<SurfaceNode>() {
@@ -57,45 +66,141 @@ private fun List<PaltaShadowLayer>.sameGeometry(other: List<PaltaShadowLayer>): 
 // CSS uses half the blur as sigma. HWUI adds 0.5 to the scaled radius.
 private fun shadowRadius(blurPx: Float) = ((blurPx / 2f - 0.5f) / 0.57735f).coerceAtLeast(0.001f)
 
-private class FloatShadowMask {
-    private lateinit var bitmap: Bitmap
+// A collapsed axis keeps both caps fixed to their own edges, even at odd pixel sizes.
+private class MaskAxis {
+    val source = IntArray(4)
+    val target = IntArray(4)
+    var count = 0
+    val size get() = source[count]
+    var start = 0f
+    var end = 0f
+    private var extent = 0
+
+    fun update(low: Float, high: Float, first: Float, last: Float, pad: Int, scale: Float): Boolean {
+        val origin = floor(low).toInt() - (pad / scale).toInt()
+        val limit = ceil(high).toInt() + (pad / scale).toInt()
+        val full = (limit - origin) * scale
+        val capS = ceil((low - floor(low) + first) * scale).toInt() + 2 * pad
+        val capE = ceil((ceil(high) - high + last) * scale).toInt() + 2 * pad
+        val collapsed = full > capS + capE + 2
+        val nextExtent = if (collapsed) 0 else limit - origin
+        val nextStart = pad + (low - floor(low)) * scale
+        val nextEnd = (if (collapsed) (capS + capE + 2).toFloat() else full) - pad - (ceil(high) - high) * scale
+        val changed = count == 0 || extent != nextExtent || start != nextStart || end != nextEnd
+        extent = nextExtent
+        start = nextStart
+        end = nextEnd
+        target[0] = origin
+        if (collapsed) {
+            count = 3
+            source[1] = capS
+            source[2] = capS + 2
+            source[3] = capS + 2 + capE
+            target[1] = origin + (capS / scale).toInt()
+            target[2] = limit - (capE / scale).toInt()
+            target[3] = limit
+        } else {
+            count = 1
+            source[1] = ceil(full).toInt()
+            target[1] = origin + (source[1] / scale).toInt()
+        }
+        return changed
+    }
+}
+
+private class MaskCorner {
+    var r = 0f
+    private var s = 0f
+    var p = 0f
+
+    fun update(radius: Float, spread: Float, smoothing: Float, budget: Float): Boolean {
+        val nextR = if (radius > 0f) (radius + spread).coerceIn(0f, budget) else 0f
+        val nextS = cornerSmoothing(nextR.toDouble(), smoothing, budget)
+        val nextP = minOf((1 + nextS) * nextR, budget.toDouble()).toFloat()
+        if (r == nextR && s == nextS.toFloat() && p == nextP) return false
+        r = nextR
+        s = nextS.toFloat()
+        p = nextP
+        return true
+    }
+}
+
+internal class FloatShadowMask {
+    lateinit var bitmap: Bitmap
+        private set
     private val canvas = Canvas()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
     private val source = Rect()
     private val destination = Rect()
+    private val x = MaskAxis()
+    private val y = MaskAxis()
+    private val path = newPath()
     private var blurPx = Float.NaN
-    private var pad = 0
+    private var density = 0f
+    private var scale = 0f
+    private val tl = MaskCorner()
+    private val tr = MaskCorner()
+    private val br = MaskCorner()
+    private val bl = MaskCorner()
 
-    fun update(path: Path, blur: Float, geometryChanged: Boolean) {
-        if (!geometryChanged && blurPx == blur) return
-        FoundationDrawStats.maskBuilds++
-        if (blurPx != blur) {
-            val sigma = (blur / 2f).coerceAtLeast(0.5f)
-            pad = ceil(3f * sigma).toInt().coerceAtLeast(2)
-            paint.maskFilter = BlurMaskFilter(shadowRadius(blur), BlurMaskFilter.Blur.NORMAL)
-            blurPx = blur
+    fun update(
+        size: IntSize,
+        radii: ResolvedRadii,
+        smoothing: Float,
+        layer: PaltaShadowLayer,
+        density: Density,
+    ): Boolean = with(density) {
+        val spread = layer.spread.toPx()
+        val budget = minOf(size.width, size.height) / 2f + spread
+        val scale = if (layer.blur >= 24.dp) 0.5f else 1f
+        val blur = layer.blur.toPx() * scale
+        val pad = ceil(1.5f * blur).toInt()
+        var changed = blurPx != blur || this@FloatShadowMask.density != density.density ||
+            this@FloatShadowMask.scale != scale
+        if (tl.update(radii.tl, spread, smoothing, budget)) changed = true
+        if (tr.update(radii.tr, spread, smoothing, budget)) changed = true
+        if (br.update(radii.br, spread, smoothing, budget)) changed = true
+        if (bl.update(radii.bl, spread, smoothing, budget)) changed = true
+        val dx = layer.x.toPx()
+        val dy = layer.y.toPx()
+        if (x.update(dx - spread, size.width + spread + dx, maxOf(tl.p, bl.p), maxOf(tr.p, br.p), pad, scale)) changed = true
+        if (y.update(dy - spread, size.height + spread + dy, maxOf(tl.p, tr.p), maxOf(bl.p, br.p), pad, scale)) changed = true
+        if (!changed) return false
+
+        Trace.beginSection("FloatShadowMask.build")
+        try {
+            this@FloatShadowMask.density = density.density
+            this@FloatShadowMask.scale = scale
+            if (blurPx != blur) {
+                paint.maskFilter = BlurMaskFilter(shadowRadius(blur), BlurMaskFilter.Blur.NORMAL)
+                blurPx = blur
+            }
+            if (!::bitmap.isInitialized || bitmap.width < x.size || bitmap.height < y.size) {
+                bitmap = Bitmap.createBitmap(x.size, y.size, Bitmap.Config.ALPHA_8)
+                canvas.setBitmap(bitmap)
+            }
+            bitmap.eraseColor(Color.TRANSPARENT)
+            path.rewind()
+            path.addSquircle(
+                x.start, y.start, x.end, y.end,
+                tl.r * scale, tr.r * scale, br.r * scale, bl.r * scale, smoothing, budget * scale,
+            )
+            canvas.drawPath(path.asAndroidPath(), paint)
+            FoundationDrawStats.maskBuilds++
+        } finally {
+            Trace.endSection()
         }
-        val bounds = path.getBounds()
-        destination.set(
-            floor(bounds.left).toInt() - pad, floor(bounds.top).toInt() - pad,
-            ceil(bounds.right).toInt() + pad, ceil(bounds.bottom).toInt() + pad,
-        )
-        val width = destination.width()
-        val height = destination.height()
-        source.set(0, 0, width, height)
-        if (!::bitmap.isInitialized || bitmap.width < width || bitmap.height < height) {
-            bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8)
-            canvas.setBitmap(bitmap)
-        }
-        bitmap.eraseColor(Color.TRANSPARENT)
-        canvas.save()
-        canvas.translate(-destination.left.toFloat(), -destination.top.toFloat())
-        canvas.drawPath(path.asAndroidPath(), paint)
-        canvas.restore()
+        true
     }
 
     fun draw(target: Canvas, tint: Paint) {
-        target.drawBitmap(bitmap, source, destination, tint)
+        for (row in 0 until y.count) {
+            for (col in 0 until x.count) {
+                source.set(x.source[col], y.source[row], x.source[col + 1], y.source[row + 1])
+                destination.set(x.target[col], y.target[row], x.target[col + 1], y.target[row + 1])
+                target.drawBitmap(bitmap, source, destination, tint)
+            }
+        }
     }
 }
 
@@ -135,15 +240,15 @@ private class SurfaceNode(var element: SurfaceElement) :
     override fun ContentDrawScope.draw() {
         val elevation = currentValueOf(LocalPaltaElevation)
         val next = element.shadow?.invoke(elevation).orEmpty()
-        val geometryChanged = base.update(this, element.shape) || !layers.sameGeometry(next)
-        if (geometryChanged) {
+        val shape = element.shape()
+        val useMasks = next.isNotEmpty() && next === elevation.floatShadow
+        val geometryChanged = base.update(this, shape) || !layers.sameGeometry(next) || useMasks != usingMasks
+        if (geometryChanged && !useMasks) {
             for (i in next.indices) {
                 if (i == slots.size) slots.add(newPath())
                 buildLayer(slots[i], next[i])
             }
         }
-        val useMasks = next.isNotEmpty() && next === elevation.floatShadow
-        val rebuildMasks = geometryChanged || !usingMasks
         usingMasks = useMasks
         layers = next
         for (i in layers.indices.reversed()) {
@@ -154,7 +259,13 @@ private class SurfaceNode(var element: SurfaceElement) :
             } else if (useMasks) {
                 while (masks.size <= i) masks.add(FloatShadowMask())
                 val mask = masks[i]
-                mask.update(slots[i], layer.blur.toPx(), rebuildMasks)
+                if (size.minDimension + 2 * layer.spread.toPx() <= 0f) continue
+                if (geometryChanged) {
+                    mask.update(
+                        IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                        base.radii, shape.smoothing, layer, this,
+                    )
+                }
                 tint.color = layer.color.toArgb()
                 mask.draw(drawContext.canvas.nativeCanvas, tint)
             } else {
