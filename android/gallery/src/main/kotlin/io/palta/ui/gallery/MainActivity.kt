@@ -105,7 +105,13 @@ class MainActivity : ComponentActivity() {
         val scroll = intent.getIntExtra("scroll", 0)
         val busy = intent.getBooleanExtra("busy", false)
         val open = intent.getStringExtra("open")
-        val back = if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+        val debug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        val drag = if (debug) {
+            intent.getStringExtra("drag")?.toIntOrNull() ?: intent.getIntExtra("drag", 0)
+        } else 0
+        val ime = intent.getStringExtra("ime")?.toBoolean() ?: intent.getBooleanExtra("ime", false)
+        val toast = intent.getStringExtra("toast")
+        val back = if (debug) {
             val progress = intent.getStringExtra("back")?.toIntOrNull() ?: intent.getIntExtra("back", -1)
             progress.takeIf { it in 0..100 }
         } else null
@@ -115,10 +121,14 @@ class MainActivity : ComponentActivity() {
             PaltaTheme(current, accent) {
                 val colors = PaltaTheme.colors
                 val direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-                if (route == "overlays" || route == "boxes" || route == "detail" || route == "page-header") {
+                if (route == "overlays" || route == "sheet" || route == "toast" ||
+                    route == "boxes" || route == "detail" || route == "page-header"
+                ) {
                     CompositionLocalProvider(LocalLayoutDirection provides direction) {
                         when (route) {
                             "overlays" -> OverlayRoute(open, back)
+                            "sheet" -> SheetRoute(open, ime, drag, back)
+                            "toast" -> ToastRoute(toast)
                             "page-header" -> PageHeaderRoute()
                             else -> ScreenRoutes(route, largeTitle, bottomBar, scroll, busy)
                         }

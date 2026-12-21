@@ -3,8 +3,16 @@ import {
 	aggregateHistograms,
 	aggregateOverlays,
 	countMp4VideoFrames,
+	nodeCenter,
+	options,
+	overlayCycles,
+	sheetDrag,
+	swipeCoordinates,
+	touchPackets,
 	parseFrameStats,
-	parseGfxInfo
+	parseGfxInfo,
+	transitionBudget,
+	waitForKeyboard
 } from './perf.ts';
 
 describe('gfxinfo', () => {
@@ -126,5 +134,224 @@ describe('screenrecord MP4', () => {
 		const data = Buffer.from(await recording.arrayBuffer());
 		data.writeUInt32BE(data.length + 1, 0);
 		expect(() => countMp4VideoFrames(data)).toThrow('Invalid MP4 box length');
+	});
+});
+
+describe('sheet and toast measurements', () => {
+	const config = (...args: string[]) => options(['--serial', 'test', '--out', 'results', ...args]);
+
+	test('runs both sheet scenarios on the sheet route at 120 Hz', () => {
+		for (const scenario of ['sheet', 'sheet-ime']) {
+			expect(config('--scenario', scenario)).toMatchObject({
+				route: 'sheet',
+				ime: scenario === 'sheet-ime',
+				open: 'container',
+				idleOnly: false,
+				rates: [120]
+			});
+			expect(() => config('--scenario', scenario, '--refresh', '60')).toThrow('120 Hz');
+		}
+	});
+
+	test('selects a static specimen or tone and rejects conflicting launch extras', () => {
+		expect(config('--route', 'sheet', '--open', 'network', '--idle', '7')).toMatchObject({
+			route: 'sheet',
+			open: 'network',
+			idleOnly: true,
+			idle: 7
+		});
+		for (const tone of ['success', 'info', 'warning', 'danger', 'neutral']) {
+			expect(config('--toast', tone)).toMatchObject({
+				route: 'toast',
+				toast: tone,
+				idleOnly: true,
+				rates: [120]
+			});
+		}
+		expect(() => config('--route', 'sheet', '--open', 'unknown')).toThrow('specimen');
+		expect(() => config('--toast', 'unknown')).toThrow('--toast');
+		expect(() => config('--toast', 'info', '--open', 'container')).toThrow('--toast');
+		expect(() => config('--toast', 'info', '--idle', '0')).toThrow('--idle');
+	});
+
+	test('maps the gallery header and 100 dp of travel into touchscreen coordinates', () => {
+		const tree =
+			'<node package="other" text="jellyfin" bounds="[0,0][60,80]"/>' +
+			'<node text="jellyfin" package="io.palta.ui.gallery" bounds="[80,900][250,980]"/>';
+		const header = nodeCenter(tree, 'jellyfin');
+		expect(sheetDrag(header, 'Physical density: 400\nOverride density: 440', (y) => y * 2)).toEqual(
+			[1880, 2430]
+		);
+		expect(() => nodeCenter(tree, 'pair')).toThrow('bounds');
+		expect(() => sheetDrag(header, '', (y) => y)).toThrow('density');
+	});
+
+	test('scales the back edge and scrim on independent touchscreen axes', () => {
+		const size = swipeCoordinates(
+			1001,
+			2001,
+			[
+				'add device 1: /dev/input/event8',
+				'ABS_MT_POSITION_X : min 20, max 3020',
+				'ABS_MT_POSITION_Y : min 15, max 4015',
+				'INPUT_PROP_DIRECT'
+			].join('\n')
+		);
+		expect(size.x(1000)).toBe(3020);
+		expect(size.y(2000)).toBe(4015);
+		expect(size.backEdge).toEqual([50, 860]);
+		expect([size.cx, size.cy, size.scrim]).toEqual([1523, 2017, 335]);
+	});
+
+	test('moves only the horizontal axis for back and returns a vertical drag to its start', () => {
+		const packets = Array.from(touchPackets({ x: 10, y: 1200, toX: 310 }, 1));
+		const down = packets.shift();
+		expect(down?.readInt32LE(2 * 24 + 20)).toBe(10);
+		expect(down?.readInt32LE(3 * 24 + 20)).toBe(1200);
+		expect(packets).toHaveLength(10);
+		for (const [i, packet] of packets.entries()) {
+			expect(packet.readUInt16LE(18)).toBe(53);
+			expect(packet.readInt32LE(20)).toBe(10 + (i + 1) * 30);
+		}
+		const drag = Array.from(touchPackets({ x: 540, y: 900, toY: 1175, returnToStart: true }, 2));
+		expect(drag[48]?.readUInt16LE(18)).toBe(54);
+		expect(drag[48]?.readInt32LE(20)).toBe(1175);
+		expect(drag[96]?.readInt32LE(20)).toBe(900);
+		const tap = Array.from(touchPackets({ x: 540, y: 192, tapSteps: 2 }, 3));
+		expect(tap.slice(1).map((packet) => packet.readInt32LE(20))).toEqual([192, 192]);
+	});
+
+	test('closes sheets by touch and dialogs with Escape over ten cycles', async () => {
+		const size = { cx: 540, cy: 1200, backEdge: [10, 302] satisfies [number, number], scrim: 192 };
+		for (const scenario of ['overlays', 'sheet', 'sheet-ime']) {
+			const actions: unknown[] = [];
+			const targets =
+				scenario === 'sheet'
+					? { trigger: 40, drag: [70, 345] satisfies [number, number] }
+					: { trigger: 20 };
+			const stats = await overlayCycles(targets, scenario === 'sheet-ime', size, {
+				async touch(gesture) {
+					actions.push(gesture);
+				},
+				async keyboard(state) {
+					actions.push('keyboard ' + state);
+				},
+				async wait(ms) {
+					actions.push(ms);
+				},
+				async overlayWindow(open, closing) {
+					actions.push([open, closing]);
+					return '';
+				}
+			});
+			const cycle: unknown[] = [{ x: 540, y: targets.trigger, tapSteps: 12 }, 700];
+			if (scenario === 'overlays') {
+				cycle.push([true, true], 350);
+			} else {
+				cycle.push([true, false]);
+				if (scenario === 'sheet-ime') {
+					cycle.push('keyboard open', { x: 10, y: 1200, toX: 302 }, 550, 'keyboard closed');
+				} else {
+					cycle.push({ x: 540, y: 70, toY: 345, returnToStart: true }, 600);
+				}
+				cycle.push({ x: 540, y: 192, tapSteps: 2 }, 160, [true, false], 700);
+			}
+			cycle.push([false, undefined]);
+			expect(stats.cycles).toBe(10);
+			expect(actions).toEqual(Array(10).fill(cycle).flat());
+		}
+	});
+});
+
+describe('transition budgets', () => {
+	test('gates short dialog transitions per cycle and sheet drags by jank percentage', () => {
+		const measured = aggregateOverlays([
+			{ cycles: 4, jankyFrames: 5, flaggedLateFrames: 0, mountFrameMs: [41.7, 41.7, 41.7, 41.7] }
+		]);
+		const slow = { ...measured, mountP95: 41.8, mountFrames: false, jankPerCycle: 1.26 };
+		expect(transitionBudget('sheet', 120, 1.01, measured)).toEqual({
+			limits: { mountP95: 41.7, jankPercent: 1 },
+			checks: { mountFrames: true, mountP95: true, jankPercent: false }
+		});
+		expect(transitionBudget('sheet', 120, 1, slow).checks).toEqual({
+			mountFrames: false,
+			mountP95: false,
+			jankPercent: true
+		});
+		for (const scenario of ['overlays', 'sheet-ime']) {
+			expect(transitionBudget(scenario, 120, 1.01, measured)).toEqual({
+				limits: { mountP95: 41.7, jankPerCycle: 1.25 },
+				checks: { mountFrames: true, mountP95: true, jankPerCycle: true }
+			});
+			expect(transitionBudget(scenario, 120, 1, slow).checks).toEqual({
+				mountFrames: false,
+				mountP95: false,
+				jankPerCycle: false
+			});
+		}
+	});
+
+	test('requires an explicit hidden keyboard before dismissing the sheet', async () => {
+		let time = 0;
+		const now = () => time;
+		const wait = async (ms: number) => {
+			time += ms;
+		};
+		const reports = ['mInputShown=true', '', 'mInputShown=false'];
+		await waitForKeyboard('closed', async () => reports.shift() ?? '', wait, now);
+		expect(time).toBe(200);
+		await expect(
+			waitForKeyboard('closed', async () => 'mInputShown=true', wait, now)
+		).rejects.toThrow('Pair keyboard did not close');
+	});
+
+	test('waits for a delayed keyboard and stops at the deadline if it stays hidden', async () => {
+		let time = 0;
+		const now = () => time;
+		const wait = async (ms: number) => {
+			time += ms;
+		};
+		const probes: number[] = [];
+		await waitForKeyboard(
+			'open',
+			async (remaining) => {
+				probes.push(remaining);
+				return time >= 200 ? 'mInputShown=true' : 'mInputShown=false';
+			},
+			wait,
+			now
+		);
+		expect(probes).toEqual([2500, 2400, 2300]);
+		time = 0;
+		await expect(
+			waitForKeyboard(
+				'open',
+				async (timeout) => {
+					probes.push(timeout);
+					time += 20;
+					return 'mInputShown=trueish';
+				},
+				wait,
+				now
+			)
+		).rejects.toThrow('Pair keyboard did not open');
+		expect(Math.min(...probes)).toBe(1000);
+		expect(time).toBe(2500);
+		time = 0;
+		const offline = async () => {
+			throw new Error('disconnected');
+		};
+		await expect(waitForKeyboard('open', offline, wait, now)).rejects.toThrow('disconnected');
+		await expect(
+			waitForKeyboard(
+				'open',
+				async (remaining) => {
+					time += remaining;
+					throw new Error('read timed out');
+				},
+				wait,
+				now
+			)
+		).rejects.toThrow('Pair keyboard did not open');
 	});
 });

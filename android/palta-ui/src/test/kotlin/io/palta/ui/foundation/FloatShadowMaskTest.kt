@@ -16,12 +16,15 @@ import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaElevation
 import io.palta.ui.theme.PaltaShadowLayer
 import java.nio.ByteBuffer
+import java.util.Collections
+import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -200,5 +203,57 @@ class FloatShadowMaskTest {
             assertEquals("mask height at both heights", first.height, second.height)
             assertArrayEquals("mask bytes at $tall and ${tall + 1} px, blur ${layer.blur}", first.bytes(), second.bytes())
         }
+    }
+
+    /** Updates [mask] for [case] and checks its pixels against a fresh mask of the same case. */
+    private fun updateTo(label: String, mask: FloatShadowMask, case: Case, built: Boolean) {
+        val rebuilt = mask.update(case.size, case.radii, case.shape.smoothing, case.layer, PhoneDensity)
+        if (built) assertTrue("$label builds", rebuilt) else assertFalse("$label is served from the cache", rebuilt)
+        assertArrayEquals("$label pixels", drawMask(case, case.mask()).alphas(), drawMask(case, mask).alphas())
+    }
+
+    @Test
+    fun twoSlotsSwapOnAReturnToThePreviousKeyAndEvictTheOlderOne() {
+        val size = sizeOf(376.7.dp, 600.dp)
+        // Mask sizes run docked > plane > floating-bottom, so each slot's first bitmap fits what lands in it later.
+        val plane = Case(size, PlaneShape, Key)
+        val docked = Case(size, DockedShape, Key)
+        val lower = Case(size, SquircleShape(28.dp, 28.dp, 20.dp, 20.dp), Key)
+        val mask = FloatShadowMask()
+        val bitmaps = Collections.newSetFromMap(IdentityHashMap<Bitmap, Boolean>())
+        for ((label, case, built) in listOf(
+            Triple("first plane key", plane, true),
+            Triple("docked key", docked, true),
+            Triple("plane key again", plane, false),
+            Triple("docked key again", docked, false),
+            Triple("third key", lower, true),
+            Triple("plane key after the third", plane, true),
+        )) {
+            updateTo(label, mask, case, built)
+            bitmaps += mask.bitmap
+        }
+        assertEquals("distinct mask bitmaps across the sequence", 2, bitmaps.size)
+    }
+
+    @Test
+    fun shadowShapeOverrideMirrorsUnequalBottomCornersInRightToLeft() {
+        val size = sizeOf(376.7.dp, 600.dp)
+        // Bottom-end 37.8.dp, bottom-start 28.dp: physically bottom-right in LTR, bottom-left in RTL.
+        val uneven = SquircleShape(28.dp, 28.dp, 37.8.dp, 28.dp)
+        val mirrored = SquircleShape(28.dp, 28.dp, 28.dp, 37.8.dp)
+        val plane = Case(size, DockedShape, Key)
+        fun overridden(direction: LayoutDirection): IntArray {
+            val mask = FloatShadowMask()
+            assertTrue(
+                "a fresh mask builds on its first update in $direction",
+                mask.update(size, plane.radii, uneven.smoothing, Key, PhoneDensity, direction, uneven),
+            )
+            return drawMask(plane, mask).alphas()
+        }
+        val ltr = overridden(LayoutDirection.Ltr)
+        val rtl = overridden(LayoutDirection.Rtl)
+        assertArrayEquals("LTR override against its own contour", drawMask(plane, Case(size, uneven, Key).mask()).alphas(), ltr)
+        assertArrayEquals("RTL override against the mirrored contour", drawMask(plane, Case(size, mirrored, Key).mask()).alphas(), rtl)
+        assertFalse("LTR and RTL overrides drew the same corners", ltr.contentEquals(rtl))
     }
 }

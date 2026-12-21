@@ -190,4 +190,30 @@ class OverlayPredictiveBackTest {
         commit()
         assertEquals("dismiss requests after the commit", 1, h.count("dismiss"))
     }
+
+    @Test
+    fun sheetShrinksTowardItsBottomEdgeAndHalvesTheScrim() {
+        open(ContainerTitle) { SpecimenSheet(SheetSpecimen.Container, visible, h) }
+        fun bottom() = compose.onNodeWithTag(PlaneTag).fetchSemanticsNode().boundsInRoot.bottom
+        val restBottom = bottom()
+        val restScrim = SheetDrawStats.scrimAlpha
+        hold(0.5f)
+        assertEquals("sheet scale at half progress", 0.975f, scale(ContainerTitle), 1e-3f)
+        assertTrue("the bottom edge moved from $restBottom to ${bottom()}", abs(bottom() - restBottom) < 1f)
+        assertEquals("scrim at half progress", 0.75f * restScrim, SheetDrawStats.scrimAlpha, 0.01f)
+        assertEquals("dismiss requests while held", 0, h.count("dismiss"))
+
+        compose.runOnIdle { h.dispatcher.dispatchOnBackCancelled() }
+        settle()
+        assertEquals("sheet scale after the cancel", 1f, scale(ContainerTitle), 1e-3f)
+        assertEquals("scrim after the cancel", restScrim, SheetDrawStats.scrimAlpha, 0.01f)
+
+        hold(0.5f)
+        val held = scale(ContainerTitle)
+        commit()
+        assertEquals("dismiss requests after the commit", 1, h.count("dismiss"))
+        compose.writePaused { visible = false }
+        frame()
+        assertEquals("sheet scale on the first exit frame", held, scale(ContainerTitle), 0.002f)
+    }
 }

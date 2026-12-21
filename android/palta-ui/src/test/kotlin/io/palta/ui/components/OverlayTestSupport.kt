@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -20,15 +22,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -37,19 +47,33 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.palta.ui.R
 import io.palta.ui.foundation.Pixels
+import io.palta.ui.foundation.SquircleShape
+import io.palta.ui.foundation.assertPixel
 import io.palta.ui.foundation.channelDistance
 import io.palta.ui.foundation.drawFrame
 import io.palta.ui.foundation.pixels
+import io.palta.ui.foundation.squircleSurface
+import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaTheme
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import org.robolectric.shadows.ShadowDialog
 
 /** The same phone as [Phone412], `320.dp` wide. */
@@ -385,3 +409,305 @@ internal class OverlayGoldens(private val compose: ComposeTestRule, private val 
 /** Width of [text]'s node in root px: it scales with the plane's layer, so a ratio of two is the plane's scale. */
 internal fun ComposeTestRule.textWidth(text: String): Float =
     onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width
+
+/** A `900 x 892.dp` window at density `2.75`, wider than a sheet's largest width. */
+internal const val Wide900 = "w900dp-h892dp-440dpi"
+
+/** Window insets of a phone, with the tappable bottom inset that 3-button navigation reports. */
+internal data class NavInsets(
+    val status: Dp = 24.dp,
+    val navigation: Dp = 24.dp,
+    val tappable: Dp = 0.dp,
+    val ime: Dp = 0.dp,
+)
+
+/** Gesture navigation: a `24.dp` gesture area that reports no tappable bottom inset. */
+internal val GestureNav = NavInsets()
+
+/** 3-button navigation: a `48.dp` bar that is also the tappable bottom inset. */
+internal val ThreeButtonNav = NavInsets(navigation = 48.dp, tappable = 48.dp)
+
+/** Hands [insets] to [view] as the window would after a layout. */
+internal fun dispatchNavInsets(view: View, insets: NavInsets) {
+    val density = view.resources.displayMetrics.density
+    fun px(dp: Dp) = (dp.value * density).roundToInt()
+    val status = WindowInsetsCompat.Type.statusBars()
+    val navigation = WindowInsetsCompat.Type.navigationBars()
+    val tappable = WindowInsetsCompat.Type.tappableElement()
+    val ime = WindowInsetsCompat.Type.ime()
+    val compat = WindowInsetsCompat.Builder()
+        .setInsets(status, Insets.of(0, px(insets.status), 0, 0))
+        .setInsets(navigation, Insets.of(0, 0, 0, px(insets.navigation)))
+        .setInsets(tappable, Insets.of(0, px(insets.status), 0, px(insets.tappable)))
+        .setInsets(ime, Insets.of(0, 0, 0, px(insets.ime)))
+        .setVisible(status or navigation or ime, true)
+        .build()
+    ViewCompat.dispatchApplyWindowInsets(view, compat)
+}
+
+/** Hands [insets] to the overlay window and sends the writes on, without running a frame. */
+internal fun ComposeTestRule.overlayInsets(h: OverlayHandles, insets: NavInsets) = runOnIdle {
+    dispatchNavInsets(h.window.decorView, insets)
+    Snapshot.sendApplyNotifications()
+}
+
+/** Hands [insets] to the page and to the overlay window, as the phone's bars would, and lets layout read them. */
+internal fun ComposeTestRule.applyNavInsets(h: OverlayHandles, insets: NavInsets) {
+    runOnIdle {
+        dispatchNavInsets(h.host, insets)
+        h.view?.let { dispatchNavInsets(h.window.decorView, insets) }
+    }
+    waitForIdle()
+}
+
+/** Display corners that report fixed physical bottom radii, in px. */
+internal class TestDisplayCorners(private val left: Int, private val right: Int) : DisplayCorners {
+    override fun bottomRadii(view: View): IntArray = intArrayOf(left, right)
+}
+
+/** A phone with `126 px` bottom display corners. */
+internal val PhoneCorners = TestDisplayCorners(126, 126)
+
+/** A display whose corner radii are unknown. */
+internal val UnknownCorners = DisplayCorners { null }
+
+/** The docked bottom radius in dp for a physical corner of [radiusPx] at [density]. */
+internal fun dockedRadius(radiusPx: Int, density: Float): Float = max(radiusPx / density - 8f, 24f)
+
+/** Inset, on each axis, of the point where a corner of [radius] crosses its diagonal, in px. */
+internal fun cornerDiagonal(radius: Dp, density: Float) = radius.value * density * (1f - 1f / sqrt(2f))
+
+/**
+ * Fails unless each corner of [rect] in [pixels] follows a squircle of its radius in [radii]
+ * (top-left, top-right, bottom-right, bottom-left): [fill] just inside its diagonal point and
+ * [backdrop] just outside it.
+ */
+internal fun assertCornerRadii(
+    label: String,
+    pixels: Pixels,
+    rect: IntRect,
+    radii: List<Dp>,
+    fill: Color,
+    backdrop: Color,
+    density: Float,
+) {
+    val corners = listOf("top-left" to (1 to 1), "top-right" to (-1 to 1), "bottom-right" to (-1 to -1), "bottom-left" to (1 to -1))
+    for ((index, corner) in corners.withIndex()) {
+        val (name, sign) = corner
+        val d = cornerDiagonal(radii[index], density)
+        fun at(inset: Int): Pair<Int, Int> {
+            val x = if (sign.first > 0) rect.left + inset else rect.right - 1 - inset
+            val y = if (sign.second > 0) rect.top + inset else rect.bottom - 1 - inset
+            return x to y
+        }
+        val inside = at(ceil(d + 1.5f).toInt())
+        val outside = at(floor(d - 1.5f).toInt())
+        assertPixel("$label $name inside its ${radii[index]} corner", pixels, inside.first, inside.second, fill, 3)
+        assertPixel("$label $name outside its ${radii[index]} corner", pixels, outside.first, outside.second, backdrop, 3)
+    }
+}
+
+internal const val PairTitle = "Pair a box"
+internal const val PairSubtitle = "Use the code on the box screen"
+internal const val PairCodeLabel = "6-digit code"
+internal const val PairCodeHint = "Shown on the box screen"
+internal const val ContainerTitle = "jellyfin"
+internal const val NetworkTitle = "Network"
+internal const val PlainText = "Boxes on this network show up here once they finish starting."
+
+/** The gallery's sheet specimens. */
+internal enum class SheetSpecimen(val key: String, val title: String?, val subtitle: String?) {
+    Pair("pair", PairTitle, PairSubtitle),
+    Container("container", ContainerTitle, "jellyfin 10.10.3, signed"),
+    Network("network", NetworkTitle, "living-room-tv"),
+    Plain("plain", null, null),
+    LongText("long", "Update notes", null),
+}
+
+private val LogShape = SquircleShape(14.dp)
+
+private val LogLines = listOf(
+    "[info] Starting Jellyfin 10.10.3",
+    "[info] Loading plugins: 4 found",
+    "[info] Startup complete 0:00:03",
+)
+
+/** One of the long specimen's paragraphs, numbered from 1. */
+internal fun longParagraph(n: Int) =
+    "$n. The update keeps your containers and their data. Boxes restart one at a time, so a screen stays on while the next one updates."
+
+/**
+ * [specimen] as the gallery opens it, plane tagged [PlaneTag], with [OverlayProbe] first in its
+ * content and [corners] as the display's corners. Every callback goes to [h]'s log through
+ * [onDismissRequest] and the buttons; nothing here hides the sheet. With [focusCode], the pair
+ * sheet focuses its code input when it opens.
+ */
+@Composable
+internal fun SpecimenSheet(
+    specimen: SheetSpecimen,
+    visible: Boolean,
+    h: OverlayHandles,
+    corners: DisplayCorners = PhoneCorners,
+    focusCode: Boolean = false,
+    onDismissRequest: () -> Unit = { h.log += "dismiss" },
+) {
+    val footer: (@Composable RowScope.() -> Unit)? = when (specimen) {
+        SheetSpecimen.Pair -> {
+            { Button("Pair", { h.log += "Pair" }, Modifier.weight(1f), ButtonVariant.Primary) }
+        }
+        SheetSpecimen.Container -> {
+            {
+                Button("Remove", { h.log += "Remove" }, Modifier.weight(1f), ButtonVariant.DangerSoft, leadingIcon = PaltaIcons.Delete)
+                Button("Restart", { h.log += "Restart" }, Modifier.weight(1f), ButtonVariant.Soft, leadingIcon = PaltaIcons.Refresh)
+            }
+        }
+        SheetSpecimen.LongText -> {
+            { Button("Done", { h.log += "Done" }, Modifier.weight(1f), ButtonVariant.Primary) }
+        }
+        else -> null
+    }
+    CompositionLocalProvider(LocalDisplayCorners provides corners) {
+        Sheet(
+            visible = visible,
+            onDismissRequest = onDismissRequest,
+            modifier = Modifier.testTag(PlaneTag),
+            title = specimen.title,
+            subtitle = specimen.subtitle,
+            footer = footer,
+        ) {
+            OverlayProbe(h)
+            val colors = PaltaTheme.colors
+            val body = PaltaTheme.typography.body.copy(textDirection = TextDirection.Content)
+            when (specimen) {
+                SheetSpecimen.Pair -> PairBody(h, focusCode)
+                SheetSpecimen.Container -> ContainerBody(h)
+                SheetSpecimen.Network -> Column(Modifier.padding(top = 16.dp)) {
+                    KeyValueRow("Ethernet", "192.0.2.143")
+                    Separator()
+                    KeyValueRow("Wi-Fi", "Off")
+                    Separator()
+                    KeyValueRow("Bluetooth", "00:00:5E:00:53:07")
+                }
+                SheetSpecimen.Plain -> BasicText(
+                    PlainText, Modifier.padding(top = 4.dp),
+                    style = body.copy(lineBreak = LineBreak.Heading), color = { colors.inkDefault },
+                )
+                SheetSpecimen.LongText -> for (n in 1..40) {
+                    BasicText(
+                        longParagraph(n), Modifier.padding(top = if (n == 1) 4.dp else 12.dp),
+                        style = body, color = { colors.inkDefault },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The pair sheet's body; the code's state lives in the sheet's content, as the gallery's does. */
+@Composable
+private fun ColumnScope.PairBody(h: OverlayHandles, focusCode: Boolean) {
+    val colors = PaltaTheme.colors
+    val type = PaltaTheme.typography
+    val code = rememberTextFieldState()
+    val focus = remember { FocusRequester() }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        PaltaIcon(PaltaIcons.Bluetooth, null, size = 20.dp, tint = { colors.inkMuted })
+        BasicText(
+            "palta-3f2a", Modifier.padding(start = 10.dp),
+            style = type.bodyStrong.copy(textDirection = TextDirection.Content), color = { colors.inkStrong },
+        )
+        Spacer(Modifier.weight(1f))
+        StatusBadge("Ready", StatusBadgeState.Online)
+    }
+    Button(
+        "Scan the QR code", { h.log += "scan" }, Modifier.fillMaxWidth().padding(top = 12.dp),
+        ButtonVariant.Soft, leadingIcon = PaltaIcons.Scan,
+    )
+    Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Separator(Modifier.weight(1f))
+        BasicText("or enter the code", Modifier.padding(horizontal = 12.dp), style = type.secondaryStrong, color = { colors.inkMuted })
+        Separator(Modifier.weight(1f))
+    }
+    Field(PairCodeLabel, hint = PairCodeHint) { CodeInput(code, Modifier.focusRequester(focus)) }
+    if (focusCode) LaunchedEffect(Unit) { focus.requestFocus() }
+}
+
+@Composable
+private fun ContainerBody(h: OverlayHandles) {
+    val colors = PaltaTheme.colors
+    val type = PaltaTheme.typography
+    StatusBadge("Running", StatusBadgeState.Online, Modifier.padding(top = 12.dp))
+    Column(Modifier.padding(top = 12.dp)) {
+        KeyValueRow("Image", "jellyfin/jellyfin:10.10.3")
+        Separator()
+        KeyValueRow("Ports", "8096")
+        Separator()
+        KeyValueRow("Up for", "6 d 14 h")
+        Separator()
+        KeyValueRow("Memory", "412 MB")
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText("Output", Modifier.weight(1f), style = type.secondaryStrong, color = { colors.inkMuted })
+        Button(
+            "Save output", { h.log += "save output" }, variant = ButtonVariant.Ghost,
+            size = ButtonSize.Icon, leadingIcon = PaltaIcons.Download,
+        )
+    }
+    BasicText(
+        LogLines.joinToString("\n"),
+        Modifier.fillMaxWidth().padding(top = 4.dp).squircleSurface(LogShape, { colors.base }).padding(12.dp),
+        style = type.mono.copy(textDirection = TextDirection.Ltr),
+        color = { colors.inkDefault },
+    )
+}
+
+/** A label and its value on one line, flush with the overlay body's insets. */
+@Composable
+internal fun KeyValueRow(label: String, value: String) {
+    val colors = PaltaTheme.colors
+    val style = PaltaTheme.typography.body.copy(textDirection = TextDirection.Content)
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        BasicText(label, style = style, color = { colors.inkMuted })
+        BasicText(value, style = style, color = { colors.inkStrong })
+    }
+}
+
+/** The gallery's toast messages. */
+internal const val SuccessMessage = "jellyfin restarted"
+internal const val InfoMessage = "Restarting. Back in about a minute."
+internal const val WarningMessage = "Update paused while the box is busy"
+internal const val DangerMessage = "Could not reach living-room-tv"
+internal const val NeutralMessage = "Copied"
+internal const val LongMessage =
+    "living-room-tv restarted and the three containers are running again. jellyfin, kodi-screen and pihole answered their health checks in the first minute of uptime"
+
+/** Each tone with the message the gallery shows in it. */
+internal val ToneMessages = listOf(
+    PaltaTone.Success to SuccessMessage,
+    PaltaTone.Info to InfoMessage,
+    PaltaTone.Warning to WarningMessage,
+    PaltaTone.Danger to DangerMessage,
+    PaltaTone.Neutral to NeutralMessage,
+)
+
+/**
+ * An accessibility manager that doubles the time of anything with icons and records the
+ * `containsIcons` of every request.
+ */
+internal class DoublingAccessibility : AccessibilityManager {
+    val iconRequests = mutableListOf<Boolean>()
+
+    override fun calculateRecommendedTimeoutMillis(
+        originalTimeoutMillis: Long,
+        containsIcons: Boolean,
+        containsText: Boolean,
+        containsControls: Boolean,
+    ): Long {
+        iconRequests += containsIcons
+        return if (containsIcons) originalTimeoutMillis * 2 else originalTimeoutMillis
+    }
+}
+
+/** Distinct windows that drew a toast plane since [from] entries of [ToastDrawStats.draws]. */
+internal fun toastWindowsSince(from: Int): Set<Int> =
+    ToastDrawStats.draws.drop(from).map { it.second }.toSet()

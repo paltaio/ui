@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,14 +27,31 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.palta.ui.components.Button
+import io.palta.ui.components.ButtonVariant
+import io.palta.ui.components.ContainerTitle
+import io.palta.ui.components.GestureNav
 import io.palta.ui.components.ListRow
+import io.palta.ui.components.LocalDisplayCorners
+import io.palta.ui.components.OverlayHandles
+import io.palta.ui.components.OverlayPage
+import io.palta.ui.components.OverlayProbe
+import io.palta.ui.components.Phone412
+import io.palta.ui.components.PhoneCorners
+import io.palta.ui.components.PlaneTag
 import io.palta.ui.components.Section
+import io.palta.ui.components.Sheet
+import io.palta.ui.components.SheetSpecimen
+import io.palta.ui.components.SpecimenSheet
+import io.palta.ui.components.dispatchNavInsets
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaAccent
 import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.theme.tokens
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -246,6 +264,8 @@ class SquircleAllocationTest {
         assertEquals("paths allocated over the sweep", 0, sweep.allocations)
         val corners = measure { frame { bottom = 28.dp } }
         assertEquals("masks built when the bottom radii change", 2, corners.masks)
+        val back = measure { frame { bottom = 37.8.dp } }
+        assertEquals("masks built when the bottom radii change back", 0, back.masks)
     }
 
     @Test
@@ -379,5 +399,74 @@ class SquircleAllocationTest {
             val more = { if (direction > 0) state.canScrollForward else state.canScrollBackward }
             while (compose.runOnIdle(more)) frame { state.dispatchRawDelta(direction * step) }
         }
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun sheetPlaneBuildsNoMaskWhileItsHeightChanges() {
+        val h = OverlayHandles()
+        var spacer by mutableStateOf(100.dp)
+        compose.setContent {
+            PaltaTheme {
+                OverlayPage(h) {
+                    CompositionLocalProvider(LocalDisplayCorners provides PhoneCorners) {
+                        Sheet(
+                            visible = true,
+                            onDismissRequest = {},
+                            modifier = Modifier.testTag(PlaneTag),
+                            title = ContainerTitle,
+                            subtitle = "jellyfin 10.10.3, signed",
+                            footer = { Button("Restart", {}, Modifier.weight(1f), ButtonVariant.Soft) },
+                        ) {
+                            OverlayProbe(h)
+                            Box(Modifier.fillMaxWidth().height(spacer))
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val dp = compose.density.density
+        fun planeHeight(): Dp = (compose.onNodeWithTag(PlaneTag).fetchSemanticsNode().size.height / dp).dp
+        val overhead = planeHeight() - 100.dp
+        compose.runOnIdle { spacer = 300.dp - overhead }
+        compose.waitForIdle()
+        compose.drawFrame(checkNotNull(h.view))
+        check(kotlin.math.abs(planeHeight().value - 300f) < 1f) { "the plane is ${planeHeight()} tall, not 300.dp" }
+
+        val sweep = measure {
+            repeat(20) {
+                compose.runOnIdle { spacer += 15.dp }
+                compose.waitForIdle()
+                compose.drawFrame(checkNotNull(h.view))
+            }
+        }
+        check(kotlin.math.abs(planeHeight().value - 600f) < 1f) { "the plane is ${planeHeight()} tall, not 600.dp" }
+        assertEquals("masks built over the 300..600.dp sweep", 0, sweep.masks)
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun dockedSheetBuildsOneShadowMaskOnItsFirstKeyboardLiftAndNoneAfter() {
+        val h = OverlayHandles()
+        compose.setContent { PaltaTheme { OverlayPage(h) { SpecimenSheet(SheetSpecimen.Container, true, h, PhoneCorners) } } }
+        compose.waitForIdle()
+        val dp = compose.density.density
+        fun keyboard(px: Int) {
+            compose.runOnIdle { dispatchNavInsets(h.window.decorView, GestureNav.copy(ime = (px / dp).dp)) }
+            compose.waitForIdle()
+            compose.drawFrame(checkNotNull(h.view))
+        }
+        keyboard(0)
+        val steps = (16 * dp).roundToInt()
+        fun up() = measure { for (px in 0..steps) keyboard(px) }
+        fun down() = measure { for (px in steps downTo 0) keyboard(px) }
+
+        // The shadow's key contour snaps from the docked to the floating radius once; its ambient
+        // contour stays floating.
+        assertEquals("masks built as the keyboard lifts the docked sheet", 1, up().masks)
+        assertEquals("masks built as the keyboard closes", 0, down().masks)
+        assertEquals("masks built on a second keyboard lift", 0, up().masks)
+        assertEquals("masks built as the keyboard closes again", 0, down().masks)
     }
 }

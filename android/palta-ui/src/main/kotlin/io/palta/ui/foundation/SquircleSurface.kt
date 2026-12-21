@@ -23,6 +23,7 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.palta.ui.theme.LocalPaltaElevation
 import io.palta.ui.theme.PaltaElevation
@@ -43,12 +44,16 @@ internal fun Modifier.squircleSurface(
     shape: () -> SquircleShape,
     color: ColorProducer,
     shadow: (PaltaElevation.() -> List<PaltaShadowLayer>)? = null,
-): Modifier = then(SurfaceElement(shape, color, shadow))
+    shadowShape: (() -> SquircleShape)? = null,
+    ambientShape: (() -> SquircleShape)? = null,
+): Modifier = then(SurfaceElement(shape, color, shadow, shadowShape, ambientShape))
 
 private data class SurfaceElement(
     val shape: () -> SquircleShape,
     val color: ColorProducer,
     val shadow: (PaltaElevation.() -> List<PaltaShadowLayer>)?,
+    val shadowShape: (() -> SquircleShape)?,
+    val ambientShape: (() -> SquircleShape)?,
 ) : ModifierNodeElement<SurfaceNode>() {
     override fun create() = SurfaceNode(this)
     override fun update(node: SurfaceNode) {
@@ -66,30 +71,25 @@ private fun List<PaltaShadowLayer>.sameGeometry(other: List<PaltaShadowLayer>): 
 // CSS uses half the blur as sigma. HWUI adds 0.5 to the scaled radius.
 private fun shadowRadius(blurPx: Float) = ((blurPx / 2f - 0.5f) / 0.57735f).coerceAtLeast(0.001f)
 
+private data class MaskExtent(var start: Float = 0f, var end: Float = 0f, var extent: Int = 0)
+
 // A collapsed axis keeps both caps fixed to their own edges, even at odd pixel sizes.
 private class MaskAxis {
     val source = IntArray(4)
     val target = IntArray(4)
     var count = 0
     val size get() = source[count]
-    var start = 0f
-    var end = 0f
-    private var extent = 0
 
-    fun update(low: Float, high: Float, first: Float, last: Float, pad: Int, scale: Float): Boolean {
+    fun update(key: MaskExtent, low: Float, high: Float, first: Float, last: Float, pad: Int, scale: Float) {
         val origin = floor(low).toInt() - (pad / scale).toInt()
         val limit = ceil(high).toInt() + (pad / scale).toInt()
         val full = (limit - origin) * scale
         val capS = ceil((low - floor(low) + first) * scale).toInt() + 2 * pad
         val capE = ceil((ceil(high) - high + last) * scale).toInt() + 2 * pad
         val collapsed = full > capS + capE + 2
-        val nextExtent = if (collapsed) 0 else limit - origin
-        val nextStart = pad + (low - floor(low)) * scale
-        val nextEnd = (if (collapsed) (capS + capE + 2).toFloat() else full) - pad - (ceil(high) - high) * scale
-        val changed = count == 0 || extent != nextExtent || start != nextStart || end != nextEnd
-        extent = nextExtent
-        start = nextStart
-        end = nextEnd
+        key.extent = if (collapsed) 0 else limit - origin
+        key.start = pad + (low - floor(low)) * scale
+        key.end = (if (collapsed) (capS + capE + 2).toFloat() else full) - pad - (ceil(high) - high) * scale
         target[0] = origin
         if (collapsed) {
             count = 3
@@ -104,30 +104,50 @@ private class MaskAxis {
             source[1] = ceil(full).toInt()
             target[1] = origin + (source[1] / scale).toInt()
         }
-        return changed
     }
 }
 
-private class MaskCorner {
-    var r = 0f
-    private var s = 0f
-    var p = 0f
+private data class MaskCorner(var r: Float = 0f, private var s: Float = 0f, var p: Float = 0f) {
+    fun update(radius: Float, spread: Float, smoothing: Float, budget: Float) {
+        r = if (radius > 0f) (radius + spread).coerceIn(0f, budget) else 0f
+        val smooth = cornerSmoothing(r.toDouble(), smoothing, budget)
+        s = smooth.toFloat()
+        p = minOf((1 + smooth) * r, budget.toDouble()).toFloat()
+    }
+}
 
-    fun update(radius: Float, spread: Float, smoothing: Float, budget: Float): Boolean {
-        val nextR = if (radius > 0f) (radius + spread).coerceIn(0f, budget) else 0f
-        val nextS = cornerSmoothing(nextR.toDouble(), smoothing, budget)
-        val nextP = minOf((1 + nextS) * nextR, budget.toDouble()).toFloat()
-        if (r == nextR && s == nextS.toFloat() && p == nextP) return false
-        r = nextR
-        s = nextS.toFloat()
-        p = nextP
-        return true
+private data class MaskKey(
+    var density: Float = 0f,
+    var direction: LayoutDirection = LayoutDirection.Ltr,
+    var blur: Float = Float.NaN,
+    var scale: Float = 0f,
+    val tl: MaskCorner = MaskCorner(),
+    val tr: MaskCorner = MaskCorner(),
+    val br: MaskCorner = MaskCorner(),
+    val bl: MaskCorner = MaskCorner(),
+    val x: MaskExtent = MaskExtent(),
+    val y: MaskExtent = MaskExtent(),
+)
+
+private class MaskSlot {
+    var key = MaskKey()
+    lateinit var bitmap: Bitmap
+
+    fun prepare(width: Int, height: Int): Bitmap {
+        if (!::bitmap.isInitialized || bitmap.width < width || bitmap.height < height) {
+            bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8)
+        }
+        return bitmap
     }
 }
 
 internal class FloatShadowMask {
-    lateinit var bitmap: Bitmap
+    private var active: MaskSlot? = null
+    private var previous: MaskSlot? = null
+    private var incoming = MaskKey()
+    var lastOverride: SquircleShape? = null
         private set
+    val bitmap get() = checkNotNull(active).bitmap
     private val canvas = Canvas()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
     private val source = Rect()
@@ -136,12 +156,6 @@ internal class FloatShadowMask {
     private val y = MaskAxis()
     private val path = newPath()
     private var blurPx = Float.NaN
-    private var density = 0f
-    private var scale = 0f
-    private val tl = MaskCorner()
-    private val tr = MaskCorner()
-    private val br = MaskCorner()
-    private val bl = MaskCorner()
 
     fun update(
         size: IntSize,
@@ -149,43 +163,69 @@ internal class FloatShadowMask {
         smoothing: Float,
         layer: PaltaShadowLayer,
         density: Density,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        shadowShape: SquircleShape? = null,
     ): Boolean = with(density) {
+        lastOverride = shadowShape
         val spread = layer.spread.toPx()
         val budget = minOf(size.width, size.height) / 2f + spread
         val scale = if (layer.blur >= 24.dp) 0.5f else 1f
         val blur = layer.blur.toPx() * scale
         val pad = ceil(1.5f * blur).toInt()
-        var changed = blurPx != blur || this@FloatShadowMask.density != density.density ||
-            this@FloatShadowMask.scale != scale
-        if (tl.update(radii.tl, spread, smoothing, budget)) changed = true
-        if (tr.update(radii.tr, spread, smoothing, budget)) changed = true
-        if (br.update(radii.br, spread, smoothing, budget)) changed = true
-        if (bl.update(radii.bl, spread, smoothing, budget)) changed = true
+        val key = incoming
+        key.density = density.density
+        key.direction = direction
+        key.scale = scale
+        key.blur = blur
+        if (shadowShape == null) {
+            key.tl.update(radii.tl, spread, smoothing, budget)
+            key.tr.update(radii.tr, spread, smoothing, budget)
+            key.br.update(radii.br, spread, smoothing, budget)
+            key.bl.update(radii.bl, spread, smoothing, budget)
+        } else {
+            // Resolve directly into the key without allocating radii on a cache hit.
+            val ltr = direction == LayoutDirection.Ltr
+            with(shadowShape) {
+                key.tl.update((if (ltr) topStart else topEnd).toPx(), spread, smoothing, budget)
+                key.tr.update((if (ltr) topEnd else topStart).toPx(), spread, smoothing, budget)
+                key.br.update((if (ltr) bottomEnd else bottomStart).toPx(), spread, smoothing, budget)
+                key.bl.update((if (ltr) bottomStart else bottomEnd).toPx(), spread, smoothing, budget)
+            }
+        }
         val dx = layer.x.toPx()
         val dy = layer.y.toPx()
-        if (x.update(dx - spread, size.width + spread + dx, maxOf(tl.p, bl.p), maxOf(tr.p, br.p), pad, scale)) changed = true
-        if (y.update(dy - spread, size.height + spread + dy, maxOf(tl.p, tr.p), maxOf(bl.p, br.p), pad, scale)) changed = true
-        if (!changed) return false
+        // The stretch destinations follow the current size even on a cache hit.
+        x.update(
+            key.x, dx - spread, size.width + spread + dx,
+            maxOf(key.tl.p, key.bl.p), maxOf(key.tr.p, key.br.p), pad, scale,
+        )
+        y.update(
+            key.y, dy - spread, size.height + spread + dy,
+            maxOf(key.tl.p, key.tr.p), maxOf(key.bl.p, key.br.p), pad, scale,
+        )
+        if (active?.key == key) return false
+        val slot = previous ?: MaskSlot()
+        previous = active
+        active = slot
+        if (slot.key == key) return false
 
         Trace.beginSection("FloatShadowMask.build")
         try {
-            this@FloatShadowMask.density = density.density
-            this@FloatShadowMask.scale = scale
             if (blurPx != blur) {
                 paint.maskFilter = BlurMaskFilter(shadowRadius(blur), BlurMaskFilter.Blur.NORMAL)
                 blurPx = blur
             }
-            if (!::bitmap.isInitialized || bitmap.width < x.size || bitmap.height < y.size) {
-                bitmap = Bitmap.createBitmap(x.size, y.size, Bitmap.Config.ALPHA_8)
-                canvas.setBitmap(bitmap)
-            }
+            val bitmap = slot.prepare(x.size, y.size)
+            canvas.setBitmap(bitmap)
             bitmap.eraseColor(Color.TRANSPARENT)
             path.rewind()
             path.addSquircle(
-                x.start, y.start, x.end, y.end,
-                tl.r * scale, tr.r * scale, br.r * scale, bl.r * scale, smoothing, budget * scale,
+                key.x.start, key.y.start, key.x.end, key.y.end,
+                key.tl.r * scale, key.tr.r * scale, key.br.r * scale, key.bl.r * scale, smoothing, budget * scale,
             )
             canvas.drawPath(path.asAndroidPath(), paint)
+            incoming = slot.key
+            slot.key = key
             FoundationDrawStats.maskBuilds++
         } finally {
             Trace.endSection()
@@ -194,6 +234,7 @@ internal class FloatShadowMask {
     }
 
     fun draw(target: Canvas, tint: Paint) {
+        val bitmap = this.bitmap
         for (row in 0 until y.count) {
             for (col in 0 until x.count) {
                 source.set(x.source[col], y.source[row], x.source[col + 1], y.source[row + 1])
@@ -260,10 +301,12 @@ private class SurfaceNode(var element: SurfaceElement) :
                 while (masks.size <= i) masks.add(FloatShadowMask())
                 val mask = masks[i]
                 if (size.minDimension + 2 * layer.spread.toPx() <= 0f) continue
-                if (geometryChanged) {
+                val ambient = if (layer.blur >= 24.dp) element.ambientShape else null
+                val contour = (ambient ?: element.shadowShape)?.invoke()
+                if (geometryChanged || mask.lastOverride != contour) {
                     mask.update(
                         IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                        base.radii, shape.smoothing, layer, this,
+                        base.radii, (contour ?: shape).smoothing, layer, this, layoutDirection, contour,
                     )
                 }
                 tint.color = layer.color.toArgb()

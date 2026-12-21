@@ -6,11 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.ReusableContent
 import androidx.compose.runtime.getValue
@@ -25,8 +27,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -41,15 +45,23 @@ import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
 import io.palta.ui.components.OverlayHandles
 import io.palta.ui.components.OverlayPage
+import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Phone
 import io.palta.ui.components.Phone412
+import io.palta.ui.components.PlaneTag
 import io.palta.ui.components.RadioGroup
+import io.palta.ui.components.SheetDrawStats
+import io.palta.ui.components.SheetSpecimen
 import io.palta.ui.components.SpecimenDialog
+import io.palta.ui.components.SpecimenSheet
 import io.palta.ui.components.Spinner
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
+import io.palta.ui.components.SuccessMessage
 import io.palta.ui.components.Switch
 import io.palta.ui.components.ThumbSpan
+import io.palta.ui.components.ToastHost
+import io.palta.ui.components.ToastHostState
 import io.palta.ui.components.angleStep
 import io.palta.ui.components.barRow
 import io.palta.ui.components.fillLength
@@ -62,6 +74,7 @@ import io.palta.ui.components.writePaused
 import io.palta.ui.foundation.PaltaPressState
 import io.palta.ui.foundation.Pixels
 import io.palta.ui.foundation.channelDistance
+import io.palta.ui.foundation.drawFrame
 import io.palta.ui.foundation.pixels
 import io.palta.ui.foundation.pressFeedback
 import io.palta.ui.foundation.rectIn
@@ -1208,5 +1221,203 @@ class MotionAndTeardownTest {
         assertEquals("shown dialogs 30 ms into the exit", 1, shownDialogs())
         compose.writePaused { present = false }
         assertGone("leaving 30 ms into the exit")
+    }
+
+    /** The container sheet, composed while [present], showing while [visible]. */
+    private fun showSheet(h: OverlayHandles, present: () -> Boolean, visible: () -> Boolean) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { PaltaTheme { OverlayPage(h) { if (present()) SpecimenSheet(SheetSpecimen.Container, visible(), h) } } }
+        advance(Frame)
+    }
+
+    private fun sheetFrame(h: OverlayHandles) {
+        advance(Frame)
+        compose.runOnIdle {}
+        val view = h.view
+        if (view != null && compose.runOnIdle { view.isAttachedToWindow }) compose.drawFrame(view)
+    }
+
+    /** Puts a pointer on the sheet's handle and drags it [dp] past the touch slop. */
+    private fun dragHandle(h: OverlayHandles, dp: Float) {
+        val slop = android.view.ViewConfiguration.get(h.host.context).scaledTouchSlop.toFloat()
+        compose.onNodeWithTag(PlaneTag).performTouchInput {
+            down(Offset(width / 2f, 12.dp.toPx()))
+            moveBy(Offset(0f, slop + dp * density))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun sheetLeavingMidDragMidSettleOrMidExitTakesItsWindowAndAnimations() {
+        val h = OverlayHandles()
+        var present by mutableStateOf(false)
+        var visible by mutableStateOf(false)
+        showSheet(h, { present }, { visible })
+
+        fun openSettled() {
+            compose.writePaused {
+                present = true
+                visible = true
+            }
+            repeat(60) { sheetFrame(h) }
+            check(shownDialogs() == 1) { "the sheet did not open" }
+        }
+
+        fun assertGone(after: String) {
+            advance(Frame)
+            assertEquals("shown dialogs one frame after $after", 0, shownDialogs())
+            assertTrue("registered overlays after $after", checkNotNull(h.registry).overlays.isEmpty())
+            advance(2_000)
+            assertFalse("frames requested 2 s after $after", framePending())
+            assertEquals("shown dialogs 2 s after $after", 0, shownDialogs())
+        }
+
+        openSettled()
+        dragHandle(h, 60f)
+        sheetFrame(h)
+        compose.writePaused { present = false }
+        assertGone("leaving mid-drag")
+
+        openSettled()
+        dragHandle(h, 60f)
+        sheetFrame(h)
+        compose.onNodeWithTag(PlaneTag).performTouchInput {
+            advanceEventTime(300)
+            up()
+        }
+        sheetFrame(h)
+        sheetFrame(h)
+        assertTrue("the sheet is not settling: ${SheetDrawStats.translationY}", SheetDrawStats.translationY > 1f)
+        compose.writePaused { present = false }
+        assertGone("leaving mid-settle")
+
+        openSettled()
+        compose.writePaused { visible = false }
+        sheetFrame(h)
+        sheetFrame(h)
+        assertEquals("shown dialogs mid-exit", 1, shownDialogs())
+        compose.writePaused { present = false }
+        assertGone("leaving mid-exit")
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun sheetWithAnimationsOffOpensAndClosesInOneFrameAndADragStillTracks() {
+        motion.scaleFactor = 0f
+        val h = OverlayHandles()
+        var visible by mutableStateOf(false)
+        // Cleared first, so only this sheet's own drawing can set it.
+        SheetDrawStats.translationY = Float.NaN
+        showSheet(h, { true }, { visible })
+        compose.writePaused { visible = true }
+        sheetFrame(h)
+        sheetFrame(h)
+        assertEquals("translation on the frame after the window", 0f, SheetDrawStats.translationY, 0.5f)
+
+        dragHandle(h, 50f)
+        sheetFrame(h)
+        val dp = compose.density.density
+        assertEquals("translation while dragged 50.dp", 50f * dp, SheetDrawStats.translationY, 1.5f)
+        compose.onNodeWithTag(PlaneTag).performTouchInput {
+            advanceEventTime(300)
+            up()
+        }
+        sheetFrame(h)
+        sheetFrame(h)
+        assertEquals("translation after the release", 0f, SheetDrawStats.translationY, 0.5f)
+
+        compose.writePaused { visible = false }
+        sheetFrame(h)
+        sheetFrame(h)
+        assertEquals("shown dialogs after the close", 0, shownDialogs())
+    }
+
+    /** Hosts [state] over the whole window with the platform's timeout left out. */
+    private fun showToastHost(state: ToastHostState) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                CompositionLocalProvider(LocalAccessibilityManager provides null) {
+                    Box(Modifier.fillMaxSize()) { ToastHost(state, Modifier.fillMaxSize()) }
+                }
+            }
+        }
+        advance(Frame)
+    }
+
+    private fun toastBottom(): Float? =
+        compose.onAllNodes(hasText(SuccessMessage)).fetchSemanticsNodes().singleOrNull()?.boundsInRoot?.bottom
+
+    /** Fails unless [offsets] moves toward [target] without a reversal past [slack] px, apart from one turn at its first peak. */
+    private fun assertTowardAfterFirstPeak(label: String, offsets: List<Float>, target: Float, slack: Float) {
+        val start = offsets.first()
+        val down = start > target
+        val peak = if (down) offsets.indices.minBy { offsets[it] } else offsets.indices.maxBy { offsets[it] }
+        for (i in 1..peak) {
+            val step = offsets[i] - offsets[i - 1]
+            assertTrue("$label moved away from the target on frame $i: $offsets", if (down) step <= slack else step >= -slack)
+        }
+        for (i in peak + 1 until offsets.size) {
+            val step = offsets[i] - offsets[i - 1]
+            assertTrue("$label turned again on frame $i after its first peak: $offsets", if (down) step >= -slack else step <= slack)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun toastEntersAndLeavesWithoutJumps() {
+        val state = ToastHostState()
+        showToastHost(state)
+        val dp = compose.density.density
+        compose.writePaused { state.show(SuccessMessage, PaltaTone.Success, 60_000L) }
+        val enter = mutableListOf<Pair<Float, Float>>()
+        repeat(60) {
+            advance(Frame)
+            toastBottom()?.let { enter += state.presence.value to it }
+        }
+        val rest = enter.last().second
+        val enterOffsets = enter.map { it.second - rest }
+        assertEquals("translation when first drawn", 20f * dp, enterOffsets.first(), 1.5f)
+        for (i in 1 until enterOffsets.size) {
+            val step = enterOffsets[i - 1] - enterOffsets[i]
+            assertTrue("enter moved ${step / dp}.dp on frame $i", kotlin.math.abs(step) <= 4f * dp)
+        }
+        assertTowardAfterFirstPeak("enter translation", enterOffsets, 0f, 0.5f)
+        assertTowardAfterFirstPeak("enter presence", enter.map { it.first }, 1f, 1e-3f)
+
+        compose.writePaused { state.dismissCurrent() }
+        val exit = mutableListOf<Pair<Float, Float>>()
+        repeat(30) {
+            advance(Frame)
+            toastBottom()?.let { exit += state.presence.value to it }
+        }
+        val exitOffsets = listOf(0f) + exit.map { it.second - rest }
+        for (i in 1 until exitOffsets.size) {
+            val step = exitOffsets[i] - exitOffsets[i - 1]
+            assertTrue("exit moved back up on frame $i: $exitOffsets", step >= -0.5f)
+            // The exit's 220 ms tween covers about 29% of its 20.dp on its first frame.
+            assertTrue("exit moved ${step / dp}.dp on frame $i", step <= 6.5f * dp)
+        }
+        assertTrue("exit presence rose: ${exit.map { it.first }}", exit.zipWithNext().all { (a, b) -> b.first <= a.first + 1e-4f })
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun toastWithAnimationsOffShowsAtOnceAndKeepsItsTimeout() {
+        motion.scaleFactor = 0f
+        val state = ToastHostState()
+        showToastHost(state)
+        compose.writePaused { state.show(SuccessMessage, PaltaTone.Success) }
+        val shown = now
+        advance(Frame)
+        advance(Frame)
+        assertEquals("presence on the first frames", 1f, state.presence.value)
+        while (now < shown + 3_000L - 2 * Frame) {
+            advance(Frame)
+            assertEquals("presence at ${now - shown} ms", 1f, state.presence.value)
+            assertEquals("visible at ${now - shown} ms", SuccessMessage, state.current?.text)
+        }
+        while (now < shown + 3_000L + 4 * Frame) advance(Frame)
+        assertEquals("visible one frame after the timeout", null, state.current)
     }
 }

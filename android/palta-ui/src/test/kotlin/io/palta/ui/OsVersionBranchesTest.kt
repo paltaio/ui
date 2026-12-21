@@ -7,9 +7,11 @@ import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -23,16 +25,24 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import io.palta.ui.components.AlertSpecimen
 import io.palta.ui.components.ListRow
+import io.palta.ui.components.LocalDisplayCorners
 import io.palta.ui.components.MenuSpecimen
 import io.palta.ui.components.MenuTrigger
+import io.palta.ui.components.NetworkTitle
 import io.palta.ui.components.OverlayDrawStats
 import io.palta.ui.components.OverlayHandles
 import io.palta.ui.components.OverlayPage
+import io.palta.ui.components.OverlayProbe
 import io.palta.ui.components.Phone412
+import io.palta.ui.components.PhoneCorners
+import io.palta.ui.components.PlaneTag
 import io.palta.ui.components.Section
+import io.palta.ui.components.Sheet
+import io.palta.ui.components.SheetDrawStats
 import io.palta.ui.components.SpecimenDialog
 import io.palta.ui.components.SpecimenMenu
 import io.palta.ui.components.holdPress
+import io.palta.ui.components.screenPixels
 import io.palta.ui.foundation.PaltaHaptic
 import io.palta.ui.foundation.PaltaHaptics
 import io.palta.ui.foundation.SquircleShape
@@ -220,5 +230,49 @@ class OsVersionBranchesTest {
             compose.runOnIdle { open(false) }
             compose.waitForIdle()
         }
+    }
+
+    @Test
+    @Config(sdk = [31, 33], qualifiers = Phone412)
+    fun sheetBackDismissesWithoutProgressAndClipsItsCornersBeforeSdk34() {
+        val h = OverlayHandles()
+        var visible by mutableStateOf(false)
+        val accent = PaltaAppearance.Carbon.tokens.accents.neutral.accent
+        compose.setContent {
+            PaltaTheme {
+                val colors = PaltaTheme.colors
+                OverlayPage(h) {
+                    CompositionLocalProvider(LocalDisplayCorners provides PhoneCorners) {
+                        Sheet(
+                            visible, { h.log += "dismiss" }, Modifier.testTag(PlaneTag), title = NetworkTitle,
+                            footer = {
+                                // Reaches past the plane's bottom-start corner, where only the plane's clip cuts it.
+                                Box(Modifier.offset((-20).dp, 20.dp).size(96.dp).background(colors.accent))
+                            },
+                        ) { OverlayProbe(h) }
+                    }
+                }
+            }
+        }
+        compose.runOnIdle { visible = true }
+        compose.waitForIdle()
+        compose.drawFrame(checkNotNull(h.view))
+        val restScrim = SheetDrawStats.scrimAlpha
+
+        val screen = compose.screenPixels()
+        val plane = compose.onNodeWithTag(PlaneTag).fetchSemanticsNode().boundsInRoot
+        val left = plane.left.roundToInt()
+        val bottom = plane.bottom.roundToInt() - 1
+        val dp = compose.density.density
+        val corner = screen.getPixel(left + (2 * dp).roundToInt(), bottom - (2 * dp).roundToInt())
+        assertTrue("2.dp in from the bottom-start corner is footer content, got ${hex(corner)}", channelDistance(corner, accent) > 2)
+        val inside = screen.getPixel(left + (16 * dp).roundToInt(), bottom - (16 * dp).roundToInt())
+        assertTrue("the footer content inside the plane did not draw, got ${hex(inside)}", channelDistance(inside, accent) <= 2)
+
+        compose.runOnIdle { h.dispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.drawFrame(checkNotNull(h.view))
+        assertEquals("dismiss requests after back", 1, h.count("dismiss"))
+        assertEquals("scrim after a back with no progress", restScrim, SheetDrawStats.scrimAlpha, 1e-4f)
     }
 }

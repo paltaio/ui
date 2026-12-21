@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -38,6 +39,10 @@ import androidx.compose.ui.unit.max
 import androidx.core.view.WindowCompat
 import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.theme.PaltaTheme
+
+internal class ScreenBar {
+    var height by mutableIntStateOf(0)
+}
 
 internal object ScreenDrawStats {
     var titleVisibility = 0f
@@ -126,6 +131,12 @@ fun Screen(
         }
     }
 
+    val bars = view.context.findActivity()?.window?.decorView?.overlayRegistry()?.bars
+    val screenBar = remember { ScreenBar() }
+    DisposableEffect(bars) {
+        bars?.add(screenBar)
+        onDispose { bars?.remove(screenBar) }
+    }
     val scroll = remember(listState) { ScreenScroll(listState) }
     val density = LocalDensity.current
     val safe = WindowInsets.safeDrawing.asPaddingValues()
@@ -166,6 +177,7 @@ fun Screen(
         scroll.fadeDistance = 16.dp.toPx()
         val list = children[1].measure(bounds)
         layout(list.width, list.height) {
+            screenBar.height = bar?.height ?: 0
             list.place(0, 0)
             header.place(0, 0)
             bar?.place(0, list.height - bar.height)

@@ -32,6 +32,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
@@ -59,13 +60,14 @@ import io.palta.ui.R
 import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.theme.PaltaMotion
 import io.palta.ui.theme.PaltaTheme
+import kotlin.coroutines.coroutineContext
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-internal enum class OverlayKind { Dialog, Menu }
+internal enum class OverlayKind { Dialog, Sheet, Menu }
 
 // The offscreen layer must include the shadow while its alpha is below one.
 internal val ShadowSide = 48.dp
@@ -101,7 +103,11 @@ internal class OverlayState(
     val back = Animatable(0f)
     val shown by visible
     val mounted by derivedStateOf { shown || presence.value > 0f || scrim.value > 0f || presence.isRunning }
+    var toastDrawn by mutableStateOf(false)
+    var exitVelocity = 0f
     private var pending = false
+
+    private fun takeVelocity() = exitVelocity.also { exitVelocity = 0f }
 
     fun requestDismiss() {
         if (!shown || pending) return
@@ -112,7 +118,7 @@ internal class OverlayState(
             pending = false
             if (shown) {
                 launch { back.animateTo(0f, motion.sheet.toSpringSpec()) }
-                presence.animateTo(1f, motion.sheet.toSpringSpec(), initialVelocity = 0f)
+                presence.animateTo(1f, motion.sheet.toSpringSpec(), initialVelocity = takeVelocity())
             }
         }
     }
@@ -125,7 +131,15 @@ internal class OverlayState(
         // A close can arrive in the same frame that the veto spring starts.
         if (!opening) back.stop()
         val target = if (opening) 1f else 0f
-        val spec = if (opening) {
+        val velocity = takeVelocity()
+        if (kind == OverlayKind.Sheet && coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
+            presence.snapTo(target)
+            back.snapTo(0f)
+            return
+        }
+        val spec = if (kind == OverlayKind.Sheet) {
+            motion.sheet.toSpringSpec<Float>()
+        } else if (opening) {
             motion.release.toSpringSpec<Float>()
         } else {
             tween(if (kind == OverlayKind.Dialog) 200 else 220, easing = motion.pressReleaseEasing)
@@ -137,7 +151,7 @@ internal class OverlayState(
             }
             if (opening && back.value != 0f) launch { back.animateTo(0f, motion.sheet.toSpringSpec()) }
             // A veto can replace the presence spring while the scrim is still entering.
-            launch { presence.animateTo(target, spec, initialVelocity = 0f) }
+            launch { presence.animateTo(target, spec, initialVelocity = velocity) }
         }
         if (!opening) back.snapTo(0f)
     }
@@ -145,6 +159,10 @@ internal class OverlayState(
 
 internal class OverlayRegistry {
     val overlays = mutableStateListOf<OverlayState>()
+    val hosts = mutableStateListOf<ToastEntry>()
+    val bars = mutableStateListOf<ScreenBar>()
+    val target get() = overlays.lastOrNull { it.mounted }
+    val drawing get() = overlays.lastOrNull { it.mounted && it.toastDrawn }
 }
 
 internal fun View.overlayRegistry(): OverlayRegistry {
@@ -169,8 +187,8 @@ internal fun OverlayHost(
 
     val direction = LocalLayoutDirection.current
     val host = LocalView.current.context.findActivity()?.window
-    DisposableEffect(host, state) {
-        val registry = host?.decorView?.overlayRegistry()
+    val registry = host?.decorView?.overlayRegistry()
+    DisposableEffect(registry, state) {
         registry?.overlays?.add(state)
         onDispose { registry?.overlays?.remove(state) }
     }
@@ -205,7 +223,10 @@ internal fun OverlayHost(
                 state.requestDismiss()
             }
             val root = Modifier.fillMaxSize()
-            Box(if (state.shown) root else root.clearAndSetSemantics {}) { content(state) }
+            Box(root) {
+                Box(if (state.shown) root else root.clearAndSetSemantics {}) { content(state) }
+                if (registry != null) OverlayToast(registry, state)
+            }
         }
     }
 }
@@ -241,7 +262,9 @@ private fun OverlayWindow(host: Window?, shown: Boolean) {
 }
 
 @Stable
-internal class OverlayFooter(val outerRadius: Dp)
+internal class OverlayFooter(outerRadius: Dp) {
+    var outerRadius by mutableStateOf(outerRadius)
+}
 
 internal val LocalOverlayFooter = staticCompositionLocalOf<OverlayFooter?> { null }
 

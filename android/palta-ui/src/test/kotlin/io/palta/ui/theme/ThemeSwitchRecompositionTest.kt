@@ -1,6 +1,7 @@
 package io.palta.ui.theme
 
 import android.view.View
+import android.view.ViewConfiguration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -73,6 +75,7 @@ import io.palta.ui.components.Callout
 import io.palta.ui.components.CodeError
 import io.palta.ui.components.CodeInput
 import io.palta.ui.components.Field
+import io.palta.ui.components.GestureNav
 import io.palta.ui.components.HeaderActions
 import io.palta.ui.components.Input
 import io.palta.ui.components.MenuSpecimen
@@ -81,8 +84,16 @@ import io.palta.ui.components.OverlayHandles
 import io.palta.ui.components.OverlayPage
 import io.palta.ui.components.Phone412
 import io.palta.ui.components.PlaneTag
+import io.palta.ui.components.SheetSpecimen
 import io.palta.ui.components.SpecimenDialog
 import io.palta.ui.components.SpecimenMenu
+import io.palta.ui.components.SpecimenSheet
+import io.palta.ui.components.SuccessMessage
+import io.palta.ui.components.ToastHost
+import io.palta.ui.components.ToastHostState
+import io.palta.ui.components.dialogRoot
+import io.palta.ui.components.dispatchNavInsets
+import io.palta.ui.components.expectedMark
 import io.palta.ui.components.hasHint
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
@@ -1351,5 +1362,57 @@ class ThemeSwitchRecompositionTest {
         assertPixel("focused item ring", plane, focused.left + 1, focused.center.y, paper.accents.indigo.focus.compositeOver(raised))
         assertEquals("menu scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("menu scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun sheetRedrawsWithoutRecomposingWhileHeldDraggedAndLifted() {
+        val h = OverlayHandles()
+        startOverlay({ OverlayPage(h) { SpecimenSheet(SheetSpecimen.Container, true, h) } }) {
+            val restart = compose.onNodeWithText("Restart").fetchSemanticsNode().boundsInRoot.center
+            val plane = compose.onNodeWithTag(PlaneTag).fetchSemanticsNode().boundsInRoot
+            val slop = ViewConfiguration.get(h.host.context).scaledTouchSlop.toFloat()
+            compose.dialogRoot().performTouchInput {
+                down(0, restart)
+                down(1, Offset(plane.center.x, plane.top + 12.dp.toPx()))
+                moveBy(1, Offset(0f, slop + 40.dp.toPx()))
+            }
+            compose.waitForIdle()
+        }
+        fiftyFlipsAndABurstToPaperIndigo()
+
+        val paper = themeTokens(PaltaAppearance.Paper)
+        val plane = compose.onNodeWithTag(PlaneTag).pixels()
+        val dp = compose.density.density
+        assertPixel("plane fill beside the handle", plane, plane.width / 4, (12 * dp).roundToInt(), paper.colors.raised)
+        assertEquals("sheet scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("sheet scope entries", 0, recorder.leafEntries)
+
+        recorder.resetCounts()
+        for (step in 0..(16 * dp).roundToInt()) {
+            compose.runOnIdle { dispatchNavInsets(h.window.decorView, GestureNav.copy(ime = (step / dp).dp)) }
+            compose.waitForIdle()
+        }
+        assertEquals("sheet scope invalidations over the keyboard sweep", 0, recorder.leafInvalidations)
+        assertEquals("sheet scope entries over the keyboard sweep", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun toastRedrawsWithoutRecomposing() {
+        val state = ToastHostState()
+        startOverlay({ Box(Modifier.fillMaxSize()) { ToastHost(state, Modifier.fillMaxSize()) } }) {
+            compose.runOnIdle { state.show(SuccessMessage, PaltaTone.Success, 60_000L) }
+            compose.waitForIdle()
+        }
+        fiftyFlipsAndABurstToPaperIndigo()
+
+        val plane = compose.onNodeWithText(SuccessMessage).pixels()
+        val mark = expectedMark(PaltaAppearance.Paper, PaltaTone.Success)
+        var marks = 0
+        for (y in 0 until plane.height) for (x in 0 until plane.width) if (channelDistance(plane[x, y], mark) <= 3) marks++
+        assertTrue("Paper success icon pixels: $marks", marks >= 20)
+        assertEquals("toast scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("toast scope entries", 0, recorder.leafEntries)
     }
 }

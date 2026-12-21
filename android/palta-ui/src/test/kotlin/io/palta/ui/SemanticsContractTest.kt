@@ -5,6 +5,7 @@ import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
@@ -63,6 +64,8 @@ import io.palta.ui.components.MenuTrigger
 import io.palta.ui.components.OverlayHandles
 import io.palta.ui.components.OverlayPage
 import io.palta.ui.components.PageHeader
+import io.palta.ui.components.PairSubtitle
+import io.palta.ui.components.PairTitle
 import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Phone
 import io.palta.ui.components.Phone412
@@ -72,12 +75,19 @@ import io.palta.ui.components.RestartTitle
 import io.palta.ui.components.ScreenHandles
 import io.palta.ui.components.Section
 import io.palta.ui.components.Separator
+import io.palta.ui.components.Sheet
+import io.palta.ui.components.SheetSpecimen
 import io.palta.ui.components.SpecimenDialog
 import io.palta.ui.components.SpecimenMenu
+import io.palta.ui.components.SpecimenSheet
 import io.palta.ui.components.StartsAtBootRow
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
+import io.palta.ui.components.SuccessMessage
 import io.palta.ui.components.Switch
+import io.palta.ui.components.ToastHost
+import io.palta.ui.components.ToastHostState
+import io.palta.ui.components.compositionError
 import io.palta.ui.components.scrollList
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaTheme
@@ -667,5 +677,107 @@ class SemanticsContractTest {
             .performSemanticsAction(SemanticsActions.Dismiss)
         compose.waitForIdle()
         assertEquals("dismiss requests from the dismiss action", 1, h.count("dismiss"))
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun sheetIsOnePaneNamedByItsTitleWithADismissAction() {
+        val h = OverlayHandles()
+        compose.setContent { PaltaTheme { OverlayPage(h) { SpecimenSheet(SheetSpecimen.Pair, true, h) } } }
+        compose.waitForIdle()
+        compose.onAllNodes(isDialog()).assertCountEquals(1)
+        compose.onAllNodes(
+            SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, PairTitle) and
+                (isDialog() or hasAnyAncestor(isDialog())),
+        ).assertCountEquals(1)
+        compose.onNodeWithText(PairTitle, useUnmergedTree = true).assert(isHeading())
+        val read = compose.onNode(isDialog()).fetchSemanticsNode().readingOrder()
+            .filter { it in setOf(PairTitle, PairSubtitle, "palta-3f2a", "Pair") }
+        assertEquals("reading order", listOf(PairTitle, PairSubtitle, "palta-3f2a", "Pair"), read)
+
+        val dismiss = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and hasAnyAncestor(isDialog()))
+        assertEquals("dismiss action label", "Dismiss", dismiss.fetchSemanticsNode().config[SemanticsActions.Dismiss].label)
+        dismiss.performSemanticsAction(SemanticsActions.Dismiss)
+        compose.waitForIdle()
+        assertEquals("dismiss requests from the dismiss action", 1, h.count("dismiss"))
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun sheetWithoutATitleHasNoPaneTitleAndTheHandleHasNoNode() {
+        val h = OverlayHandles()
+        compose.setContent { PaltaTheme { OverlayPage(h) { SpecimenSheet(SheetSpecimen.Plain, true, h) } } }
+        compose.waitForIdle()
+        compose.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle) and (isDialog() or hasAnyAncestor(isDialog())),
+        ).assertCountEquals(0)
+        val described = compose.onNode(isDialog()).fetchSemanticsNode().descendants()
+            .mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription) }
+        assertEquals("described nodes in a sheet of plain text", emptyList<List<String>>(), described)
+    }
+
+    @Test
+    fun sheetSubtitleWithoutATitleIsRejected() {
+        val error = compose.compositionError {
+            PaltaTheme { Sheet(visible = false, onDismissRequest = {}, subtitle = "living-room-tv") {} }
+        }
+        assertEquals("Sheet subtitle needs a title", error.message)
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun toastReadsAfterThePageEvenWhenComposedBeforeIt() {
+        val state = ToastHostState()
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.fillMaxSize()) {
+                    ToastHost(state, Modifier.fillMaxSize())
+                    Column {
+                        BasicText("Page content")
+                        Button("Restart box", onClick = {})
+                    }
+                }
+            }
+        }
+        compose.runOnIdle { state.show(SuccessMessage, PaltaTone.Success, 60_000L) }
+        compose.waitForIdle()
+        val read = compose.onRoot().fetchSemanticsNode().readingOrder()
+            .filter { it in setOf("Page content", "Restart box", SuccessMessage) }
+        assertEquals("reading order", listOf("Page content", "Restart box", SuccessMessage), read)
+        val toast = compose.onNodeWithText(SuccessMessage).fetchSemanticsNode()
+        val host = checkNotNull(generateSequence(toast.parent) { it.parent }.firstOrNull {
+            it.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true
+        }) { "the toast has no traversal group above it" }
+        assertEquals("toast host traversal index", 1f, host.config.getOrNull(SemanticsProperties.TraversalIndex))
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun toastIsOnePoliteNodeWithNoActionsAndItsCopyInASheetIsSilent() {
+        val h = OverlayHandles()
+        val state = ToastHostState()
+        var sheet by mutableStateOf(false)
+        compose.setContent {
+            PaltaTheme {
+                OverlayPage(h) {
+                    SpecimenSheet(SheetSpecimen.Container, sheet, h)
+                    ToastHost(state, Modifier.fillMaxSize())
+                }
+            }
+        }
+        compose.runOnIdle { state.show(SuccessMessage, PaltaTone.Success, 60_000L) }
+        compose.waitForIdle()
+        val node = compose.onNodeWithText(SuccessMessage).fetchSemanticsNode()
+        assertEquals("toast texts", listOf(SuccessMessage), node.texts())
+        assertEquals("toast live region", LiveRegionMode.Polite, node.config.getOrNull(SemanticsProperties.LiveRegion))
+        assertTrue("the toast is focusable", SemanticsProperties.Focused !in node.config)
+        assertTrue("the toast has a click action", SemanticsActions.OnClick !in node.config)
+        assertTrue("the toast takes focus requests", SemanticsActions.RequestFocus !in node.config)
+        assertNull("toast icon description", node.config.getOrNull(SemanticsProperties.ContentDescription))
+
+        compose.runOnIdle { sheet = true }
+        compose.waitForIdle()
+        val routed = compose.onNode(hasText(SuccessMessage) and hasAnyAncestor(isDialog())).fetchSemanticsNode()
+        assertNull("live region on the toast moved into the sheet", routed.config.getOrNull(SemanticsProperties.LiveRegion))
     }
 }

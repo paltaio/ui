@@ -15,9 +15,12 @@ io.palta.ui.components: public @Composable fun PageHeader(title: kotlin.String, 
 io.palta.ui.components: public @Composable fun Screen(title: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., subtitle: kotlin.String? = ..., icon: androidx.compose.ui.graphics.vector.ImageVector? = ..., largeTitle: kotlin.Boolean = ..., onBack: kotlin.Function0<kotlin.Unit>? = ..., backLabel: kotlin.String = ..., listState: androidx.compose.foundation.lazy.LazyListState = ..., actions: @Composable kotlin.Function1<androidx.compose.foundation.layout.RowScope, kotlin.Unit>? = ..., bottomBar: @Composable kotlin.Function1<androidx.compose.foundation.layout.RowScope, kotlin.Unit>? = ..., content: kotlin.Function1<androidx.compose.foundation.lazy.LazyListScope, kotlin.Unit>): kotlin.Unit
 io.palta.ui.components: public @Composable fun Section(modifier: androidx.compose.ui.Modifier = ..., header: kotlin.String? = ..., headerAside: kotlin.String? = ..., footer: kotlin.String? = ..., actions: @Composable kotlin.Function1<androidx.compose.foundation.layout.RowScope, kotlin.Unit>? = ..., content: @Composable kotlin.Function0<kotlin.Unit>): kotlin.Unit
 io.palta.ui.components: public @Composable fun Separator(modifier: androidx.compose.ui.Modifier = ..., orientation: androidx.compose.foundation.gestures.Orientation = ...): kotlin.Unit
+io.palta.ui.components: public @Composable fun Sheet(visible: kotlin.Boolean, onDismissRequest: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier = ..., title: kotlin.String? = ..., subtitle: kotlin.String? = ..., dismissLabel: kotlin.String = ..., footer: @Composable kotlin.Function1<androidx.compose.foundation.layout.RowScope, kotlin.Unit>? = ..., content: @Composable kotlin.Function1<androidx.compose.foundation.layout.ColumnScope, kotlin.Unit>): kotlin.Unit
 io.palta.ui.components: public @Composable fun Spinner(contentDescription: kotlin.String?, modifier: androidx.compose.ui.Modifier = ..., size: androidx.compose.ui.unit.Dp = ..., color: androidx.compose.ui.graphics.ColorProducer? = ...): kotlin.Unit
 io.palta.ui.components: public @Composable fun StatusBadge(label: kotlin.String, state: io.palta.ui.components.StatusBadgeState, modifier: androidx.compose.ui.Modifier = ...): kotlin.Unit
 io.palta.ui.components: public @Composable fun Switch(checked: kotlin.Boolean, onCheckedChange: kotlin.Function1<kotlin.Boolean, kotlin.Unit>, contentDescription: kotlin.String, modifier: androidx.compose.ui.Modifier = ..., enabled: kotlin.Boolean = ..., loading: kotlin.Boolean = ..., loadingLabel: kotlin.String = ...): kotlin.Unit
+io.palta.ui.components: public @Composable fun ToastHost(state: io.palta.ui.components.ToastHostState, modifier: androidx.compose.ui.Modifier = ...): kotlin.Unit
+io.palta.ui.components: public @Composable fun rememberToastHostState(): io.palta.ui.components.ToastHostState
 io.palta.ui.foundation: public @Composable fun rememberPaltaHaptics(): io.palta.ui.foundation.PaltaHaptics
 io.palta.ui.foundation: public @Composable fun rememberPaltaPressState(): io.palta.ui.foundation.PaltaPressState
 io.palta.ui.foundation: public fun androidx.compose.ui.Modifier.focusRing(interactionSource: androidx.compose.foundation.interaction.InteractionSource, shape: io.palta.ui.foundation.SquircleShape, placement: io.palta.ui.foundation.PaltaFocusRingPlacement = ..., danger: kotlin.Boolean = ...): androidx.compose.ui.Modifier
@@ -29,6 +32,11 @@ io.palta.ui.theme: public @Composable fun PaltaTheme(appearance: io.palta.ui.the
 io.palta.ui.theme: public val PaltaFontDisplay: androidx.compose.ui.text.font.FontFamily public get
 io.palta.ui.theme: public val PaltaFontMono: androidx.compose.ui.text.font.FontFamily public get
 io.palta.ui.theme: public val PaltaFontUi: androidx.compose.ui.text.font.FontFamily public get
+public class io.palta.ui.components.ToastHostState {
+    public constructor()
+    public fun dismissCurrent(): kotlin.Unit
+    public fun show(message: kotlin.String, tone: io.palta.ui.components.PaltaTone = ..., durationMillis: kotlin.Long = ...): kotlin.Unit
+}
 public class io.palta.ui.foundation.PaltaHaptics {
     public fun perform(haptic: io.palta.ui.foundation.PaltaHaptic): kotlin.Unit
 }

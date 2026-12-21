@@ -25,12 +25,17 @@ type Histogram = Record<number, number>;
 interface SwipeCoordinates {
 	node: string;
 	cx: number;
+	cy: number;
+	scrim: number;
+	backEdge: [number, number];
+	x: (pixel: number) => number;
 	bottom: number;
 	top: number;
 	restart: number;
+	y: (pixel: number) => number;
 }
 
-function swipeCoordinates(w: number, h: number, devices: string): SwipeCoordinates {
+export function swipeCoordinates(w: number, h: number, devices: string): SwipeCoordinates {
 	if (!Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w < 2 || h < 2)
 		throw new Error('Invalid display dimensions');
 	const cx = Math.round(w / 2);
@@ -54,7 +59,18 @@ function swipeCoordinates(w: number, h: number, devices: string): SwipeCoordinat
 		};
 		const tx = scale(x, w);
 		const ty = scale(y, h);
-		return { node, cx: tx(cx), bottom: ty(bottom), top: ty(top), restart: ty(Math.round(h / 4)) };
+		return {
+			node,
+			cx: tx(cx),
+			cy: ty(Math.round(h * 0.5)),
+			scrim: ty(Math.round(h * 0.08)),
+			backEdge: [tx(10), tx(Math.round(w * 0.28))],
+			x: tx,
+			bottom: ty(bottom),
+			top: ty(top),
+			restart: ty(Math.round(h / 4)),
+			y: ty
+		};
 	}
 	throw new Error('No multitouch touchscreen with INPUT_PROP_DIRECT found');
 }
@@ -80,6 +96,32 @@ function touchPacket(...events: [number, number, number][]) {
 		data.writeInt32LE(value, offset + 4);
 	}
 	return data;
+}
+
+type Touch = { x: number; y: number } & (
+	| { tapSteps: number }
+	| { toX: number }
+	| { toY: number; returnToStart?: boolean }
+);
+
+export function* touchPackets(touch: Touch, trackingId: number) {
+	yield touchPacket(
+		[EV_ABS, ABS_MT_SLOT, 0],
+		[EV_ABS, ABS_MT_TRACKING_ID, trackingId],
+		[EV_ABS, ABS_MT_POSITION_X, touch.x],
+		[EV_ABS, ABS_MT_POSITION_Y, touch.y],
+		[EV_KEY, BTN_TOUCH, 1]
+	);
+	const horizontal = 'toX' in touch;
+	const axis = horizontal ? ABS_MT_POSITION_X : ABS_MT_POSITION_Y;
+	const from = horizontal ? touch.x : touch.y;
+	const to = horizontal ? touch.toX : 'toY' in touch ? touch.toY : from;
+	const back = 'toY' in touch && touch.returnToStart;
+	const steps = 'tapSteps' in touch ? touch.tapSteps : horizontal ? 10 : back ? 48 : 12;
+	for (let step = 1; step <= (back ? 2 * steps : steps); step++) {
+		const fraction = 1 - Math.abs(step / steps - 1);
+		yield touchPacket([EV_ABS, axis, Math.round(from + (to - from) * fraction)]);
+	}
 }
 
 function parseHistogram(lines: string[]) {
@@ -285,9 +327,10 @@ export function countMp4VideoFrames(data: Uint8Array): number {
 	throw new Error('Missing MP4 video track');
 }
 
-function options() {
+export function options(args = process.argv.slice(2)) {
 	const apkDir = join(import.meta.dirname, '../gallery/build/outputs/apk');
 	const { values } = parseArgs({
+		args,
 		options: {
 			serial: { type: 'string' },
 			out: { type: 'string' },
@@ -299,6 +342,7 @@ function options() {
 			scenario: { type: 'string', default: 'scroll' },
 			route: { type: 'string', default: 'synthetic' },
 			open: { type: 'string' },
+			toast: { type: 'string' },
 			appearance: { type: 'string', default: 'carbon' },
 			refresh: { type: 'string', default: 'both' },
 			runs: { type: 'string', default: '10' },
@@ -310,17 +354,35 @@ function options() {
 		}
 	});
 	const { serial, out, refresh, route, scenario } = values;
-	if (scenario !== 'scroll' && scenario !== 'shadow-motion' && scenario !== 'overlays')
-		throw new Error('Expected --scenario scroll, shadow-motion or overlays');
+	const sheet = scenario === 'sheet' || scenario === 'sheet-ime';
 	const motion = scenario === 'shadow-motion';
 	const overlays = scenario === 'overlays';
-	const idleOnly = values.open !== undefined && scenario === 'scroll';
-	if (values.open !== undefined && (!/^[\w.-]+$/.test(values.open) || motion))
+	if (scenario !== 'scroll' && !motion && !overlays && !sheet)
+		throw new Error('Expected --scenario scroll, shadow-motion, overlays, sheet or sheet-ime');
+	const { toast, open } = values;
+	if (
+		toast !== undefined &&
+		(!['success', 'info', 'warning', 'danger', 'neutral'].includes(toast) ||
+			scenario !== 'scroll' ||
+			open !== undefined ||
+			(route !== 'synthetic' && route !== 'toast'))
+	)
+		throw new Error(
+			'Expected --toast success, info, warning, danger or neutral on the toast route'
+		);
+	const idleOnly = (open !== undefined || toast !== undefined) && scenario === 'scroll';
+	if (open !== undefined && (!/^[\w.-]+$/.test(open) || motion || sheet || route === 'toast'))
 		throw new Error('Expected --open <key> on a static route or overlays');
-	const requires120 = motion || overlays || idleOnly;
+	if (
+		route === 'sheet' &&
+		open !== undefined &&
+		!['container', 'pair', 'network', 'long', 'plain', 'nested'].includes(open)
+	)
+		throw new Error('Unknown sheet specimen');
+	const requires120 = motion || overlays || sheet || idleOnly;
 	if (requires120 && (refresh === '60' || values.record || values.jank))
 		throw new Error(
-			'Overlay, shadow, and static --open measurements require 120 Hz without --record or --jank'
+			'Overlay, shadow, and static measurements require 120 Hz without --record or --jank'
 		);
 	if (!serial || !out) throw new Error('Expected --serial <serial> and --out <dir>');
 	if (!/^[\w.-]+$/.test(route)) throw new Error('Invalid route name');
@@ -332,7 +394,8 @@ function options() {
 	const idle = Number(values.idle);
 	if (!Number.isSafeInteger(runs) || runs < 1)
 		throw new Error('Expected a positive integer for --runs');
-	if (idleOnly && idle === 0) throw new Error('Expected a positive --idle interval with --open');
+	if (idleOnly && idle === 0)
+		throw new Error('Expected a positive --idle interval for a static measurement');
 	if (!values.idle || !Number.isFinite(idle) || idle < 0 || idle * 1000 > 2147483647) {
 		throw new Error('Invalid idle interval');
 	}
@@ -343,14 +406,130 @@ function options() {
 		runs,
 		idle,
 		idleOnly,
-		open: values.open ?? (overlays ? 'restart' : undefined),
+		sheet,
+		ime: scenario === 'sheet-ime',
+		open: open ?? (overlays ? 'restart' : sheet ? 'container' : undefined),
 		route: motion
 			? 'primitives-motion'
-			: overlays || (idleOnly && route === 'synthetic')
-				? 'overlays'
-				: route,
+			: sheet
+				? 'sheet'
+				: toast !== undefined
+					? 'toast'
+					: overlays || (idleOnly && route === 'synthetic')
+						? 'overlays'
+						: route,
 		rates: requires120 ? [120] : refresh === 'both' ? [120, 60] : [Number(refresh)]
 	};
+}
+
+interface OverlayTargets {
+	trigger: number;
+	drag?: [number, number];
+}
+
+export function nodeCenter(tree: string, text: string) {
+	for (const [node] of tree.matchAll(/<node\b[^>]*>/g)) {
+		if (!node.includes(`text="${text}"`) || !node.includes(`package="${gallery}"`)) continue;
+		const bounds = node.match(/bounds="\[\d+,(\d+)\]\[\d+,(\d+)\]"/);
+		const top = Number(bounds?.[1]);
+		const bottom = Number(bounds?.[2]);
+		if (top < bottom && Number.isSafeInteger(bottom)) return Math.round((top + bottom) / 2);
+	}
+	throw new Error(`Missing gallery bounds for ${text}`);
+}
+
+export function sheetDrag(
+	header: number,
+	density: string,
+	y: SwipeCoordinates['y']
+): [number, number] {
+	const match =
+		density.match(/^Override density: (\d+)$/m) ?? density.match(/^Physical density: (\d+)$/m);
+	const dpi = Number(match?.[1]);
+	if (!Number.isSafeInteger(dpi) || dpi <= 0) throw new Error('Invalid display density');
+	return [y(header), y(header + Math.round((100 * dpi) / 160))];
+}
+
+export async function waitForKeyboard(
+	state: 'open' | 'closed',
+	read: (timeout: number) => Promise<string>,
+	wait: (ms: number) => Promise<void>,
+	now = () => performance.now()
+) {
+	const expected = state === 'open' ? /\bmInputShown=true\b/ : /\bmInputShown=false\b/;
+	const failure = state === 'open' ? 'Pair keyboard did not open' : 'Pair keyboard did not close';
+	const deadline = now() + 2500;
+	while (true) {
+		const remaining = Math.ceil(deadline - now());
+		if (remaining <= 0) break;
+		let status: string;
+		try {
+			status = await read(Math.max(remaining, 1000));
+		} catch (error) {
+			if (now() < deadline) throw error;
+			throw new Error(failure, { cause: error });
+		}
+		if (now() > deadline) break;
+		if (expected.test(status)) return;
+		const pause = Math.min(100, deadline - now());
+		if (pause <= 0) break;
+		await wait(pause);
+	}
+	throw new Error(failure);
+}
+
+interface OverlayInput {
+	touch(gesture: Touch): Promise<void>;
+	wait(ms: number): Promise<void>;
+	overlayWindow(open: boolean, closing?: boolean): Promise<string>;
+	keyboard(state: 'open' | 'closed'): Promise<void>;
+}
+
+export async function overlayCycles(
+	{ trigger, drag }: OverlayTargets,
+	ime: boolean,
+	{ cx, cy, backEdge, scrim }: Pick<SwipeCoordinates, 'cx' | 'cy' | 'backEdge' | 'scrim'>,
+	input: OverlayInput
+) {
+	const seen = new Set<string>();
+	const cycles = 10;
+	const appFrameMs: number[] = [];
+	const mountFrameMs: number[] = [];
+	let flaggedLateFrames = 0;
+	async function sample(closing: boolean) {
+		const dump = await input.overlayWindow(true, closing);
+		const cycle = parseFrameStats(dump, seen);
+		appFrameMs.push(...cycle.appFrameMs);
+		mountFrameMs.push(...cycle.mountFrameMs);
+		flaggedLateFrames += cycle.flaggedLateFrames;
+	}
+	for (let i = 0; i < cycles; i++) {
+		await input.touch({ x: cx, y: trigger, tapSteps: 12 });
+		await input.wait(700);
+		// Capture the mount before the drag or keyboard fills the window's frame history.
+		if (drag || ime) await sample(false);
+		if (drag) {
+			await input.touch({ x: cx, y: drag[0], toY: drag[1], returnToStart: true });
+			await input.wait(600);
+		}
+		if (ime) {
+			await input.keyboard('open');
+			await input.touch({ x: backEdge[0], y: cy, toX: backEdge[1] });
+			await input.wait(550);
+			await input.keyboard('closed');
+		}
+		if (drag || ime) {
+			await input.touch({ x: cx, y: scrim, tapSteps: 2 });
+			await input.wait(160);
+			await sample(false);
+			await input.wait(700);
+		} else {
+			await sample(true);
+			await input.wait(350);
+		}
+		await input.overlayWindow(false);
+	}
+	return { cycles, appFrameMs, mountFrameMs, flaggedLateFrames };
 }
 
 async function save(path: string, data: unknown) {
@@ -360,13 +539,13 @@ async function save(path: string, data: unknown) {
 }
 
 function device(config: ReturnType<typeof options>, signal: AbortSignal) {
-	async function run(args: string[], cleanup = false, stdin?: Uint8Array) {
+	async function run(args: string[], cleanup = false, stdin?: Uint8Array, timeout = 120000) {
 		if (!cleanup) signal.throwIfAborted();
 		const child = Bun.spawn([config.adb, '-s', config.serial, ...args], {
 			stdin,
 			stdout: 'pipe',
 			stderr: 'pipe',
-			timeout: cleanup ? 5000 : 120000,
+			timeout: cleanup ? 5000 : timeout,
 			killSignal: 'SIGKILL',
 			...(cleanup ? {} : { signal })
 		});
@@ -470,7 +649,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 	}
 
 	let trackingId = 0;
-	async function touchSwipe(node: string, x: number, from: number, to: number) {
+	async function touchSwipe(node: string, gesture: Touch) {
 		signal.throwIfAborted();
 		trackingId = (trackingId % 65535) + 1;
 		const writer = `dd of=${node} bs=24 status=none`;
@@ -523,21 +702,10 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 			}
 		}
 		try {
-			await send(
-				touchPacket(
-					[EV_ABS, ABS_MT_SLOT, 0],
-					[EV_ABS, ABS_MT_TRACKING_ID, trackingId],
-					[EV_ABS, ABS_MT_POSITION_X, x],
-					[EV_ABS, ABS_MT_POSITION_Y, from],
-					[EV_KEY, BTN_TOUCH, 1]
-				)
-			);
-			for (let step = 1; step <= 12; step++) {
+			for (const packet of touchPackets(gesture, trackingId)) {
+				await send(packet);
 				await wait(8);
-				const y = Math.round(from + ((to - from) * step) / 12);
-				await send(touchPacket([EV_ABS, ABS_MT_POSITION_Y, y]));
 			}
-			await wait(8);
 		} finally {
 			await release();
 		}
@@ -545,7 +713,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 
 	async function swipePairs(count: number, { node, cx, bottom, top }: SwipeCoordinates) {
 		async function swipe(from: number, to: number) {
-			await touchSwipe(node, cx, from, to);
+			await touchSwipe(node, { x: cx, y: from, toY: to });
 			await wait(700);
 		}
 		for (let i = 0; i < count; i++) {
@@ -589,7 +757,9 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 			'--ez',
 			'jank',
 			String(jank),
-			...(open ? ['--es', 'open', open] : [])
+			...(open ? ['--es', 'open', open] : []),
+			...(config.ime && !open ? ['--es', 'ime', 'true'] : []),
+			...(config.toast ? ['--es', 'toast', config.toast] : [])
 		);
 		if (!/^Status: ok$/m.test(output)) throw new Error(output);
 	}
@@ -605,28 +775,41 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		return dump;
 	}
 
-	async function overlayRun({ node, cx, restart }: SwipeCoordinates) {
-		// The Activity keeps its own frame history across dialog windows.
-		const seen = new Set<string>();
-		const cycles = 10;
-		const appFrameMs: number[] = [];
-		const mountFrameMs: number[] = [];
-		let flaggedLateFrames = 0;
+	async function overlayTargets(size: SwipeCoordinates): Promise<OverlayTargets> {
+		if (!config.sheet) return { trigger: size.restart };
+		// Locate controls before the run. UiAutomator disconnects after each dump.
+		const center = async (text: string) => {
+			const tree = await run(['shell', '-tt', 'uiautomator', 'dump', '/dev/tty']);
+			return nodeCenter(tree, text);
+		};
+		const trigger = size.y(await center(config.ime ? 'pair' : 'container'));
+		if (config.ime) return { trigger };
+		await touchSwipe(size.node, { x: size.cx, y: trigger, tapSteps: 12 });
+		await wait(900);
+		await overlayWindow(true);
+		const header = await center('jellyfin');
+		const density = await shell('wm', 'density');
+		await touchSwipe(size.node, { x: size.cx, y: size.scrim, tapSteps: 2 });
+		await wait(900);
+		await overlayWindow(false);
+		return { trigger, drag: sheetDrag(header, density, size.y) };
+	}
+
+	async function overlayRun(size: SwipeCoordinates, targets: OverlayTargets) {
 		await reset();
-		for (let i = 0; i < cycles; i++) {
-			await touchSwipe(node, cx, restart, restart);
-			await wait(700);
-			// Read the window before its 280 ms exit disposes its per-frame history.
-			const dump = await overlayWindow(true, true);
-			const cycle = parseFrameStats(dump, seen);
-			appFrameMs.push(...cycle.appFrameMs);
-			mountFrameMs.push(...cycle.mountFrameMs);
-			flaggedLateFrames += cycle.flaggedLateFrames;
-			await wait(350);
-			await overlayWindow(false);
-		}
+		const stats = await overlayCycles(targets, config.ime, size, {
+			touch: (gesture) => touchSwipe(size.node, gesture),
+			wait,
+			overlayWindow,
+			keyboard: (state) =>
+				waitForKeyboard(
+					state,
+					(timeout) => run(['shell', 'dumpsys', 'input_method'], false, undefined, timeout),
+					wait
+				)
+		});
 		const totals = await frames();
-		return { ...totals, cycles, appFrameMs, mountFrameMs, flaggedLateFrames };
+		return { ...totals, ...stats };
 	}
 
 	async function instrument(method: 'verifyRoute' | 'scrollSyntheticList' | 'animateMotionRoute') {
@@ -672,6 +855,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		displaySize,
 		swipePairs,
 		overlayRun,
+		overlayTargets,
 		overlayWindow,
 		activeMode,
 		refresh,
@@ -742,6 +926,35 @@ function matchesRate(mode: string | undefined, rate: number) {
 	return values.length > 0 && values.every((value) => Math.abs(value - rate) <= 1);
 }
 
+export function transitionBudget(
+	scenario: string,
+	rate: number,
+	jankPercent: number | null,
+	overlay?: ReturnType<typeof aggregateOverlays>
+) {
+	const mountP95 = 41.7;
+	const jankPerCycle = 1.25;
+	const percent = rate === 120 ? 1 : 0.5;
+	const perCycle = (scenario === 'overlays' || scenario === 'sheet-ime') && overlay !== undefined;
+	return {
+		limits: {
+			...(overlay ? { mountP95 } : {}),
+			...(perCycle ? { jankPerCycle } : { jankPercent: percent })
+		},
+		checks: {
+			...(overlay
+				? {
+						mountFrames: overlay.mountFrames,
+						mountP95: overlay.mountP95 !== null && overlay.mountP95 <= mountP95
+					}
+				: {}),
+			...(perCycle
+				? { jankPerCycle: overlay.jankPerCycle !== null && overlay.jankPerCycle <= jankPerCycle }
+				: { jankPercent: jankPercent !== null && jankPercent <= percent })
+		}
+	};
+}
+
 async function measure(device: Device, config: ReturnType<typeof options>, rate: number) {
 	const mode = await device.refresh(rate);
 	const runs = [];
@@ -751,7 +964,7 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 	const minFrames = motion
 		? Math.floor(0.9 * rate * motionSeconds)
 		: Math.floor(0.5 * rate * scrollSeconds);
-	const overlays = config.scenario === 'overlays';
+	const overlays = config.scenario === 'overlays' || config.sheet;
 	const minAppFrames = motion || overlays ? 100 : 1;
 	const modes = [mode];
 	let overlay: ReturnType<typeof aggregateOverlays> | undefined;
@@ -760,8 +973,9 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 		await device.stop();
 		await device.launch(false);
 		await device.wait(1000);
+		const targets = await device.overlayTargets(size);
 		for (let i = 0; i < config.runs; i++) {
-			runs.push(await device.overlayRun(size));
+			runs.push(await device.overlayRun(size, targets));
 			modes.push(await device.activeMode());
 		}
 		overlay = aggregateOverlays(runs);
@@ -795,9 +1009,8 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 	}
 	const stats = aggregateHistograms(runs);
 	const { totalFrames, p95, p99, gpuP95, gpuP99, legacyP95, legacyP99, jankPercent } = stats;
-	const limits =
-		rate === 120 ? { p95: 5.8, p99: 8.3, jankPercent: 1 } : { p95: 12, p99: 16, jankPercent: 0.5 };
-	const overlayLimits = { mountP95: 41.7, jankPerCycle: 1.25 };
+	const limits = rate === 120 ? { p95: 5.8, p99: 8.3 } : { p95: 12, p99: 16 };
+	const transition = transitionBudget(config.scenario, rate, jankPercent, overlay);
 	const checks = {
 		activeMode: modes.every((sample) => matchesRate(sample, rate)),
 		frames:
@@ -812,14 +1025,7 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 		p99: p99 !== null && p99 <= limits.p99,
 		gpuP95: gpuP95 !== null && gpuP95 <= limits.p95,
 		gpuP99: gpuP99 !== null && gpuP99 <= limits.p99,
-		...(overlay
-			? {
-					mountFrames: overlay.mountFrames,
-					mountP95: overlay.mountP95 !== null && overlay.mountP95 <= overlayLimits.mountP95,
-					jankPerCycle:
-						overlay.jankPerCycle !== null && overlay.jankPerCycle <= overlayLimits.jankPerCycle
-				}
-			: { jankPercent: jankPercent !== null && jankPercent <= limits.jankPercent })
+		...transition.checks
 	};
 	const format = (ms: number | null) => ms?.toFixed(2) ?? '-';
 	console.log(
@@ -838,7 +1044,7 @@ async function measure(device: Device, config: ReturnType<typeof options>, rate:
 		modes,
 		...stats,
 		...overlay,
-		limits: overlay ? { p95: limits.p95, p99: limits.p99, ...overlayLimits } : limits,
+		limits: { ...limits, ...transition.limits },
 		checks
 	};
 }
@@ -874,11 +1080,12 @@ async function main() {
 			await phone.stop();
 			await phone.launch(false, config.open);
 			await phone.wait(1000);
-			if (config.open && route === 'overlays') await phone.overlayWindow(true);
+			if (config.open && (route === 'overlays' || route === 'sheet'))
+				await phone.overlayWindow(true);
 			await phone.reset();
 			await phone.wait(config.idle * 1000);
 			const { totalFrames } = await phone.frames();
-			idle = { seconds: config.idle, totalFrames, open: config.open };
+			idle = { seconds: config.idle, totalFrames, open: config.open, toast: config.toast };
 			console.log(`Idle: ${totalFrames} frames in ${config.idle} s`);
 			budgets.push({ name: 'idle', passed: totalFrames === 0 });
 		}
