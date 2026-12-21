@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.isFinite
 import io.palta.ui.theme.PaltaTheme
 import kotlinx.coroutines.isActive
 
+/** @throws IllegalArgumentException unless [size] is finite and greater than `0.dp`. */
 @Composable
 fun Spinner(
     contentDescription: String?,

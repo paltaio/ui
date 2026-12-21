@@ -100,6 +100,8 @@ private enum class ScreenKey { LargeTitle }
  * Enable edge-to-edge drawing and set android:windowSoftInputMode="adjustResize" on the host
  * activity to keep the bottom bar above the keyboard.
  * When largeTitle is true, the large title occupies list index 0.
+ *
+ * @throws IllegalArgumentException if [subtitle] or [icon] is set without `largeTitle = true`.
  */
 @Composable
 fun Screen(

@@ -61,6 +61,8 @@ private class SlotNode(var slot: SectionSlot) : Modifier.Node(), ParentDataModif
 /**
  * Groups direct [ListRow] children on a single plane. A layout wrapper makes a row standalone.
  * Other children occupy the full width and need their own padding inside the corners.
+ *
+ * @throws IllegalArgumentException if [headerAside] or [actions] is set while [header] is null.
  */
 @Composable
 fun Section(

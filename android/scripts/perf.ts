@@ -23,7 +23,7 @@ type Setting = MutatedSetting | (typeof readOnlySettings)[number];
 type Histogram = Record<number, number>;
 
 interface SwipeCoordinates {
-	node?: string;
+	node: string;
 	cx: number;
 	bottom: number;
 	top: number;
@@ -55,7 +55,7 @@ function swipeCoordinates(w: number, h: number, devices: string): SwipeCoordinat
 		const ty = scale(y, h);
 		return { node, cx: tx(cx), bottom: ty(bottom), top: ty(top) };
 	}
-	return { cx, bottom, top };
+	throw new Error('No multitouch touchscreen with INPUT_PROP_DIRECT found');
 }
 
 const EV_SYN = 0;
@@ -484,8 +484,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 
 	async function swipePairs(count: number, { node, cx, bottom, top }: SwipeCoordinates) {
 		async function swipe(from: number, to: number) {
-			if (node) await touchSwipe(node, cx, from, to);
-			else await shell('input', 'swipe', String(cx), String(from), String(cx), String(to), '100');
+			await touchSwipe(node, cx, from, to);
 			await wait(700);
 		}
 		for (let i = 0; i < count; i++) {

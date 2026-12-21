@@ -53,6 +53,11 @@ import kotlinx.coroutines.launch
 
 enum class RadioGroupStyle { Segmented }
 
+/**
+ * The group has no label parameter. Place a visible label above it, such as a [Section] header.
+ *
+ * @throws IllegalArgumentException unless [options] contains two to five items with no duplicates.
+ */
 @Composable
 fun <T> RadioGroup(
     options: List<T>,

@@ -47,6 +47,7 @@ internal val LocalButtonSkipDisabledAlpha = staticCompositionLocalOf { false }
 
 private val Transparent = ColorProducer { Color.Transparent }
 
+/** @throws IllegalArgumentException if [size] is [ButtonSize.Icon] and [leadingIcon] is null. */
 @Composable
 fun Button(
     label: String,

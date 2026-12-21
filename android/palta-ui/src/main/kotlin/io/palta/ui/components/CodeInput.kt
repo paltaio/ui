@@ -100,6 +100,8 @@ private val CellGap = 8.dp
  * One numeric editor with [length] cells. [Field] supplies its accessible label and error.
  * Outside a [Field], set `hintText` in [modifier]'s semantics. Avoid `contentDescription` on
  * editable text because it can replace the spoken value.
+ *
+ * @throws IllegalArgumentException if [length] is outside `1..6`.
  */
 @Composable
 fun CodeInput(

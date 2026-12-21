@@ -70,6 +70,8 @@ import kotlin.math.roundToInt
  * A static row, or a button when [onClick] is set. Put non-interactive content in [trailing]
  * and separately named controls in [actions]. Include the status in the title or subtitle.
  * Inside a [Section], use a direct child without outer padding or offsets.
+ *
+ * @throws IllegalArgumentException if [leadingStatus] is set without [leadingIcon].
  */
 @Composable
 fun ListRow(
@@ -102,6 +104,8 @@ fun ListRow(
 /**
  * A single switch target across the whole row. Loading keeps focus and ignores toggles.
  * Include the status in the title or subtitle. Place directly in a [Section] without outer padding or offsets.
+ *
+ * @throws IllegalArgumentException if [leadingStatus] is set without [leadingIcon].
  */
 @Composable
 fun ListRow(

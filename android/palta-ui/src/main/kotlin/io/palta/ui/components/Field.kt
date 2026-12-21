@@ -52,7 +52,10 @@ private class FirstLine {
     var center = 0
 }
 
-/** Labels one [Input] or [CodeInput]. An [error] replaces the [hint] and marks the control invalid. */
+/**
+ * Labels one [Input] or [CodeInput]. An [error] replaces the [hint] and marks the control invalid.
+ * Other content gets only a visual label and must provide its own accessible name.
+ */
 @Composable
 fun Field(
     label: String,
