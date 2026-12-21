@@ -6,19 +6,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -32,10 +36,15 @@ import io.palta.ui.components.ButtonSize
 import io.palta.ui.components.ButtonVariant
 import io.palta.ui.components.BoxesScreen
 import io.palta.ui.components.Callout
+import io.palta.ui.components.CodeError
+import io.palta.ui.components.CodeInput
 import io.palta.ui.components.DetailScreen
 import io.palta.ui.components.EthernetRow
+import io.palta.ui.components.Field
 import io.palta.ui.components.HeaderActions
+import io.palta.ui.components.Input
 import io.palta.ui.components.JellyfinRow
+import io.palta.ui.components.KitError
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.LivingRoomTvRow
 import io.palta.ui.components.PageHeader
@@ -77,6 +86,14 @@ private fun SemanticsNode.texts(): List<String> =
 /** Names and texts of the node and everything under it, as a reader reaches them. */
 private fun SemanticsNode.readingOrder(): List<String> =
     config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + texts() + traversal().flatMap { it.readingOrder() }
+
+/** True for a node that has any semantics of its own, as opposed to an emptied one. */
+private fun SemanticsNode.hasProperties(): Boolean = config.iterator().hasNext()
+
+/** Every node under this one, depth first, in traversal order. */
+private fun SemanticsNode.descendants(): List<SemanticsNode> = traversal().flatMap { listOf(it) + it.descendants() }
+
+private fun SemanticsNode.isEditable() = SemanticsProperties.EditableText in config
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -446,5 +463,134 @@ class SemanticsContractTest {
                 assertEquals("$label focusable", !disabled, SemanticsProperties.Focused in segment.config)
             }
         }
+    }
+
+    @Test
+    fun inputIsOneEditableNodeNamedByItsHintWithTheRevealButtonAfterIt() {
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    Box(Modifier.testTag("field")) {
+                        Field("Update server") {
+                            Input(TextFieldState("https://"), leadingIcon = PaltaIcons.Globe)
+                        }
+                    }
+                    Box(Modifier.testTag("password")) {
+                        Field("Wi-Fi password") {
+                            Input(TextFieldState("hallway-router-5g"), leadingIcon = PaltaIcons.Wifi, password = true)
+                        }
+                    }
+                    Box(Modifier.testTag("disabled")) {
+                        Field("Device ID") { Input(TextFieldState("palta-91c0"), enabled = false) }
+                    }
+                    Box(Modifier.testTag("standalone")) {
+                        Input(TextFieldState(), Modifier.semantics { hintText = "Search boxes" })
+                    }
+                }
+            }
+        }
+        fun editable(tag: String) =
+            compose.onNodeWithTag(tag).fetchSemanticsNode().descendants().filter { it.isEditable() }
+
+        val field = editable("field").single()
+        assertEquals("text", "https://", field.config.getOrNull(SemanticsProperties.EditableText)?.text)
+        assertTrue("the leading icon adds a node", field.descendants().none { it.hasProperties() })
+
+        val password = compose.onNodeWithTag("password").fetchSemanticsNode()
+        val stops = password.descendants().filter { it.isEditable() || SemanticsProperties.Role in it.config }
+        assertEquals("password stops", 2, stops.size)
+        val (text, reveal) = stops
+        assertTrue("the text field comes first", text.isEditable())
+        assertEquals("reveal role", Role.Button, reveal.config.getOrNull(SemanticsProperties.Role))
+        assertEquals("reveal name", listOf("Show password"), reveal.config.getOrNull(SemanticsProperties.ContentDescription))
+        assertNull("error without an error", text.config.getOrNull(SemanticsProperties.Error))
+
+        val disabled = editable("disabled").single()
+        assertTrue("disabled", SemanticsProperties.Disabled in disabled.config)
+        assertTrue("disabled is not focusable", SemanticsProperties.Focused !in disabled.config)
+
+        val standalone = compose.onNodeWithTag("standalone").fetchSemanticsNode().descendants().filter { it.hasProperties() }
+        assertEquals("standalone nodes", 1, standalone.size)
+        assertTrue("standalone node is editable", standalone.single().isEditable())
+        assertEquals("standalone hint", "Search boxes", standalone.single().config.getOrNull(SemanticsProperties.HintText))
+        assertNull("standalone content description", standalone.single().config.getOrNull(SemanticsProperties.ContentDescription))
+    }
+
+    @Test
+    fun fieldLabelIsTheHintAndTheErrorIsAPoliteLiveRegion() {
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    Box(Modifier.testTag("input error")) {
+                        Field("Container name", error = KitError) { Input(TextFieldState("Living Room")) }
+                    }
+                    Box(Modifier.testTag("input hint")) {
+                        Field("Box name", hint = "Lowercase letters, digits and dashes, up to 32.") { Input(TextFieldState()) }
+                    }
+                    Box(Modifier.testTag("code error")) {
+                        Field("6-digit code", error = CodeError) { CodeInput(TextFieldState("135790")) }
+                    }
+                    Box(Modifier.testTag("code hint")) {
+                        Field("PIN", hint = "Shown on the box screen") { CodeInput(TextFieldState(), length = 4) }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        for ((kind, label, error) in listOf(
+            Triple("input", "Container name", KitError),
+            Triple("code", "6-digit code", CodeError),
+        )) {
+            compose.onAllNodes(hasText(label, substring = true), useUnmergedTree = true).assertCountEquals(0)
+            compose.onAllNodes(hasContentDescription(label, substring = true), useUnmergedTree = true).assertCountEquals(0)
+            val nodes = compose.onNodeWithTag("$kind error").fetchSemanticsNode().descendants()
+            val field = nodes.single { it.isEditable() }
+            assertEquals("$kind hint", label, field.config.getOrNull(SemanticsProperties.HintText))
+            assertNull("$kind content description", field.config.getOrNull(SemanticsProperties.ContentDescription))
+            assertEquals("$kind error", error, field.config.getOrNull(SemanticsProperties.Error))
+            val notes = nodes.filter { error in it.texts() }
+            assertEquals("$kind error text nodes", 1, notes.size)
+            assertEquals("$kind error live region", LiveRegionMode.Polite, notes.single().config.getOrNull(SemanticsProperties.LiveRegion))
+        }
+        for ((kind, hint) in listOf("input" to "Lowercase letters, digits and dashes, up to 32.", "code" to "Shown on the box screen")) {
+            val order = compose.onNodeWithTag("$kind hint").fetchSemanticsNode().descendants().filter { it.hasProperties() }
+            val field = order.indexOfFirst { it.isEditable() }
+            val note = order.indexOfFirst { hint in it.texts() }
+            assertTrue("$kind: the hint is not read after the field: ${order.map { it.texts() }}", field >= 0 && note > field)
+            assertNull("$kind: error without an error", order[field].config.getOrNull(SemanticsProperties.Error))
+        }
+    }
+
+    @Test
+    fun codeInputIsOneEditableNodeWithAMaxLengthAndNoCellNodes() {
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    Box(Modifier.testTag("field")) {
+                        Field("6-digit code") { CodeInput(TextFieldState("482177")) }
+                    }
+                    Box(Modifier.testTag("standalone")) {
+                        CodeInput(TextFieldState("4821"), Modifier.semantics { hintText = "PIN" }, length = 4)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val nodes = compose.onNodeWithTag("field").fetchSemanticsNode().descendants()
+        val field = nodes.single { it.isEditable() }
+        assertEquals("max length", 6, field.config.getOrNull(SemanticsProperties.MaxTextLength))
+        assertEquals(
+            "nodes under the code input's Field besides the field",
+            emptyList<List<String>>(),
+            nodes.filter { it.hasProperties() && !it.isEditable() }.map { it.texts() },
+        )
+
+        val standalone = compose.onNodeWithTag("standalone").fetchSemanticsNode().descendants().filter { it.hasProperties() }
+        assertEquals("standalone nodes", 1, standalone.size)
+        val pin = standalone.single()
+        assertTrue("standalone node is editable", pin.isEditable())
+        assertEquals("standalone hint", "PIN", pin.config.getOrNull(SemanticsProperties.HintText))
+        assertNull("standalone content description", pin.config.getOrNull(SemanticsProperties.ContentDescription))
+        assertEquals("standalone max length", 4, pin.config.getOrNull(SemanticsProperties.MaxTextLength))
     }
 }

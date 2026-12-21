@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
                         null, "synthetic" -> SyntheticList(jank)
                         "motion" -> Motion()
                         "primitives", "spinner", "meter", "badge", "status-badge", "list", "button", "callout",
-                        "switch", "radio-group" ->
+                        "switch", "radio-group", "inputs" ->
                             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                                 when (route) {
                                     "primitives" -> Primitives()
@@ -129,6 +129,7 @@ class MainActivity : ComponentActivity() {
                                     "button" -> ButtonRoute()
                                     "callout" -> CalloutRoute()
                                     "switch" -> SwitchRoute(current)
+                                    "inputs" -> InputRoute()
                                     "radio-group" -> RadioGroupRoute(current) {
                                         current = it
                                         setBarAppearance(it)

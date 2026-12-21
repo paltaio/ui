@@ -1,16 +1,21 @@
 package io.palta.ui.foundation
 
 import android.graphics.Picture
+import android.os.Build
+import android.os.SystemClock
 import android.view.View
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.IntRect
 import androidx.test.platform.app.InstrumentationRegistry
+import java.lang.reflect.Method
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -28,11 +33,42 @@ internal class Pixels(val width: Int, val height: Int, private val argb: IntArra
 }
 
 internal fun SemanticsNodeInteraction.pixels(): Pixels {
+    if (Build.VERSION.SDK_INT >= 37) drawWindowNow((fetchSemanticsNode().root as ViewRootForTest).view)
     val bitmap = captureToImage().asAndroidBitmap()
     val argb = IntArray(bitmap.width * bitmap.height)
     bitmap.getPixels(argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
     return Pixels(bitmap.width, bitmap.height, argb)
 }
+
+/**
+ * Draws the window holding [view] into its surface and waits until the frame is queued there.
+ * From SDK 37 Robolectric runs real draw traversals, and a window capture copies the last frame
+ * queued on the window surface instead of drawing the view. That frame can predate the content:
+ * the renderer skips a frame whose vsync repeats the previous one, and draws on its own thread.
+ * Only the root display list is recorded again, so a view or node draws only if it is already
+ * invalid, and no clock moves.
+ */
+private fun drawWindowNow(view: View) {
+    val root = checkNotNull(View::class.java.getMethod("getViewRootImpl").invoke(view)) {
+        "the Compose host view is not attached to a ViewRootImpl"
+    }
+    val renderer = checkNotNull(View::class.java.getMethod("getThreadedRenderer").invoke(view)) {
+        "the window holding the Compose host view has no hardware renderer"
+    }
+    // Marks the whole window dirty and schedules a traversal for the next vsync.
+    root.javaClass.declaredMethod("invalidate").invoke(root)
+    // Records the root again, so the frame carries damage even when no view is invalid.
+    renderer.javaClass.declaredMethod("invalidateRoot").invoke(renderer)
+    renderer.javaClass.getMethod("forceDrawNextFrame").invoke(renderer)
+    // Runs the scheduled traversal now; the vsync callback later finds nothing scheduled.
+    root.javaClass.declaredMethod("doTraversal", Long::class.javaPrimitiveType!!)
+        .invoke(root, TimeUnit.MILLISECONDS.toNanos(SystemClock.uptimeMillis()))
+    // Blocks until the render thread has drawn the frame and queued it on the window surface.
+    renderer.javaClass.getMethod("fence").invoke(renderer)
+}
+
+private fun Class<*>.declaredMethod(name: String, vararg parameterTypes: Class<*>): Method =
+    getDeclaredMethod(name, *parameterTypes).apply { isAccessible = true }
 
 /** Largest RGB channel difference between a pixel and an opaque expected color. */
 internal fun channelDistance(actual: Int, expected: Color): Int {

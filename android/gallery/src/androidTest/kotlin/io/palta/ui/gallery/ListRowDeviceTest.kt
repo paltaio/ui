@@ -49,7 +49,7 @@ class ListRowDeviceTest {
     /** Clickable nodes in the active window whose vertical center lies inside [band]. */
     private fun clickableNodesIn(band: Rect): Int {
         val pending = ArrayDeque<AccessibilityNodeInfo>()
-        pending += checkNotNull(instrumentation.uiAutomation.rootInActiveWindow) { "no active window" }
+        pending += checkNotNull(instrumentation.automation().rootInActiveWindow) { "no active window" }
         var count = 0
         while (pending.isNotEmpty()) {
             val node = pending.removeFirst()

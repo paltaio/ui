@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ExperimentalComposeRuntimeApi
@@ -51,9 +53,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.hintText
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.palta.ui.ScopeRecorder
@@ -62,7 +67,12 @@ import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
 import io.palta.ui.components.ButtonVariant
 import io.palta.ui.components.Callout
+import io.palta.ui.components.CodeError
+import io.palta.ui.components.CodeInput
+import io.palta.ui.components.Field
 import io.palta.ui.components.HeaderActions
+import io.palta.ui.components.Input
+import io.palta.ui.components.hasHint
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.Meter
 import io.palta.ui.components.PageHeader
@@ -75,10 +85,12 @@ import io.palta.ui.components.Spinner
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
 import io.palta.ui.components.Switch
+import io.palta.ui.components.assertColumn
 import io.palta.ui.components.assertInk
 import io.palta.ui.components.segment
 import io.palta.ui.components.segmentLabel
 import io.palta.ui.foundation.PaltaFocusRingPlacement
+import io.palta.ui.foundation.Pixels
 import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.assertPixel
 import io.palta.ui.foundation.boundsIn
@@ -141,6 +153,11 @@ private const val SwitchOnTag = "leaf-switch-on"
 private const val SwitchOffTag = "leaf-switch-off"
 private const val SwitchLoadingTag = "leaf-switch-loading"
 private const val SegmentedTag = "leaf-segmented"
+private const val InputHostTag = "leaf-input-host"
+private const val InputTag = "leaf-input"
+private const val CodeFieldHostTag = "leaf-code-field-host"
+private const val CodeFocusedHostTag = "leaf-code-focused-host"
+private const val CodeFocusedTag = "leaf-code-focused"
 
 private val White = Color(0xFFFFFFFF)
 private val PlaneShape = SquircleShape(28.dp)
@@ -224,6 +241,8 @@ private fun Leaves(
     withButtons: Boolean,
     withScreens: Boolean,
     withSwitches: Boolean,
+    withInputs: Boolean,
+    withCodeInputs: Boolean,
 ) {
     Row {
         Column {
@@ -249,6 +268,41 @@ private fun Leaves(
         if (withButtons) ButtonLeaves()
         if (withScreens) ScreenLeaves(x.screens)
         if (withSwitches) SwitchLeaves()
+        if (withInputs) InputLeaves(x)
+        if (withCodeInputs) CodeInputLeaves()
+    }
+}
+
+/**
+ * A ListRow leaf, then an empty Input with an icon and a placeholder in a Field. The Input's text
+ * field takes its text style in composition, so the Field and Input scopes are side scopes.
+ */
+@Composable
+private fun InputLeaves(x: Instruments) {
+    Column {
+        Box(Modifier.width(288.dp).background(White)) {
+            ListRow("living-room-tv", subtitle = "Online", leadingIcon = PaltaIcons.Tv, onClick = {})
+        }
+        x.recorder.beginSide()
+        Box(Modifier.testTag(InputHostTag).width(288.dp).background(White).padding(8.dp)) {
+            Field("Name") {
+                Input(rememberTextFieldState(), Modifier.testTag(InputTag), placeholder = "living-room-tv", leadingIcon = PaltaIcons.Globe)
+            }
+        }
+        x.recorder.endSide()
+    }
+}
+
+/** A Field with an error around a code input, and a code input with 482 that the test focuses, each on white. */
+@Composable
+private fun CodeInputLeaves() {
+    Column {
+        Box(Modifier.testTag(CodeFieldHostTag).width(272.dp).background(White).padding(8.dp)) {
+            Field("6-digit code", error = CodeError) { CodeInput(remember { TextFieldState("135790") }) }
+        }
+        Box(Modifier.testTag(CodeFocusedHostTag).width(272.dp).background(White).padding(8.dp)) {
+            CodeInput(remember { TextFieldState("482") }, Modifier.testTag(CodeFocusedTag).semantics { hintText = "PIN" })
+        }
     }
 }
 
@@ -567,7 +621,10 @@ class ThemeSwitchRecompositionTest {
     // One instance for the whole run: a changing lambda would make the theme re-enter its content.
     private val content: @Composable () -> Unit = {
         recorder.beginLeaves()
-        Leaves(instruments, withControl, withFoundation, withComponents, withList, withButtons, withScreens, withSwitches)
+        Leaves(
+            instruments, withControl, withFoundation, withComponents, withList, withButtons, withScreens, withSwitches,
+            withInputs, withCodeInputs,
+        )
         recorder.endLeaves()
     }
     private var withControl = false
@@ -577,6 +634,8 @@ class ThemeSwitchRecompositionTest {
     private var withButtons = false
     private var withScreens = false
     private var withSwitches = false
+    private var withInputs = false
+    private var withCodeInputs = false
 
     /** A spinner is on screen, so the clock stays paused. */
     private val paused get() = withComponents || withSwitches
@@ -596,6 +655,8 @@ class ThemeSwitchRecompositionTest {
         buttons: Boolean = false,
         screens: Boolean = false,
         switches: Boolean = false,
+        inputs: Boolean = false,
+        codeInputs: Boolean = false,
         beforeSettle: () -> Unit = {},
     ) {
         withControl = control
@@ -605,6 +666,8 @@ class ThemeSwitchRecompositionTest {
         withButtons = buttons
         withScreens = screens
         withSwitches = switches
+        withInputs = inputs
+        withCodeInputs = codeInputs
         // Lazy list items compose during layout, after the content lambda has returned.
         recorder.recordUntilSettled = screens
         compose.waitForIdle()
@@ -1086,6 +1149,91 @@ class ThemeSwitchRecompositionTest {
         assertInk("Containers label in Paper's inkStrong", segmented, containersLabel, colors.thumb, colors.inkStrong)
         val statusLabel = compose.rectIn(SegmentedTag, compose.segmentLabel(SegmentedTag, "Status"))
         assertInk("Status label in Paper's inkMuted", segmented, statusLabel, colors.track, colors.inkMuted)
+
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    /** The top edge of the cell centered [cellCenterDp] dp from the start of [box]: [rows] px of [edge]. */
+    private fun assertCellEdge(label: String, pixels: Pixels, box: IntRect, cellCenterDp: Float, rows: Int, edge: Color) {
+        val x = box.left + (cellCenterDp * compose.density.density).roundToInt()
+        assertColumn(label, pixels, x, box.top, rows, edge)
+    }
+
+    @Test
+    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    fun inputLeafRecomposesAtMostOncePerFlipAndTheRowBesideItNever() {
+        start(inputs = true)
+        recorder.resetCounts()
+        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
+        flip(PaltaAppearance.Paper to PaltaAccent.Indigo)
+        val flips = 51
+
+        val colors = themeTokens(PaltaAppearance.Paper).colors
+        val field = colors.field.compositeOver(White)
+        val muted = colors.inkMuted.compositeOver(field)
+        val dp = compose.density.density
+        fun px(value: Float) = (value * dp).roundToInt()
+        val host = compose.onNodeWithTag(InputHostTag).pixels()
+        val well = compose.boundsIn(InputHostTag, InputTag)
+        assertPixel("well fill", host, well.right - px(20f), well.center.y, field)
+        assertColumn("rest edge", host, well.center.x, well.top, 3, colors.border.compositeOver(field))
+        assertPixel("fill under the edge", host, well.center.x, well.top + 3, field)
+        assertInk("leading icon", host, IntRect(well.left + px(14f), well.top + px(14f), well.left + px(34f), well.bottom - px(14f)), field, muted)
+        assertInk("placeholder", host, IntRect(well.left + px(44f), well.center.y - px(6f), well.left + px(140f), well.center.y + px(6f)), field, muted)
+
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+        assertTrue("expected Input scopes to be recorded", recorder.sideScopeCount > 0)
+        assertTrue(
+            "an Input scope recomposed ${recorder.mostSideEntries} times over $flips flips",
+            recorder.mostSideEntries <= flips,
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w392dp-h872dp-440dpi")
+    fun fieldAndCodeInputLeavesRedrawWithoutRecomposing() {
+        start(codeInputs = true) {
+            compose.onNodeWithTag(CodeFocusedTag).requestFocus()
+            compose.waitForIdle()
+            compose.onNodeWithTag(CodeFocusedTag).assertIsFocused()
+        }
+        repeat(50) { index -> flip(Combinations[(index + 1) % Combinations.size]) }
+        compose.runOnIdle {
+            appearance = PaltaAppearance.Carbon
+            accent = PaltaAccent.Amber
+            appearance = PaltaAppearance.Paper
+            accent = PaltaAccent.Indigo
+            instruments.flipTick++
+        }
+        compose.waitForIdle()
+
+        val paper = themeTokens(PaltaAppearance.Paper)
+        val colors = paper.colors
+        val field = colors.field.compositeOver(White)
+        val danger = paper.tones.danger.ink.compositeOver(White)
+        val dp = compose.density.density
+        fun px(value: Float) = (value * dp).roundToInt()
+        val line = with(compose.density) { 18.sp.toPx() }.roundToInt()
+
+        val withError = compose.onNodeWithTag(CodeFieldHostTag).pixels()
+        assertInk("label with an error", withError, IntRect(px(8f), px(8f), withError.width - px(8f), px(8f) + line), White, danger)
+        val code = compose.rectIn(CodeFieldHostTag, compose.onNode(hasHint("6-digit code")))
+        val errorText = compose.rectIn(CodeFieldHostTag, compose.onNode(hasText(CodeError), useUnmergedTree = true))
+        assertInk("error text", withError, errorText, White, danger)
+        assertInk("error icon", withError, IntRect(px(8f), errorText.top, px(24f), errorText.top + line), White, danger)
+        for (i in 0 until 6) {
+            assertCellEdge("invalid cell $i", withError, code, i * 44f + 18f, 4, paper.tones.danger.solid.compositeOver(field))
+        }
+
+        val focused = compose.onNodeWithTag(CodeFocusedHostTag).pixels()
+        val cells = compose.boundsIn(CodeFocusedHostTag, CodeFocusedTag)
+        assertCellEdge("active cell lift", focused, cells, 3 * 44f + 18f, 4, colors.borderFocus.compositeOver(field))
+        assertCellEdge("cell 0 edge", focused, cells, 18f, 3, colors.border.compositeOver(field))
+        assertPixel("cell 0 fill under the edge", focused, cells.left + px(18f), cells.top + 3, field)
+        assertInk("digit in cell 0", focused, IntRect(cells.left + px(6f), cells.top + px(8f), cells.left + px(30f), cells.bottom - px(8f)), field, colors.inkStrong)
+        assertPixel("caret in the active cell", focused, cells.left + px(3 * 44f + 18f), cells.center.y, colors.inkStrong, tolerance = 3)
 
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)

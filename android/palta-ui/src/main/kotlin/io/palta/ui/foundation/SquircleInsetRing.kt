@@ -35,17 +35,16 @@ private class InsetRingNode(var element: InsetRingElement) :
     private var widthPx = 0
 
     override fun ContentDrawScope.draw() {
-        val color = element.color()
-        if (color.alpha > 0f) {
-            val w = element.width.toPx().roundToInt().coerceAtLeast(1)
-            if (base.update(this, element.shape) || widthPx != w) {
-                widthPx = w
-                base.build(hole, -w.toFloat(), 0f, 0f)
-                ring.rewind()
-                ring.op(base.path, hole, PathOperation.Difference)
-            }
-            drawPath(ring, color)
+        // Cache the contour even when transparent to avoid building paths during a fade.
+        val w = element.width.toPx().roundToInt().coerceAtLeast(1)
+        if (base.update(this, element.shape) || widthPx != w) {
+            widthPx = w
+            base.build(hole, -w.toFloat(), 0f, 0f)
+            ring.rewind()
+            ring.op(base.path, hole, PathOperation.Difference)
         }
+        val color = element.color()
+        if (color.alpha > 0f) drawPath(ring, color)
         drawContent()
     }
 }

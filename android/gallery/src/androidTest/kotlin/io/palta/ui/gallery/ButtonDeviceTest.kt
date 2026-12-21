@@ -40,7 +40,7 @@ class ButtonDeviceTest {
     /** State description of the outermost clickable node that holds [label]. */
     private fun stateOf(label: String): String? {
         val pending = ArrayDeque<AccessibilityNodeInfo>()
-        pending += checkNotNull(instrumentation.uiAutomation.rootInActiveWindow) { "no active window" }
+        pending += checkNotNull(instrumentation.automation().rootInActiveWindow) { "no active window" }
         while (pending.isNotEmpty()) {
             val node = pending.removeFirst()
             if (node.isClickable && node.holds(label)) return node.stateDescription?.toString()
@@ -53,7 +53,7 @@ class ButtonDeviceTest {
     private fun touch(action: Int, downTime: Long, x: Float, y: Float, sync: Boolean) {
         val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
         event.source = InputDevice.SOURCE_TOUCHSCREEN
-        check(instrumentation.uiAutomation.injectInputEvent(event, sync)) { "touch action $action was not injected" }
+        check(instrumentation.automation().injectInputEvent(event, sync)) { "touch action $action was not injected" }
         event.recycle()
     }
 

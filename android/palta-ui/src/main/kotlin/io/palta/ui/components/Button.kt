@@ -43,6 +43,7 @@ enum class ButtonVariant { Primary, Soft, Ghost, Danger, DangerSoft }
 enum class ButtonSize { Default, Small, Icon }
 
 internal val LocalButtonInWell = staticCompositionLocalOf { false }
+internal val LocalButtonSkipDisabledAlpha = staticCompositionLocalOf { false }
 
 private val Transparent = ColorProducer { Color.Transparent }
 
@@ -124,7 +125,8 @@ internal fun ButtonImpl(
     val interactive by rememberUpdatedState(enabled && !loading)
     val pressedScale = remember { { if (interactive) scale.value else 1f } }
     val insetEdges = if (enabled) null else remember { InsetEdges() }
-    val opacity = if (enabled) Modifier else Modifier.graphicsLayer {
+    val skipDisabledAlpha = LocalButtonSkipDisabledAlpha.current
+    val opacity = if (enabled || skipDisabledAlpha) Modifier else Modifier.graphicsLayer {
         alpha = 0.4f
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }

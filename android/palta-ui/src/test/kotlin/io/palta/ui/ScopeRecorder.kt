@@ -15,9 +15,12 @@ internal class ScopeRecorder : CompositionObserver {
     private var lastEntered: RecomposeScope? = null
     private var recording = false
     private var steady = false
+    private var side = false
     private val leafScopes = HashSet<RecomposeScope>()
+    private val sideScopes = HashSet<RecomposeScope>()
     private val entries = HashMap<RecomposeScope, Int>()
     private val invalidations = HashMap<RecomposeScope, Int>()
+    private val sideEntries = HashMap<RecomposeScope, Int>()
 
     /**
      * When true, [endLeaves] keeps recording until [settle], so scopes composed later in the same
@@ -29,6 +32,7 @@ internal class ScopeRecorder : CompositionObserver {
         private set
 
     val leafScopeCount get() = leafScopes.size
+    val sideScopeCount get() = sideScopes.size
     val leafEntries get() = entries.values.sum()
     val leafInvalidations get() = invalidations.values.sum()
 
@@ -43,6 +47,21 @@ internal class ScopeRecorder : CompositionObserver {
     fun endLeaves() {
         if (!recordUntilSettled) recording = false
     }
+
+    /**
+     * Scopes entered from here until [endSide] belong to a subtree that may recompose: they are kept
+     * out of the leaf counts and counted on their own, see [mostSideEntries].
+     */
+    fun beginSide() {
+        if (!steady) side = true
+    }
+
+    fun endSide() {
+        if (!steady) side = false
+    }
+
+    /** The most times any one side scope was entered since [settle] or [resetCounts]. */
+    val mostSideEntries get() = sideEntries.values.maxOrNull() ?: 0
 
     /** Called first in a restartable composable the test itself reads state in. */
     fun excludeCurrent() {
@@ -59,6 +78,7 @@ internal class ScopeRecorder : CompositionObserver {
     fun resetCounts() {
         entries.clear()
         invalidations.clear()
+        sideEntries.clear()
     }
 
     fun entriesOf(scope: RecomposeScope) = entries[scope] ?: 0
@@ -71,8 +91,11 @@ internal class ScopeRecorder : CompositionObserver {
     override fun onScopeEnter(scope: RecomposeScope) {
         eventCount++
         lastEntered = scope
-        if (recording) leafScopes += scope
+        if (recording) {
+            if (side) sideScopes += scope else leafScopes += scope
+        }
         if (steady && scope in leafScopes) entries.merge(scope, 1, Int::plus)
+        if (steady && scope in sideScopes) sideEntries.merge(scope, 1, Int::plus)
     }
 
     override fun onReadInScope(scope: RecomposeScope, value: Any) = Unit

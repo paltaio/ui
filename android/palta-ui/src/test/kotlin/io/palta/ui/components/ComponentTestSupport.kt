@@ -2,9 +2,18 @@ package io.palta.ui.components
 
 import android.view.HapticFeedbackConstants
 import android.view.View
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.IntRect
@@ -200,4 +209,74 @@ internal fun Pixels.fillLength(row: Int, fill: Color, track: Color, from: Int = 
         }
     }
     return length
+}
+
+/**
+ * A [MotionDurationScale] backed by snapshot state, like the platform's, so a test can switch to
+ * reduced motion while content runs.
+ */
+internal class MutableMotionScale : MotionDurationScale {
+    override var scaleFactor by mutableFloatStateOf(1f)
+}
+
+/** Matches the text field named [label] through its hint text. */
+internal fun hasHint(label: String) = SemanticsMatcher.expectValue(SemanticsProperties.HintText, label)
+
+/**
+ * Fails unless [count] pixels of column [x], from row [from] and moving by [step] rows, are within
+ * [tolerance] channels of [expected].
+ */
+internal fun assertColumn(
+    label: String,
+    pixels: Pixels,
+    x: Int,
+    from: Int,
+    count: Int,
+    expected: Color,
+    step: Int = 1,
+    tolerance: Int = 2,
+) {
+    for (i in 0 until count) assertPixel("$label, ${i}px", pixels, x, from + i * step, expected, tolerance)
+}
+
+/**
+ * The first column, walking from [from] toward [until] (exclusive, in either direction), with a
+ * pixel in [rows] more than [threshold] channels from [fill]; null when there is none.
+ */
+internal fun Pixels.inkColumn(rows: IntRange, from: Int, until: Int, fill: Color, threshold: Int = 40): Int? {
+    val step = if (until >= from) 1 else -1
+    var x = from
+    while (x != until) {
+        if (rows.any { channelDistance(this[x, it], fill) > threshold }) return x
+        x += step
+    }
+    return null
+}
+
+/** Fails unless [actual] is within [tolerance] of [expected]. */
+internal fun assertNear(label: String, expected: Int, actual: Int, tolerance: Int = 1) {
+    assertTrue("$label: expected $expected +-$tolerance, got $actual", abs(actual - expected) <= tolerance)
+}
+
+/** The error the gallery's Container name field shows. */
+internal const val KitError = "Use lowercase letters, digits and dashes. \"screen\" is reserved."
+
+/** The error the gallery's 6-digit code field shows. */
+internal const val CodeError = "Wrong code. 2 tries left before pairing locks."
+
+/** Keeps the digits of every edit and drops everything else. */
+internal val DigitsOnly = object : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val digits = asCharSequence().filter { it.isDigit() }
+        if (digits.length != length) replace(0, length, digits)
+    }
+}
+
+/**
+ * Runs [write] on the UI thread and sends its state writes on to the recomposer. With the clock
+ * paused, the writes otherwise never reach it.
+ */
+internal fun ComposeTestRule.writePaused(write: () -> Unit) = runOnIdle {
+    write()
+    Snapshot.sendApplyNotifications()
 }
