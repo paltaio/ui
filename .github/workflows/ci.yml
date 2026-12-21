@@ -29,6 +29,7 @@ jobs:
       - run: bun run build
       - run: bun run lint
       - run: bun run check
+      - run: bun test android/scripts/perf.test.ts
       - run: bun run --filter @paltaio/ui-tokens test
       - run: bun run --filter @paltaio/fixture-vite-spa test
       - run: bunx vitest run --project server

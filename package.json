@@ -12,7 +12,7 @@
 	},
 	"scripts": {
 		"build": "bun run --filter '*' build",
-		"check": "bun run --filter '*' check",
+		"check": "bun run --filter '*' check && tsc -p android/scripts/tsconfig.json",
 		"test": "bun run --filter '*' test",
 		"lint": "oxfmt --check && oxlint && eslint .",
 		"format": "oxfmt"

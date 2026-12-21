@@ -134,15 +134,17 @@ function parseAppFrames(output: string) {
 }
 
 export function parseGfxInfo(output: string) {
-	const total = output.match(/^\s*Total frames rendered:\s*(\d+)/m);
-	const jank = output.match(/^\s*Janky frames:\s*(\d+)/m);
+	const profile = output.search(/^[ \t]*Profile data in ms:/m);
+	const summary = profile < 0 ? output : output.slice(0, profile);
+	const total = summary.match(/^\s*Total frames rendered:\s*(\d+)/m);
+	const jank = summary.match(/^\s*Janky frames:\s*(\d+)/m);
 	if (!total || (!jank && Number(total[1]) > 0)) throw new Error('Missing gfxinfo frame counts');
 	return {
 		totalFrames: Number(total[1]),
 		jankyFrames: Number(jank?.[1] ?? 0),
 		appFrameMs: parseAppFrames(output),
-		gpuHistogram: parseHistogram(output.match(/^[ \t]*GPU HISTOGRAM:.*$/gm) ?? []),
-		histogram: parseHistogram(output.match(/^[ \t]*HISTOGRAM:.*$/gm) ?? [])
+		gpuHistogram: parseHistogram(summary.match(/^[ \t]*GPU HISTOGRAM:.*$/gm) ?? []),
+		histogram: parseHistogram(summary.match(/^[ \t]*HISTOGRAM:.*$/gm) ?? [])
 	};
 }
 
