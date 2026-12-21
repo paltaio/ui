@@ -2,18 +2,23 @@ package io.palta.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ExperimentalComposeRuntimeApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.tooling.CompositionObserverHandle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -24,16 +29,19 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.palta.ui.ScopeRecorder
@@ -69,6 +77,9 @@ class ScreenTest {
 
     private val h = ScreenHandles()
     private var handles: List<CompositionObserverHandle> = emptyList()
+    private val overlay = OverlayHandles()
+    private val toasts = ToastHostState()
+    private var sheetVisible by mutableStateOf(false)
 
     @After
     fun detach() {
@@ -149,6 +160,152 @@ class ScreenTest {
         compose.waitForIdle()
         compose.scrollToEnd(h.list)
         assertEquals("last item bottom without a bar", height - px(72f), h.list.lastItemBottom().toFloat(), 1f)
+    }
+
+    /** The Boxes screen with the pair sheet and a toast host over it, as the gallery's boxes route has them. */
+    private fun showWithSheet() = show {
+        HostProbe(overlay)
+        BoxesScreen(h)
+        SpecimenSheet(SheetSpecimen.Pair, sheetVisible, overlay)
+        ToastHost(toasts, Modifier.fillMaxSize())
+    }
+
+    /** Reports a keyboard [ime] tall to the page and, while the sheet's window is up, to that window too. */
+    private fun keyboard(ime: Dp) {
+        val insets = PhoneInsets.copy(ime = ime)
+        compose.runOnIdle {
+            dispatchInsets(h.view, insets)
+            if (overlay.view?.isAttachedToWindow == true) dispatchInsets(overlay.window.decorView, insets)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.waitForIdle()
+    }
+
+    /** Shows or hides the sheet and waits until its window is up or gone. */
+    private fun sheet(visible: Boolean) {
+        compose.runOnIdle { sheetVisible = visible }
+        compose.waitForIdle()
+        check(shownDialogs() == if (visible) 1 else 0) { "the sheet window is not ${if (visible) "up" else "gone"}" }
+    }
+
+    private fun assertBar(label: String, expected: Rect) {
+        val bar = bar()
+        assertEquals("$label: bar top", expected.top, bar.top, 1f)
+        assertEquals("$label: bar bottom", expected.bottom, bar.bottom, 1f)
+    }
+
+    @Test
+    fun keyboardOpenedFromASheetLeavesTheBarTheListAndTheToastInPlace() {
+        showWithSheet()
+        val height = bounds(hasTestTag(Host)).height
+        val rest = bar()
+        val registry = checkNotNull(overlay.registry) { "no overlay registry on the Activity" }
+        val barHeight = registry.bars.single().height
+        compose.scrollToEnd(h.list)
+        val end = h.list.lastItemBottom()
+
+        sheet(visible = true)
+        keyboard(300.dp)
+        assertBar("keyboard opened from the sheet", rest)
+        assertEquals("ScreenBar height with the sheet's keyboard", barHeight, registry.bars.single().height)
+        compose.scrollToEnd(h.list)
+        assertEquals("last item bottom with the sheet's keyboard", end, h.list.lastItemBottom())
+
+        compose.runOnIdle { toasts.show(SuccessMessage, PaltaTone.Success, 60_000L) }
+        compose.waitForIdle()
+        val window = compose.dialogRoot().fetchSemanticsNode().size.height
+        val toast = compose.onNode(hasText(SuccessMessage) and hasAnyAncestor(isDialog())).fetchSemanticsNode().boundsInRoot
+        assertEquals("toast bottom in the sheet window", window - px(300f + 28f), toast.bottom, 1f)
+        // The toast's layer shares the bar's traversal index; it has to be gone before bar() reads again.
+        compose.runOnIdle { toasts.dismissCurrent() }
+        compose.waitForIdle()
+
+        // The sheet's window goes while the keyboard is still on screen.
+        sheet(visible = false)
+        keyboard(300.dp)
+        assertBar("sheet gone with the keyboard up", rest)
+        keyboard(150.dp)
+        assertBar("sheet gone with the keyboard hiding", rest)
+        keyboard(0.dp)
+        assertBar("keyboard closed", rest)
+
+        keyboard(300.dp)
+        val raised = bar()
+        assertEquals("bar height over a keyboard the screen opened", px(12f + 48f + 12f + 300f), raised.height, 1f)
+        assertEquals("bar bottom over a keyboard the screen opened", height, raised.bottom, 1f)
+    }
+
+    @Test
+    fun keyboardOpenUnderASheetFallsWithItButNeverRisesAgain() {
+        showWithSheet()
+        val height = bounds(hasTestTag(Host)).height
+        fun assertBarHeight(label: String, dp: Float) {
+            val bar = bar()
+            assertEquals("$label: bar height", px(dp), bar.height, 1f)
+            assertEquals("$label: bar bottom", height, bar.bottom, 1f)
+        }
+
+        keyboard(300.dp)
+        assertBarHeight("keyboard opened from the screen", 12f + 48f + 12f + 300f)
+        sheet(visible = true)
+        keyboard(300.dp)
+        assertBarHeight("sheet opened over the keyboard", 12f + 48f + 12f + 300f)
+        keyboard(150.dp)
+        assertBarHeight("keyboard falling under the sheet", 12f + 48f + 12f + 150f)
+        keyboard(300.dp)
+        assertBarHeight("keyboard rising again under the sheet", 12f + 48f + 12f + 150f)
+        keyboard(0.dp)
+        assertBarHeight("keyboard closed under the sheet", 12f + 48f + 12f + 48f)
+        keyboard(300.dp)
+        assertBarHeight("keyboard reopened from the sheet", 12f + 48f + 12f + 48f)
+    }
+
+    private var layouts = 0
+
+    /** Counts in [layouts] each layout pass that lays out the node it modifies or one of its ancestors. */
+    private val layoutProbe = Modifier.onGloballyPositioned { layouts++ }
+
+    /** A screen with one list row and, with [withBar], a bar button, both counting their layout passes. */
+    @Composable
+    private fun ProbedScreen(withBar: Boolean) {
+        h.view = LocalView.current
+        val list = rememberLazyListState().also { h.list = it }
+        Screen(
+            title = "Boxes",
+            listState = list,
+            bottomBar = if (withBar) {
+                { Button("Pair a box", onClick = {}, modifier = Modifier.weight(1f).then(layoutProbe)) }
+            } else {
+                null
+            },
+        ) {
+            item(key = "row") { Box(layoutProbe.fillMaxWidth().height(64.dp)) }
+        }
+    }
+
+    @Test
+    fun sheetOpenedAndClosedWithNoKeyboardLaysOutNothingOnTheScreen() {
+        var withBar by mutableStateOf(false)
+        show {
+            HostProbe(overlay)
+            ProbedScreen(withBar)
+            SpecimenSheet(SheetSpecimen.Pair, sheetVisible, overlay)
+        }
+        for (bar in listOf(false, true)) {
+            val label = if (bar) "with a bar" else "without a bar"
+            compose.runOnIdle { withBar = bar }
+            compose.waitForIdle()
+            layouts = 0
+            keyboard(300.dp)
+            keyboard(0.dp)
+            assertTrue("layout passes while the screen's keyboard opened and closed $label: $layouts", layouts > 0)
+
+            layouts = 0
+            sheet(visible = true)
+            assertEquals("layout passes while the sheet opened $label", 0, layouts)
+            sheet(visible = false)
+            assertEquals("layout passes while the sheet closed $label", 0, layouts)
+        }
     }
 
     @Test

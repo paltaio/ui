@@ -143,6 +143,7 @@ private class SheetLayout {
 /**
  * Keep the sheet composed and change [visible] to open or close it. Dragging down,
  * tapping the scrim, back, Escape and the [dismissLabel] action call [onDismissRequest].
+ * Predictive back requires android:enableOnBackInvokedCallback="true" in the host app manifest.
  *
  * The body starts directly under the header. Give the first child its own top padding,
  * for example 12.dp for a status badge or 16.dp for a column of rows with [Separator]s.

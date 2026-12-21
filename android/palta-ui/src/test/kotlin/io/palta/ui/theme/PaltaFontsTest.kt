@@ -55,7 +55,7 @@ class PaltaFontsTest {
     fun widthAxisWidensLargeTitle() {
         val narrowFamily = FontFamily(
             Font(
-                R.font.mona_sans,
+                R.font.palta_ui_mona_sans,
                 FontWeight(700),
                 variationSettings = FontVariation.Settings(
                     FontVariation.weight(700),

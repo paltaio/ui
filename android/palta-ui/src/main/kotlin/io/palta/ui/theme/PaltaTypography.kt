@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.sp
 import io.palta.ui.R
 
 private fun monaSans(weight: Int, width: Float = 100f) = Font(
-    R.font.mona_sans,
+    R.font.palta_ui_mona_sans,
     weight = FontWeight(weight),
     variationSettings = FontVariation.Settings(
         FontVariation.weight(weight),
@@ -26,7 +26,7 @@ val PaltaFontUi: FontFamily = FontFamily(monaSans(450), monaSans(560), monaSans(
 val PaltaFontDisplay: FontFamily = FontFamily(monaSans(700, width = 106f))
 val PaltaFontMono: FontFamily = FontFamily(
     Font(
-        R.font.jetbrains_mono,
+        R.font.palta_ui_jetbrains_mono,
         weight = FontWeight(450),
         variationSettings = FontVariation.Settings(FontVariation.weight(450)),
     ),

@@ -90,6 +90,7 @@ private fun View.windowOrigin(): Offset {
  * Keep the menu composed while changing [visible]. Pass the opener's bounds in window pixels,
  * captured with `Modifier.onGloballyPositioned { anchor = it.boundsInWindow() }`.
  * Choosing an item, pressing outside, back and Escape request dismissal.
+ * Predictive back requires android:enableOnBackInvokedCallback="true" in the host app manifest.
  */
 @Composable
 fun DropdownMenu(

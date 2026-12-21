@@ -7,9 +7,13 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -81,17 +85,45 @@ internal class ScreenScroll(val listState: LazyListState) {
     }
 }
 
+private class ScreenBottomInsets(
+    safe: WindowInsets,
+    private val base: WindowInsets,
+    private val ime: WindowInsets,
+    private val registry: OverlayRegistry?,
+) : WindowInsets by safe {
+    private var imeCap: Int? = null
+    private var lastIme = 0
+
+    override fun getBottom(density: Density): Int {
+        val rawIme = ime.getBottom(density)
+        if (rawIme == 0) {
+            imeCap = null
+            lastIme = 0
+            return base.getBottom(density)
+        }
+        // The overlay window can close before its keyboard finishes hiding.
+        imeCap = if (registry?.target != null) {
+            minOf(imeCap ?: lastIme, rawIme)
+        } else {
+            imeCap?.let { minOf(it, rawIme) }
+        }
+        lastIme = imeCap ?: rawIme
+        return maxOf(base.getBottom(density), lastIme)
+    }
+}
+
 private class ScreenPadding(
     private val scroll: ScreenScroll,
     private val density: Density,
     private val safe: PaddingValues,
+    private val bottomInsets: WindowInsets,
 ) : PaddingValues {
     override fun calculateLeftPadding(layoutDirection: LayoutDirection) = safe.calculateLeftPadding(layoutDirection) + 16.dp
     override fun calculateRightPadding(layoutDirection: LayoutDirection) = safe.calculateRightPadding(layoutDirection) + 16.dp
     override fun calculateTopPadding() = with(density) { scroll.headerHeight.toDp() }
     override fun calculateBottomPadding() = with(density) {
         val bar = scroll.bottomBarHeight
-        if (bar > 0) bar.toDp() + 24.dp else max(48.dp, safe.calculateBottomPadding() + 24.dp)
+        if (bar > 0) bar.toDp() + 24.dp else max(48.dp, bottomInsets.getBottom(this).toDp() + 24.dp)
     }
 }
 
@@ -100,7 +132,8 @@ private enum class ScreenKey { LargeTitle }
 /**
  * An edge-to-edge list with a pinned [PageHeader] and optional [bottomBar].
  * Enable edge-to-edge drawing and set android:windowSoftInputMode="adjustResize" on the host
- * activity to keep the bottom bar above the keyboard.
+ * activity to keep the bottom bar above the screen's keyboard. The [bottomBar] stays
+ * pinned when a modal overlay opens its own keyboard.
  * When largeTitle is true, the large title occupies list index 0.
  *
  * @throws IllegalArgumentException if [subtitle] or [icon] is set without `largeTitle = true`.
@@ -131,7 +164,8 @@ fun Screen(
         }
     }
 
-    val bars = view.context.findActivity()?.window?.decorView?.overlayRegistry()?.bars
+    val registry = view.context.findActivity()?.window?.decorView?.overlayRegistry()
+    val bars = registry?.bars
     val screenBar = remember { ScreenBar() }
     DisposableEffect(bars) {
         bars?.add(screenBar)
@@ -139,8 +173,13 @@ fun Screen(
     }
     val scroll = remember(listState) { ScreenScroll(listState) }
     val density = LocalDensity.current
-    val safe = WindowInsets.safeDrawing.asPaddingValues()
-    val padding = remember(scroll, density, safe) { ScreenPadding(scroll, density, safe) }
+    val safe = WindowInsets.safeDrawing
+    val base = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val ime = WindowInsets.ime
+    val bottomInsets = remember(safe, base, ime, registry) { ScreenBottomInsets(safe, base, ime, registry) }
+    val padding = remember(scroll, density, bottomInsets) {
+        ScreenPadding(scroll, density, safe.asPaddingValues(density), bottomInsets)
+    }
     Layout(
         modifier = modifier.fillMaxSize().drawBehind { drawRect(colors.base) },
         content = {
@@ -160,7 +199,7 @@ fun Screen(
             }
             if (bottomBar != null) {
                 Row(
-                    Modifier.pinnedBar(top = false) { scroll.bottomFraction() }
+                    Modifier.pinnedBar(top = false, insets = bottomInsets) { scroll.bottomFraction() }
                         .padding(vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,

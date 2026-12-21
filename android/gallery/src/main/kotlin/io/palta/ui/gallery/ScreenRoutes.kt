@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -222,7 +221,7 @@ private fun BoxesRoute(
     } else {
         null
     }
-    Box(Modifier.fillMaxSize().then(if (pairOpen) Modifier.consumeWindowInsets(WindowInsets.ime) else Modifier)) {
+    Box(Modifier.fillMaxSize()) {
         Screen(
             title = "Boxes",
             modifier = Modifier.route("boxes", ""),

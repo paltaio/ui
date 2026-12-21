@@ -48,6 +48,7 @@ internal val FloatingShape = SquircleShape(PaltaTokens.radii.floating)
  * Keep the dialog in composition and change [visible] to run both transitions.
  * [onConfirm] leaves the dialog open until the caller hides it. Cancel, back and Escape
  * call [onDismissRequest]. Tapping the scrim does nothing.
+ * Predictive back requires android:enableOnBackInvokedCallback="true" in the host app manifest.
  *
  * [content] follows the body directly. Give the first child 16.dp of top padding.
  * Place rows directly on the dialog surface with a [Separator] between them.

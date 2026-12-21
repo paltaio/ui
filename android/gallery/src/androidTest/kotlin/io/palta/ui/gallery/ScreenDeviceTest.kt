@@ -1,10 +1,22 @@
 package io.palta.ui.gallery
 
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.SystemClock
+import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
@@ -109,6 +121,115 @@ class ScreenDeviceTest {
         SystemClock.sleep(600)
         assertFalse("the tap opened detail", device.hasObject(By.desc("route:detail")))
         assertEquals("readout after a tap on the header", "", instrumentation.readout("boxes"))
+    }
+
+    /** The Compose root inside [view], searched depth first. */
+    private fun composeRoot(view: View): ViewRootForTest? = when (view) {
+        is ViewRootForTest -> view
+        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { composeRoot(view.getChildAt(it)) }
+        else -> null
+    }
+
+    private fun resumedWindow() =
+        ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single().window
+
+    /**
+     * Bounds of the bottom bar's "Pair a box" button in the Activity window, read from the
+     * Activity's own layout: a full-screen dialog window keeps the Activity window out of
+     * [android.app.UiAutomation.getWindows] on Android 17 while it is open.
+     */
+    private fun barButton(): Rect? {
+        var bounds: Rect? = null
+        instrumentation.runOnMainSync {
+            val root = composeRoot(resumedWindow().decorView) ?: return@runOnMainSync
+            val node = root.semanticsOwner.getAllSemanticsNodes(true).firstOrNull { node ->
+                node.config.contains(SemanticsActions.OnClick) &&
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Pair a box" } == true
+            } ?: return@runOnMainSync
+            val b = node.boundsInWindow
+            bounds = Rect(b.left.roundToInt(), b.top.roundToInt(), b.right.roundToInt(), b.bottom.roundToInt())
+        }
+        return bounds
+    }
+
+    /** The Activity window's keyboard inset at the bottom, in px. */
+    private fun keyboardInset(): Int {
+        var bottom = 0
+        instrumentation.runOnMainSync {
+            bottom = resumedWindow().decorView.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom ?: 0
+        }
+        return bottom
+    }
+
+    /** Whether the input method service reports a keyboard on screen. */
+    private fun inputShown(): Boolean =
+        Regex("""\bmInputShown=true\b""").containsMatchIn(device.executeShellCommand("dumpsys input_method"))
+
+    /** The pair sheet's plane: the node with the boxes route's description that offers the dismiss action. */
+    private fun pairSheet(): AccessibilityNodeInfo? = instrumentation.galleryNodes().firstOrNull { node ->
+        node.contentDescription?.toString() == "route:boxes" &&
+            node.actionList.any { it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_DISMISS.id }
+    }
+
+    /**
+     * Reads the bar button's bounds about every frame until [done] holds and 600 ms more, or until
+     * [timeoutMillis] pass first, adding each reading more than 2 px off [rest] to [moves]. Returns
+     * whether [done] held.
+     */
+    private fun watchBar(rest: Rect, phase: String, timeoutMillis: Long, moves: MutableList<String>, done: () -> Boolean): Boolean {
+        val timeout = SystemClock.uptimeMillis() + timeoutMillis
+        var settled: Long? = null
+        var reading = 0
+        do {
+            val bar = barButton()
+            reading++
+            if (bar == null || abs(bar.top - rest.top) > 2 || abs(bar.bottom - rest.bottom) > 2) {
+                moves += "$phase reading $reading: $bar"
+            }
+            if (settled == null && done()) settled = SystemClock.uptimeMillis() + 600L
+            SystemClock.sleep(8L)
+        } while (SystemClock.uptimeMillis() < (settled ?: timeout))
+        return settled != null
+    }
+
+    @Test
+    fun bottomBarStaysPinnedWhenPairSheetOpensKeyboard() {
+        instrumentation.launchRoute(device, "boxes")
+        val rest = checkNotNull(barButton()) { "no Pair a box button on boxes" }
+        val moves = mutableListOf<String>()
+        device.click(rest.centerX(), rest.centerY())
+        assertTrue("the pair sheet did not open", waitUntil(3000) { pairSheet() != null })
+        SystemClock.sleep(600L)
+        try {
+            val field = checkNotNull(instrumentation.galleryNodes().firstOrNull { it.isEditable }) { "no code field in the pair sheet" }
+            device.tap(field)
+            assertTrue(
+                "the keyboard did not open from the code field",
+                watchBar(rest, "keyboard opening", 3000L, moves) { keyboardInset() > px(100f) },
+            )
+            assertTrue("the input method service does not report the keyboard shown", inputShown())
+            device.capture("screen_boxes_pair_ime")
+            device.executeShellCommand("input text 482913")
+            watchBar(rest, "typing", 0L, moves) { true }
+
+            val plane = checkNotNull(pairSheet()) { "the pair sheet closed while the keyboard was open" }.screenBounds()
+            val statusBar = statusBarHeight()
+            check(plane.top > statusBar + px(8f)) { "no scrim between the status bar at $statusBar and the sheet's top at ${plane.top}" }
+            val scrim = (statusBar + plane.top) / 2
+            device.recordScreen("screen_boxes_pair_dismiss") {
+                device.click(device.displayWidth / 2, scrim)
+                assertTrue(
+                    "the keyboard did not close with the sheet",
+                    watchBar(rest, "dismissing", 3000L, moves) { keyboardInset() == 0 },
+                )
+            }
+            assertTrue("the pair sheet did not close", waitUntil(3000) { pairSheet() == null })
+            assertTrue("the input method service still reports the keyboard shown", waitUntil(3000) { !inputShown() })
+            watchBar(rest, "closed", 0L, moves) { true }
+            assertTrue("the bottom bar moved while the pair sheet had the keyboard: $moves", moves.isEmpty())
+        } finally {
+            if (keyboardInset() > 0) device.pressBack()
+        }
     }
 
     @Test

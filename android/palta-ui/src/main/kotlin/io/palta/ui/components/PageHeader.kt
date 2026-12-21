@@ -45,7 +45,7 @@ fun PageHeader(
 ) {
     val colors = PaltaTheme.colors
     Row(
-        modifier.pinnedBar(top = true, fraction = scrollFraction).height(56.dp),
+        modifier.pinnedBar(top = true, insets = WindowInsets.safeDrawing, fraction = scrollFraction).height(56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
@@ -85,7 +85,7 @@ fun PageHeader(
 }
 
 @Composable
-internal fun Modifier.pinnedBar(top: Boolean, fraction: () -> Float): Modifier {
+internal fun Modifier.pinnedBar(top: Boolean, insets: WindowInsets, fraction: () -> Float): Modifier {
     val colors = PaltaTheme.colors
     val edge = if (top) WindowInsetsSides.Top else WindowInsetsSides.Bottom
     return fillMaxWidth()
@@ -110,6 +110,6 @@ internal fun Modifier.pinnedBar(top: Boolean, fraction: () -> Float): Modifier {
                 drawRect(colors.hairline, Offset(0f, y), Size(size.width, h), alpha = f)
             }
         }
-        .windowInsetsPadding(WindowInsets.safeDrawing.only(edge + WindowInsetsSides.Horizontal))
+        .windowInsetsPadding(insets.only(edge + WindowInsetsSides.Horizontal))
         .padding(horizontal = 16.dp)
 }

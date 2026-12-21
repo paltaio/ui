@@ -284,10 +284,12 @@ private class SurfaceNode(var element: SurfaceElement) :
         val shape = element.shape()
         val useMasks = next.isNotEmpty() && next === elevation.floatShadow
         val geometryChanged = base.update(this, shape) || !layers.sameGeometry(next) || useMasks != usingMasks
-        if (geometryChanged && !useMasks) {
+        if (geometryChanged) {
             for (i in next.indices) {
-                if (i == slots.size) slots.add(newPath())
-                buildLayer(slots[i], next[i])
+                val layer = next[i]
+                if (useMasks && !layer.inset && layer.blur > 0.dp) continue
+                while (slots.size <= i) slots.add(newPath())
+                buildLayer(slots[i], layer)
             }
         }
         usingMasks = useMasks
