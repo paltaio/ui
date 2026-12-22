@@ -79,6 +79,18 @@ test('native scrollbars are hidden and take no space', async () => {
 	expect(viewport.offsetHeight).toBe(viewport.clientHeight);
 });
 
+test('absolutely positioned content does not extend past the area', async () => {
+	await render(ScrollAreaHarness);
+	const { area, viewport } = parts();
+	const hidden = document.createElement('span');
+	hidden.textContent = 'Copied';
+	hidden.style.position = 'absolute';
+	page.getByTestId('row-40').element().append(hidden);
+
+	expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
+	expect(area.scrollHeight).toBe(area.clientHeight);
+});
+
 test('the keyboard scrolls the focused viewport, which shows a focus ring', async () => {
 	await render(ScrollAreaHarness);
 	const { viewport } = parts();

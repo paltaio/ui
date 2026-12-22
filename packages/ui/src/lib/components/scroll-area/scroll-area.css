@@ -114,8 +114,13 @@
 		--palta-scroll-area-focus-block: var(--palta-scroll-area-fade);
 	}
 
-	/* The flex column lets a max-block-size on the root bound the viewport, not only a height. */
+	/*
+	 * The flex column lets a max-block-size on the root bound the viewport, not only a height.
+	 * Positioned, so absolutely positioned content, such as text hidden for screen readers, scrolls
+	 * and is clipped with the rest instead of extending a scroller around the area.
+	 */
 	.palta-scroll-area-viewport {
+		position: relative;
 		flex: 1 1 auto;
 		min-block-size: 0;
 		border-radius: inherit;
