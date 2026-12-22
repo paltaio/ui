@@ -45,11 +45,15 @@
 		block-size: var(--palta-icon-md);
 	}
 
-	/* Read by screen readers only. Out of flow, so it takes no space or gap beside the button. */
+	/*
+	 * Read by screen readers only. Out of flow, so it takes no space or gap beside the button. The
+	 * margin cancels its width, so after a button at the end of a scroller it does not extend it.
+	 */
 	.palta-copy-button-status {
 		position: absolute;
 		inline-size: 1px;
 		block-size: 1px;
+		margin-inline-start: -1px;
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;

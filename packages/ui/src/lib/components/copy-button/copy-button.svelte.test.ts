@@ -68,6 +68,17 @@ test('renders an icon-only ghost button with a stable name and an empty live reg
 	expect(status().element().getAttribute('data-slot')).toBe('copy-button-status');
 });
 
+test.for(['ltr', 'rtl'])('the live region does not extend a scroller, in %s', async (dir) => {
+	await render(CopyButtonHarness);
+	const box = status().element().parentElement;
+	if (!box) throw new Error('the live region has no parent');
+	box.dir = dir;
+	box.style.cssText =
+		'position: relative; inline-size: fit-content; overflow-x: auto; white-space: nowrap';
+
+	expect(box.scrollWidth).toBe(box.clientWidth);
+});
+
 test('takes label, size, variant, and class', async () => {
 	await render(CopyButtonHarness, {
 		label: 'Copy key',

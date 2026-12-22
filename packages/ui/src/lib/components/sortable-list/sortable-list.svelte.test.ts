@@ -66,6 +66,15 @@ test('renders a named list of items, each with a named handle described by the i
 	expect(status()).toBe('');
 });
 
+test('the live region does not extend a scroller that ends at the list', async () => {
+	await render(SortableListHarness);
+	const box = list().element().parentElement;
+	if (!box) throw new Error('the list has no parent');
+	box.style.cssText = 'position: relative; overflow-y: auto';
+
+	expect(box.scrollHeight).toBe(box.clientHeight);
+});
+
 test('a handle is named with its label exactly as given', async () => {
 	await render(SortableListHarness, { items: [{ id: 'pay', label: 'Pay $&' }] });
 
