@@ -76,6 +76,7 @@ private enum class DialogExample(val key: String, val title: String, val body: S
             "even when they are already running again.",
         "Restart",
     ),
+    Rows("rows", "Updates", null, "Save"),
 }
 
 private class OverlayExamples(initial: String?, val back: Int?) {
@@ -193,8 +194,19 @@ private fun ExampleDialog(example: DialogExample, examples: OverlayExamples) {
                 Separator()
                 ContainerRow("pihole", "Stopped")
             }
+            DialogExample.Rows -> UpdateRows(examples::log)
             else -> Unit
         }
+    }
+}
+
+@Composable
+internal fun UpdateRows(log: (String) -> Unit) {
+    var automatic by remember { mutableStateOf(true) }
+    Column(Modifier.padding(top = 16.dp)) {
+        ListRow("Release channel", value = "Stable", onClick = { log("Release channel") })
+        Separator()
+        ListRow("Install at night", automatic, { automatic = it })
     }
 }
 

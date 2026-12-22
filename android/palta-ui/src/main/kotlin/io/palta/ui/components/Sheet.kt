@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -326,8 +327,7 @@ private fun SheetInterior(
                     body.fillMaxWidth().then(BodyFocus(sheet))
                         .then(if (footer == null) clearance else Modifier)
                         .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-                    content = content,
-                )
+                ) { CompositionLocalProvider(LocalRowInset provides 0.dp) { content() } }
                 if (footer != null) {
                     Column(
                         Modifier.fillMaxWidth().onSizeChanged { sheet.footerHeight = it.height }

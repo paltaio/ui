@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -34,11 +36,24 @@ import io.palta.ui.tokens.PaltaTokens
 
 internal val PlaneShape = SquircleShape(PaltaTokens.radii.plane)
 
+/** The space between a row's sides and its content. */
+internal val LocalRowInset = staticCompositionLocalOf { 16.dp }
+
 internal class SectionSlot {
     var inSection by mutableStateOf(false)
     var top by mutableIntStateOf(0)
     var planeSize by mutableStateOf(IntSize.Zero)
     var dividerAbove by mutableStateOf(false)
+
+    // Set by a group of rows that is itself a Section child, so its rows find their place on the plane.
+    var parent: SectionSlot? by mutableStateOf(null)
+    var offsetInParent: Int by mutableIntStateOf(0)
+
+    val resolvedInSection: Boolean get() = parent?.resolvedInSection ?: inSection
+    val resolvedTop: Int get() = parent?.let { it.resolvedTop + offsetInParent } ?: top
+    val resolvedPlaneSize: IntSize get() = parent?.resolvedPlaneSize ?: planeSize
+    val resolvedDividerAbove: Boolean
+        get() = dividerAbove || (offsetInParent == 0 && parent?.resolvedDividerAbove == true)
 }
 
 internal fun Modifier.sectionSlot(slot: SectionSlot): Modifier = then(SlotElement(slot))
@@ -55,6 +70,7 @@ private class SlotNode(var slot: SectionSlot) : Modifier.Node(), ParentDataModif
 
     override fun onDetach() {
         slot.inSection = false
+        slot.parent = null
     }
 }
 
@@ -115,7 +131,7 @@ fun Section(
             }
         }
         Layout(
-            content = content,
+            content = { CompositionLocalProvider(LocalRowInset provides 16.dp, content) },
             modifier = Modifier.squircleSurface(PlaneShape, { colors.group }) { groupShadow }
                 .specularRim(PlaneShape),
         ) { children, bounds ->

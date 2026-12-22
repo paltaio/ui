@@ -71,6 +71,7 @@ private enum class Example(val key: String, val title: String?, val subtitle: St
     Plain("plain", null),
     LongText("long", "Update notes"),
     Nested("nested", "living-room-tv"),
+    Rows("rows", "Updates", "living-room-tv"),
 }
 
 private class SheetExamples(initial: String?) {
@@ -171,6 +172,7 @@ internal fun SheetRoute(initial: String?, ime: Boolean, drag: Int, back: Int?) {
                     Paragraph("$n. The update keeps your containers and their data. Boxes restart one at a time.")
                 }
                 Example.Nested -> Paragraph("This phone is paired with living-room-tv.")
+                Example.Rows -> UpdateRows(examples::log)
             }
         }
         ToastHost(state, Modifier.fillMaxSize())

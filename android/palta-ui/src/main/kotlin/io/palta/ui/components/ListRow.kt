@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
@@ -64,12 +65,15 @@ import io.palta.ui.foundation.squircleCorner
 import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.theme.LocalPaltaColors
 import io.palta.ui.theme.PaltaTheme
+import io.palta.ui.tokens.PaltaTokens
 import kotlin.math.roundToInt
 
 /**
  * A static row, or a button when [onClick] is set. Put non-interactive content in [trailing]
  * and separately named controls in [actions]. Include the status in the title or subtitle.
  * Inside a [Section], use a direct child without outer padding or offsets.
+ * In a [Sheet] or [AlertDialog] body, the content lines up with the body's text. The pressed fill and
+ * focus ring reach 12.dp past the row's sides, so do not clip its container.
  *
  * @throws IllegalArgumentException if [leadingStatus] is set without [leadingIcon].
  */
@@ -104,6 +108,8 @@ fun ListRow(
 /**
  * A single switch target across the whole row. Loading keeps focus and ignores toggles.
  * Include the status in the title or subtitle. Place directly in a [Section] without outer padding or offsets.
+ * In a [Sheet] or [AlertDialog] body, the content lines up with the body's text. The pressed fill and
+ * focus ring reach 12.dp past the row's sides, so do not clip its container.
  *
  * @throws IllegalArgumentException if [leadingStatus] is set without [leadingIcon].
  */
@@ -162,6 +168,7 @@ private fun RowLayout(
 ) {
     require(status == null || icon != null) { "ListRow leadingStatus needs leadingIcon" }
     val slot = remember { SectionSlot() }
+    val rowInset = LocalRowInset.current
     val stacked = LocalDensity.current.fontScale >= 1.3f
     val minimum = (if (compact) 52.dp else 64.dp) + if (stacked) 8.dp else 0.dp
     val press = if (source != null) rememberPaltaPressState() else null
@@ -169,16 +176,16 @@ private fun RowLayout(
         Modifier.pressFeedback(source, press, pressedScale = 1f)
     } else Modifier
     val ring = if (source != null) {
-        Modifier.focusRing(source, contour = remember(slot) { RowContour(slot) })
+        Modifier.focusRing(source, contour = remember(slot, rowInset) { RowContour(slot, rowInset) })
     } else Modifier
     val type = PaltaTheme.typography
     val colors = PaltaTheme.colors
     Layout(
-        modifier = modifier.sectionSlot(slot).then(RowDrawElement(slot, press, icon != null)).then(ring),
+        modifier = modifier.sectionSlot(slot).then(RowDrawElement(slot, press, icon != null, rowInset)).then(ring),
         content = {
             Row(
                 feedback.then(target).padding(
-                    start = 16.dp, end = if (actions == null) 16.dp else 8.dp, top = 10.dp, bottom = 10.dp,
+                    start = rowInset, end = if (actions == null) rowInset else 8.dp, top = 10.dp, bottom = 10.dp,
                 ),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -242,7 +249,7 @@ private fun RowLayout(
         },
     ) { children, bounds ->
         val width = if (bounds.hasBoundedWidth) bounds.maxWidth else bounds.minWidth
-        val end = 16.dp.roundToPx()
+        val end = rowInset.roundToPx()
         val action = children.getOrNull(1)?.measure(Constraints(maxWidth = (width - 2 * end).coerceAtLeast(0)))
         val actionStart = width - end - (action?.width ?: 0)
         val targetWidth = if (action == null) width else (actionStart - 8.dp.roundToPx()).coerceAtLeast(0)
@@ -337,6 +344,7 @@ private data class RowDrawElement(
     val slot: SectionSlot,
     val press: PaltaPressState?,
     val hasIcon: Boolean,
+    val rowInset: Dp,
 ) : ModifierNodeElement<RowDrawNode>() {
     override fun create() = RowDrawNode(this)
     override fun update(node: RowDrawNode) {
@@ -347,10 +355,12 @@ private data class RowDrawElement(
 private class RowDrawNode(var element: RowDrawElement) :
     Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
     private val fill by lazy(LazyThreadSafetyMode.NONE) { newPath() }
-    private val contour by lazy(LazyThreadSafetyMode.NONE) { RowContour(element.slot) }
+    private val contour by lazy(LazyThreadSafetyMode.NONE) { RowContour(element.slot, element.rowInset) }
     private var rowSize = Size.Unspecified
     private var planeSize = IntSize.Zero
     private var top = 0
+    private var inSection = false
+    private var rowInset = Dp.Unspecified
     private var direction: LayoutDirection? = null
     private var scale = 0f
 
@@ -359,23 +369,28 @@ private class RowDrawNode(var element: RowDrawElement) :
         val slot = element.slot
         val progress = element.press?.progress ?: 0f
         if (progress > 0f) {
-            val plane = if (slot.inSection) slot.planeSize else IntSize.Zero
-            if (rowSize != size || planeSize != plane || top != slot.top ||
-                direction != layoutDirection || scale != density
+            val plane = slot.resolvedPlaneSize
+            val y = slot.resolvedTop
+            val sectioned = slot.resolvedInSection
+            if (rowSize != size || planeSize != plane || top != y || inSection != sectioned ||
+                rowInset != element.rowInset || direction != layoutDirection || scale != density
             ) {
                 rowSize = size
                 planeSize = plane
-                top = slot.top
+                top = y
+                inSection = sectioned
+                rowInset = element.rowInset
                 direction = layoutDirection
                 scale = density
                 contour.slot = slot
+                contour.rowInset = rowInset
                 fill.rewind()
                 with(contour) { build(fill, 0f) }
             }
             drawPath(fill, colors.pressed, alpha = progress)
         }
-        if (slot.inSection && slot.dividerAbove) {
-            val inset = (if (element.hasIcon) 54.dp else 16.dp).roundToPx().toFloat()
+        if (slot.resolvedInSection && slot.resolvedDividerAbove) {
+            val inset = (element.rowInset + if (element.hasIcon) 38.dp else 0.dp).roundToPx().toFloat()
             val x = if (layoutDirection == LayoutDirection.Ltr) inset else 0f
             if (size.width > inset) {
                 drawRect(colors.hairline, Offset(x, 0f), Size(size.width - inset, hairlinePx().toFloat()))
@@ -385,18 +400,31 @@ private class RowDrawNode(var element: RowDrawElement) :
     }
 }
 
-private class RowContour(var slot: SectionSlot) : FocusRingContour {
+private class RowContour(var slot: SectionSlot, var rowInset: Dp) : FocusRingContour {
     private val row by lazy(LazyThreadSafetyMode.NONE) { newPath() }
     private val plane by lazy(LazyThreadSafetyMode.NONE) { newPath() }
 
     override fun DrawScope.build(target: Path, offset: Float) {
         val box = Rect(-offset, -offset, size.width + offset, size.height + offset)
-        val group = slot.planeSize
-        val top = slot.top.toFloat()
+        val group = slot.resolvedPlaneSize
+        val top = slot.resolvedTop.toFloat()
         val bottom = group.height - top
+        fun adjust(radius: Float) = (radius + offset).coerceAtLeast(0f)
         FoundationDrawStats.pathBuilds++
-        if (!slot.inSection) {
-            target.addRect(box)
+        if (!slot.resolvedInSection) {
+            if (rowInset == 0.dp) {
+                // The content starts at the row's sides, so the shape reaches past them.
+                // It stops short of the top and bottom, where a Separator can sit.
+                val reach = 12.dp.roundToPx()
+                val insetY = minOf(4.dp.roundToPx().toFloat(), size.height / 4f)
+                val radius = adjust(PaltaTokens.radii.control.toPx())
+                target.addSquircle(
+                    box.left - reach, box.top + insetY, box.right + reach, box.bottom - insetY,
+                    radius, radius, radius, radius, PaltaTokens.smoothing,
+                )
+            } else {
+                target.addRect(box)
+            }
             return
         }
         val (tl, tr, br, bl) = PlaneShape.resolveRadii(layoutDirection, this)
@@ -409,7 +437,6 @@ private class RowContour(var slot: SectionSlot) : FocusRingContour {
         row.rewind()
         row.addRect(box)
         plane.rewind()
-        fun adjust(radius: Float) = (radius + offset).coerceAtLeast(0f)
         plane.addSquircle(
             -offset, -top - offset, group.width + offset, bottom + offset,
             adjust(tl), adjust(tr), adjust(br), adjust(bl), PlaneShape.smoothing,

@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,7 +89,7 @@ fun AlertDialog(
                     color = { colors.inkMuted },
                 )
             }
-            content?.invoke(this)
+            if (content != null) CompositionLocalProvider(LocalRowInset provides 0.dp) { content() }
         }) {
             Column(Modifier.drawBehind {
                 drawRect(colors.hairline, size = Size(size.width, hairlinePx().toFloat()))

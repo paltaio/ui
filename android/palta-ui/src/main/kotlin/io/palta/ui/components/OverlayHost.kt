@@ -210,6 +210,7 @@ internal fun OverlayHost(
             LocalButtonSkipDisabledAlpha provides false,
             LocalFieldSemantics provides null,
             LocalOverlayFooter provides null,
+            LocalRowInset provides 16.dp,
             LocalOnBackPressedDispatcherOwner provides checkNotNull(view.findViewTreeOnBackPressedDispatcherOwner()),
             LocalNavigationEventDispatcherOwner provides checkNotNull(view.findViewTreeNavigationEventDispatcherOwner()),
         ) {
