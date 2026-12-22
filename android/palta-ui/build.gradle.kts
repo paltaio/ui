@@ -69,7 +69,7 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("release
             val file = aar.get().asFile
             val size = file.length()
             logger.lifecycle("Release AAR: $size bytes")
-            val limit = 1_200_000L
+            val limit = 1_400_000L
             check(size <= limit) { "Release AAR exceeds $limit bytes ($size bytes)" }
             ZipFile(file).use { archive ->
                 val classes = checkNotNull(archive.getEntry("classes.jar")) { "Release AAR is missing classes.jar" }

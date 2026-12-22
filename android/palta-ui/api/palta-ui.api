@@ -205,13 +205,20 @@ public enum class io.palta.ui.theme.PaltaAppearance : kotlin.Enum<io.palta.ui.th
 public object io.palta.ui.icons.PaltaIcons {
     public val Back: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Bluetooth: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val Calendar: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val CalendarFill: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Camera: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val CaretDown: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val CaretRight: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Check: androidx.compose.ui.graphics.vector.ImageVector public get
     public val CheckCircle: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Clock: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val Close: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Cpu: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Cube: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Delete: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val Deploy: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val DeployFill: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Download: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Drive: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Edit: androidx.compose.ui.graphics.vector.ImageVector public get
@@ -219,11 +226,14 @@ public object io.palta.ui.icons.PaltaIcons {
     public val EyeOff: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Globe: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Image: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val ImageFill: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Info: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Key: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Kiosk: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Layers: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val LayersFill: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Link: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val LinkFill: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Memory: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Monitor: androidx.compose.ui.graphics.vector.ImageVector public get
     public val MoreVertical: androidx.compose.ui.graphics.vector.ImageVector public get
@@ -235,10 +245,16 @@ public object io.palta.ui.icons.PaltaIcons {
     public val QrCode: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Refresh: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Scan: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val Search: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Settings: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val SettingsFill: androidx.compose.ui.graphics.vector.ImageVector public get
     public val ShieldCheck: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val Sliders: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val Sound: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val Sun: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Thermometer: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Tv: androidx.compose.ui.graphics.vector.ImageVector public get
+    public val TvFill: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Warning: androidx.compose.ui.graphics.vector.ImageVector public get
     public val WarningCircle: androidx.compose.ui.graphics.vector.ImageVector public get
     public val Wifi: androidx.compose.ui.graphics.vector.ImageVector public get

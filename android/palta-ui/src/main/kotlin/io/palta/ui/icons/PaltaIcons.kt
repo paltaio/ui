@@ -72,6 +72,97 @@ object PaltaIcons {
         }.build()
     }
 
+    val Calendar: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Calendar",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(208f, 32f)
+                horizontalLineToRelative(-24f)
+                verticalLineToRelative(-8f)
+                arcToRelative(8f, 8f, 0f, false, false, -16f, 0f)
+                verticalLineToRelative(8f)
+                horizontalLineTo(88f)
+                verticalLineToRelative(-8f)
+                arcToRelative(8f, 8f, 0f, false, false, -16f, 0f)
+                verticalLineToRelative(8f)
+                horizontalLineTo(48f)
+                arcToRelative(16f, 16f, 0f, false, false, -16f, 16f)
+                verticalLineToRelative(160f)
+                arcToRelative(16f, 16f, 0f, false, false, 16f, 16f)
+                horizontalLineToRelative(160f)
+                arcToRelative(16f, 16f, 0f, false, false, 16f, -16f)
+                verticalLineTo(48f)
+                arcToRelative(16f, 16f, 0f, false, false, -16f, -16f)
+                moveTo(72f, 48f)
+                verticalLineToRelative(8f)
+                arcToRelative(8f, 8f, 0f, false, false, 16f, 0f)
+                verticalLineToRelative(-8f)
+                horizontalLineToRelative(80f)
+                verticalLineToRelative(8f)
+                arcToRelative(8f, 8f, 0f, false, false, 16f, 0f)
+                verticalLineToRelative(-8f)
+                horizontalLineToRelative(24f)
+                verticalLineToRelative(32f)
+                horizontalLineTo(48f)
+                verticalLineTo(48f)
+                close()
+                moveToRelative(136f, 160f)
+                horizontalLineTo(48f)
+                verticalLineTo(96f)
+                horizontalLineToRelative(160f)
+                close()
+            }
+        }.build()
+    }
+
+    val CalendarFill: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "CalendarFill",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(208f, 32f)
+                horizontalLineToRelative(-24f)
+                verticalLineToRelative(-8f)
+                arcToRelative(8f, 8f, 0f, false, false, -16f, 0f)
+                verticalLineToRelative(8f)
+                horizontalLineTo(88f)
+                verticalLineToRelative(-8f)
+                arcToRelative(8f, 8f, 0f, false, false, -16f, 0f)
+                verticalLineToRelative(8f)
+                horizontalLineTo(48f)
+                arcToRelative(16f, 16f, 0f, false, false, -16f, 16f)
+                verticalLineToRelative(160f)
+                arcToRelative(16f, 16f, 0f, false, false, 16f, 16f)
+                horizontalLineToRelative(160f)
+                arcToRelative(16f, 16f, 0f, false, false, 16f, -16f)
+                verticalLineTo(48f)
+                arcToRelative(16f, 16f, 0f, false, false, -16f, -16f)
+                moveToRelative(0f, 48f)
+                horizontalLineTo(48f)
+                verticalLineTo(48f)
+                horizontalLineToRelative(24f)
+                verticalLineToRelative(8f)
+                arcToRelative(8f, 8f, 0f, false, false, 16f, 0f)
+                verticalLineToRelative(-8f)
+                horizontalLineToRelative(80f)
+                verticalLineToRelative(8f)
+                arcToRelative(8f, 8f, 0f, false, false, 16f, 0f)
+                verticalLineToRelative(-8f)
+                horizontalLineToRelative(24f)
+                close()
+            }
+        }.build()
+    }
+
     val Camera: ImageVector by lazy {
         ImageVector.Builder(
             name = "Camera",
@@ -108,6 +199,49 @@ object PaltaIcons {
                 verticalLineToRelative(-23.44f)
                 lineTo(240f, 95f)
                 close()
+            }
+        }.build()
+    }
+
+    val CaretDown: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "CaretDown",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveToRelative(213.66f, 101.66f)
+                lineToRelative(-80f, 80f)
+                arcToRelative(8f, 8f, 0f, false, true, -11.32f, 0f)
+                lineToRelative(-80f, -80f)
+                arcToRelative(8f, 8f, 0f, false, true, 11.32f, -11.32f)
+                lineTo(128f, 164.69f)
+                lineToRelative(74.34f, -74.35f)
+                arcToRelative(8f, 8f, 0f, false, true, 11.32f, 11.32f)
+            }
+        }.build()
+    }
+
+    val CaretRight: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "CaretRight",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+            autoMirror = true,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveToRelative(181.66f, 133.66f)
+                lineToRelative(-80f, 80f)
+                arcToRelative(8f, 8f, 0f, false, true, -11.32f, -11.32f)
+                lineTo(164.69f, 128f)
+                lineTo(90.34f, 53.66f)
+                arcToRelative(8f, 8f, 0f, false, true, 11.32f, -11.32f)
+                lineToRelative(80f, 80f)
+                arcToRelative(8f, 8f, 0f, false, true, 0f, 11.32f)
             }
         }.build()
     }
@@ -185,6 +319,32 @@ object PaltaIcons {
                 verticalLineToRelative(48f)
                 horizontalLineToRelative(48f)
                 arcToRelative(8f, 8f, 0f, false, true, 8f, 8f)
+            }
+        }.build()
+    }
+
+    val Close: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Close",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(205.66f, 194.34f)
+                arcToRelative(8f, 8f, 0f, false, true, -11.32f, 11.32f)
+                lineTo(128f, 139.31f)
+                lineToRelative(-66.34f, 66.35f)
+                arcToRelative(8f, 8f, 0f, false, true, -11.32f, -11.32f)
+                lineTo(116.69f, 128f)
+                lineTo(50.34f, 61.66f)
+                arcToRelative(8f, 8f, 0f, false, true, 11.32f, -11.32f)
+                lineTo(128f, 116.69f)
+                lineToRelative(66.34f, -66.35f)
+                arcToRelative(8f, 8f, 0f, false, true, 11.32f, 11.32f)
+                lineTo(139.31f, 128f)
+                close()
             }
         }.build()
     }
@@ -351,6 +511,111 @@ object PaltaIcons {
                 arcToRelative(8f, 8f, 0f, false, true, -16f, 0f)
                 verticalLineToRelative(-64f)
                 arcToRelative(8f, 8f, 0f, false, true, 16f, 0f)
+            }
+        }.build()
+    }
+
+    val Deploy: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Deploy",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(223.85f, 47.12f)
+                arcToRelative(16f, 16f, 0f, false, false, -15f, -15f)
+                curveToRelative(-12.58f, -0.75f, -44.73f, 0.4f, -71.41f, 27.07f)
+                lineTo(132.69f, 64f)
+                horizontalLineTo(74.36f)
+                arcTo(15.9f, 15.9f, 0f, false, false, 63f, 68.68f)
+                lineTo(28.7f, 103f)
+                arcToRelative(16f, 16f, 0f, false, false, 9.07f, 27.16f)
+                lineToRelative(38.47f, 5.37f)
+                lineToRelative(44.21f, 44.21f)
+                lineToRelative(5.37f, 38.49f)
+                arcToRelative(15.94f, 15.94f, 0f, false, false, 10.78f, 12.92f)
+                arcToRelative(16.1f, 16.1f, 0f, false, false, 5.1f, 0.83f)
+                arcToRelative(15.9f, 15.9f, 0f, false, false, 11.3f, -4.68f)
+                lineToRelative(34.32f, -34.3f)
+                arcToRelative(15.9f, 15.9f, 0f, false, false, 4.68f, -11.36f)
+                verticalLineToRelative(-58.33f)
+                lineToRelative(4.77f, -4.77f)
+                curveToRelative(26.68f, -26.68f, 27.83f, -58.83f, 27.08f, -71.42f)
+                moveTo(74.36f, 80f)
+                horizontalLineToRelative(42.33f)
+                lineToRelative(-39.53f, 39.52f)
+                lineTo(40f, 114.34f)
+                close()
+                moveToRelative(74.41f, -9.45f)
+                arcToRelative(76.65f, 76.65f, 0f, false, true, 59.11f, -22.47f)
+                arcToRelative(76.46f, 76.46f, 0f, false, true, -22.42f, 59.16f)
+                lineTo(128f, 164.68f)
+                lineTo(91.32f, 128f)
+                close()
+                moveTo(176f, 181.64f)
+                lineTo(141.67f, 216f)
+                lineToRelative(-5.19f, -37.17f)
+                lineTo(176f, 139.31f)
+                close()
+                moveToRelative(-74.16f, 9.5f)
+                curveTo(97.34f, 201f, 82.29f, 224f, 40f, 224f)
+                arcToRelative(8f, 8f, 0f, false, true, -8f, -8f)
+                curveToRelative(0f, -42.29f, 23f, -57.34f, 32.86f, -61.85f)
+                arcToRelative(8f, 8f, 0f, false, true, 6.64f, 14.56f)
+                curveToRelative(-6.43f, 2.93f, -20.62f, 12.36f, -23.12f, 38.91f)
+                curveToRelative(26.55f, -2.5f, 36f, -16.69f, 38.91f, -23.12f)
+                arcToRelative(8f, 8f, 0f, true, true, 14.56f, 6.64f)
+                close()
+            }
+        }.build()
+    }
+
+    val DeployFill: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "DeployFill",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(101.85f, 191.14f)
+                curveTo(97.34f, 201f, 82.29f, 224f, 40f, 224f)
+                arcToRelative(8f, 8f, 0f, false, true, -8f, -8f)
+                curveToRelative(0f, -42.29f, 23f, -57.34f, 32.86f, -61.85f)
+                arcToRelative(8f, 8f, 0f, false, true, 6.64f, 14.56f)
+                curveToRelative(-6.43f, 2.93f, -20.62f, 12.36f, -23.12f, 38.91f)
+                curveToRelative(26.55f, -2.5f, 36f, -16.69f, 38.91f, -23.12f)
+                arcToRelative(8f, 8f, 0f, true, true, 14.56f, 6.64f)
+                moveToRelative(122f, -144f)
+                arcToRelative(16f, 16f, 0f, false, false, -15f, -15f)
+                curveToRelative(-12.58f, -0.75f, -44.73f, 0.4f, -71.4f, 27.07f)
+                lineTo(88f, 108.7f)
+                arcToRelative(8f, 8f, 0f, false, true, -11.33f, -11.31f)
+                lineToRelative(26.56f, -26.57f)
+                arcToRelative(4f, 4f, 0f, false, false, -2.82f, -6.82f)
+                horizontalLineTo(74.35f)
+                arcTo(15.9f, 15.9f, 0f, false, false, 63f, 68.68f)
+                lineTo(28.7f, 103f)
+                arcToRelative(16f, 16f, 0f, false, false, 9.07f, 27.16f)
+                lineToRelative(38.47f, 5.37f)
+                lineToRelative(44.21f, 44.21f)
+                lineToRelative(5.37f, 38.49f)
+                arcToRelative(15.94f, 15.94f, 0f, false, false, 10.78f, 12.92f)
+                arcToRelative(16.1f, 16.1f, 0f, false, false, 5.1f, 0.83f)
+                arcToRelative(15.9f, 15.9f, 0f, false, false, 11.3f, -4.68f)
+                lineToRelative(34.32f, -34.3f)
+                arcToRelative(16f, 16f, 0f, false, false, 4.68f, -11.35f)
+                verticalLineToRelative(-26.06f)
+                arcToRelative(4f, 4f, 0f, false, false, -6.83f, -2.82f)
+                lineToRelative(-26.57f, 26.56f)
+                arcToRelative(8f, 8f, 0f, false, true, -11.71f, -0.42f)
+                arcToRelative(8.2f, 8.2f, 0f, false, true, 0.6f, -11.1f)
+                lineToRelative(49.27f, -49.27f)
+                curveToRelative(26.69f, -26.68f, 27.84f, -58.83f, 27.09f, -71.42f)
+                close()
             }
         }.build()
     }
@@ -669,6 +934,43 @@ object PaltaIcons {
         }.build()
     }
 
+    val ImageFill: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "ImageFill",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(216f, 40f)
+                horizontalLineTo(40f)
+                arcToRelative(16f, 16f, 0f, false, false, -16f, 16f)
+                verticalLineToRelative(144f)
+                arcToRelative(16f, 16f, 0f, false, false, 16f, 16f)
+                horizontalLineToRelative(176f)
+                arcToRelative(16f, 16f, 0f, false, false, 16f, -16f)
+                verticalLineTo(56f)
+                arcToRelative(16f, 16f, 0f, false, false, -16f, -16f)
+                moveToRelative(-60f, 48f)
+                arcToRelative(12f, 12f, 0f, true, true, -12f, 12f)
+                arcToRelative(12f, 12f, 0f, false, true, 12f, -12f)
+                moveToRelative(60f, 112f)
+                horizontalLineTo(40f)
+                verticalLineToRelative(-39.31f)
+                lineToRelative(46.34f, -46.35f)
+                arcToRelative(8f, 8f, 0f, false, true, 11.32f, 0f)
+                lineTo(165f, 181.66f)
+                arcToRelative(8f, 8f, 0f, false, false, 11.32f, -11.32f)
+                lineToRelative(-17.66f, -17.65f)
+                lineTo(173f, 138.34f)
+                arcToRelative(8f, 8f, 0f, false, true, 11.31f, 0f)
+                lineTo(216f, 170.07f)
+                close()
+            }
+        }.build()
+    }
+
     val Info: ImageVector by lazy {
         ImageVector.Builder(
             name = "Info",
@@ -834,6 +1136,48 @@ object PaltaIcons {
         }.build()
     }
 
+    val LayersFill: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "LayersFill",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveToRelative(220f, 169.09f)
+                lineToRelative(-92f, 53.65f)
+                lineToRelative(-92f, -53.65f)
+                arcToRelative(8f, 8f, 0f, false, false, -8f, 13.82f)
+                lineToRelative(96f, 56f)
+                arcToRelative(8f, 8f, 0f, false, false, 8.06f, 0f)
+                lineToRelative(96f, -56f)
+                arcToRelative(8f, 8f, 0f, true, false, -8.06f, -13.82f)
+            }
+            path(fill = SolidColor(Color.Black)) {
+                moveToRelative(220f, 121.09f)
+                lineToRelative(-92f, 53.65f)
+                lineToRelative(-92f, -53.65f)
+                arcToRelative(8f, 8f, 0f, false, false, -8f, 13.82f)
+                lineToRelative(96f, 56f)
+                arcToRelative(8f, 8f, 0f, false, false, 8.06f, 0f)
+                lineToRelative(96f, -56f)
+                arcToRelative(8f, 8f, 0f, true, false, -8.06f, -13.82f)
+            }
+            path(fill = SolidColor(Color.Black)) {
+                moveToRelative(28f, 86.91f)
+                lineToRelative(96f, 56f)
+                arcToRelative(8f, 8f, 0f, false, false, 8.06f, 0f)
+                lineToRelative(96f, -56f)
+                arcToRelative(8f, 8f, 0f, false, false, 0f, -13.82f)
+                lineToRelative(-96f, -56f)
+                arcToRelative(8f, 8f, 0f, false, false, -8.06f, 0f)
+                lineToRelative(-96f, 56f)
+                arcToRelative(8f, 8f, 0f, false, false, 0f, 13.82f)
+            }
+        }.build()
+    }
+
     val Link: ImageVector by lazy {
         ImageVector.Builder(
             name = "Link",
@@ -873,6 +1217,51 @@ object PaltaIcons {
                 arcToRelative(54.28f, 54.28f, 0f, false, false, 38.64f, -16f)
                 lineToRelative(11f, -11f)
                 arcToRelative(8f, 8f, 0f, false, false, -11.2f, -11.34f)
+            }
+        }.build()
+    }
+
+    val LinkFill: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "LinkFill",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(208f, 32f)
+                horizontalLineTo(48f)
+                arcToRelative(16f, 16f, 0f, false, false, -16f, 16f)
+                verticalLineToRelative(160f)
+                arcToRelative(16f, 16f, 0f, false, false, 16f, 16f)
+                horizontalLineToRelative(160f)
+                arcToRelative(16f, 16f, 0f, false, false, 16f, -16f)
+                verticalLineTo(48f)
+                arcToRelative(16f, 16f, 0f, false, false, -16f, -16f)
+                moveToRelative(-92.3f, 160.49f)
+                arcToRelative(43.31f, 43.31f, 0f, false, true, -55f, -66.43f)
+                lineToRelative(25.37f, -25.37f)
+                arcToRelative(43.35f, 43.35f, 0f, false, true, 61.25f, 0f)
+                arcToRelative(42.9f, 42.9f, 0f, false, true, 9.95f, 15.43f)
+                arcToRelative(8f, 8f, 0f, true, true, -15f, 5.6f)
+                arcToRelative(27.33f, 27.33f, 0f, false, false, -44.9f, -9.72f)
+                lineTo(72f, 137.37f)
+                arcToRelative(27.32f, 27.32f, 0f, false, false, 34.68f, 41.91f)
+                arcToRelative(8f, 8f, 0f, true, true, 9f, 13.21f)
+                close()
+                moveToRelative(79.61f, -62.55f)
+                lineToRelative(-25.37f, 25.37f)
+                arcTo(43f, 43f, 0f, false, true, 139.32f, 168f)
+                arcToRelative(43.35f, 43.35f, 0f, false, true, -40.53f, -28.12f)
+                arcToRelative(8f, 8f, 0f, true, true, 15f, -5.6f)
+                arcTo(27.35f, 27.35f, 0f, false, false, 139.28f, 152f)
+                arcToRelative(27.14f, 27.14f, 0f, false, false, 19.32f, -8f)
+                lineToRelative(25.4f, -25.37f)
+                arcToRelative(27.32f, 27.32f, 0f, false, false, -34.68f, -41.91f)
+                arcToRelative(8f, 8f, 0f, true, true, -9f, -13.21f)
+                arcToRelative(43.32f, 43.32f, 0f, false, true, 55f, 66.43f)
+                close()
             }
         }.build()
     }
@@ -1390,6 +1779,27 @@ object PaltaIcons {
         }.build()
     }
 
+    val Search: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Search",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveToRelative(229.66f, 218.34f)
+                lineToRelative(-50.07f, -50.06f)
+                arcToRelative(88.11f, 88.11f, 0f, true, false, -11.31f, 11.31f)
+                lineToRelative(50.06f, 50.07f)
+                arcToRelative(8f, 8f, 0f, false, false, 11.32f, -11.32f)
+                moveTo(40f, 112f)
+                arcToRelative(72f, 72f, 0f, true, true, 72f, 72f)
+                arcToRelative(72.08f, 72.08f, 0f, false, true, -72f, -72f)
+            }
+        }.build()
+    }
+
     val Settings: ImageVector by lazy {
         ImageVector.Builder(
             name = "Settings",
@@ -1479,6 +1889,54 @@ object PaltaIcons {
         }.build()
     }
 
+    val SettingsFill: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "SettingsFill",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(237.94f, 107.21f)
+                arcToRelative(8f, 8f, 0f, false, false, -3.89f, -5.4f)
+                lineToRelative(-29.83f, -17f)
+                lineToRelative(-0.12f, -33.62f)
+                arcToRelative(8f, 8f, 0f, false, false, -2.83f, -6.08f)
+                arcToRelative(111.9f, 111.9f, 0f, false, false, -36.72f, -20.67f)
+                arcToRelative(8f, 8f, 0f, false, false, -6.46f, 0.59f)
+                lineTo(128f, 41.85f)
+                lineTo(97.88f, 25f)
+                arcToRelative(8f, 8f, 0f, false, false, -6.47f, -0.6f)
+                arcToRelative(111.9f, 111.9f, 0f, false, false, -36.68f, 20.75f)
+                arcToRelative(8f, 8f, 0f, false, false, -2.83f, 6.07f)
+                lineToRelative(-0.15f, 33.65f)
+                lineToRelative(-29.83f, 17f)
+                arcToRelative(8f, 8f, 0f, false, false, -3.89f, 5.4f)
+                arcToRelative(106.5f, 106.5f, 0f, false, false, 0f, 41.56f)
+                arcToRelative(8f, 8f, 0f, false, false, 3.89f, 5.4f)
+                lineToRelative(29.83f, 17f)
+                lineToRelative(0.12f, 33.63f)
+                arcToRelative(8f, 8f, 0f, false, false, 2.83f, 6.08f)
+                arcToRelative(111.9f, 111.9f, 0f, false, false, 36.72f, 20.67f)
+                arcToRelative(8f, 8f, 0f, false, false, 6.46f, -0.59f)
+                lineTo(128f, 214.15f)
+                lineTo(158.12f, 231f)
+                arcToRelative(7.9f, 7.9f, 0f, false, false, 3.9f, 1f)
+                arcToRelative(8.1f, 8.1f, 0f, false, false, 2.57f, -0.42f)
+                arcToRelative(112.1f, 112.1f, 0f, false, false, 36.68f, -20.73f)
+                arcToRelative(8f, 8f, 0f, false, false, 2.83f, -6.07f)
+                lineToRelative(0.15f, -33.65f)
+                lineToRelative(29.83f, -17f)
+                arcToRelative(8f, 8f, 0f, false, false, 3.89f, -5.4f)
+                arcToRelative(106.5f, 106.5f, 0f, false, false, -0.03f, -41.52f)
+                moveTo(128f, 168f)
+                arcToRelative(40f, 40f, 0f, true, true, 40f, -40f)
+                arcToRelative(40f, 40f, 0f, false, true, -40f, 40f)
+            }
+        }.build()
+    }
+
     val ShieldCheck: ImageVector by lazy {
         ImageVector.Builder(
             name = "ShieldCheck",
@@ -1515,6 +1973,151 @@ object PaltaIcons {
                 lineToRelative(-56f, 56f)
                 arcToRelative(8f, 8f, 0f, false, true, -11.32f, 0f)
                 close()
+            }
+        }.build()
+    }
+
+    val Sliders: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Sliders",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(40f, 88f)
+                horizontalLineToRelative(33f)
+                arcToRelative(32f, 32f, 0f, false, false, 62f, 0f)
+                horizontalLineToRelative(81f)
+                arcToRelative(8f, 8f, 0f, false, false, 0f, -16f)
+                horizontalLineToRelative(-81f)
+                arcToRelative(32f, 32f, 0f, false, false, -62f, 0f)
+                horizontalLineTo(40f)
+                arcToRelative(8f, 8f, 0f, false, false, 0f, 16f)
+                moveToRelative(64f, -24f)
+                arcToRelative(16f, 16f, 0f, true, true, -16f, 16f)
+                arcToRelative(16f, 16f, 0f, false, true, 16f, -16f)
+                moveToRelative(112f, 104f)
+                horizontalLineToRelative(-17f)
+                arcToRelative(32f, 32f, 0f, false, false, -62f, 0f)
+                horizontalLineTo(40f)
+                arcToRelative(8f, 8f, 0f, false, false, 0f, 16f)
+                horizontalLineToRelative(97f)
+                arcToRelative(32f, 32f, 0f, false, false, 62f, 0f)
+                horizontalLineToRelative(17f)
+                arcToRelative(8f, 8f, 0f, false, false, 0f, -16f)
+                moveToRelative(-48f, 24f)
+                arcToRelative(16f, 16f, 0f, true, true, 16f, -16f)
+                arcToRelative(16f, 16f, 0f, false, true, -16f, 16f)
+            }
+        }.build()
+    }
+
+    val Sound: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Sound",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(155.51f, 24.81f)
+                arcToRelative(8f, 8f, 0f, false, false, -8.42f, 0.88f)
+                lineTo(77.25f, 80f)
+                horizontalLineTo(32f)
+                arcToRelative(16f, 16f, 0f, false, false, -16f, 16f)
+                verticalLineToRelative(64f)
+                arcToRelative(16f, 16f, 0f, false, false, 16f, 16f)
+                horizontalLineToRelative(45.25f)
+                lineToRelative(69.84f, 54.31f)
+                arcTo(8f, 8f, 0f, false, false, 160f, 224f)
+                verticalLineTo(32f)
+                arcToRelative(8f, 8f, 0f, false, false, -4.49f, -7.19f)
+                moveTo(32f, 96f)
+                horizontalLineToRelative(40f)
+                verticalLineToRelative(64f)
+                horizontalLineTo(32f)
+                close()
+                moveToRelative(112f, 111.64f)
+                lineToRelative(-56f, -43.55f)
+                verticalLineTo(91.91f)
+                lineToRelative(56f, -43.55f)
+                close()
+                moveToRelative(54f, -106.08f)
+                arcToRelative(40f, 40f, 0f, false, true, 0f, 52.88f)
+                arcToRelative(8f, 8f, 0f, false, true, -12f, -10.58f)
+                arcToRelative(24f, 24f, 0f, false, false, 0f, -31.72f)
+                arcToRelative(8f, 8f, 0f, false, true, 12f, -10.58f)
+                moveTo(248f, 128f)
+                arcToRelative(79.9f, 79.9f, 0f, false, true, -20.37f, 53.34f)
+                arcToRelative(8f, 8f, 0f, false, true, -11.92f, -10.67f)
+                arcToRelative(64f, 64f, 0f, false, false, 0f, -85.33f)
+                arcToRelative(8f, 8f, 0f, true, true, 11.92f, -10.67f)
+                arcTo(79.83f, 79.83f, 0f, false, true, 248f, 128f)
+            }
+        }.build()
+    }
+
+    val Sun: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Sun",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(120f, 40f)
+                verticalLineTo(16f)
+                arcToRelative(8f, 8f, 0f, false, true, 16f, 0f)
+                verticalLineToRelative(24f)
+                arcToRelative(8f, 8f, 0f, false, true, -16f, 0f)
+                moveToRelative(72f, 88f)
+                arcToRelative(64f, 64f, 0f, true, true, -64f, -64f)
+                arcToRelative(64.07f, 64.07f, 0f, false, true, 64f, 64f)
+                moveToRelative(-16f, 0f)
+                arcToRelative(48f, 48f, 0f, true, false, -48f, 48f)
+                arcToRelative(48.05f, 48.05f, 0f, false, false, 48f, -48f)
+                moveTo(58.34f, 69.66f)
+                arcToRelative(8f, 8f, 0f, false, false, 11.32f, -11.32f)
+                lineToRelative(-16f, -16f)
+                arcToRelative(8f, 8f, 0f, false, false, -11.32f, 11.32f)
+                close()
+                moveToRelative(0f, 116.68f)
+                lineToRelative(-16f, 16f)
+                arcToRelative(8f, 8f, 0f, false, false, 11.32f, 11.32f)
+                lineToRelative(16f, -16f)
+                arcToRelative(8f, 8f, 0f, false, false, -11.32f, -11.32f)
+                moveTo(192f, 72f)
+                arcToRelative(8f, 8f, 0f, false, false, 5.66f, -2.34f)
+                lineToRelative(16f, -16f)
+                arcToRelative(8f, 8f, 0f, false, false, -11.32f, -11.32f)
+                lineToRelative(-16f, 16f)
+                arcTo(8f, 8f, 0f, false, false, 192f, 72f)
+                moveToRelative(5.66f, 114.34f)
+                arcToRelative(8f, 8f, 0f, false, false, -11.32f, 11.32f)
+                lineToRelative(16f, 16f)
+                arcToRelative(8f, 8f, 0f, false, false, 11.32f, -11.32f)
+                close()
+                moveTo(48f, 128f)
+                arcToRelative(8f, 8f, 0f, false, false, -8f, -8f)
+                horizontalLineTo(16f)
+                arcToRelative(8f, 8f, 0f, false, false, 0f, 16f)
+                horizontalLineToRelative(24f)
+                arcToRelative(8f, 8f, 0f, false, false, 8f, -8f)
+                moveToRelative(80f, 80f)
+                arcToRelative(8f, 8f, 0f, false, false, -8f, 8f)
+                verticalLineToRelative(24f)
+                arcToRelative(8f, 8f, 0f, false, false, 16f, 0f)
+                verticalLineToRelative(-24f)
+                arcToRelative(8f, 8f, 0f, false, false, -8f, -8f)
+                moveToRelative(112f, -88f)
+                horizontalLineToRelative(-24f)
+                arcToRelative(8f, 8f, 0f, false, false, 0f, 16f)
+                horizontalLineToRelative(24f)
+                arcToRelative(8f, 8f, 0f, false, false, 0f, -16f)
             }
         }.build()
     }
@@ -1597,6 +2200,42 @@ object PaltaIcons {
                 verticalLineTo(103f)
                 lineToRelative(25.58f, 17f)
                 close()
+            }
+        }.build()
+    }
+
+    val TvFill: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "TvFill",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+        ).apply {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(168f, 224f)
+                arcToRelative(8f, 8f, 0f, false, true, -8f, 8f)
+                horizontalLineTo(96f)
+                arcToRelative(8f, 8f, 0f, false, true, 0f, -16f)
+                horizontalLineToRelative(64f)
+                arcToRelative(8f, 8f, 0f, false, true, 8f, 8f)
+                moveToRelative(64f, -160f)
+                verticalLineToRelative(112f)
+                arcToRelative(24f, 24f, 0f, false, true, -24f, 24f)
+                horizontalLineTo(48f)
+                arcToRelative(24f, 24f, 0f, false, true, -24f, -24f)
+                verticalLineTo(64f)
+                arcToRelative(24f, 24f, 0f, false, true, 24f, -24f)
+                horizontalLineToRelative(160f)
+                arcToRelative(24f, 24f, 0f, false, true, 24f, 24f)
+                moveToRelative(-68f, 56f)
+                arcToRelative(8f, 8f, 0f, false, false, -3.41f, -6.55f)
+                lineToRelative(-40f, -28f)
+                arcTo(8f, 8f, 0f, false, false, 108f, 92f)
+                verticalLineToRelative(56f)
+                arcToRelative(8f, 8f, 0f, false, false, 12.59f, 6.55f)
+                lineToRelative(40f, -28f)
+                arcTo(8f, 8f, 0f, false, false, 164f, 120f)
             }
         }.build()
     }

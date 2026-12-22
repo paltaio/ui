@@ -44,6 +44,18 @@ test('each path has its own fill rule', () => {
 	]);
 });
 
+test('groups with other attributes and nested groups fail generation', () => {
+	const path = '<path d="M0 0h1z"/>';
+	for (const body of [
+		`<g transform="scale(2)" fill="currentColor">${path}</g>`,
+		`<g fill="currentColor" opacity=".2">${path}</g>`,
+		`<g fill="none">${path}</g>`,
+		`<g fill="currentColor"><g fill="currentColor">${path}</g></g>`
+	]) {
+		expect(() => renderPaths(body), body).toThrow('Expected SVG path elements only');
+	}
+});
+
 test('generated Kotlin matches the checked-in vectors', async () => {
 	expect(Buffer.from(await renderIcons())).toEqual(await readFile(output));
 });

@@ -63,7 +63,9 @@ export function pathCalls(d: string): string[] {
 
 export function renderPaths(body: string): string {
 	const paths: string[] = [];
-	const other = body.replace(/<path\b([^>]*?)(?:\/>|>\s*<\/path>)/g, (_, attrs: string) => {
+	const group = /^\s*<g\s+fill\s*=\s*(["'])currentColor\1\s*>([\s\S]*)<\/g>\s*$/.exec(body);
+	const content = group ? group[2] : body;
+	const other = content.replace(/<path\b([^>]*?)(?:\/>|>\s*<\/path>)/g, (_, attrs: string) => {
 		const d = /\sd\s*=\s*["']([^"']+)["']/.exec(attrs)?.[1];
 		if (!d || /\s(?:transform|stroke|opacity|fill-opacity)=/.test(attrs)) {
 			throw new Error('Expected an untransformed solid SVG path');
