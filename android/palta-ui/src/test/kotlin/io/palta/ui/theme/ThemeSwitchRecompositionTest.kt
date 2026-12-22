@@ -69,6 +69,7 @@ import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
 import io.palta.ui.components.ButtonVariant
 import io.palta.ui.components.Callout
+import io.palta.ui.components.CheckboxProbe
 import io.palta.ui.components.CodeError
 import io.palta.ui.components.CodeInput
 import io.palta.ui.components.Field
@@ -94,6 +95,7 @@ import io.palta.ui.components.dispatchNavInsets
 import io.palta.ui.components.expectedMark
 import io.palta.ui.components.hasHint
 import io.palta.ui.components.ListRow
+import io.palta.ui.components.ListRowControl
 import io.palta.ui.components.Meter
 import io.palta.ui.components.PageHeader
 import io.palta.ui.components.PaltaTone
@@ -105,6 +107,7 @@ import io.palta.ui.components.Spinner
 import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
 import io.palta.ui.components.Switch
+import io.palta.ui.components.assertColor
 import io.palta.ui.components.assertColumn
 import io.palta.ui.components.assertInk
 import io.palta.ui.components.segment
@@ -176,6 +179,10 @@ private const val InputTag = "leaf-input"
 private const val CodeFieldHostTag = "leaf-code-field-host"
 private const val CodeFocusedHostTag = "leaf-code-focused-host"
 private const val CodeFocusedTag = "leaf-code-focused"
+private const val CheckboxOnTag = "leaf-checkbox-on"
+private const val CheckboxOffTag = "leaf-checkbox-off"
+private const val CheckboxLoadingTag = "leaf-checkbox-loading"
+private const val SelectedRowTag = "leaf-row-selected"
 
 private val White = Color(0xFFFFFFFF)
 private val PlaneShape = SquircleShape(28.dp)
@@ -247,6 +254,7 @@ private fun Leaves(
     withSwitches: Boolean,
     withInputs: Boolean,
     withCodeInputs: Boolean,
+    withCheckboxes: Boolean,
 ) {
     Row {
         Column {
@@ -274,6 +282,26 @@ private fun Leaves(
         if (withSwitches) SwitchLeaves()
         if (withInputs) InputLeaves(x)
         if (withCodeInputs) CodeInputLeaves()
+        if (withCheckboxes) CheckboxLeaves()
+    }
+}
+
+/** A checked, an unchecked and a loading checkbox row, and a selected row with an empty thumbnail, each on white. */
+@Composable
+private fun CheckboxLeaves() {
+    Column {
+        Box(Modifier.testTag(CheckboxOnTag).width(288.dp).background(White)) {
+            ListRow("Auto-play on boot", checked = true, onCheckedChange = {}, control = ListRowControl.Checkbox)
+        }
+        Box(Modifier.testTag(CheckboxOffTag).width(288.dp).background(White)) {
+            ListRow("Shuffle", checked = false, onCheckedChange = {}, control = ListRowControl.Checkbox)
+        }
+        Box(Modifier.testTag(CheckboxLoadingTag).width(288.dp).background(White)) {
+            ListRow("Sync playlist", checked = false, onCheckedChange = {}, loading = true, control = ListRowControl.Checkbox)
+        }
+        Box(Modifier.testTag(SelectedRowTag).width(288.dp).background(White)) {
+            ListRow("Lobby welcome", onClick = {}, thumbnail = {}, selected = true)
+        }
     }
 }
 
@@ -627,7 +655,7 @@ class ThemeSwitchRecompositionTest {
         recorder.beginLeaves()
         Leaves(
             instruments, withControl, withFoundation, withComponents, withList, withButtons, withScreens, withSwitches,
-            withInputs, withCodeInputs,
+            withInputs, withCodeInputs, withCheckboxes,
         )
         recorder.endLeaves()
     }
@@ -640,9 +668,10 @@ class ThemeSwitchRecompositionTest {
     private var withSwitches = false
     private var withInputs = false
     private var withCodeInputs = false
+    private var withCheckboxes = false
 
     /** A spinner is on screen, so the clock stays paused. */
-    private val paused get() = withComponents || withSwitches
+    private val paused get() = withComponents || withSwitches || withCheckboxes
 
     // With a spinner on screen the clock stays paused, so its frame loop keeps running. Idling first
     // delivers pending state writes to the recomposer, and one explicit frame then recomposes.
@@ -661,6 +690,7 @@ class ThemeSwitchRecompositionTest {
         switches: Boolean = false,
         inputs: Boolean = false,
         codeInputs: Boolean = false,
+        checkboxes: Boolean = false,
         beforeSettle: () -> Unit = {},
     ) {
         withControl = control
@@ -672,6 +702,7 @@ class ThemeSwitchRecompositionTest {
         withSwitches = switches
         withInputs = inputs
         withCodeInputs = codeInputs
+        withCheckboxes = checkboxes
         // Lazy list items compose during layout, after the content lambda has returned.
         recorder.recordUntilSettled = screens
         compose.waitForIdle()
@@ -715,7 +746,7 @@ class ThemeSwitchRecompositionTest {
             accent = PaltaAccent.Indigo
             instruments.flipTick++
         }
-        compose.waitForIdle()
+        nextFrame()
     }
 
     private fun assertRendered(combination: Pair<PaltaAppearance, PaltaAccent>) {
@@ -1115,6 +1146,39 @@ class ThemeSwitchRecompositionTest {
         assertInk("Containers label in Paper's inkStrong", segmented, containersLabel, colors.thumb, colors.inkStrong)
         val statusLabel = compose.rectIn(SegmentedTag, compose.segmentLabel(SegmentedTag, "Status"))
         assertInk("Status label in Paper's inkMuted", segmented, statusLabel, colors.track, colors.inkMuted)
+
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun checkboxAndThumbnailRowsRedrawWithoutRecomposing() {
+        start(checkboxes = true)
+        fiftyFlipsAndABurstToPaperIndigo()
+
+        val paper = PaltaAppearance.Paper.tokens
+        val colors = paper.colors
+        val trackOn = paper.accents.indigo.switchTrackOn
+        val dp = compose.density.density
+        fun checkbox(tag: String): CheckboxProbe {
+            val pixels = compose.onNodeWithTag(tag).pixels()
+            return CheckboxProbe(pixels, IntRect(0, 0, pixels.width, pixels.height), dp)
+        }
+
+        val on = checkbox(CheckboxOnTag)
+        assertColor("checked fill", on.fill, trackOn)
+        assertColor("check mark", on.mark, colors.switchThumb)
+        assertColor("unchecked ring", checkbox(CheckboxOffTag).ring, colors.borderFocus.compositeOver(White))
+        val loading = checkbox(CheckboxLoadingTag)
+        assertInk("loading spinner", loading.pixels, loading.spinner, White, colors.inkMuted, tolerance = 8)
+
+        val selected = checkbox(SelectedRowTag)
+        assertColor("selected fill", selected.fill, trackOn)
+        val row = selected.pixels
+        val start = (16 * dp).roundToInt()
+        assertPixel("thumbnail backing", row, start + (20 * dp).roundToInt(), row.height / 2, colors.control)
+        assertPixel("thumbnail edge", row, start + 1, row.height / 2, colors.hairline.compositeOver(colors.control))
 
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)

@@ -28,7 +28,7 @@ class GalleryDeployedPerfTest {
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         if (route != null) {
             intent.putExtra("route", route)
-            for (key in listOf("appearance", "accent", "corners", "open", "ime")) {
+            for (key in listOf("appearance", "accent", "corners", "open", "ime", "navStyle", "tab")) {
                 args.getString(key)?.let { intent.putExtra(key, it) }
             }
         }

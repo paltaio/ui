@@ -4,6 +4,7 @@ import {
 	aggregateHistograms,
 	aggregateOverlays,
 	countMp4VideoFrames,
+	enoughFrames,
 	nodeCenter,
 	options,
 	overlayCycles,
@@ -12,6 +13,8 @@ import {
 	touchPackets,
 	parseFrameStats,
 	parseGfxInfo,
+	recordings,
+	routeExtras,
 	transitionBudget,
 	waitForKeyboard
 } from './perf.ts';
@@ -354,6 +357,64 @@ describe('transition budgets', () => {
 				now
 			)
 		).rejects.toThrow('Pair keyboard did not open');
+	});
+});
+
+describe('media route', () => {
+	test('passes the bar style and tab to the route only when they are set', () => {
+		const media = config('--route', 'media', '--nav-style', 'docked', '--tab', 'schedules');
+		expect(media).toMatchObject({ scenario: 'scroll', rates: [120, 60] });
+		expect(routeExtras(media)).toStrictEqual({
+			route: 'media',
+			appearance: 'carbon',
+			navStyle: 'docked',
+			tab: 'schedules'
+		});
+		expect(routeExtras(config('--appearance', 'paper'))).toStrictEqual({
+			route: 'synthetic',
+			appearance: 'paper'
+		});
+	});
+
+	test('rejects an unknown bar style or tab', () => {
+		expect(() => config('--nav-style', 'side')).toThrow('--nav-style docked or floating');
+		expect(() => config('--tab', 'boxes')).toThrow('--tab tvs, content or schedules');
+	});
+
+	test('media-list scrolls the content tab at 120 Hz under a floating bar', () => {
+		const media = (...args: string[]) => config('--scenario', 'media-list', ...args);
+		expect(media()).toMatchObject({ idleOnly: false, rates: [120] });
+		expect(routeExtras(media())).toStrictEqual({
+			route: 'media',
+			appearance: 'carbon',
+			navStyle: 'floating',
+			tab: 'content'
+		});
+		expect(media('--nav-style', 'docked').navStyle).toBe('docked');
+		expect(media('--record').record).toBe(true);
+		expect(() => media('--refresh', '60')).toThrow('120 Hz');
+		expect(() => media('--jank')).toThrow('--jank');
+	});
+
+	test('media-list needs 100 app frames in every run and scroll needs one', () => {
+		const run = (appFrames: number) => ({
+			totalFrames: 240,
+			jankyFrames: 0,
+			appFrameMs: Array<number>(appFrames).fill(2),
+			gpuHistogram: { 2: 240 },
+			histogram: { 5: 240 }
+		});
+		expect(enoughFrames('media-list', 120, [run(100), run(100)])).toBe(true);
+		expect(enoughFrames('media-list', 120, [run(200), run(99)])).toBe(false);
+		expect(enoughFrames('scroll', 120, [run(1)])).toBe(true);
+	});
+
+	test('records media-list at normal speed only and scroll with its slow-motion route', () => {
+		expect(recordings('media-list')).toEqual([{ file: 'media-list-normal.mp4', slowmo: false }]);
+		expect(recordings('scroll')).toEqual([
+			{ file: 'scroll-normal.mp4', slowmo: false },
+			{ file: 'motion-slowmo.mp4', slowmo: true }
+		]);
 	});
 });
 

@@ -37,11 +37,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import io.palta.ui.components.AlertSpecimen
 import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
+import io.palta.ui.components.CheckboxProbe
 import io.palta.ui.components.ListRow
+import io.palta.ui.components.ListRowControl
 import io.palta.ui.components.Meter
 import io.palta.ui.components.OverlayHandles
 import io.palta.ui.components.OverlayPage
@@ -63,6 +66,7 @@ import io.palta.ui.components.ThumbSpan
 import io.palta.ui.components.ToastHost
 import io.palta.ui.components.ToastHostState
 import io.palta.ui.components.angleStep
+import io.palta.ui.components.assertColor
 import io.palta.ui.components.barRow
 import io.palta.ui.components.fillLength
 import io.palta.ui.components.segment
@@ -100,6 +104,8 @@ private const val SpinnerTag = "spinner"
 private const val MeterTag = "meter"
 private const val ToggleTag = "toggle"
 private const val ToggleTitle = "Starts at boot"
+private const val SelectTag = "select"
+private const val SelectTitle = "Lobby welcome"
 
 private val SpinnerBackdrop = PaltaTokens.carbon.colors.base
 private val SpinnerHead = PaltaTokens.carbon.colors.inkStrong
@@ -121,6 +127,9 @@ private const val MaxStretchStep = 2f
 
 /** Largest thumb move from one frame to the next, as a share of a segment's width; the same bound holds a label's color share. */
 private const val MaxSlideStep = 0.35f
+
+/** Frames a 160 ms animation runs for, from the first frame that shows it moving to the one it ends on. */
+private val CheckboxFrames = 8..11
 
 /** Thumb travel from off to on. */
 private const val Travel = 20f
@@ -569,7 +578,7 @@ class MotionAndTeardownTest {
     private var toggleChecked by mutableStateOf(false)
     private var toggleLoading by mutableStateOf(false)
 
-    private fun showToggle(visible: () -> Boolean = { true }) {
+    private fun showToggle(control: ListRowControl = ListRowControl.Switch, visible: () -> Boolean = { true }) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             PaltaTheme {
@@ -581,6 +590,7 @@ class MotionAndTeardownTest {
                             onCheckedChange = { toggleChecked = it },
                             modifier = Modifier.testTag(ToggleTag),
                             loading = toggleLoading,
+                            control = control,
                         )
                     }
                 }
@@ -724,6 +734,149 @@ class MotionAndTeardownTest {
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(2_000)
         assertFalse("frames requested after the loading row left", framePending())
+    }
+
+    private fun checkbox(): CheckboxProbe {
+        val pixels = compose.onNodeWithTag(ToggleTag).pixels()
+        return CheckboxProbe(pixels, IntRect(0, 0, pixels.width, pixels.height), compose.density.density)
+    }
+
+    /** Frames from the first one [moved] holds on to the first one after it with no frame requested. */
+    private fun framesToSettle(label: String, moved: () -> Boolean): Int {
+        var first = -1
+        for (frame in 0 until 40) {
+            compose.mainClock.advanceTimeBy(Frame)
+            if (first < 0 && moved()) first = frame
+            if (first >= 0 && !framePending()) return frame - first
+        }
+        throw AssertionError(if (first < 0) "$label never moved" else "$label still runs after 640 ms")
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun rowCheckboxDrawsItsCheckOver160Ms() {
+        showToggle(ListRowControl.Checkbox)
+        for (checked in listOf(true, false)) {
+            val rest = checkbox().run { fill to mark }
+            toggle()
+            val frames = framesToSettle("checked $checked") { checkbox().run { fill to mark } != rest }
+            assertTrue("checked $checked settles in $frames frames", frames in CheckboxFrames)
+            assertColor("check's end, checked $checked", checkbox().markEnd, if (checked) SwitchThumb else MeterBackdrop)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun rowCheckboxSettlesOnTheNextFrameWithAnimationsOff() {
+        motion.scaleFactor = 0f
+        showToggle(ListRowControl.Checkbox)
+        val rest = checkbox().run { fill to mark }
+        toggle()
+        val moved = List(5) {
+            compose.mainClock.advanceTimeBy(Frame)
+            checkbox()
+        }.first { (it.fill to it.mark) != rest }
+        assertColor("fill on the first frame it changes", moved.fill, TrackOn)
+        assertColor("check's end on the first frame it changes", moved.markEnd, SwitchThumb)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun rowCheckboxRemovedMidDrawOrWhileLoadingLeavesNoAnimation() {
+        var visible by mutableStateOf(true)
+        showToggle(ListRowControl.Checkbox) { visible }
+        toggle()
+        repeat(4) {
+            compose.mainClock.advanceTimeBy(Frame)
+            compose.waitForIdle()
+        }
+        assertTrue("a check being drawn waits for frames", framePending())
+        compose.writePaused { visible = false }
+        compose.mainClock.advanceTimeByFrame()
+        assertFalse("frames requested after the row left mid-draw", framePending())
+
+        compose.writePaused {
+            toggleLoading = true
+            visible = true
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("a loading checkbox waits for frames", framePending())
+        compose.writePaused { toggleLoading = false }
+        compose.mainClock.advanceTimeBy(400)
+        assertFalse("frames requested after loading ended", framePending())
+
+        compose.writePaused { toggleLoading = true }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.writePaused { visible = false }
+        compose.mainClock.advanceTimeByFrame()
+        assertFalse("frames requested after the loading row left", framePending())
+    }
+
+    private var rowSelected by mutableStateOf<Boolean?>(null)
+
+    private fun showSelectable(visible: () -> Boolean = { true }) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.width(288.dp).background(MeterBackdrop)) {
+                    if (visible()) ListRow(SelectTitle, Modifier.testTag(SelectTag), onClick = {}, selected = rowSelected)
+                }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+    }
+
+    /** Width in dp the selection checkbox and its gap take from the title. */
+    private fun selectionWidth(): Float {
+        val row = compose.onNodeWithTag(SelectTag).fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText(SelectTitle, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        return (row.right - title.right) / compose.density.density - 16f
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun selectionCheckboxEntersAndLeavesOver160Ms() {
+        showSelectable()
+        for ((next, width) in listOf(true to 38f, null to 0f)) {
+            val rest = selectionWidth()
+            compose.writePaused { rowSelected = next }
+            val frames = framesToSettle("selected $next") { abs(selectionWidth() - rest) > 0.5f }
+            assertTrue("selected $next settles in $frames frames", frames in CheckboxFrames)
+            assertEquals("width at the end, selected $next", width, selectionWidth(), 0.4f)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun selectionCheckboxSettlesOnTheNextFrameWithAnimationsOff() {
+        motion.scaleFactor = 0f
+        showSelectable()
+        for ((next, width) in listOf(true to 38f, null to 0f)) {
+            val rest = selectionWidth()
+            compose.writePaused { rowSelected = next }
+            val moved = List(5) {
+                compose.mainClock.advanceTimeBy(Frame)
+                selectionWidth()
+            }.first { abs(it - rest) > 0.5f }
+            assertEquals("width on the first frame it changes, selected $next", width, moved, 0.4f)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun rowRemovedWhileItsSelectionCheckboxMovesLeavesNoAnimation() {
+        var visible by mutableStateOf(true)
+        showSelectable { visible }
+        for (next in listOf(true, null)) {
+            compose.writePaused { rowSelected = next }
+            repeat(4) { compose.mainClock.advanceTimeBy(Frame) }
+            assertTrue("a moving checkbox waits for frames, selected $next", framePending())
+            compose.writePaused { visible = false }
+            compose.mainClock.advanceTimeByFrame()
+            assertFalse("frames requested after the row left, selected $next", framePending())
+            compose.writePaused { visible = true }
+            repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        }
     }
 
     @Test

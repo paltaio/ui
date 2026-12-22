@@ -348,6 +348,9 @@ export function aggregateCornerDelta<T extends CornerSummary>(squircle: T, round
 	};
 }
 
+const navStyles = ['docked', 'floating'];
+const tabs = ['tvs', 'content', 'schedules'];
+
 export function options(args = process.argv.slice(2)) {
 	const apkDir = join(import.meta.dirname, '../gallery/build/outputs/apk');
 	const { values } = parseArgs({
@@ -365,6 +368,8 @@ export function options(args = process.argv.slice(2)) {
 			corners: { type: 'string' },
 			open: { type: 'string' },
 			toast: { type: 'string' },
+			'nav-style': { type: 'string' },
+			tab: { type: 'string' },
 			appearance: { type: 'string', default: 'carbon' },
 			refresh: { type: 'string', default: 'both' },
 			runs: { type: 'string', default: '10' },
@@ -377,7 +382,14 @@ export function options(args = process.argv.slice(2)) {
 	});
 	const { serial, out, refresh, scenario } = values;
 	const delta = scenario === 'squircle-delta';
-	const route = values.route ?? (delta ? 'squircle-ab' : 'synthetic');
+	const mediaList = scenario === 'media-list';
+	const route = values.route ?? (delta ? 'squircle-ab' : mediaList ? 'media' : 'synthetic');
+	const navStyle = values['nav-style'] ?? (mediaList ? 'floating' : undefined);
+	const tab = values.tab ?? (mediaList ? 'content' : undefined);
+	if (navStyle !== undefined && !navStyles.includes(navStyle))
+		throw new Error('Expected --nav-style docked or floating');
+	if (tab !== undefined && !tabs.includes(tab))
+		throw new Error('Expected --tab tvs, content or schedules');
 	const corners = parseCorners(values.corners);
 	if (
 		delta &&
@@ -389,9 +401,9 @@ export function options(args = process.argv.slice(2)) {
 	const sheet = scenario === 'sheet' || scenario === 'sheet-ime';
 	const motion = scenario === 'shadow-motion';
 	const overlays = scenario === 'overlays';
-	if (scenario !== 'scroll' && !motion && !overlays && !sheet && !delta)
+	if (scenario !== 'scroll' && !mediaList && !motion && !overlays && !sheet && !delta)
 		throw new Error(
-			'Expected --scenario scroll, shadow-motion, overlays, sheet, sheet-ime or squircle-delta'
+			'Expected --scenario scroll, media-list, shadow-motion, overlays, sheet, sheet-ime or squircle-delta'
 		);
 	const { toast, open } = values;
 	if (
@@ -405,7 +417,10 @@ export function options(args = process.argv.slice(2)) {
 			'Expected --toast success, info, warning, danger or neutral on the toast route'
 		);
 	const idleOnly = (open !== undefined || toast !== undefined) && scenario === 'scroll';
-	if (open !== undefined && (!/^[\w.-]+$/.test(open) || motion || sheet || route === 'toast'))
+	if (
+		open !== undefined &&
+		(!/^[\w.-]+$/.test(open) || motion || sheet || mediaList || route === 'toast')
+	)
 		throw new Error('Expected --open <key> on a static route or overlays');
 	if (
 		route === 'sheet' &&
@@ -413,6 +428,8 @@ export function options(args = process.argv.slice(2)) {
 		!['container', 'pair', 'network', 'long', 'plain', 'nested'].includes(open)
 	)
 		throw new Error('Unknown sheet specimen');
+	if (mediaList && (refresh === '60' || values.jank))
+		throw new Error('media-list requires 120 Hz without --jank');
 	const requires120 = delta || motion || overlays || sheet || idleOnly;
 	if (requires120 && (refresh === '60' || values.record || values.jank))
 		throw new Error('These measurements require 120 Hz without --record or --jank');
@@ -441,6 +458,8 @@ export function options(args = process.argv.slice(2)) {
 		runs,
 		idle,
 		idleOnly,
+		navStyle,
+		tab,
 		sheet,
 		ime: scenario === 'sheet-ime',
 		open: open ?? (overlays ? 'restart' : sheet ? 'container' : undefined),
@@ -453,8 +472,19 @@ export function options(args = process.argv.slice(2)) {
 					: overlays || (idleOnly && route === 'synthetic')
 						? 'overlays'
 						: route,
-		rates: requires120 ? [120] : refresh === 'both' ? [120, 60] : [Number(refresh)]
+		rates: requires120 || mediaList ? [120] : refresh === 'both' ? [120, 60] : [Number(refresh)]
 	};
+}
+
+type Config = ReturnType<typeof options>;
+
+export function routeExtras({
+	route,
+	appearance,
+	navStyle,
+	tab
+}: Pick<Config, 'route' | 'appearance' | 'navStyle' | 'tab'>): Record<string, string> {
+	return { route, appearance, ...(navStyle && { navStyle }), ...(tab && { tab }) };
 }
 
 interface OverlayTargets {
@@ -573,7 +603,7 @@ async function save(path: string, data: unknown) {
 	await rename(temp, path);
 }
 
-function device(config: ReturnType<typeof options>, signal: AbortSignal) {
+function device(config: Config, signal: AbortSignal) {
 	async function run(args: string[], cleanup = false, stdin?: Uint8Array, timeout = 120000) {
 		if (!cleanup) signal.throwIfAborted();
 		const child = Bun.spawn([config.adb, '-s', config.serial, ...args], {
@@ -788,12 +818,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 			'-W',
 			'-n',
 			`${gallery}/.MainActivity`,
-			'--es',
-			'route',
-			config.route,
-			'--es',
-			'appearance',
-			config.appearance,
+			...Object.entries(routeExtras(config)).flatMap(([key, value]) => ['--es', key, value]),
 			'--es',
 			'corners',
 			corners,
@@ -859,8 +884,7 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 		method: 'verifyRoute' | 'scrollSyntheticList' | 'animateMotionRoute',
 		corners = config.corners
 	) {
-		const args =
-			method === 'animateMotionRoute' ? ['-e', 'slowmo', 'true'] : ['-e', 'route', config.route];
+		const slowmo = method === 'animateMotionRoute' ? ['-e', 'slowmo', 'true'] : [];
 		const output = await shell(
 			'am',
 			'instrument',
@@ -868,13 +892,11 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 			'-e',
 			'class',
 			`${gallery}.GalleryDeployedPerfTest#${method}`,
-			'-e',
-			'appearance',
-			config.appearance,
+			...Object.entries(routeExtras(config)).flatMap(([key, value]) => ['-e', key, value]),
 			'-e',
 			'corners',
 			corners,
-			...args,
+			...slowmo,
 			`${gallery}.test/androidx.test.runner.AndroidJUnitRunner`
 		);
 		if (!output.includes('OK (1 test)') || output.includes('FAILURES!!!')) throw new Error(output);
@@ -918,14 +940,21 @@ function device(config: ReturnType<typeof options>, signal: AbortSignal) {
 
 type Device = ReturnType<typeof device>;
 
+export function recordings(scenario: string) {
+	if (scenario === 'media-list') return [{ file: 'media-list-normal.mp4', slowmo: false }];
+	return [
+		{ file: 'scroll-normal.mp4', slowmo: false },
+		{ file: 'motion-slowmo.mp4', slowmo: true }
+	];
+}
+
 async function record(
 	device: Device,
 	out: string,
-	slowmo: boolean,
+	{ file, slowmo }: ReturnType<typeof recordings>[number],
 	originalScale: string,
 	size: SwipeCoordinates
 ) {
-	const file = slowmo ? 'motion-slowmo.mp4' : 'scroll-normal.mp4';
 	const remote = `/data/local/tmp/palta-${file}`;
 	const path = join(out, file);
 	let snapshot: string | undefined;
@@ -1004,22 +1033,35 @@ export function transitionBudget(
 	};
 }
 
-async function measure(
-	device: Device,
-	config: ReturnType<typeof options>,
+const motionSeconds = 10;
+
+export function enoughFrames(
+	scenario: string,
 	rate: number,
-	corners = config.corners
+	runs: ReturnType<typeof parseGfxInfo>[]
 ) {
+	const scrollSeconds = 2;
+	const minFrames =
+		scenario === 'shadow-motion'
+			? Math.floor(0.9 * rate * motionSeconds)
+			: Math.floor(0.5 * rate * scrollSeconds);
+	const minAppFrames = scenario === 'scroll' || scenario === 'squircle-delta' ? 1 : 100;
+	return (
+		runs.length > 0 &&
+		runs.every(
+			(run) =>
+				run.totalFrames >= minFrames &&
+				run.appFrameMs.length >= minAppFrames &&
+				Object.values(run.gpuHistogram).some((count) => count > 0)
+		)
+	);
+}
+
+async function measure(device: Device, config: Config, rate: number, corners = config.corners) {
 	const mode = await device.refresh(rate);
 	const runs = [];
 	const motion = config.scenario === 'shadow-motion';
-	const motionSeconds = 10;
-	const scrollSeconds = 2.0;
-	const minFrames = motion
-		? Math.floor(0.9 * rate * motionSeconds)
-		: Math.floor(0.5 * rate * scrollSeconds);
 	const overlays = config.scenario === 'overlays' || config.sheet;
-	const minAppFrames = motion || overlays ? 100 : 1;
 	const modes = [mode];
 	let overlay: ReturnType<typeof aggregateOverlays> | undefined;
 	if (overlays) {
@@ -1067,14 +1109,7 @@ async function measure(
 	const transition = transitionBudget(config.scenario, rate, jankPercent, overlay);
 	const checks = {
 		activeMode: modes.every((sample) => matchesRate(sample, rate)),
-		frames:
-			totalFrames > 0 &&
-			runs.every(
-				(run) =>
-					run.totalFrames >= minFrames &&
-					run.appFrameMs.length >= minAppFrames &&
-					Object.values(run.gpuHistogram).some((count) => count > 0)
-			),
+		frames: enoughFrames(config.scenario, rate, runs),
 		p95: p95 !== null && p95 <= limits.p95,
 		p99: p99 !== null && p99 <= limits.p99,
 		gpuP95: gpuP95 !== null && gpuP95 <= limits.p95,
@@ -1161,8 +1196,8 @@ async function main() {
 		if (config.record) {
 			const size = await phone.displaySize();
 			await phone.refresh(config.refresh === '60' ? 60 : 120);
-			for (const slowmo of [false, true]) {
-				const video = await record(phone, out, slowmo, baseline.get(animation) ?? 'null', size);
+			for (const recording of recordings(scenario)) {
+				const video = await record(phone, out, recording, baseline.get(animation) ?? 'null', size);
 				videos.push(video);
 				budgets.push({ name: video.file, passed: video.passed });
 			}
@@ -1170,8 +1205,7 @@ async function main() {
 		const failed = budgets.filter((budget) => !budget.passed);
 		await save(join(out, 'perf-summary.json'), {
 			scenario,
-			route,
-			appearance: config.appearance,
+			...routeExtras(config),
 			corners: config.delta ? undefined : config.corners,
 			squircleDelta,
 			jank,

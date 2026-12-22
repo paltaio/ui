@@ -127,7 +127,8 @@ class MainActivity : ComponentActivity() {
                 val direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
                 if (route == "overlays" || route == "sheet" || route == "toast" ||
                     route == "boxes" || route == "detail" || route == "page-header" ||
-                    route == "settings" || route == "kit" || route == "squircle-ab"
+                    route == "settings" || route == "kit" || route == "squircle-ab" ||
+                    route == "media" || route == "controls"
                 ) {
                     CompositionLocalProvider(LocalLayoutDirection provides direction) {
                         when (route) {
@@ -135,6 +136,8 @@ class MainActivity : ComponentActivity() {
                             "sheet" -> SheetRoute(open, ime, drag, back)
                             "toast" -> ToastRoute(toast)
                             "page-header" -> PageHeaderRoute()
+                            "media" -> MediaRoute()
+                            "controls" -> ControlsRoute()
                             else -> ScreenRoutes(
                                 route, largeTitle, bottomBar, scroll, busy, open, ime, corners, current, currentAccent,
                                 onAppearanceChange = {

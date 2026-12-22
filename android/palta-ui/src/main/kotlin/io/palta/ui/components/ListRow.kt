@@ -1,6 +1,8 @@
 package io.palta.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,15 +10,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -28,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -38,8 +48,11 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -50,10 +63,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import io.palta.ui.foundation.FocusRingContour
 import io.palta.ui.foundation.FoundationDrawStats
 import io.palta.ui.foundation.PaltaHaptic
 import io.palta.ui.foundation.PaltaPressState
+import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.addSquircle
 import io.palta.ui.foundation.focusRing
 import io.palta.ui.foundation.newPath
@@ -62,11 +77,15 @@ import io.palta.ui.foundation.rememberPaltaHaptics
 import io.palta.ui.foundation.rememberPaltaPressState
 import io.palta.ui.foundation.resolveRadii
 import io.palta.ui.foundation.squircleCorner
+import io.palta.ui.foundation.squircleInsetRing
 import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.theme.LocalPaltaColors
 import io.palta.ui.theme.PaltaTheme
 import io.palta.ui.tokens.PaltaTokens
 import kotlin.math.roundToInt
+
+/** The control at the end of a [ListRow] that toggles. */
+enum class ListRowControl { Switch, Checkbox }
 
 /**
  * A static row, or a button when [onClick] is set. Put non-interactive content in [trailing]
@@ -75,7 +94,15 @@ import kotlin.math.roundToInt
  * In a [Sheet] or [AlertDialog] body, the content lines up with the body's text. The pressed fill and
  * focus ring reach 12.dp past the row's sides, so do not clip its container.
  *
- * @throws IllegalArgumentException if [leadingStatus] is set without [leadingIcon].
+ * [thumbnail] is a decorative 40.dp picture, or 32.dp in a [compact] row, clipped to rounded corners.
+ * Use either thumbnails or icons for all rows of one [Section], since their titles start at different places.
+ *
+ * Set [selected] while the user picks rows, and null otherwise. The row then has a checkbox at its end, and
+ * [onClick] flips the selection. [onLongClick] is ignored while [selected] is set.
+ *
+ * @throws IllegalArgumentException if [leadingStatus] is set without [leadingIcon], [thumbnail] is combined with
+ * [leadingIcon], [selected] is set without [onClick] or with [actions], or [onLongClick] is set without [onClick]
+ * or a non-blank [onLongClickLabel].
  */
 @Composable
 fun ListRow(
@@ -90,28 +117,59 @@ fun ListRow(
     compact: Boolean = false,
     emphasis: Boolean = true,
     destructive: Boolean = false,
+    thumbnail: (@Composable () -> Unit)? = null,
+    selected: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    require(selected == null || onClick != null) { "ListRow selected needs onClick" }
+    require(selected == null || actions == null) { "ListRow cannot combine selected with actions" }
+    require(onLongClick == null || onClick != null) { "ListRow onLongClick needs onClick" }
+    require(onLongClick == null || !onLongClickLabel.isNullOrBlank()) { "ListRow onLongClick needs onLongClickLabel" }
     val source = if (onClick != null) remember { MutableInteractionSource() } else null
     val target = if (onClick == null) {
         Modifier.semantics(mergeDescendants = true) {}
     } else {
-        Modifier.clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+        val haptics = rememberPaltaHaptics()
+        val longClick = if (selected == null) onLongClick else null
+        Modifier
+            .combinedClickable(
+                interactionSource = source, indication = null, enabled = enabled,
+                role = if (selected == null) Role.Button else Role.Checkbox,
+                onLongClickLabel = if (longClick == null) null else onLongClickLabel,
+                onLongClick = if (longClick == null) null else {
+                    {
+                        haptics.perform(PaltaHaptic.LongPress)
+                        longClick()
+                    }
+                },
+                hapticFeedbackEnabled = false,
+                onClick = {
+                    if (selected != null) haptics.perform(PaltaHaptic.Tick)
+                    onClick()
+                },
+            )
+            .semantics { if (selected != null) toggleableState = ToggleableState(selected) }
     }
     RowLayout(
-        modifier, target, source, title, subtitle, leadingIcon, leadingStatus,
-        enabled, compact, emphasis, destructive, value, trailing, actions,
+        modifier, target, source, title, subtitle, leadingIcon, leadingStatus, thumbnail,
+        enabled, compact, emphasis, destructive, value, selected, trailing, actions,
     )
 }
 
 /**
- * A single switch target across the whole row. Loading keeps focus and ignores toggles.
+ * A single target across the whole row for the switch or checkbox that [control] picks.
+ * Loading keeps focus and ignores toggles.
  * Include the status in the title or subtitle. Place directly in a [Section] without outer padding or offsets.
  * In a [Sheet] or [AlertDialog] body, the content lines up with the body's text. The pressed fill and
  * focus ring reach 12.dp past the row's sides, so do not clip its container.
  *
- * @throws IllegalArgumentException if [leadingStatus] is set without [leadingIcon].
+ * [thumbnail] is a decorative 40.dp picture, or 32.dp in a [compact] row, clipped to rounded corners.
+ *
+ * @throws IllegalArgumentException if [leadingStatus] is set without [leadingIcon], or [thumbnail] is combined
+ * with [leadingIcon].
  */
 @Composable
 fun ListRow(
@@ -127,13 +185,19 @@ fun ListRow(
     loadingLabel: String = "Loading",
     compact: Boolean = false,
     emphasis: Boolean = true,
+    thumbnail: (@Composable () -> Unit)? = null,
+    control: ListRowControl = ListRowControl.Switch,
 ) {
     val source = remember { MutableInteractionSource() }
     val haptics = rememberPaltaHaptics()
     val target = Modifier
         .toggleable(
             value = checked, interactionSource = source, indication = null,
-            enabled = enabled, role = Role.Switch,
+            enabled = enabled,
+            role = when (control) {
+                ListRowControl.Switch -> Role.Switch
+                ListRowControl.Checkbox -> Role.Checkbox
+            },
             onValueChange = {
                 if (!loading) {
                     haptics.perform(PaltaHaptic.Tick)
@@ -143,9 +207,40 @@ fun ListRow(
         )
         .semantics { if (loading) stateDescription = loadingLabel }
     RowLayout(
-        modifier, target, source, title, subtitle, leadingIcon, leadingStatus,
-        enabled, compact, emphasis, switch = { SwitchVisual(checked, enabled, loading) },
+        modifier, target, source, title, subtitle, leadingIcon, leadingStatus, thumbnail,
+        enabled, compact, emphasis,
+        control = {
+            when (control) {
+                ListRowControl.Switch -> SwitchVisual(checked, enabled, loading)
+                ListRowControl.Checkbox -> CheckboxVisual(checked, enabled, loading = loading)
+            }
+        },
     )
+}
+
+/** The checkbox a row shows while it can be selected. */
+private class RowSelection(selected: Boolean?) {
+    /** 0 without the checkbox, 1 with it in place. A row first composed with a selection starts at 1. */
+    val shown = Animatable(if (selected == null) 0f else 1f)
+    val visible by derivedStateOf { shown.value > 0f }
+
+    /** The last selection, kept while the checkbox leaves. */
+    var checked = false
+}
+
+/** Returns null while there is no checkbox to show. */
+@Composable
+private fun rememberRowSelection(selected: Boolean?): RowSelection? {
+    val selection = remember { RowSelection(selected) }
+    val motion = PaltaTheme.motion
+    if (selected != null) selection.checked = selected else if (!selection.visible) return null
+    val target = if (selected != null) 1f else 0f
+    LaunchedEffect(target) {
+        if (selection.shown.value != target) {
+            selection.shown.animateTo(target, tween(CheckboxMillis, easing = motion.pressReleaseEasing))
+        }
+    }
+    return selection
 }
 
 @Composable
@@ -157,16 +252,19 @@ private fun RowLayout(
     subtitle: String?,
     icon: ImageVector?,
     status: StatusBadgeState?,
+    thumbnail: (@Composable () -> Unit)?,
     enabled: Boolean,
     compact: Boolean,
     emphasis: Boolean,
     destructive: Boolean = false,
     value: String? = null,
+    selected: Boolean? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
-    switch: (@Composable () -> Unit)? = null,
+    control: (@Composable () -> Unit)? = null,
 ) {
     require(status == null || icon != null) { "ListRow leadingStatus needs leadingIcon" }
+    require(thumbnail == null || icon == null) { "ListRow cannot combine thumbnail with leadingIcon" }
     val slot = remember { SectionSlot() }
     val rowInset = LocalRowInset.current
     val stacked = LocalDensity.current.fontScale >= 1.3f
@@ -180,21 +278,31 @@ private fun RowLayout(
     } else Modifier
     val type = PaltaTheme.typography
     val colors = PaltaTheme.colors
+    val thumbnailSize = if (compact) 32.dp else 40.dp
+    val textStart = rowInset + when {
+        icon != null -> 38.dp
+        thumbnail != null -> thumbnailSize + 16.dp
+        else -> 0.dp
+    }
+    // Rows with actions have no place for the checkbox, not even while it leaves.
+    val selection = if (actions == null) rememberRowSelection(selected) else null
     Layout(
-        modifier = modifier.sectionSlot(slot).then(RowDrawElement(slot, press, icon != null, rowInset)).then(ring),
+        modifier = modifier.sectionSlot(slot).then(RowDrawElement(slot, press, textStart, rowInset)).then(ring),
         content = {
             Row(
                 feedback.then(target).padding(
                     start = rowInset, end = if (actions == null) rowInset else 8.dp, top = 10.dp, bottom = 10.dp,
-                ),
+                ).then(if (selection == null) Modifier else Modifier.checkboxSpace(selection)),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    if (icon != null) {
-                        val align = if (stacked) Modifier.alignBy { it.measuredHeight / 2 }
-                        else Modifier.align(Alignment.CenterVertically)
-                        LeadingGlyph(icon, status, align, tint = {
+                    val leadingAlign = if (stacked) Modifier.alignBy { it.measuredHeight / 2 }
+                    else Modifier.align(Alignment.CenterVertically)
+                    if (thumbnail != null) {
+                        Thumbnail(leadingAlign.size(thumbnailSize), thumbnail)
+                    } else if (icon != null) {
+                        LeadingGlyph(icon, status, leadingAlign, tint = {
                             when {
                                 !enabled || status == StatusBadgeState.Offline -> colors.inkFaint
                                 destructive -> colors.danger.ink
@@ -203,7 +311,7 @@ private fun RowLayout(
                         })
                     }
                     val lineCenter = with(LocalDensity.current) { (type.body.lineHeight.toPx() / 2).roundToInt() }
-                    val align = if (stacked && icon != null) Modifier.alignBy { lineCenter }
+                    val align = if (stacked && (icon != null || thumbnail != null)) Modifier.alignBy { lineCenter }
                     else Modifier.align(Alignment.CenterVertically)
                     Column(align, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         BasicText(
@@ -237,7 +345,10 @@ private fun RowLayout(
                 }
                 if (!stacked && value != null) RowValue(value, stacked = false)
                 if (!stacked && trailing != null) Row(verticalAlignment = Alignment.CenterVertically, content = trailing)
-                switch?.invoke()
+                control?.invoke()
+            }
+            if (selection != null) {
+                CheckboxVisual(selection.checked, enabled, Modifier.checkboxReveal(selection))
             }
             if (actions != null) {
                 Row(
@@ -250,7 +361,9 @@ private fun RowLayout(
     ) { children, bounds ->
         val width = if (bounds.hasBoundedWidth) bounds.maxWidth else bounds.minWidth
         val end = rowInset.roundToPx()
-        val action = children.getOrNull(1)?.measure(Constraints(maxWidth = (width - 2 * end).coerceAtLeast(0)))
+        val last = children.getOrNull(1)?.measure(Constraints(maxWidth = (width - 2 * end).coerceAtLeast(0)))
+        val action = if (selection == null) last else null
+        val checkbox = if (selection == null) null else last
         val actionStart = width - end - (action?.width ?: 0)
         val targetWidth = if (action == null) width else (actionStart - 8.dp.roundToPx()).coerceAtLeast(0)
         val actionHeight = (action?.height ?: 0) + 2 * 10.dp.roundToPx()
@@ -259,7 +372,41 @@ private fun RowLayout(
         layout(width, body.height) {
             body.placeRelative(0, 0)
             action?.placeRelative(actionStart, (body.height - action.height) / 2)
+            checkbox?.placeRelative(
+                width - end - checkbox.width, Alignment.CenterVertically.align(checkbox.height, body.height),
+            )
         }
+    }
+}
+
+/** Keeps the end of the row's content clear for the checkbox and the `16.dp` before it. */
+private fun Modifier.checkboxSpace(selection: RowSelection) = layout { measurable, bounds ->
+    val space = (38.dp * selection.shown.value).roundToPx()
+    val child = measurable.measure(bounds.offset(horizontal = -space))
+    layout(child.width + space, child.height) { child.placeRelative(0, 0) }
+}
+
+/** Fades the checkbox and cuts off the part that does not fit in [checkboxSpace] yet. */
+private fun Modifier.checkboxReveal(selection: RowSelection) = graphicsLayer {
+    alpha = selection.shown.value
+    clip = alpha < 1f
+}.layout { measurable, _ ->
+    val child = measurable.measure(Constraints())
+    val width = minOf(child.width, (38.dp * selection.shown.value).roundToPx())
+    layout(width, child.height) { child.placeRelative(width - child.width, 0) }
+}
+
+private val ThumbnailShape = SquircleShape(PaltaTokens.radii.inner)
+
+@Composable
+private fun Thumbnail(modifier: Modifier, content: @Composable () -> Unit) {
+    val colors = PaltaTheme.colors
+    Box(
+        modifier.clearAndSetSemantics {}.clip(ThumbnailShape).drawBehind { drawRect(colors.control) },
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+        Spacer(Modifier.matchParentSize().squircleInsetRing(ThumbnailShape, 1.dp) { colors.hairline })
     }
 }
 
@@ -343,7 +490,7 @@ private class StatusMarkNode(var tone: PaltaTone?) :
 private data class RowDrawElement(
     val slot: SectionSlot,
     val press: PaltaPressState?,
-    val hasIcon: Boolean,
+    val textStart: Dp,
     val rowInset: Dp,
 ) : ModifierNodeElement<RowDrawNode>() {
     override fun create() = RowDrawNode(this)
@@ -390,7 +537,7 @@ private class RowDrawNode(var element: RowDrawElement) :
             drawPath(fill, colors.pressed, alpha = progress)
         }
         if (slot.resolvedInSection && slot.resolvedDividerAbove) {
-            val inset = (element.rowInset + if (element.hasIcon) 38.dp else 0.dp).roundToPx().toFloat()
+            val inset = element.textStart.roundToPx().toFloat()
             val x = if (layoutDirection == LayoutDirection.Ltr) inset else 0f
             if (size.width > inset) {
                 drawRect(colors.hairline, Offset(x, 0f), Size(size.width - inset, hairlinePx().toFloat()))
