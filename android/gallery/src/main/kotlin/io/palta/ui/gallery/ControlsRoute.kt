@@ -1,20 +1,74 @@
 package io.palta.ui.gallery
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.ListRowControl
+import io.palta.ui.components.RadioGroup
+import io.palta.ui.components.RadioGroupStyle
 import io.palta.ui.components.Screen
 import io.palta.ui.components.Section
+import io.palta.ui.components.Sheet
+import io.palta.ui.components.ToastHost
+import io.palta.ui.components.rememberToastHostState
+
+private val AudioOutputs = listOf("HDMI 1", "Optical", "Built-in speakers")
+private val ChannelModes = listOf("Stereo", "Surround")
+private val InputSources = listOf("HDMI 1", "HDMI 2", "USB-C")
 
 @Composable
 internal fun ControlsRoute() {
-    Screen("Controls", Modifier.route("controls", ""), subtitle = "living-room-tv") {
-        item { PlaybackSettings() }
+    val toast = rememberToastHostState()
+    var inputSource by rememberSaveable { mutableStateOf("HDMI 1") }
+    var showInputSheet by rememberSaveable { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        Screen("Controls", Modifier.route("controls", ""), subtitle = "living-room-tv") {
+            item { PlaybackSettings() }
+            item { AudioSettings(onTest = { toast.show("Test sound sent to $it") }) }
+            item {
+                Section(header = "Channels", footer = "Set by the site owner") {
+                    RadioGroup(ChannelModes, "Stereo", {}, { it }, style = RadioGroupStyle.List, enabled = false)
+                }
+            }
+            item {
+                Section(header = "Display") {
+                    ListRow("Input source", value = inputSource, onClick = { showInputSheet = true })
+                }
+            }
+        }
+        Sheet(showInputSheet, { showInputSheet = false }, title = "Input source") {
+            RadioGroup(
+                InputSources, inputSource, { inputSource = it }, { it }, Modifier.padding(top = 16.dp),
+                style = RadioGroupStyle.List,
+            )
+        }
+        ToastHost(toast, Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+private fun AudioSettings(onTest: (output: String) -> Unit) {
+    var output by rememberSaveable { mutableStateOf("HDMI 1") }
+    Section(header = "Audio output") {
+        RadioGroup(
+            AudioOutputs, output, { output = it }, { it }, style = RadioGroupStyle.List,
+            optionDetail = {
+                when (it) {
+                    "HDMI 1" -> "Follows the TV volume"
+                    "Optical" -> "Fixed volume"
+                    else -> "Turns off while headphones are plugged in"
+                }
+            },
+        )
+        ListRow("Play a test sound", onClick = { onTest(output) })
     }
 }
 

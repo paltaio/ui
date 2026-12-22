@@ -41,6 +41,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import io.palta.ui.components.AlertSpecimen
+import io.palta.ui.components.AudioOutputs
 import io.palta.ui.components.Badge
 import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
@@ -70,6 +71,7 @@ import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Phone
 import io.palta.ui.components.Phone412
 import io.palta.ui.components.RadioGroup
+import io.palta.ui.components.RadioGroupStyle
 import io.palta.ui.components.RestartBody
 import io.palta.ui.components.RestartTitle
 import io.palta.ui.components.ScreenHandles
@@ -87,6 +89,7 @@ import io.palta.ui.components.SuccessMessage
 import io.palta.ui.components.Switch
 import io.palta.ui.components.ToastHost
 import io.palta.ui.components.ToastHostState
+import io.palta.ui.components.audioDetail
 import io.palta.ui.components.compositionError
 import io.palta.ui.components.scrollList
 import io.palta.ui.icons.PaltaIcons
@@ -491,6 +494,48 @@ class SemanticsContractTest {
                 val disabled = tag == "disabled"
                 assertEquals("$label disabled", disabled, SemanticsProperties.Disabled in segment.config)
                 assertEquals("$label focusable", !disabled, SemanticsProperties.Focused in segment.config)
+            }
+        }
+    }
+
+    @Test
+    fun radioListIsANonFocusableColumnOfRadioStopsReadWithTheirDetails() {
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    for (enabled in listOf(true, false)) {
+                        Box(Modifier.testTag("enabled $enabled")) {
+                            RadioGroup(
+                                AudioOutputs, "Optical", {}, { it }, style = RadioGroupStyle.List, enabled = enabled,
+                                optionDetail = ::audioDetail,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        for (enabled in listOf(true, false)) {
+            val tag = "enabled $enabled"
+            val group = compose.onNodeWithTag(tag).fetchSemanticsNode().traversal().single()
+            assertTrue("$tag group is not focusable", SemanticsProperties.Focused !in group.config)
+            val info = checkNotNull(group.config.getOrNull(SemanticsProperties.CollectionInfo)) { "$tag group has no collection info" }
+            assertEquals("$tag group rows and columns", 3 to 1, info.rowCount to info.columnCount)
+
+            val rows = group.traversal()
+            assertEquals("$tag row texts", AudioOutputs.map { listOfNotNull(it, audioDetail(it)) }, rows.map { it.texts() })
+            rows.forEachIndexed { index, row ->
+                val label = "$tag ${AudioOutputs[index]}"
+                assertTrue("$label: the drawn circle adds a node", row.children.isEmpty())
+                assertEquals("$label role", Role.RadioButton, row.config.getOrNull(SemanticsProperties.Role))
+                assertEquals("$label selected", index == 1, row.config.getOrNull(SemanticsProperties.Selected))
+                val item = checkNotNull(row.config.getOrNull(SemanticsProperties.CollectionItemInfo)) { "$label has no item info" }
+                assertEquals(
+                    "$label item info",
+                    listOf(index, 1, 0, 1),
+                    listOf(item.rowIndex, item.rowSpan, item.columnIndex, item.columnSpan),
+                )
+                assertEquals("$label disabled", !enabled, SemanticsProperties.Disabled in row.config)
+                assertEquals("$label focusable", enabled, SemanticsProperties.Focused in row.config)
             }
         }
     }

@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.palta.ui.ScopeRecorder
 import io.palta.ui.components.AlertSpecimen
+import io.palta.ui.components.AudioOutputs
 import io.palta.ui.components.Badge
 import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
@@ -100,6 +101,8 @@ import io.palta.ui.components.Meter
 import io.palta.ui.components.PageHeader
 import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.RadioGroup
+import io.palta.ui.components.RadioGroupStyle
+import io.palta.ui.components.RadioProbe
 import io.palta.ui.components.Screen
 import io.palta.ui.components.Section
 import io.palta.ui.components.Separator
@@ -110,6 +113,7 @@ import io.palta.ui.components.Switch
 import io.palta.ui.components.assertColor
 import io.palta.ui.components.assertColumn
 import io.palta.ui.components.assertInk
+import io.palta.ui.components.audioDetail
 import io.palta.ui.components.segment
 import io.palta.ui.components.segmentLabel
 import io.palta.ui.foundation.PaltaFocusRingPlacement
@@ -183,6 +187,7 @@ private const val CheckboxOnTag = "leaf-checkbox-on"
 private const val CheckboxOffTag = "leaf-checkbox-off"
 private const val CheckboxLoadingTag = "leaf-checkbox-loading"
 private const val SelectedRowTag = "leaf-row-selected"
+private const val RadioListTag = "leaf-radio-list"
 
 private val White = Color(0xFFFFFFFF)
 private val PlaneShape = SquircleShape(28.dp)
@@ -255,6 +260,7 @@ private fun Leaves(
     withInputs: Boolean,
     withCodeInputs: Boolean,
     withCheckboxes: Boolean,
+    withRadioList: Boolean,
 ) {
     Row {
         Column {
@@ -283,6 +289,18 @@ private fun Leaves(
         if (withInputs) InputLeaves(x)
         if (withCodeInputs) CodeInputLeaves()
         if (withCheckboxes) CheckboxLeaves()
+        if (withRadioList) RadioListLeaves()
+    }
+}
+
+/** A radio list with details and a disabled one in a Section. */
+@Composable
+private fun RadioListLeaves() {
+    Box(Modifier.testTag(RadioListTag).width(288.dp)) {
+        Section {
+            RadioGroup(AudioOutputs, "HDMI 1", {}, { it }, style = RadioGroupStyle.List, optionDetail = ::audioDetail)
+            RadioGroup(listOf("Stereo", "Surround"), "Stereo", {}, { it }, style = RadioGroupStyle.List, enabled = false)
+        }
     }
 }
 
@@ -655,7 +673,7 @@ class ThemeSwitchRecompositionTest {
         recorder.beginLeaves()
         Leaves(
             instruments, withControl, withFoundation, withComponents, withList, withButtons, withScreens, withSwitches,
-            withInputs, withCodeInputs, withCheckboxes,
+            withInputs, withCodeInputs, withCheckboxes, withRadioList,
         )
         recorder.endLeaves()
     }
@@ -669,6 +687,7 @@ class ThemeSwitchRecompositionTest {
     private var withInputs = false
     private var withCodeInputs = false
     private var withCheckboxes = false
+    private var withRadioList = false
 
     /** A spinner is on screen, so the clock stays paused. */
     private val paused get() = withComponents || withSwitches || withCheckboxes
@@ -691,6 +710,7 @@ class ThemeSwitchRecompositionTest {
         inputs: Boolean = false,
         codeInputs: Boolean = false,
         checkboxes: Boolean = false,
+        radioList: Boolean = false,
         beforeSettle: () -> Unit = {},
     ) {
         withControl = control
@@ -703,6 +723,7 @@ class ThemeSwitchRecompositionTest {
         withInputs = inputs
         withCodeInputs = codeInputs
         withCheckboxes = checkboxes
+        withRadioList = radioList
         // Lazy list items compose during layout, after the content lambda has returned.
         recorder.recordUntilSettled = screens
         compose.waitForIdle()
@@ -1179,6 +1200,36 @@ class ThemeSwitchRecompositionTest {
         val start = (16 * dp).roundToInt()
         assertPixel("thumbnail backing", row, start + (20 * dp).roundToInt(), row.height / 2, colors.control)
         assertPixel("thumbnail edge", row, start + 1, row.height / 2, colors.hairline.compositeOver(colors.control))
+
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun radioListLeavesRedrawWithoutRecomposing() {
+        start(radioList = true)
+        fiftyFlipsAndABurstToPaperIndigo()
+
+        val paper = PaltaAppearance.Paper.tokens
+        val colors = paper.colors
+        val group = colors.group
+        val trackOn = paper.accents.indigo.switchTrackOn
+        val pixels = compose.onNodeWithTag(RadioListTag).pixels()
+        fun row(label: String) = compose.rectIn(RadioListTag, compose.segment(RadioListTag, label))
+        fun circle(label: String) = RadioProbe(pixels, row(label), compose.density.density)
+        fun text(label: String) = compose.rectIn(RadioListTag, compose.segmentLabel(RadioListTag, label))
+
+        val on = circle("HDMI 1")
+        assertColor("selected fill", on.fill, trackOn)
+        assertColor("selected dot", on.dot, colors.switchThumb)
+        assertColor("unselected ring", circle("Optical").ring, colors.borderFocus.compositeOver(group))
+        assertColor("disabled fill", circle("Stereo").fill, lerp(trackOn, group, 0.6f))
+        assertInk("title", pixels, text("HDMI 1"), group, colors.inkStrong)
+        assertInk("detail", pixels, text("Fixed volume"), group, colors.inkMuted)
+        assertInk("disabled title", pixels, text("Surround"), group, colors.inkFaint)
+        val optical = row("Optical")
+        assertPixel("hairline between options", pixels, optical.center.x, optical.top, colors.hairline.compositeOver(group))
 
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)

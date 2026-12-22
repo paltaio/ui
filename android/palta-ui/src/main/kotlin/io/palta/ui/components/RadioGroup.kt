@@ -1,21 +1,26 @@
 package io.palta.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -49,12 +54,24 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-enum class RadioGroupStyle { Segmented }
+enum class RadioGroupStyle { Segmented, List }
 
 /**
  * The group has no label parameter. Place a visible label above it, such as a [Section] header.
+ * When [selected] is not in [options], no option is shown as selected.
  *
- * @throws IllegalArgumentException unless [options] contains two to five items with no duplicates.
+ * [RadioGroupStyle.Segmented] places two to five options side by side on one track.
+ *
+ * [RadioGroupStyle.List] draws one full-width row per option with hairlines between them and no surface of its own.
+ * Place it directly in a [Section] without outer padding or offsets, beside other rows if needed, or in a [Sheet] or
+ * [AlertDialog] body. In a [Sheet] or [AlertDialog], the pressed fill and focus ring reach 12.dp past the row's sides,
+ * so do not clip its container. All rows are composed at once, so keep a list to about 50 options.
+ *
+ * [optionDetail] returns a second line for an option in a list, or null for none. Setting it makes every row taller,
+ * so rows with and without a detail have the same minimum height.
+ *
+ * @throws IllegalArgumentException if [options] has duplicates or is empty, or, for [RadioGroupStyle.Segmented],
+ * if it does not have two to five items or [optionDetail] is set.
  */
 @Composable
 fun <T> RadioGroup(
@@ -65,19 +82,120 @@ fun <T> RadioGroup(
     modifier: Modifier = Modifier,
     style: RadioGroupStyle = RadioGroupStyle.Segmented,
     enabled: Boolean = true,
+    optionDetail: ((T) -> String?)? = null,
 ) {
-    require(options.size in 2..5) { "RadioGroup needs two to five options" }
+    when (style) {
+        RadioGroupStyle.Segmented -> {
+            require(options.size in 2..5) { "A segmented RadioGroup needs two to five options" }
+            require(optionDetail == null) { "RadioGroup optionDetail needs RadioGroupStyle.List" }
+        }
+        RadioGroupStyle.List -> require(options.isNotEmpty()) { "RadioGroup needs at least one option" }
+    }
     require(options.distinct().size == options.size) { "RadioGroup options must be distinct" }
     val selectedIndex = options.indexOf(selected)
     val haptics = rememberPaltaHaptics()
+    val select = { option: T ->
+        haptics.perform(PaltaHaptic.SegmentTick)
+        onSelect(option)
+    }
     when (style) {
-        RadioGroupStyle.Segmented -> Segmented(
-            options, selectedIndex, optionLabel, modifier, enabled,
-        ) { option ->
-            haptics.perform(PaltaHaptic.SegmentTick)
-            onSelect(option)
+        RadioGroupStyle.Segmented -> Segmented(options, selectedIndex, optionLabel, modifier, enabled, select)
+        RadioGroupStyle.List -> RadioList(options, selectedIndex, optionLabel, optionDetail, modifier, enabled, select)
+    }
+}
+
+@Composable
+private fun <T> RadioList(
+    options: List<T>,
+    selectedIndex: Int,
+    optionLabel: (T) -> String,
+    optionDetail: ((T) -> String?)?,
+    modifier: Modifier,
+    enabled: Boolean,
+    onSelect: (T) -> Unit,
+) {
+    val groupSlot = remember { SectionSlot() }
+    val count = options.size
+    Layout(
+        modifier = modifier.sectionSlot(groupSlot).selectableGroup()
+            .semantics { collectionInfo = CollectionInfo(count, 1) },
+        content = {
+            options.forEachIndexed { index, option ->
+                key(option) {
+                    val source = remember { MutableInteractionSource() }
+                    val selected = index == selectedIndex
+                    RowLayout(
+                        modifier = Modifier,
+                        target = Modifier
+                            .selectable(
+                                selected, interactionSource = source, indication = null,
+                                enabled = enabled, role = Role.RadioButton,
+                                onClick = { if (!selected) onSelect(option) },
+                            )
+                            .semantics { collectionItemInfo = CollectionItemInfo(index, 1, 0, 1) },
+                        source = source,
+                        title = optionLabel(option),
+                        subtitle = optionDetail?.invoke(option),
+                        icon = null,
+                        status = null,
+                        thumbnail = null,
+                        enabled = enabled,
+                        compact = optionDetail == null,
+                        emphasis = false,
+                        control = { RadioVisual(selected, enabled) },
+                    )
+                }
+            }
+        },
+    ) { children, bounds ->
+        val width = if (bounds.hasBoundedWidth) bounds.maxWidth else bounds.minWidth
+        val rowBounds = Constraints.fixedWidth(width)
+        val rows = children.map { it.measure(rowBounds) }
+        layout(width, rows.sumOf { it.height }) {
+            var y = 0
+            rows.forEachIndexed { index, row ->
+                val slot = children[index].parentData as SectionSlot
+                slot.parent = groupSlot
+                slot.offsetInParent = y
+                slot.dividerAbove = index > 0
+                row.place(0, y)
+                y += row.height
+            }
         }
     }
+}
+
+/** A circle with the size, edge and disabled colors of [CheckboxVisual]. */
+@Composable
+private fun RadioVisual(selected: Boolean, enabled: Boolean) {
+    val colors = PaltaTheme.colors
+    val motion = PaltaTheme.motion
+    val target = if (selected) 1f else 0f
+    val fill = remember { Animatable(target) }
+    val dot = remember { Animatable(target) }
+    val latestTarget = rememberUpdatedState(target)
+    // Each change animates in a child coroutine, so a dot that turns back midway keeps its velocity.
+    LaunchedEffect(dot) {
+        snapshotFlow { latestTarget.value }.collect { next ->
+            if (dot.targetValue != next) {
+                launch { fill.animateTo(next, tween(CheckboxMillis, easing = motion.pressReleaseEasing)) }
+                launch { dot.animateTo(next, motion.release.toSpringSpec(visibilityThreshold = 0.001f)) }
+            }
+        }
+    }
+    Spacer(
+        Modifier.size(22.dp).drawBehind {
+            val radius = size.minDimension / 2
+            val on = if (enabled) colors.switchTrackOn else lerp(colors.switchTrackOn, colors.group, 0.6f)
+            drawCircle(on, radius, alpha = fill.value)
+            val edge = 1.5.dp.toPx()
+            val strength = if (enabled) 1f else 0.5f
+            drawCircle(colors.borderFocus, radius - edge / 2, alpha = strength * (1f - fill.value), style = Stroke(edge))
+            val mark = if (enabled) colors.switchThumb else lerp(colors.switchThumb, colors.group, 0.45f)
+            // The spring goes past both ends, and a radius cannot be negative.
+            drawCircle(mark, 4.dp.toPx() * dot.value.coerceAtLeast(0f))
+        },
+    )
 }
 
 @Composable

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import io.palta.ui.components.AlertSpecimen
+import io.palta.ui.components.AudioOutputs
 import io.palta.ui.components.BoxSection
 import io.palta.ui.components.Button
 import io.palta.ui.components.CheckboxProbe
@@ -53,6 +54,8 @@ import io.palta.ui.components.Phone
 import io.palta.ui.components.Phone412
 import io.palta.ui.components.PlaneTag
 import io.palta.ui.components.RadioGroup
+import io.palta.ui.components.RadioGroupStyle
+import io.palta.ui.components.RadioProbe
 import io.palta.ui.components.SheetDrawStats
 import io.palta.ui.components.SheetSpecimen
 import io.palta.ui.components.SpecimenDialog
@@ -116,6 +119,7 @@ private val SwitchThumb = PaltaTokens.carbon.colors.switchThumb
 private val TrackOn = PaltaTokens.carbon.accents.neutral.switchTrackOn
 private const val PublicSwitchTag = "public-switch"
 private const val SegmentedTag = "segmented"
+private const val RadioListTag = "radio-list"
 private val SwitchOff = PaltaTokens.carbon.colors.switchOff
 private val SegmentThumb = PaltaTokens.carbon.colors.thumb
 private val SegmentTrack = PaltaTokens.carbon.colors.track
@@ -1188,6 +1192,101 @@ class MotionAndTeardownTest {
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(2_000)
         assertFalse("frames requested after the group left mid-slide", framePending())
+    }
+
+    private var radioSelected by mutableStateOf(AudioOutputs[0])
+
+    private fun showRadioList(visible: () -> Boolean = { true }) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.testTag(RadioListTag).width(288.dp).background(MeterBackdrop)) {
+                    if (visible()) RadioGroup(AudioOutputs, radioSelected, {}, { it }, style = RadioGroupStyle.List)
+                }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+    }
+
+    /** The circles of [AudioOutputs], in order. */
+    private fun radios(): List<RadioProbe> {
+        val pixels = compose.onNodeWithTag(RadioListTag).pixels()
+        return AudioOutputs.map {
+            RadioProbe(pixels, compose.rectIn(RadioListTag, compose.segment(RadioListTag, it)), compose.density.density)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun radioListFillFadesOver160MsWhileItsDotSprings() {
+        showRadioList()
+        val fills = mutableListOf<List<Int>>()
+        val dots = mutableListOf<List<Float>>()
+        fun sample() {
+            val pair = radios().take(2)
+            fills += pair.map { it.fill }
+            dots += pair.map { it.dotWidth }
+        }
+        sample()
+        compose.writePaused { radioSelected = AudioOutputs[1] }
+        repeat(40) {
+            compose.mainClock.advanceTimeBy(Frame)
+            sample()
+        }
+
+        for ((which, end) in listOf(MeterBackdrop, TrackOn).withIndex()) {
+            val name = AudioOutputs[which]
+            val away = fills.map { channelDistance(it[which], end) }
+            away.zipWithNext().forEachIndexed { index, (a, b) ->
+                assertTrue("$name fill turns back on frame ${index + 1}: $a to $b", b <= a + 1)
+            }
+            // The last steps of an eased fade are too small to change the color.
+            val changes = fills.zipWithNext().indices.filter { fills[it][which] != fills[it + 1][which] }
+            val frames = changes.last() - changes.first() + 1
+            assertTrue("$name fill changes for $frames frames", frames in 5..11)
+            assertTrue("$name fill ends ${away.last()} from its color", away.last() <= 2)
+        }
+
+        val (out, into) = List(2) { which -> dots.map { it[which] } }
+        assertEquals("dot at rest", 8f, out.first(), 0.4f)
+        assertNoJumps("dot out", out)
+        assertEquals("dot left behind", 0f, out.last(), 0f)
+        assertNoJumps("dot in", into)
+        assertNoStall("dot in", into, 8f)
+        // The release spring goes about 4% past its target, and a tween never does.
+        assertTrue("the dot peaks at ${into.max()} dp", into.max() - into.last() in 0.15f..0.6f)
+        assertEquals("dot at the end", 8f, into.last(), 0.4f)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun radioListSettlesOnTheNextFrameWithAnimationsOff() {
+        motion.scaleFactor = 0f
+        showRadioList()
+        val rest = radios().take(2).map { it.fill to it.dot }
+        compose.writePaused { radioSelected = AudioOutputs[1] }
+        val (out, into) = List(5) {
+            compose.mainClock.advanceTimeBy(Frame)
+            radios()
+        }.first { frame -> frame.take(2).map { it.fill to it.dot } != rest }
+        assertColor("new fill on the first frame anything changes", into.fill, TrackOn)
+        assertColor("edge of the new dot on that frame", into.dotEdge, SwitchThumb)
+        assertColor("old fill on that frame", out.fill, MeterBackdrop)
+        assertColor("old dot on that frame", out.dot, MeterBackdrop)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun radioListAtRestOrRemovedMidChangeRequestsNoFrames() {
+        var visible by mutableStateOf(true)
+        showRadioList { visible }
+        assertFalse("a list at rest waits for frames", framePending())
+        compose.writePaused { radioSelected = AudioOutputs[1] }
+        repeat(4) { compose.mainClock.advanceTimeBy(Frame) }
+        assertTrue("a changing list waits for frames", framePending())
+        compose.writePaused { visible = false }
+        compose.mainClock.advanceTimeByFrame()
+        assertFalse("frames requested after the list left mid-change", framePending())
     }
 
     @Test

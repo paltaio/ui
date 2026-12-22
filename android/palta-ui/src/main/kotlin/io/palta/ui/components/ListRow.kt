@@ -244,7 +244,7 @@ private fun rememberRowSelection(selected: Boolean?): RowSelection? {
 }
 
 @Composable
-private fun RowLayout(
+internal fun RowLayout(
     modifier: Modifier,
     target: Modifier,
     source: MutableInteractionSource?,
@@ -536,7 +536,7 @@ private class RowDrawNode(var element: RowDrawElement) :
             }
             drawPath(fill, colors.pressed, alpha = progress)
         }
-        if (slot.resolvedInSection && slot.resolvedDividerAbove) {
+        if (slot.resolvedDividerAbove) {
             val inset = element.textStart.roundToPx().toFloat()
             val x = if (layoutDirection == LayoutDirection.Ltr) inset else 0f
             if (size.width > inset) {
