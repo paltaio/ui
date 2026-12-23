@@ -185,6 +185,9 @@ class ListRowSelectionAndThumbnailTest {
     /** Whether the caller passes no `onLongClick` while it selects, or keeps passing one. */
     private var dropsLongClick by mutableStateOf(false)
 
+    /** Whether [showSelectable]'s row has a button of its own, which it can only have while [selected] is null. */
+    private var hasActions by mutableStateOf(false)
+
     private fun px(dp: Float) = dp * compose.density.density
 
     private fun bounds(tag: String): Rect = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
@@ -231,6 +234,11 @@ class ListRowSelectionAndThumbnailTest {
                         selected = selected,
                         onLongClick = longClick.takeUnless { dropsLongClick && selected != null },
                         onLongClickLabel = "Select",
+                        actions = if (hasActions) {
+                            { TestActionButton("Play", onClick = {}) }
+                        } else {
+                            null
+                        },
                     )
                 }
             }
@@ -609,6 +617,60 @@ class ListRowSelectionAndThumbnailTest {
         val box = probe(Host, RowTag)
         assertColor("fill", box.fill, TrackOn)
         assertColor("check mark's end", box.markEnd, Carbon.colors.switchThumb)
+    }
+
+    @Test
+    fun checkboxStartsOverOnceActionsHaveReplacedIt() {
+        // Ten times slower, so one frame of the 160 ms animation moves the title by less than 2.dp.
+        motion.scaleFactor = 10f
+        hasActions = true
+        compose.mainClock.autoAdvance = false
+        showSelectable()
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        fun show(actions: Boolean, next: Boolean?, frames: Int): List<Float> {
+            compose.writePaused {
+                hasActions = actions
+                selected = next
+            }
+            return widths(frames)
+        }
+        fun replaceCheckboxWithActions() {
+            assertEquals("width while selecting", 38f, show(actions = false, next = true, frames = 110).last(), 0.4f)
+            show(actions = true, next = null, frames = 3)
+        }
+
+        replaceCheckboxWithActions()
+        for (width in show(actions = false, next = null, frames = 5)) {
+            assertEquals("width once the actions left", 0f, width, 0.4f)
+        }
+
+        replaceCheckboxWithActions()
+        val entering = listOf(0f) + show(actions = false, next = false, frames = 110)
+        entering.zipWithNext().forEachIndexed { index, (a, b) ->
+            assertTrue("checkbox grows by ${b - a} dp on frame ${index + 1}", b - a in -0.4f..2.5f)
+        }
+        assertEquals("width after selecting again", 38f, entering.last(), 0.4f)
+    }
+
+    @Test
+    fun rowsWithAndWithoutAValueShowInADropdownMenu() {
+        compose.setContent {
+            PaltaTheme {
+                DropdownMenu(
+                    visible = true, onDismissRequest = {}, anchorBounds = Rect(0f, 0f, 100f, 100f),
+                    modifier = Modifier.testTag(PlaneTag),
+                ) {
+                    ListRow(RowTitle)
+                    ListRow("Length", value = "30 s")
+                }
+            }
+        }
+        compose.waitForIdle()
+        val plane = bounds(PlaneTag)
+        for (text in listOf(RowTitle, "Length", "30 s")) {
+            val shown = textBounds(text)
+            assertTrue("$text at $shown in the menu at $plane", !shown.isEmpty && plane.intersect(shown) == shown)
+        }
     }
 
     @Test

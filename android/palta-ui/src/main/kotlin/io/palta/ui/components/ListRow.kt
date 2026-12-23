@@ -1,5 +1,6 @@
 package io.palta.ui.components
 
+import android.util.LruCache
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
@@ -10,8 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,11 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -37,8 +37,9 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -68,6 +70,7 @@ import io.palta.ui.foundation.FocusRingContour
 import io.palta.ui.foundation.FoundationDrawStats
 import io.palta.ui.foundation.PaltaHaptic
 import io.palta.ui.foundation.PaltaPressState
+import io.palta.ui.foundation.SquirclePath
 import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.addSquircle
 import io.palta.ui.foundation.focusRing
@@ -77,7 +80,6 @@ import io.palta.ui.foundation.rememberPaltaHaptics
 import io.palta.ui.foundation.rememberPaltaPressState
 import io.palta.ui.foundation.resolveRadii
 import io.palta.ui.foundation.squircleCorner
-import io.palta.ui.foundation.squircleInsetRing
 import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.theme.LocalPaltaColors
 import io.palta.ui.theme.PaltaTheme
@@ -224,23 +226,50 @@ private class RowSelection(selected: Boolean?) {
     val shown = Animatable(if (selected == null) 0f else 1f)
     val visible by derivedStateOf { shown.value > 0f }
 
+    /** Whether the row has a place for the checkbox. Without one the checkbox takes no width. */
+    var active by mutableStateOf(true)
+
     /** The last selection, kept while the checkbox leaves. */
     var checked = false
+
+    /** The slot of a text that fills the width. */
+    val textSlot = Modifier
+        // Gives the text's semantics the bounds of the slot, which the text can reach past.
+        .semantics {}
+        .layout { measurable, bounds ->
+            if (!bounds.hasBoundedWidth) {
+                val child = measurable.measure(bounds)
+                return@layout layout(child.width, child.height) { child.placeRelative(0, 0) }
+            }
+            val width = textWidth(measurable, bounds.maxWidth, bounds.maxWidth + checkboxSpace(this@RowSelection))
+            val child = measurable.measure(bounds.copy(minWidth = width, maxWidth = width))
+            layout(bounds.maxWidth, child.height) { child.placeRelative(0, 0) }
+        }
 }
 
-/** Returns null while there is no checkbox to show. */
+/** Width in px that the checkbox and the `16.dp` before it take from the row's content. */
+private fun Density.checkboxSpace(selection: RowSelection): Int =
+    if (selection.active) (38.dp * selection.shown.value).roundToPx() else 0
+
+/**
+ * The width to lay [text] out in when it has [room] beside the checkbox and [full] without it. A text that fits
+ * keeps the full width, so it is not laid out again on every frame the checkbox moves.
+ */
+private fun textWidth(text: IntrinsicMeasurable, room: Int, full: Int): Int =
+    if (room < full && text.maxIntrinsicWidth(Constraints.Infinity) <= room) full else room
+
+/** Moves the checkbox of [selection] in or out, and returns whether there is one to show. */
 @Composable
-private fun rememberRowSelection(selected: Boolean?): RowSelection? {
-    val selection = remember { RowSelection(selected) }
+private fun showsCheckbox(selection: RowSelection, selected: Boolean?): Boolean {
     val motion = PaltaTheme.motion
-    if (selected != null) selection.checked = selected else if (!selection.visible) return null
+    if (selected != null) selection.checked = selected else if (!selection.visible) return false
     val target = if (selected != null) 1f else 0f
     LaunchedEffect(target) {
         if (selection.shown.value != target) {
             selection.shown.animateTo(target, tween(CheckboxMillis, easing = motion.pressReleaseEasing))
         }
     }
-    return selection
+    return true
 }
 
 @Composable
@@ -285,14 +314,20 @@ internal fun RowLayout(
         else -> 0.dp
     }
     // Rows with actions have no place for the checkbox, not even while it leaves.
-    val selection = if (actions == null) rememberRowSelection(selected) else null
+    val selection = remember { RowSelection(selected) }
+    selection.active = actions == null
+    if (actions != null && selection.visible) {
+        // The next selection then moves the checkbox in from the start.
+        LaunchedEffect(selection) { selection.shown.snapTo(0f) }
+    }
+    val selecting = actions == null && showsCheckbox(selection, selected)
     Layout(
         modifier = modifier.sectionSlot(slot).then(RowDrawElement(slot, press, textStart, rowInset)).then(ring),
         content = {
             Row(
                 feedback.then(target).padding(
                     start = rowInset, end = if (actions == null) rowInset else 8.dp, top = 10.dp, bottom = 10.dp,
-                ).then(if (selection == null) Modifier else Modifier.checkboxSpace(selection)),
+                ).then(if (selecting) Modifier.checkboxSpace(selection) else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -315,7 +350,7 @@ internal fun RowLayout(
                     else Modifier.align(Alignment.CenterVertically)
                     Column(align, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         BasicText(
-                            title, Modifier.fillMaxWidth(),
+                            title, selection.textSlot,
                             style = (if (emphasis) type.bodyStrong else type.body).contentAligned(),
                             color = {
                                 when {
@@ -328,12 +363,12 @@ internal fun RowLayout(
                         )
                         if (subtitle != null) {
                             BasicText(
-                                subtitle, Modifier.fillMaxWidth(), style = type.secondary.contentAligned(),
+                                subtitle, selection.textSlot, style = type.secondary.contentAligned(),
                                 color = { colors.inkMuted },
                                 maxLines = if (stacked) 4 else 2, overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        if (stacked && value != null) RowValue(value, stacked = true)
+                        if (stacked && value != null) RowValue(value, selection, stacked = true)
                         if (stacked && trailing != null) {
                             Row(
                                 Modifier.width(IntrinsicSize.Max).padding(top = 8.dp - 2.dp),
@@ -343,13 +378,11 @@ internal fun RowLayout(
                         }
                     }
                 }
-                if (!stacked && value != null) RowValue(value, stacked = false)
+                if (!stacked && value != null) RowValue(value, selection, stacked = false)
                 if (!stacked && trailing != null) Row(verticalAlignment = Alignment.CenterVertically, content = trailing)
                 control?.invoke()
             }
-            if (selection != null) {
-                CheckboxVisual(selection.checked, enabled, Modifier.checkboxReveal(selection))
-            }
+            if (selecting) SelectionCheckbox(selection, selection.checked, enabled)
             if (actions != null) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -362,8 +395,8 @@ internal fun RowLayout(
         val width = if (bounds.hasBoundedWidth) bounds.maxWidth else bounds.minWidth
         val end = rowInset.roundToPx()
         val last = children.getOrNull(1)?.measure(Constraints(maxWidth = (width - 2 * end).coerceAtLeast(0)))
-        val action = if (selection == null) last else null
-        val checkbox = if (selection == null) null else last
+        val action = if (selecting) null else last
+        val checkbox = if (selecting) last else null
         val actionStart = width - end - (action?.width ?: 0)
         val targetWidth = if (action == null) width else (actionStart - 8.dp.roundToPx()).coerceAtLeast(0)
         val actionHeight = (action?.height ?: 0) + 2 * 10.dp.roundToPx()
@@ -381,32 +414,73 @@ internal fun RowLayout(
 
 /** Keeps the end of the row's content clear for the checkbox and the `16.dp` before it. */
 private fun Modifier.checkboxSpace(selection: RowSelection) = layout { measurable, bounds ->
-    val space = (38.dp * selection.shown.value).roundToPx()
+    val space = checkboxSpace(selection)
     val child = measurable.measure(bounds.offset(horizontal = -space))
     layout(child.width + space, child.height) { child.placeRelative(0, 0) }
 }
 
-/** Fades the checkbox and cuts off the part that does not fit in [checkboxSpace] yet. */
-private fun Modifier.checkboxReveal(selection: RowSelection) = graphicsLayer {
-    alpha = selection.shown.value
-    clip = alpha < 1f
-}.layout { measurable, _ ->
-    val child = measurable.measure(Constraints())
-    val width = minOf(child.width, (38.dp * selection.shown.value).roundToPx())
-    layout(width, child.height) { child.placeRelative(width - child.width, 0) }
+/** Composed once it shows, a frame after the row is first selected, when the screen has its own changes to make. */
+@Composable
+private fun SelectionCheckbox(selection: RowSelection, checked: Boolean, enabled: Boolean) {
+    if (selection.visible) {
+        CheckboxVisual(checked, enabled, Modifier.checkboxReveal(selection), alpha = { selection.shown.value })
+    }
+}
+
+/** Cuts off the part of the checkbox that does not fit in [checkboxSpace] yet. */
+private fun Modifier.checkboxReveal(selection: RowSelection) = drawWithContent {
+    val hidden = size.width - checkboxSpace(selection)
+    when {
+        hidden <= 0f -> drawContent()
+        layoutDirection == LayoutDirection.Ltr -> clipRect(left = hidden) { this@drawWithContent.drawContent() }
+        else -> clipRect(right = size.width - hidden) { this@drawWithContent.drawContent() }
+    }
 }
 
 private val ThumbnailShape = SquircleShape(PaltaTokens.radii.inner)
 
 @Composable
 private fun Thumbnail(modifier: Modifier, content: @Composable () -> Unit) {
-    val colors = PaltaTheme.colors
-    Box(
-        modifier.clearAndSetSemantics {}.clip(ThumbnailShape).drawBehind { drawRect(colors.control) },
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-        Spacer(Modifier.matchParentSize().squircleInsetRing(ThumbnailShape, 1.dp) { colors.hairline })
+    Box(modifier.clearAndSetSemantics {}.then(ThumbnailElement), contentAlignment = Alignment.Center) { content() }
+}
+
+private data object ThumbnailElement : ModifierNodeElement<ThumbnailNode>() {
+    override fun create() = ThumbnailNode()
+    override fun update(node: ThumbnailNode) = Unit
+}
+
+/** Clips a picture to [ThumbnailShape] over a backing, under a hairline. */
+private class ThumbnailNode : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+    override fun ContentDrawScope.draw() {
+        val colors = currentValueOf(LocalPaltaColors)
+        val paths = ThumbnailEdge.paths(this)
+        clipPath(paths.outline) {
+            drawRect(colors.control)
+            this@draw.drawContent()
+            drawPath(paths.ring, colors.hairline)
+        }
+    }
+}
+
+private val ThumbnailEdge = SharedEdge(ThumbnailShape) { hairlinePx() }
+
+/** Paths that every box of one [shape], with four equal corners, shares while its size and density match. */
+internal class SharedEdge(private val shape: SquircleShape, private val ringPx: Density.() -> Int) {
+    class Paths(val outline: Path, val ring: Path)
+
+    private val cache = LruCache<Pair<Size, Float>, Paths>(4)
+
+    /** The outline of a box the size of [scope], and a ring along the inside of it. */
+    fun paths(scope: DrawScope): Paths {
+        val key = scope.size to scope.density
+        return cache[key] ?: build(scope).also { cache.put(key, it) }
+    }
+
+    private fun build(scope: DrawScope): Paths {
+        val outline = SquirclePath().apply { update(scope, shape) }
+        val hole = newPath()
+        outline.build(hole, -scope.ringPx().toFloat(), 0f, 0f)
+        return Paths(outline.path, newPath().apply { op(outline.path, hole, PathOperation.Difference) })
     }
 }
 
@@ -417,10 +491,16 @@ internal fun TextStyle.contentAligned(): TextStyle = copy(
 )
 
 @Composable
-private fun RowValue(value: String, stacked: Boolean) {
+private fun RowValue(value: String, selection: RowSelection, stacked: Boolean) {
     val colors = PaltaTheme.colors
-    val cap = if (stacked) Modifier.fillMaxWidth() else Modifier.layout { measurable, bounds ->
-        val child = measurable.measure(bounds.copy(maxWidth = (bounds.maxWidth * 0.6f).roundToInt()))
+    val cap = if (stacked) selection.textSlot else Modifier.layout { measurable, bounds ->
+        fun cap(width: Int) = (width * 0.6f).roundToInt()
+        val child = if (bounds.hasBoundedWidth) {
+            val width = textWidth(measurable, cap(bounds.maxWidth), cap(bounds.maxWidth + checkboxSpace(selection)))
+            measurable.measure(bounds.copy(maxWidth = width))
+        } else {
+            measurable.measure(bounds)
+        }
         layout(child.width, child.height) { child.place(0, 0) }
     }
     BasicText(
@@ -431,59 +511,52 @@ private fun RowValue(value: String, stacked: Boolean) {
 
 @Composable
 private fun LeadingGlyph(icon: ImageVector, status: StatusBadgeState?, modifier: Modifier, tint: ColorProducer) {
-    if (status == null) {
-        PaltaIcon(icon, null, modifier, tint = tint)
-        return
-    }
-    val tone = when (status) {
-        StatusBadgeState.Online -> PaltaTone.Success
-        StatusBadgeState.Starting -> PaltaTone.Info
-        StatusBadgeState.Updating, StatusBadgeState.Degraded -> PaltaTone.Warning
-        StatusBadgeState.Failed -> PaltaTone.Danger
-        StatusBadgeState.Offline -> null
-    }
-    Box(
-        modifier.layout { measurable, _ ->
-            val child = measurable.measure(Constraints.fixed(27.dp.roundToPx(), 26.dp.roundToPx()))
-            val side = 22.dp.roundToPx()
-            layout(side, side) { child.placeRelative(0, 0) }
-        }.then(StatusMarkElement(tone)),
-    ) { PaltaIcon(icon, null, tint = tint) }
+    // The element stays without a status, so a row that gains or loses one keeps its modifier chain.
+    PaltaIcon(icon, null, modifier.then(StatusMarkElement(status)), tint = tint)
 }
 
-private data class StatusMarkElement(val tone: PaltaTone?) : ModifierNodeElement<StatusMarkNode>() {
-    override fun create() = StatusMarkNode(tone)
+private data class StatusMarkElement(val status: StatusBadgeState?) : ModifierNodeElement<StatusMarkNode>() {
+    override fun create() = StatusMarkNode(status)
     override fun update(node: StatusMarkNode) {
-        node.tone = tone
+        node.status = status
     }
 }
 
-private class StatusMarkNode(var tone: PaltaTone?) :
+private class StatusMarkNode(var status: StatusBadgeState?) :
     Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
-    private val hole = newPath()
-    private var markCenter = Offset.Unspecified
-    private var radius = 0f
-    private lateinit var ring: Stroke
-
     override fun ContentDrawScope.draw() {
+        val tone = when (status) {
+            null -> return drawContent()
+            StatusBadgeState.Online -> PaltaTone.Success
+            StatusBadgeState.Starting -> PaltaTone.Info
+            StatusBadgeState.Updating, StatusBadgeState.Degraded -> PaltaTone.Warning
+            StatusBadgeState.Failed -> PaltaTone.Danger
+            StatusBadgeState.Offline -> null
+        }
         val x = if (layoutDirection == LayoutDirection.Ltr) 22.dp.toPx() else size.width - 22.dp.toPx()
-        val mark = Offset(x, 21.dp.toPx())
-        if (mark != markCenter) {
-            markCenter = mark
-            radius = 5.dp.toPx()
-            ring = Stroke(1.5.dp.toPx())
-            hole.rewind()
-            hole.addOval(Rect(markCenter, 7.dp.toPx()))
-            FoundationDrawStats.pathBuilds++
-        }
-        clipPath(hole, ClipOp.Difference) { this@draw.drawContent() }
+        val center = Offset(x, 21.dp.toPx())
+        clipPath(statusHole(center), ClipOp.Difference) { this@draw.drawContent() }
         val colors = currentValueOf(LocalPaltaColors)
-        val status = tone
-        if (status == null) {
-            drawCircle(colors.inkFaint, radius - ring.width / 2, markCenter, style = ring)
+        val radius = 5.dp.toPx()
+        if (tone == null) {
+            val width = 1.5.dp.toPx()
+            drawCircle(colors.inkFaint, radius - width / 2, center, style = Stroke(width))
         } else {
-            drawCircle(colors.toneMark(status), radius, markCenter)
+            drawCircle(colors.toneMark(tone), radius, center)
         }
+    }
+}
+
+/** Shared by all rows, whose status marks sit in one place for each layout direction. */
+private val StatusHoleCache = LruCache<Pair<Offset, Float>, Path>(4)
+
+/** The circle cut out of an icon around the status mark at [center]. */
+private fun Density.statusHole(center: Offset): Path {
+    val key = center to density
+    return StatusHoleCache[key] ?: newPath().also {
+        it.addOval(Rect(center, 7.dp.toPx()))
+        FoundationDrawStats.pathBuilds++
+        StatusHoleCache.put(key, it)
     }
 }
 

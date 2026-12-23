@@ -46,7 +46,11 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -78,8 +82,11 @@ import io.palta.ui.components.Field
 import io.palta.ui.components.GestureNav
 import io.palta.ui.components.HeaderActions
 import io.palta.ui.components.Input
+import io.palta.ui.components.MediaTab
 import io.palta.ui.components.MenuSpecimen
 import io.palta.ui.components.MenuTrigger
+import io.palta.ui.components.NavTabs
+import io.palta.ui.components.NavTabsStyle
 import io.palta.ui.components.OverlayHandles
 import io.palta.ui.components.OverlayPage
 import io.palta.ui.components.Phone
@@ -117,6 +124,7 @@ import io.palta.ui.components.assertColor
 import io.palta.ui.components.assertColumn
 import io.palta.ui.components.assertInk
 import io.palta.ui.components.audioDetail
+import io.palta.ui.components.isTab
 import io.palta.ui.components.segment
 import io.palta.ui.components.segmentLabel
 import io.palta.ui.components.textBoundsIn
@@ -193,6 +201,8 @@ private const val CheckboxLoadingTag = "leaf-checkbox-loading"
 private const val SelectedRowTag = "leaf-row-selected"
 private const val RadioListTag = "leaf-radio-list"
 private const val SlidersTag = "leaf-sliders"
+private const val DockedTabsTag = "leaf-tabs-docked"
+private const val FloatingTabsTag = "leaf-tabs-floating"
 
 private val White = Color(0xFFFFFFFF)
 private val PlaneShape = SquircleShape(28.dp)
@@ -267,6 +277,7 @@ private fun Leaves(
     withCheckboxes: Boolean,
     withRadioList: Boolean,
     withSliders: Boolean,
+    withNavTabs: Boolean,
 ) {
     Row {
         Column {
@@ -297,6 +308,29 @@ private fun Leaves(
         if (withCheckboxes) CheckboxLeaves()
         if (withRadioList) RadioListLeaves()
         if (withSliders) SliderLeaves()
+        if (withNavTabs) NavTabsLeaves()
+    }
+}
+
+/** A Screen of plain rows under each style of tabs, with Content selected. */
+@Composable
+private fun NavTabsLeaves() {
+    Column {
+        for ((tag, style) in listOf(DockedTabsTag to NavTabsStyle.Docked, FloatingTabsTag to NavTabsStyle.Floating)) {
+            Box(Modifier.testTag(tag).width(280.dp).height(380.dp)) {
+                Screen(
+                    "Media",
+                    navTabs = {
+                        NavTabs(
+                            MediaTab.entries.take(3), MediaTab.Content, {}, { it.label }, { it.icon },
+                            style = style, selectedTabIcon = { it.selectedIcon },
+                        )
+                    },
+                ) {
+                    item { Section { for (n in 0 until 12) ListRow("Row $n", onClick = {}) } }
+                }
+            }
+        }
     }
 }
 
@@ -692,7 +726,7 @@ class ThemeSwitchRecompositionTest {
         recorder.beginLeaves()
         Leaves(
             instruments, withControl, withFoundation, withComponents, withList, withButtons, withScreens, withSwitches,
-            withInputs, withCodeInputs, withCheckboxes, withRadioList, withSliders,
+            withInputs, withCodeInputs, withCheckboxes, withRadioList, withSliders, withNavTabs,
         )
         recorder.endLeaves()
     }
@@ -708,6 +742,7 @@ class ThemeSwitchRecompositionTest {
     private var withCheckboxes = false
     private var withRadioList = false
     private var withSliders = false
+    private var withNavTabs = false
 
     /** A spinner is on screen, so the clock stays paused. */
     private val paused get() = withComponents || withSwitches || withCheckboxes
@@ -732,6 +767,7 @@ class ThemeSwitchRecompositionTest {
         checkboxes: Boolean = false,
         radioList: Boolean = false,
         sliders: Boolean = false,
+        navTabs: Boolean = false,
         beforeSettle: () -> Unit = {},
     ) {
         withControl = control
@@ -746,8 +782,9 @@ class ThemeSwitchRecompositionTest {
         withCheckboxes = checkboxes
         withRadioList = radioList
         withSliders = sliders
+        withNavTabs = navTabs
         // Lazy list items compose during layout, after the content lambda has returned.
-        recorder.recordUntilSettled = screens
+        recorder.recordUntilSettled = screens || navTabs
         compose.waitForIdle()
         handles = observeCompositions(recorder)
         if (paused) compose.mainClock.autoAdvance = false
@@ -1289,6 +1326,52 @@ class ThemeSwitchRecompositionTest {
 
         val faded = trackOn.copy(alpha = 0.4f).compositeOver(group)
         assertColor("disabled fill", slider("Night ceiling", 16f).at(40f), faded)
+
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun navTabsLeavesRedrawWithoutRecomposing() {
+        start(navTabs = true)
+        fiftyFlipsAndABurstToPaperIndigo()
+
+        val paper = PaltaAppearance.Paper.tokens
+        val colors = paper.colors
+        val indigo = paper.accents.indigo
+        val dp = compose.density.density
+        fun px(value: Float) = (value * dp).roundToInt()
+        fun cell(host: String, tab: MediaTab) =
+            compose.rectIn(host, compose.onNode(isTab(tab) and hasAnyAncestor(hasTestTag(host))))
+        fun cellTop(host: String) = cell(host, MediaTab.Tvs).top
+        for ((host, fill) in listOf(DockedTabsTag to colors.group, FloatingTabsTag to colors.raised)) {
+            val pixels = compose.onNodeWithTag(host).pixels()
+            fun text(tab: MediaTab) = compose.rectIn(
+                host,
+                compose.onNode(
+                    hasText(tab.label) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult) and
+                        hasAnyAncestor(hasTestTag(host)),
+                    useUnmergedTree = true,
+                ),
+            )
+            val content = cell(host, MediaTab.Content)
+            val pill = indigo.accentSoft.compositeOver(fill)
+            assertPixel("$host pill", pixels, content.left + px(4f), content.center.y, pill, tolerance = 3)
+            assertPixel("$host fill", pixels, cell(host, MediaTab.Tvs).left + px(4f), content.center.y, fill, tolerance = 3)
+            val middle = content.center.x
+            val icon = IntRect(middle - px(11f), content.top + px(7f), middle + px(11f), content.top + px(29f))
+            assertInk("$host selected icon", pixels, icon, pill, indigo.accent)
+            assertInk("$host selected label", pixels, text(MediaTab.Content), pill, colors.inkStrong)
+            assertInk("$host label", pixels, text(MediaTab.Tvs), fill, colors.inkMuted)
+        }
+
+        val docked = compose.onNodeWithTag(DockedTabsTag).pixels()
+        assertPixel("docked hairline", docked, 2, cellTop(DockedTabsTag) - px(8f), colors.hairline.compositeOver(colors.group), tolerance = 3)
+        // On the rows' start edge, clear of their text: a fade left on a dark base would show at once.
+        val floating = compose.onNodeWithTag(FloatingTabsTag).pixels()
+        val dock = cellTop(FloatingTabsTag) - px(6f)
+        assertPixel("fade above the dock", floating, px(22f), dock - px(4f), lerp(colors.group, colors.base, 0.37f), tolerance = 8)
 
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)

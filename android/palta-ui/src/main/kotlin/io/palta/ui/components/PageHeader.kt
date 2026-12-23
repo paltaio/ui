@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.palta.ui.icons.PaltaIcons
+import io.palta.ui.theme.PaltaColors
 import io.palta.ui.theme.PaltaTheme
 
 private fun Float.clampedFraction() = if (isNaN()) 0f else coerceIn(0f, 1f)
@@ -84,6 +86,28 @@ fun PageHeader(
     }
 }
 
+/** The fill of a bar pinned to an edge, and the hairline that shows as content scrolls under it. */
+internal fun DrawScope.drawPinnedSurface(
+    colors: PaltaColors,
+    fraction: Float,
+    top: Boolean,
+    alpha: Float = 1f,
+    edgeAlpha: Float = 1f,
+) {
+    val f = fraction.clampedFraction()
+    val fill = when {
+        f <= 0f -> colors.base
+        f >= 1f -> colors.group
+        else -> lerp(colors.base, colors.group, f)
+    }
+    drawRect(fill, alpha = alpha)
+    if (f > 0f) {
+        val h = hairlinePx().toFloat()
+        val y = if (top) size.height - h else 0f
+        drawRect(colors.hairline, Offset(0f, y), Size(size.width, h), alpha = f * edgeAlpha)
+    }
+}
+
 @Composable
 internal fun Modifier.pinnedBar(top: Boolean, insets: WindowInsets, fraction: () -> Float): Modifier {
     val colors = PaltaTheme.colors
@@ -98,17 +122,7 @@ internal fun Modifier.pinnedBar(top: Boolean, insets: WindowInsets, fraction: ()
         .drawBehind {
             val f = fraction().clampedFraction()
             if (top) ScreenDrawStats.topFraction = f else ScreenDrawStats.bottomFraction = f
-            val fill = when {
-                f <= 0f -> colors.base
-                f >= 1f -> colors.group
-                else -> lerp(colors.base, colors.group, f)
-            }
-            drawRect(fill)
-            if (f > 0f) {
-                val h = hairlinePx().toFloat()
-                val y = if (top) size.height - h else 0f
-                drawRect(colors.hairline, Offset(0f, y), Size(size.width, h), alpha = f)
-            }
+            drawPinnedSurface(colors, f, top)
         }
         .windowInsetsPadding(insets.only(edge + WindowInsetsSides.Horizontal))
         .padding(horizontal = 16.dp)

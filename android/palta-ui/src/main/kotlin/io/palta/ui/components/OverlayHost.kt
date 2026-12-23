@@ -211,6 +211,7 @@ internal fun OverlayHost(
             LocalFieldSemantics provides null,
             LocalOverlayFooter provides null,
             LocalRowInset provides 16.dp,
+            LocalScreenTabs provides null,
             LocalOnBackPressedDispatcherOwner provides checkNotNull(view.findViewTreeOnBackPressedDispatcherOwner()),
             LocalNavigationEventDispatcherOwner provides checkNotNull(view.findViewTreeNavigationEventDispatcherOwner()),
         ) {

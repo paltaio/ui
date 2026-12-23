@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
+import io.palta.ui.components.NavTabsStyle
 import io.palta.ui.foundation.PaltaFocusRingPlacement
 import io.palta.ui.foundation.SquircleShape
 import io.palta.ui.foundation.focusRing
@@ -114,6 +115,12 @@ class MainActivity : ComponentActivity() {
         } else 0
         val ime = flag("ime")
         val toast = intent.getStringExtra("toast")
+        val navStyle = NavTabsStyle.entries.firstOrNull {
+            it.name.equals(intent.getStringExtra("navStyle"), ignoreCase = true)
+        } ?: NavTabsStyle.Docked
+        val tab = MediaTab.entries.firstOrNull {
+            it.name.equals(intent.getStringExtra("tab"), ignoreCase = true)
+        } ?: MediaTab.Tvs
         val back = if (debug) {
             val progress = intent.getStringExtra("back")?.toIntOrNull() ?: intent.getIntExtra("back", -1)
             progress.takeIf { it in 0..100 }
@@ -136,7 +143,7 @@ class MainActivity : ComponentActivity() {
                             "sheet" -> SheetRoute(open, ime, drag, back)
                             "toast" -> ToastRoute(toast)
                             "page-header" -> PageHeaderRoute()
-                            "media" -> MediaRoute()
+                            "media" -> MediaRoute(navStyle, tab)
                             "controls" -> ControlsRoute()
                             else -> ScreenRoutes(
                                 route, largeTitle, bottomBar, scroll, busy, open, ime, corners, current, currentAccent,

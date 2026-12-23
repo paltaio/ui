@@ -461,7 +461,36 @@ describe('slider', () => {
 			expect(moves.length * 8).toBeGreaterThanOrEqual(600);
 		}
 	});
+});
 
+describe('nav tabs', () => {
+	const scenarios = [
+		['nav-tabs-docked', 'docked'],
+		['nav-tabs-floating', 'floating']
+	] as const;
+
+	test('opens the media route on the TVs tab in the bar style it names, at 120 Hz', () => {
+		for (const [scenario, navStyle] of scenarios) {
+			const tabs = (...args: string[]) => config('--scenario', scenario, ...args);
+			expect(tabs()).toMatchObject({ idleOnly: false, rates: [120] });
+			expect(routeExtras(tabs())).toStrictEqual({
+				route: 'media',
+				appearance: 'carbon',
+				navStyle,
+				tab: 'tvs'
+			});
+			expect(tabs('--record').record).toBe(true);
+		}
+	});
+
+	test('records each bar style at normal speed and in slow motion', () => {
+		for (const [scenario] of scenarios) {
+			expect(recordings(scenario)).toEqual([
+				{ file: `${scenario}-normal.mp4`, slowmo: false },
+				{ file: `${scenario}-slowmo.mp4`, slowmo: true }
+			]);
+		}
+	});
 });
 
 describe('corner benchmark', () => {

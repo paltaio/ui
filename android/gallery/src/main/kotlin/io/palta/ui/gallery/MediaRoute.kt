@@ -2,15 +2,23 @@ package io.palta.ui.gallery
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -20,32 +28,49 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.palta.ui.components.Button
 import io.palta.ui.components.ButtonSize
 import io.palta.ui.components.ButtonVariant
 import io.palta.ui.components.ListRow
+import io.palta.ui.components.NavTabs
+import io.palta.ui.components.NavTabsStyle
 import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Screen
 import io.palta.ui.components.Section
+import io.palta.ui.components.StatusBadgeState
 import io.palta.ui.components.ToastHost
 import io.palta.ui.components.rememberToastHostState
 import io.palta.ui.icons.PaltaIcon
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaTheme
+import kotlinx.coroutines.launch
 
 private enum class Motif { Horizon, Sun, Diagonal, Split }
 
-private class Asset(
+@Immutable
+private open class MediaItem(
     val title: String,
     val subtitle: String,
-    val length: String?,
-    val icon: ImageVector,
+    val value: String? = null,
+    val icon: ImageVector? = null,
+    val status: StatusBadgeState? = null,
+)
+
+@Immutable
+private class Asset(
+    title: String,
+    subtitle: String,
+    length: String?,
+    val glyph: ImageVector,
     val motif: Motif,
     val back: Color,
     val front: Color,
-)
+) : MediaItem(title, subtitle, length) {
+    val ink = if (back.luminance() > 0.4f) Color(0xFF22262B) else Color.White
+}
 
 private const val Landscape = "Image, 1920 x 1080"
 private const val Portrait = "Image, 1080 x 1920"
@@ -93,26 +118,92 @@ private fun DrawScope.drawMotif(motif: Motif, front: Color) {
 
 @Composable
 private fun Preview(asset: Asset) {
-    val ink = if (asset.back.luminance() > 0.4f) Color(0xFF22262B) else Color.White
-    Box(
+    PaltaIcon(
+        asset.glyph, null,
         Modifier.fillMaxSize().drawBehind {
             drawRect(asset.back)
             drawMotif(asset.motif, asset.front)
-        },
-        contentAlignment = Alignment.Center,
-    ) { PaltaIcon(asset.icon, null, size = 18.dp, tint = { ink }) }
+        }.wrapContentSize(),
+        size = 18.dp, tint = { asset.ink },
+    )
 }
 
+private fun tv(name: String, subtitle: String, status: StatusBadgeState = StatusBadgeState.Online) =
+    MediaItem(name, subtitle, icon = PaltaIcons.Tv, status = status)
+
+private val Tvs = listOf(
+    tv("living-room-tv", "Playing Morning loop"),
+    tv("reception-tv", "Playing Visitor info"),
+    tv("bar-left", "Playing Drinks"),
+    tv("bar-right", "Playing Drinks"),
+    tv("meeting-room-2", "Offline, seen 12 min ago", StatusBadgeState.Offline),
+    tv("poolside", "Nothing assigned"),
+)
+
+private fun schedule(name: String, days: String, hours: String) =
+    MediaItem(name, "$days, $hours", icon = PaltaIcons.Clock)
+
+private val Schedules = listOf(
+    schedule("Morning loop", "Every day", "07:00 to 11:00"),
+    schedule("Lunch menu", "Monday to Friday", "11:00 to 15:00"),
+    schedule("Drinks", "Thursday to Saturday", "17:00 to 23:00"),
+    schedule("Night screen", "Every day", "23:00 to 07:00"),
+)
+
+internal enum class MediaTab(
+    val label: String,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    val noun: String,
+    /** The toast after the selected rows are assigned. */
+    val assigned: String,
+) {
+    Tvs("TVs", PaltaIcons.Tv, PaltaIcons.TvFill, "TVs", "Assigned to Morning loop"),
+    Content("Content", PaltaIcons.Layers, PaltaIcons.LayersFill, "items", "Assigned to living-room-tv"),
+    Schedules("Schedules", PaltaIcons.Calendar, PaltaIcons.CalendarFill, "schedules", "Assigned to living-room-tv"),
+}
+
+/** The rows of each [Section] of the tab. */
+private val MediaTab.sections: List<List<MediaItem>>
+    get() = when (this) {
+        MediaTab.Tvs -> TvSections
+        MediaTab.Content -> AssetSections
+        MediaTab.Schedules -> ScheduleSections
+    }
+
+private val TvSections = listOf(Tvs)
+private val AssetSections = Assets.chunked(12)
+private val ScheduleSections = listOf(Schedules)
+
 @Composable
-internal fun MediaRoute() {
+internal fun MediaRoute(initialStyle: NavTabsStyle, initialTab: MediaTab) {
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    // The tab whose title and rows are on screen.
+    var shown by remember { mutableStateOf(tab) }
+    var style by rememberSaveable { mutableStateOf(initialStyle) }
     var opened by rememberSaveable { mutableStateOf("") }
     // Titles of the selected rows, or null outside selection mode.
     var selection by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    val lists = MediaTab.entries.map { rememberLazyListState() }
+    val list = lists[shown.ordinal]
+    // The tabs hold this instead of the list, so a new list does not compose them again.
+    val listToReset by rememberUpdatedState(list)
+    val scope = rememberCoroutineScope()
     val toast = rememberToastHostState()
     val selected = selection
-    BackHandler(enabled = selected != null) { selection = null }
-    val select: (@Composable RowScope.() -> Unit)? = if (selected != null) null else {
-        { Button("Select", { selection = emptyList() }, variant = ButtonVariant.Ghost, size = ButtonSize.Small) }
+    ShowTab({ tab }) { shown = it }
+    BackHandler(enabled = selected != null || shown != MediaTab.Tvs) {
+        if (selection != null) selection = null else tab = MediaTab.Tvs
+    }
+    // Remembered so that a new tab does not compose the buttons again.
+    val actions: (@Composable RowScope.() -> Unit)? = remember(selected == null) {
+        if (selected != null) null else {
+            {
+                val other = if (style == NavTabsStyle.Docked) NavTabsStyle.Floating else NavTabsStyle.Docked
+                Button(other.name, { style = other }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+                Button("Select", { selection = emptyList() }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            }
+        }
     }
     val bar: (@Composable RowScope.() -> Unit)? = if (selected == null) null else {
         {
@@ -120,39 +211,104 @@ internal fun MediaRoute() {
                 selected.size,
                 onClear = { selection = null },
                 onAssign = {
-                    toast.show("Assigned to living-room-tv", PaltaTone.Success)
+                    toast.show(tab.assigned, PaltaTone.Success)
                     selection = null
                 },
             )
         }
     }
+    val onRowClick = { title: String ->
+        val current = selection
+        if (current == null) opened = title
+        else selection = if (title in current) current - title else current + title
+    }
+    val onRowLongClick = { title: String -> selection = listOf(title) }
     Box(Modifier.fillMaxSize()) {
         Screen(
-            "Content", Modifier.route("media", opened), subtitle = "${Assets.size} items",
-            actions = select, bottomBar = bar,
+            shown.label, Modifier.route("media", opened),
+            subtitle = "${shown.sections.sumOf { it.size }} ${shown.noun}", listState = list,
+            actions = actions, bottomBar = bar,
+            navTabs = {
+                NavTabs(
+                    MediaTab.entries, tab, { tab = it }, { it.label }, { it.icon },
+                    style = style, selectedTabIcon = { it.selectedIcon },
+                    onReselect = { scope.launch { listToReset.animateScrollToItem(0) } },
+                )
+            },
         ) {
-            item {
-                Section {
-                    for (asset in Assets) {
-                        val title = asset.title
-                        ListRow(
-                            title, subtitle = asset.subtitle, value = asset.length,
-                            onClick = {
-                                val current = selection
-                                if (current == null) opened = title
-                                else selection = if (title in current) current - title else current + title
-                            },
-                            thumbnail = { Preview(asset) },
-                            selected = selected?.contains(title),
-                            onLongClick = { selection = listOf(title) },
-                            onLongClickLabel = "Select",
-                        )
-                    }
-                }
-            }
+            // One item for every tab, so a new tab keeps the composed rows of the others.
+            item { TabRows({ shown }, { selection }, onRowClick, onRowLongClick) }
         }
         ToastHost(toast, Modifier.fillMaxSize())
     }
+}
+
+/** Calls [onShow] a frame after [tab] changes. The tabs' own change takes up the frame of the tap. */
+@Composable
+private fun ShowTab(tab: () -> MediaTab, onShow: (MediaTab) -> Unit) {
+    val next = tab()
+    LaunchedEffect(next) {
+        withFrameNanos {}
+        onShow(next)
+    }
+}
+
+/**
+ * The rows of every tab, with only the [current] tab's placed, so that going to a tab composes no rows.
+ * This fits short, fixed lists only. For longer ones, emit just the current tab's items from the [Screen]'s content.
+ */
+@Composable
+private fun TabRows(
+    current: () -> MediaTab,
+    selection: () -> List<String>?,
+    onClick: (String) -> Unit,
+    onLongClick: (String) -> Unit,
+) {
+    Layout(content = {
+        val selected = selection()
+        for (tab in MediaTab.entries) {
+            // Without a selection this does not read the current tab, so a new one leaves the rows alone.
+            TabSections(tab, if (selected != null && tab == current()) selected else null, onClick, onLongClick)
+        }
+    }) { tabs, bounds ->
+        // Measured together, so the first visit to a tab does not wait for its text.
+        val rows = tabs.map { it.measure(bounds) }[current().ordinal]
+        layout(rows.width, rows.height) { rows.place(0, 0) }
+    }
+}
+
+@Composable
+private fun TabSections(
+    tab: MediaTab,
+    selected: List<String>?,
+    onClick: (String) -> Unit,
+    onLongClick: (String) -> Unit,
+) {
+    Column {
+        for (items in tab.sections) {
+            Section {
+                for (item in items) MediaRow(item, selected?.contains(item.title), onClick, onLongClick)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaRow(
+    item: MediaItem,
+    selected: Boolean?,
+    onClick: (String) -> Unit,
+    onLongClick: (String) -> Unit,
+) {
+    ListRow(
+        item.title, subtitle = item.subtitle, value = item.value,
+        leadingIcon = item.icon, leadingStatus = item.status,
+        onClick = { onClick(item.title) },
+        thumbnail = if (item is Asset) ({ Preview(item) }) else null,
+        selected = selected,
+        onLongClick = { onLongClick(item.title) },
+        onLongClickLabel = "Select",
+    )
 }
 
 @Composable

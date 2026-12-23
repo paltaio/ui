@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -36,6 +37,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
@@ -69,8 +71,11 @@ import io.palta.ui.components.JellyfinRow
 import io.palta.ui.components.KitError
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.LivingRoomTvRow
+import io.palta.ui.components.MediaTab
+import io.palta.ui.components.MediaTabs
 import io.palta.ui.components.MenuSpecimen
 import io.palta.ui.components.MenuTrigger
+import io.palta.ui.components.NavTabsStyle
 import io.palta.ui.components.OverlayHandles
 import io.palta.ui.components.OverlayPage
 import io.palta.ui.components.PageHeader
@@ -99,17 +104,23 @@ import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
 import io.palta.ui.components.SuccessMessage
 import io.palta.ui.components.Switch
+import io.palta.ui.components.TabbedHandles
 import io.palta.ui.components.ToastHost
 import io.palta.ui.components.ToastHostState
 import io.palta.ui.components.audioDetail
 import io.palta.ui.components.compositionError
+import io.palta.ui.components.isTab
 import io.palta.ui.components.scrollList
 import io.palta.ui.components.textBoundsIn
 import io.palta.ui.components.textLayout
+import io.palta.ui.components.tokensOf
+import io.palta.ui.foundation.assertPixel
 import io.palta.ui.foundation.pixels
 import io.palta.ui.foundation.rectIn
 import io.palta.ui.icons.PaltaIcons
+import io.palta.ui.theme.PaltaAppearance
 import io.palta.ui.theme.PaltaTheme
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -909,5 +920,121 @@ class SemanticsContractTest {
         compose.waitForIdle()
         val routed = compose.onNode(hasText(SuccessMessage) and hasAnyAncestor(isDialog())).fetchSemanticsNode()
         assertNull("live region on the toast moved into the sheet", routed.config.getOrNull(SemanticsProperties.LiveRegion))
+    }
+
+    /** The tabs of the [NavTabsStyle] whose name is the tag [host], in order. */
+    private fun tabNodes(host: String, tabs: List<MediaTab>): List<SemanticsNode> =
+        tabs.map { compose.onNode(isTab(it) and hasAnyAncestor(hasTestTag(host))).fetchSemanticsNode() }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun navTabsAreOneRowOfSingleTabStopsInAGroupReadLast() {
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    for (style in NavTabsStyle.entries) {
+                        Box(Modifier.testTag(style.name)) { MediaTabs(TabbedHandles(style, selected = MediaTab.Content)) }
+                    }
+                }
+            }
+        }
+        val tabs = MediaTab.entries.take(3)
+        for (style in NavTabsStyle.entries) {
+            val nodes = tabNodes(style.name, tabs)
+            val group = checkNotNull(generateSequence(nodes.first().parent) { it.parent }.firstOrNull {
+                it.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true
+            }) { "$style: no traversal group above the tabs" }
+            assertEquals("$style traversal index", 1f, group.config.getOrNull(SemanticsProperties.TraversalIndex))
+
+            val row = checkNotNull(nodes.first().parent)
+            val info = checkNotNull(row.config.getOrNull(SemanticsProperties.CollectionInfo)) { "$style: no collection info" }
+            assertEquals("$style rows and columns", 1 to 3, info.rowCount to info.columnCount)
+            assertTrue("$style: the row is focusable", SemanticsProperties.Focused !in row.config)
+            assertEquals("$style: nodes in the row", nodes.map { it.id }, row.traversal().map { it.id })
+
+            nodes.forEachIndexed { index, node ->
+                val label = "$style ${tabs[index].label}"
+                assertEquals("$label texts", listOf(tabs[index].label), node.texts())
+                assertNull("$label: its icon is described", node.config.getOrNull(SemanticsProperties.ContentDescription))
+                assertTrue("$label: more than one stop", node.children.isEmpty())
+                assertEquals("$label selected", index == 1, node.config.getOrNull(SemanticsProperties.Selected))
+                val item = checkNotNull(node.config.getOrNull(SemanticsProperties.CollectionItemInfo)) { "$label: no item info" }
+                assertEquals(
+                    "$label item info",
+                    listOf(0, 1, index, 1),
+                    listOf(item.rowIndex, item.rowSpan, item.columnIndex, item.columnSpan),
+                )
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone320)
+    fun fiveNavTabsAtDoubleFontScaleShareOneLabelSizeAndMirrorInRtl() {
+        var direction by mutableStateOf(LayoutDirection.Ltr)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalLayoutDirection provides direction,
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f),
+            ) {
+                PaltaTheme {
+                    Column(Modifier.fillMaxSize().background(PaltaTheme.colors.base)) {
+                        for (style in NavTabsStyle.entries) {
+                            Box(Modifier.testTag(style.name)) {
+                                MediaTabs(TabbedHandles(style, count = 5, selected = MediaTab.Content))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val dp = compose.density.density
+        val carbon = tokensOf(PaltaAppearance.Carbon)
+        for (side in LayoutDirection.entries) {
+            compose.runOnIdle { direction = side }
+            compose.waitForIdle()
+            for (style in NavTabsStyle.entries) {
+                val label = "$side $style"
+                val cells = tabNodes(style.name, MediaTab.entries).map { it.boundsInRoot }
+                val ordered = if (side == LayoutDirection.Ltr) cells else cells.reversed()
+                ordered.zipWithNext().forEach { (a, b) -> assertTrue("$label: cells $a and $b overlap", a.right <= b.left + 0.5f) }
+
+                val sizes = MediaTab.entries.mapIndexed { index, tab ->
+                    val text = compose.onNode(
+                        hasText(tab.label) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult) and
+                            hasAnyAncestor(hasTestTag(style.name)),
+                        useUnmergedTree = true,
+                    )
+                    val bounds = text.fetchSemanticsNode().boundsInRoot
+                    val cell = cells[index]
+                    assertTrue(
+                        "$label: ${tab.label} at $bounds leaves its cell $cell",
+                        bounds.left >= cell.left && bounds.right <= cell.right && bounds.top >= cell.top && bounds.bottom <= cell.bottom,
+                    )
+                    val layout = text.textLayout()
+                    assertEquals("$label: ${tab.label} lines", 1, layout.lineCount)
+                    // didOverflowHeight is also true for a line that only ends in an ellipsis.
+                    assertTrue(
+                        "$label: ${tab.label} is cut off at the bottom",
+                        layout.getLineBottom(0) <= layout.size.height + 0.5f,
+                    )
+                    val input = layout.layoutInput
+                    val size = with(input.density) { input.style.fontSize.toPx() } / dp
+                    // A label may only be cut short once the shared size has reached its floor.
+                    if (layout.hasVisualOverflow) assertEquals("$label: ${tab.label} cut at this size", 11f, size, 0.2f)
+                    size
+                }
+                assertTrue("$label: label sizes in dp: $sizes", sizes.min() >= 10.95f && abs(sizes.max() - sizes.min()) <= 0.05f)
+
+                val fill = if (style == NavTabsStyle.Docked) carbon.colors.base else carbon.colors.raised
+                val pill = carbon.accents.neutral.accentSoft.compositeOver(fill)
+                val pixels = compose.onNodeWithTag(style.name).pixels()
+                MediaTab.entries.forEachIndexed { index, tab ->
+                    val cell = compose.rectIn(style.name, compose.onNode(isTab(tab) and hasAnyAncestor(hasTestTag(style.name))))
+                    val expected = if (index == 1) pill else fill
+                    assertPixel("$label: fill of ${tab.label}", pixels, cell.left + (3 * dp).toInt(), cell.center.y, expected, 3)
+                }
+            }
+        }
     }
 }

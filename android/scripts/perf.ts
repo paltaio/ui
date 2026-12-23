@@ -352,6 +352,7 @@ export function aggregateCornerDelta<T extends CornerSummary>(squircle: T, round
 
 const navStyles = ['docked', 'floating'];
 const tabs = ['tvs', 'content', 'schedules'];
+const navTabsStyle = (scenario: string) => scenario.match(/^nav-tabs-(docked|floating)$/)?.[1];
 
 export function options(args = process.argv.slice(2)) {
 	const apkDir = join(import.meta.dirname, '../gallery/build/outputs/apk');
@@ -386,15 +387,18 @@ export function options(args = process.argv.slice(2)) {
 	const delta = scenario === 'squircle-delta';
 	const mediaList = scenario === 'media-list';
 	const slider = scenario === 'slider';
+	const tabsStyle = navTabsStyle(scenario);
 	const route =
 		values.route ??
-		(delta ? 'squircle-ab' : mediaList ? 'media' : slider ? 'controls' : 'synthetic');
-	const navStyle = values['nav-style'] ?? (mediaList ? 'floating' : undefined);
-	const tab = values.tab ?? (mediaList ? 'content' : undefined);
+		(delta ? 'squircle-ab' : mediaList || tabsStyle ? 'media' : slider ? 'controls' : 'synthetic');
+	const navStyle = values['nav-style'] ?? (mediaList ? 'floating' : tabsStyle);
+	const tab = values.tab ?? (mediaList ? 'content' : tabsStyle && 'tvs');
 	if (navStyle !== undefined && !navStyles.includes(navStyle))
 		throw new Error('Expected --nav-style docked or floating');
 	if (tab !== undefined && !tabs.includes(tab))
 		throw new Error('Expected --tab tvs, content or schedules');
+	if (tabsStyle && (route !== 'media' || navStyle !== tabsStyle || tab !== 'tvs'))
+		throw new Error(`${scenario} starts on the ${tabsStyle} media route's TVs tab`);
 	const corners = parseCorners(values.corners);
 	if (
 		delta &&
@@ -406,9 +410,10 @@ export function options(args = process.argv.slice(2)) {
 	const sheet = scenario === 'sheet' || scenario === 'sheet-ime';
 	const motion = scenario === 'shadow-motion';
 	const overlays = scenario === 'overlays';
-	if (scenario !== 'scroll' && !mediaList && !slider && !motion && !overlays && !sheet && !delta)
+	const touchRoute = mediaList || slider || tabsStyle !== undefined;
+	if (scenario !== 'scroll' && !touchRoute && !motion && !overlays && !sheet && !delta)
 		throw new Error(
-			'Expected --scenario scroll, media-list, slider, shadow-motion, overlays, sheet, sheet-ime or squircle-delta'
+			'Expected --scenario scroll, media-list, slider, nav-tabs-docked, nav-tabs-floating, shadow-motion, overlays, sheet, sheet-ime or squircle-delta'
 		);
 	const { toast, open } = values;
 	if (
@@ -424,7 +429,7 @@ export function options(args = process.argv.slice(2)) {
 	const idleOnly = (open !== undefined || toast !== undefined) && scenario === 'scroll';
 	if (
 		open !== undefined &&
-		(!/^[\w.-]+$/.test(open) || motion || sheet || mediaList || slider || route === 'toast')
+		(!/^[\w.-]+$/.test(open) || motion || sheet || touchRoute || route === 'toast')
 	)
 		throw new Error('Expected --open <key> on a static route or overlays');
 	if (
@@ -433,7 +438,7 @@ export function options(args = process.argv.slice(2)) {
 		!['container', 'pair', 'network', 'long', 'plain', 'nested'].includes(open)
 	)
 		throw new Error('Unknown sheet specimen');
-	if ((mediaList || slider) && (refresh === '60' || values.jank))
+	if (touchRoute && (refresh === '60' || values.jank))
 		throw new Error(`${scenario} requires 120 Hz without --jank`);
 	const requires120 = delta || motion || overlays || sheet || idleOnly;
 	if (requires120 && (refresh === '60' || values.record || values.jank))
@@ -477,12 +482,7 @@ export function options(args = process.argv.slice(2)) {
 					: overlays || (idleOnly && route === 'synthetic')
 						? 'overlays'
 						: route,
-		rates:
-			requires120 || mediaList || slider
-				? [120]
-				: refresh === 'both'
-					? [120, 60]
-					: [Number(refresh)]
+		rates: requires120 || touchRoute ? [120] : refresh === 'both' ? [120, 60] : [Number(refresh)]
 	};
 }
 
@@ -513,6 +513,20 @@ export function nodeCenter(tree: string, text: string) {
 	throw new Error(`Missing gallery bounds for ${text}`);
 }
 
+type Bounds = [left: number, top: number, right: number, bottom: number];
+
+function galleryBounds(tree: string, attribute: 'text' | 'content-desc', value: string) {
+	const found: Bounds[] = [];
+	for (const [node] of tree.matchAll(/<node\b[^>]*>/g)) {
+		if (!node.includes(` ${attribute}="${value}"`) || !node.includes(`package="${gallery}"`))
+			continue;
+		const bounds = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+		const [left = NaN, top = NaN, right = NaN, bottom = NaN] = bounds?.slice(1).map(Number) ?? [];
+		if (left < right && top < bottom) found.push([left, top, right, bottom]);
+	}
+	return found;
+}
+
 interface SliderTrack {
 	y: number;
 	left: number;
@@ -521,15 +535,10 @@ interface SliderTrack {
 
 /** The slider's row on screen, with y at the middle of its track: 56 dp down the 80 dp row. */
 export function sliderTrack(tree: string, label: string): SliderTrack {
-	for (const [node] of tree.matchAll(/<node\b[^>]*>/g)) {
-		if (!node.includes(`content-desc="${label}"`) || !node.includes(`package="${gallery}"`))
-			continue;
-		const bounds = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-		const [left = NaN, top = NaN, right = NaN, bottom = NaN] = bounds?.slice(1).map(Number) ?? [];
-		if (left < right && top < bottom)
-			return { y: Math.round(top + (bottom - top) * 0.7), left, right };
-	}
-	throw new Error(`Missing gallery slider ${label}`);
+	const [bounds] = galleryBounds(tree, 'content-desc', label);
+	if (!bounds) throw new Error(`Missing gallery slider ${label}`);
+	const [left, top, right, bottom] = bounds;
+	return { y: Math.round(top + (bottom - top) * 0.7), left, right };
 }
 
 /** A drag out and one back. One packet every 8 ms keeps each in contact for 640 ms. */
@@ -842,11 +851,35 @@ function device(config: Config, signal: AbortSignal) {
 		return sliderSweeps(sliderTrack(await uiTree(), 'Volume'), size);
 	}
 
-	async function sweep(node: string, sweeps: Touch[]) {
+	async function sweep(node: string, sweeps: Touch[], settle = 500) {
 		for (const gesture of sweeps) {
 			await touchSwipe(node, gesture);
-			await wait(500);
+			await wait(settle);
 		}
+	}
+
+	/** Finds the taps for a run, and leaves the route as it was. */
+	async function tabTaps(size: SwipeCoordinates, settle: number): Promise<Touch[]> {
+		function tap(tree: string, attribute: 'text' | 'content-desc', label: string): Touch {
+			// The screen's title repeats the selected tab's label, above it.
+			const bounds = galleryBounds(tree, attribute, label).sort((a, b) => b[1] - a[1])[0];
+			if (!bounds) throw new Error(`Missing gallery bounds for ${label}`);
+			const [left, top, right, bottom] = bounds;
+			return {
+				x: size.x(Math.round((left + right) / 2)),
+				y: size.y(Math.round((top + bottom) / 2)),
+				tapSteps: 2
+			};
+		}
+		const tree = await uiTree();
+		const glides = ['Schedules', 'Content', 'Schedules', 'TVs'].map((label) =>
+			tap(tree, 'text', label)
+		);
+		const select = tap(tree, 'text', 'Select');
+		await sweep(size.node, [select], settle);
+		const clear = tap(await uiTree(), 'content-desc', 'Clear');
+		await sweep(size.node, [clear], settle);
+		return [...glides, select, clear];
 	}
 
 	async function activeMode() {
@@ -982,6 +1015,7 @@ function device(config: Config, signal: AbortSignal) {
 		swipePairs,
 		volumeSweeps,
 		sweep,
+		tabTaps,
 		overlayRun,
 		overlayTargets,
 		overlayWindow,
@@ -1004,6 +1038,11 @@ export function recordings(scenario: string) {
 			{ file: 'slider-normal.mp4', slowmo: false },
 			{ file: 'slider-slowmo.mp4', slowmo: true }
 		];
+	if (navTabsStyle(scenario))
+		return [
+			{ file: `${scenario}-normal.mp4`, slowmo: false },
+			{ file: `${scenario}-slowmo.mp4`, slowmo: true }
+		];
 	return [
 		{ file: 'scroll-normal.mp4', slowmo: false },
 		{ file: 'motion-slowmo.mp4', slowmo: true }
@@ -1016,19 +1055,25 @@ async function record(
 	{ file, slowmo }: ReturnType<typeof recordings>[number],
 	originalScale: string,
 	size: SwipeCoordinates,
-	slider: boolean
+	scenario: string
 ) {
+	const slider = scenario === 'slider';
+	const navTabs = navTabsStyle(scenario) !== undefined;
+	// At a tenth of the speed the pill takes 4 s to come to rest.
+	const settle = slowmo ? 4500 : 400;
+	const seconds = slowmo ? (navTabs ? 45 : 12) : 10;
 	const remote = `/data/local/tmp/palta-${file}`;
 	const path = join(out, file);
 	let snapshot: string | undefined;
 	try {
 		if (slowmo) await device.put(animation, '10');
-		if (slider || !slowmo) {
+		if (slider || navTabs || !slowmo) {
 			await device.stop();
 			await device.launch(false);
 			await device.wait(600);
 		}
 		const sweeps = slider ? await device.volumeSweeps(size) : null;
+		const taps = navTabs ? await device.tabTaps(size, settle) : null;
 		await device.reset();
 		async function dragSlider([out, back]: [HorizontalDrag, HorizontalDrag]) {
 			if (slowmo) {
@@ -1048,6 +1093,10 @@ async function record(
 					await dragSlider(sweeps);
 					return;
 				}
+				if (taps) {
+					await device.sweep(size.node, taps, settle);
+					return;
+				}
 				if (slowmo) return await device.instrument('animateMotionRoute');
 				await device.swipePairs(2, size);
 			} finally {
@@ -1055,7 +1104,7 @@ async function record(
 			}
 		}
 		const [recorder, test] = await Promise.allSettled([
-			device.run(['shell', 'screenrecord', '--time-limit', slowmo ? '12' : '10', remote]),
+			device.run(['shell', 'screenrecord', '--time-limit', String(seconds), remote]),
 			gesture()
 		]);
 		if (test.status === 'rejected') throw test.reason;
@@ -1174,13 +1223,17 @@ async function measure(device: Device, config: Config, rate: number, corners = c
 		await device.wait(600);
 		// Located before the runs, since the dump itself makes the gallery draw.
 		const sweeps = config.scenario === 'slider' ? await device.volumeSweeps(size) : null;
-		if (sweeps) await device.sweep(size.node, sweeps);
-		else await device.swipePairs(1, size);
+		const taps = navTabsStyle(config.scenario) ? await device.tabTaps(size, 400) : null;
+		async function gestures(pairs: number) {
+			if (sweeps) await device.sweep(size.node, sweeps);
+			else if (taps) await device.sweep(size.node, taps, 400);
+			else await device.swipePairs(pairs, size);
+		}
+		await gestures(1);
 		await device.wait(300);
 		for (let i = 0; i < config.runs; i++) {
 			await device.reset();
-			if (sweeps) await device.sweep(size.node, sweeps);
-			else await device.swipePairs(2, size);
+			await gestures(2);
 			runs.push(await device.frames(undefined, true));
 			modes.push(await device.activeMode());
 		}
@@ -1285,7 +1338,7 @@ async function main() {
 					recording,
 					baseline.get(animation) ?? 'null',
 					size,
-					scenario === 'slider'
+					scenario
 				);
 				videos.push(video);
 				budgets.push({ name: video.file, passed: video.passed });

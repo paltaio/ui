@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.ReusableContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -48,12 +47,16 @@ import io.palta.ui.components.Button
 import io.palta.ui.components.CheckboxProbe
 import io.palta.ui.components.ListRow
 import io.palta.ui.components.ListRowControl
+import io.palta.ui.components.MediaTab
+import io.palta.ui.components.MediaTabs
 import io.palta.ui.components.Meter
+import io.palta.ui.components.NavTabsStyle
 import io.palta.ui.components.OverlayHandles
 import io.palta.ui.components.OverlayPage
 import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Phone
 import io.palta.ui.components.Phone412
+import io.palta.ui.components.PhoneInsets
 import io.palta.ui.components.PlaneTag
 import io.palta.ui.components.RadioGroup
 import io.palta.ui.components.RadioGroupStyle
@@ -69,17 +72,23 @@ import io.palta.ui.components.StatusBadge
 import io.palta.ui.components.StatusBadgeState
 import io.palta.ui.components.SuccessMessage
 import io.palta.ui.components.Switch
+import io.palta.ui.components.TabbedHandles
+import io.palta.ui.components.TabbedHost
+import io.palta.ui.components.TabbedScreen
 import io.palta.ui.components.ThumbSpan
 import io.palta.ui.components.ToastHost
 import io.palta.ui.components.ToastHostState
 import io.palta.ui.components.angleStep
+import io.palta.ui.components.applyInsets
 import io.palta.ui.components.assertColor
 import io.palta.ui.components.barRow
 import io.palta.ui.components.fillLength
+import io.palta.ui.components.framesPending
 import io.palta.ui.components.segment
 import io.palta.ui.components.segmentLabel
 import io.palta.ui.components.shownDialogs
 import io.palta.ui.components.spinnerHeadAngle
+import io.palta.ui.components.tab
 import io.palta.ui.components.thumbOnRow
 import io.palta.ui.components.writePaused
 import io.palta.ui.foundation.PaltaPressState
@@ -460,13 +469,6 @@ class MotionAndTeardownTest {
         assertTrue("a new press scales down", samples.last().scale < 1f)
     }
 
-    /** True while the composition's recomposer has work queued, a frame awaiter included. */
-    private fun framePending(): Boolean = compose.runOnIdle {
-        val recomposers = Recomposer.runningRecomposers.value
-        check(recomposers.isNotEmpty()) { "no running recomposer" }
-        recomposers.any { it.hasPendingWork }
-    }
-
     private fun showSpinner(visible: () -> Boolean = { true }) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -506,11 +508,11 @@ class MotionAndTeardownTest {
     fun removedSpinnerRequestsNoMoreFrames() {
         var visible by mutableStateOf(true)
         showSpinner { visible }
-        assertTrue("a turning spinner waits for frames", framePending())
+        assertTrue("a turning spinner waits for frames", compose.framesPending())
         compose.runOnIdle { visible = false }
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(2_000)
-        assertFalse("frames requested after the spinner left", framePending())
+        assertFalse("frames requested after the spinner left", compose.framesPending())
     }
 
     @Test
@@ -519,10 +521,10 @@ class MotionAndTeardownTest {
         compose.mainClock.autoAdvance = false
         compose.setContent { PaltaTheme { StatusBadge("Connecting", state) } }
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
-        assertTrue("a Starting badge waits for frames", framePending())
+        assertTrue("a Starting badge waits for frames", compose.framesPending())
         compose.runOnIdle { state = StatusBadgeState.Online }
         compose.mainClock.advanceTimeByFrame()
-        assertFalse("frames requested after Online", framePending())
+        assertFalse("frames requested after Online", compose.framesPending())
     }
 
     private var meterValue by mutableFloatStateOf(0f)
@@ -728,28 +730,28 @@ class MotionAndTeardownTest {
         showToggle { visible }
         toggle()
         switchFrames(5)
-        assertTrue("a springing switch waits for frames", framePending())
+        assertTrue("a springing switch waits for frames", compose.framesPending())
         compose.runOnIdle { visible = false }
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(2_000)
-        assertFalse("frames requested after the row left mid-spring", framePending())
+        assertFalse("frames requested after the row left mid-spring", compose.framesPending())
 
         compose.runOnIdle {
             toggleLoading = true
             visible = true
         }
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
-        assertTrue("a loading switch waits for frames", framePending())
+        assertTrue("a loading switch waits for frames", compose.framesPending())
         compose.runOnIdle { toggleLoading = false }
         compose.mainClock.advanceTimeBy(400)
-        assertFalse("frames requested after loading ended", framePending())
+        assertFalse("frames requested after loading ended", compose.framesPending())
 
         compose.runOnIdle { toggleLoading = true }
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
         compose.runOnIdle { visible = false }
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(2_000)
-        assertFalse("frames requested after the loading row left", framePending())
+        assertFalse("frames requested after the loading row left", compose.framesPending())
     }
 
     private fun checkbox(): CheckboxProbe {
@@ -763,7 +765,7 @@ class MotionAndTeardownTest {
         for (frame in 0 until 40) {
             compose.mainClock.advanceTimeBy(Frame)
             if (first < 0 && moved()) first = frame
-            if (first >= 0 && !framePending()) return frame - first
+            if (first >= 0 && !compose.framesPending()) return frame - first
         }
         throw AssertionError(if (first < 0) "$label never moved" else "$label still runs after 640 ms")
     }
@@ -806,26 +808,26 @@ class MotionAndTeardownTest {
             compose.mainClock.advanceTimeBy(Frame)
             compose.waitForIdle()
         }
-        assertTrue("a check being drawn waits for frames", framePending())
+        assertTrue("a check being drawn waits for frames", compose.framesPending())
         compose.writePaused { visible = false }
         compose.mainClock.advanceTimeByFrame()
-        assertFalse("frames requested after the row left mid-draw", framePending())
+        assertFalse("frames requested after the row left mid-draw", compose.framesPending())
 
         compose.writePaused {
             toggleLoading = true
             visible = true
         }
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
-        assertTrue("a loading checkbox waits for frames", framePending())
+        assertTrue("a loading checkbox waits for frames", compose.framesPending())
         compose.writePaused { toggleLoading = false }
         compose.mainClock.advanceTimeBy(400)
-        assertFalse("frames requested after loading ended", framePending())
+        assertFalse("frames requested after loading ended", compose.framesPending())
 
         compose.writePaused { toggleLoading = true }
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
         compose.writePaused { visible = false }
         compose.mainClock.advanceTimeByFrame()
-        assertFalse("frames requested after the loading row left", framePending())
+        assertFalse("frames requested after the loading row left", compose.framesPending())
     }
 
     private var rowSelected by mutableStateOf<Boolean?>(null)
@@ -886,10 +888,10 @@ class MotionAndTeardownTest {
         for (next in listOf(true, null)) {
             compose.writePaused { rowSelected = next }
             repeat(4) { compose.mainClock.advanceTimeBy(Frame) }
-            assertTrue("a moving checkbox waits for frames, selected $next", framePending())
+            assertTrue("a moving checkbox waits for frames, selected $next", compose.framesPending())
             compose.writePaused { visible = false }
             compose.mainClock.advanceTimeByFrame()
-            assertFalse("frames requested after the row left, selected $next", framePending())
+            assertFalse("frames requested after the row left, selected $next", compose.framesPending())
             compose.writePaused { visible = true }
             repeat(3) { compose.mainClock.advanceTimeByFrame() }
         }
@@ -905,10 +907,10 @@ class MotionAndTeardownTest {
 
         compose.writePaused { loading = true }
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
-        assertTrue("a loading button waits for frames", framePending())
+        assertTrue("a loading button waits for frames", compose.framesPending())
         compose.writePaused { loading = false }
         compose.mainClock.advanceTimeBy(400)
-        assertFalse("frames requested after loading ended", framePending())
+        assertFalse("frames requested after loading ended", compose.framesPending())
     }
 
     private var publicSwitchVisible by mutableStateOf(true)
@@ -1016,14 +1018,14 @@ class MotionAndTeardownTest {
     @Config(qualifiers = Phone)
     fun publicSwitchAtRestOrRemovedMidStretchRequestsNoFrames() {
         showPublicSwitch()
-        assertFalse("a switch at rest waits for frames", framePending())
+        assertFalse("a switch at rest waits for frames", compose.framesPending())
         publicSwitch().performTouchInput { down(center) }
         stretchFrames(3)
-        assertTrue("a stretching switch waits for frames", framePending())
+        assertTrue("a stretching switch waits for frames", compose.framesPending())
         compose.runOnIdle { publicSwitchVisible = false }
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(2_000)
-        assertFalse("frames requested after the switch left mid-stretch", framePending())
+        assertFalse("frames requested after the switch left mid-stretch", compose.framesPending())
     }
 
     private var segmentSelected by mutableStateOf(BoxSection[0])
@@ -1196,14 +1198,14 @@ class MotionAndTeardownTest {
     @Config(qualifiers = Phone)
     fun segmentedAtRestOrRemovedMidSlideRequestsNoFrames() {
         showSegments()
-        assertFalse("a group at rest waits for frames", framePending())
+        assertFalse("a group at rest waits for frames", compose.framesPending())
         compose.runOnIdle { segmentSelected = BoxSection[2] }
         segmentFrames(4)
-        assertTrue("a sliding thumb waits for frames", framePending())
+        assertTrue("a sliding thumb waits for frames", compose.framesPending())
         compose.runOnIdle { segmentsVisible = false }
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(2_000)
-        assertFalse("frames requested after the group left mid-slide", framePending())
+        assertFalse("frames requested after the group left mid-slide", compose.framesPending())
     }
 
     private var radioSelected by mutableStateOf(AudioOutputs[0])
@@ -1292,13 +1294,13 @@ class MotionAndTeardownTest {
     fun radioListAtRestOrRemovedMidChangeRequestsNoFrames() {
         var visible by mutableStateOf(true)
         showRadioList { visible }
-        assertFalse("a list at rest waits for frames", framePending())
+        assertFalse("a list at rest waits for frames", compose.framesPending())
         compose.writePaused { radioSelected = AudioOutputs[1] }
         repeat(4) { compose.mainClock.advanceTimeBy(Frame) }
-        assertTrue("a changing list waits for frames", framePending())
+        assertTrue("a changing list waits for frames", compose.framesPending())
         compose.writePaused { visible = false }
         compose.mainClock.advanceTimeByFrame()
-        assertFalse("frames requested after the list left mid-change", framePending())
+        assertFalse("frames requested after the list left mid-change", compose.framesPending())
     }
 
     private var sliderValue by mutableStateOf<Int?>(0)
@@ -1414,7 +1416,7 @@ class MotionAndTeardownTest {
         tapSlider(244f)
         skipFrames(SettleFrames)
         assertEquals("thumb after a tap", 244f, checkNotNull(sliderThumb()).center, 0.5f)
-        assertFalse("frames requested once the tap settled", framePending())
+        assertFalse("frames requested once the tap settled", compose.framesPending())
 
         compose.writePaused {
             sliderKeepsChanges = false
@@ -1427,7 +1429,7 @@ class MotionAndTeardownTest {
         liftFromSlider()
         skipFrames(SettleFrames)
         assertEquals("a thumb is left with no value", null, sliderThumb())
-        assertFalse("frames requested once the release settled", framePending())
+        assertFalse("frames requested once the release settled", compose.framesPending())
     }
 
     @Test
@@ -1435,13 +1437,13 @@ class MotionAndTeardownTest {
     fun sliderRemovedMidGlideOrMidFadeRequestsNoFrames() {
         var visible by mutableStateOf(true)
         showSlider { visible }
-        assertFalse("a slider at rest waits for frames", framePending())
+        assertFalse("a slider at rest waits for frames", compose.framesPending())
         tapSlider(244f)
         skipFrames(5)
-        assertTrue("a gliding thumb waits for frames", framePending())
+        assertTrue("a gliding thumb waits for frames", compose.framesPending())
         compose.writePaused { visible = false }
         compose.mainClock.advanceTimeByFrame()
-        assertFalse("frames requested after the slider left mid-glide", framePending())
+        assertFalse("frames requested after the slider left mid-glide", compose.framesPending())
 
         compose.writePaused {
             sliderKeepsChanges = false
@@ -1453,10 +1455,10 @@ class MotionAndTeardownTest {
         skipFrames(16)
         liftFromSlider()
         skipFrames(4)
-        assertTrue("a leaving thumb waits for frames", framePending())
+        assertTrue("a leaving thumb waits for frames", compose.framesPending())
         compose.writePaused { visible = false }
         compose.mainClock.advanceTimeByFrame()
-        assertFalse("frames requested after the slider left mid-fade", framePending())
+        assertFalse("frames requested after the slider left mid-fade", compose.framesPending())
     }
 
     @Test
@@ -1540,7 +1542,7 @@ class MotionAndTeardownTest {
             assertEquals("shown dialogs one frame after $after", 0, shownDialogs())
             assertTrue("registered overlays after $after", checkNotNull(h.registry).overlays.isEmpty())
             advance(2_000)
-            assertFalse("frames requested 2 s after $after", framePending())
+            assertFalse("frames requested 2 s after $after", compose.framesPending())
             assertEquals("shown dialogs 2 s after $after", 0, shownDialogs())
         }
 
@@ -1691,5 +1693,110 @@ class MotionAndTeardownTest {
         }
         while (now < shown + 3_000L + 4 * Frame) advance(Frame)
         assertEquals("visible one frame after the timeout", null, state.current)
+    }
+
+    /** The tabs' pill in px from the left of the capture of [host], on the row 4.dp into the cells, above their icons. */
+    private fun navPill(host: String, nav: TabbedHandles, fill: Color): Float {
+        val cells = nav.tabs.map { compose.rectIn(host, compose.tab(it)) }
+        val pill = PaltaTokens.carbon.accents.neutral.accentSoft.compositeOver(fill)
+        val dp = compose.density.density
+        // On this row the floating dock's rim reaches 2.dp into the outer cells, and the pill's corners start 4.dp in.
+        val inset = (3 * dp).toInt()
+        val span = compose.onNodeWithTag(host).pixels().thumbOnRow(
+            cells.first().top + (4 * dp).toInt(), pill, fill,
+            from = cells.first().left + inset, until = cells.last().right - inset,
+        )
+        return checkNotNull(span) { "no pill on the tabs" }.center
+    }
+
+    private fun navCenter(host: String, tab: MediaTab): Float = compose.rectIn(host, compose.tab(tab)).let { (it.left + it.right) / 2f }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun navTabsPillGlidesAcrossEveryTabWithoutJumpsOrStalls() {
+        val nav = TabbedHandles()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme { Box(Modifier.testTag(TabbedHost).fillMaxWidth().background(SpinnerBackdrop)) { MediaTabs(nav) } }
+        }
+        compose.writePaused {
+            nav.style = NavTabsStyle.Docked
+            nav.selected = MediaTab.Tvs
+        }
+        skipFrames(45)
+        val fill = PaltaTokens.carbon.colors.base
+        val dp = compose.density.density
+        val cell = compose.rectIn(TabbedHost, compose.tab(MediaTab.Tvs)).width / dp
+        val pills = mutableListOf(navPill(TabbedHost, nav, fill) / dp)
+        assertEquals("pill at rest", navCenter(TabbedHost, MediaTab.Tvs) / dp, pills.first(), 0.5f)
+
+        compose.writePaused { nav.selected = MediaTab.Schedules }
+        repeat(40) {
+            skipFrames(1)
+            pills += navPill(TabbedHost, nav, fill) / dp
+        }
+        pills.zipWithNext().forEachIndexed { index, (a, b) ->
+            assertTrue("pill steps ${b - a} dp on frame ${index + 1}", abs(b - a) <= MaxSlideStep * cell)
+        }
+        val target = navCenter(TabbedHost, MediaTab.Schedules) / dp
+        assertNoStall("first to last", pills, target)
+        assertEquals("pill after 640 ms", target, pills.last(), 0.5f)
+    }
+
+    /** A settled screen over one tall empty item, so docked tabs sit on their scrolled fill. */
+    private fun showNavScreen(nav: TabbedHandles, visible: () -> Boolean = { true }) {
+        nav.rows = false
+        nav.barContent = 96.dp
+        compose.mainClock.autoAdvance = false
+        compose.setContent { PaltaTheme { if (visible()) TabbedScreen(nav) } }
+        compose.mainClock.advanceTimeByFrame()
+        compose.applyInsets(nav.view, PhoneInsets)
+        skipFrames(3)
+        assertFalse("tabs at rest wait for frames", compose.framesPending())
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun navTabsAndTheirSwapSettleOnTheNextFrameWithAnimationsOff() {
+        motion.scaleFactor = 0f
+        val nav = TabbedHandles()
+        showNavScreen(nav)
+        val rest = compose.runOnIdle { nav.clearance }
+        compose.writePaused { nav.selected = MediaTab.Schedules }
+        skipFrames(SettleFrames)
+        assertEquals("pill", navCenter(TabbedHost, MediaTab.Schedules), navPill(TabbedHost, nav, MeterBackdrop), 1.5f)
+        assertFalse("frames requested once the pill settled", compose.framesPending())
+
+        compose.writePaused { nav.selecting = true }
+        skipFrames(SettleFrames)
+        assertEquals("clearance of the bar", 168f * compose.density.density, compose.runOnIdle { nav.clearance }.toFloat(), 1f)
+        assertFalse("frames requested once the bar settled", compose.framesPending())
+        compose.writePaused { nav.selecting = false }
+        skipFrames(SettleFrames)
+        assertEquals("clearance of the tabs", rest, compose.runOnIdle { nav.clearance })
+        assertEquals("bars left composed", 0, nav.barsComposed)
+        assertFalse("frames requested once the tabs settled", compose.framesPending())
+    }
+
+    @Test
+    @Config(qualifiers = Phone412)
+    fun navTabsRemovedMidGlideOrMidSwapRequestNoFrames() {
+        val nav = TabbedHandles()
+        var visible by mutableStateOf(true)
+        showNavScreen(nav) { visible }
+        val changes = listOf<Pair<String, () -> Unit>>(
+            "mid-glide" to { nav.selected = MediaTab.Schedules },
+            "mid-swap" to { nav.selecting = true },
+        )
+        for ((label, change) in changes) {
+            compose.writePaused { visible = true }
+            skipFrames(3)
+            compose.writePaused(change)
+            skipFrames(4)
+            assertTrue("nothing runs $label", compose.framesPending())
+            compose.writePaused { visible = false }
+            compose.mainClock.advanceTimeByFrame()
+            assertFalse("frames requested after the screen left $label", compose.framesPending())
+        }
     }
 }
