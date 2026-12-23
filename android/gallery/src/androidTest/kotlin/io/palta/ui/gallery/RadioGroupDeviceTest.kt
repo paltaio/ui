@@ -93,16 +93,17 @@ class RadioGroupDeviceTest {
 
     /** Scrolls the page down until the node [selector] finds is clear of the bottom of the screen, or the page ends. */
     private fun reveal(selector: () -> BySelector): UiObject2 {
-        device.wait(Until.hasObject(By.scrollable(true)), 1000)
-        val page = device.findObject(By.scrollable(true))
-        for (attempt in 0 until 20) {
+        val page = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), 1000)) { "no scrolling page on screen" }
+        repeat(30) {
             val found = device.findObject(selector())
             if (found != null && found.visibleBounds.bottom < device.displayHeight * 0.85) return found
-            val more = page != null && page.scroll(Direction.DOWN, 0.4f)
-            device.waitForIdle()
-            if (!more) break
+            val more = page.scroll(Direction.DOWN, if (found == null) 0.6f else 0.3f)
+            // Capped, so a loading row on screen does not hold every scroll for the default 10 s.
+            device.waitForIdle(1_000L)
+            // A lazy page can report its end too early, so that only counts once the node is on screen.
+            if (!more && found != null) device.findObject(selector())?.let { return it }
         }
-        return checkNotNull(device.findObject(selector())) { "${selector()} is not on the page" }
+        throw AssertionError("${selector()} is not on the page")
     }
 
     private fun awaitSelected(title: String) =

@@ -30,8 +30,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -58,6 +60,8 @@ import io.palta.ui.components.RadioGroupStyle
 import io.palta.ui.components.RadioProbe
 import io.palta.ui.components.SheetDrawStats
 import io.palta.ui.components.SheetSpecimen
+import io.palta.ui.components.Slider
+import io.palta.ui.components.SliderProbe
 import io.palta.ui.components.SpecimenDialog
 import io.palta.ui.components.SpecimenSheet
 import io.palta.ui.components.Spinner
@@ -120,6 +124,8 @@ private val TrackOn = PaltaTokens.carbon.accents.neutral.switchTrackOn
 private const val PublicSwitchTag = "public-switch"
 private const val SegmentedTag = "segmented"
 private const val RadioListTag = "radio-list"
+private const val SliderTag = "slider"
+private const val SliderLabel = "Volume"
 private val SwitchOff = PaltaTokens.carbon.colors.switchOff
 private val SegmentThumb = PaltaTokens.carbon.colors.thumb
 private val SegmentTrack = PaltaTokens.carbon.colors.track
@@ -134,6 +140,12 @@ private const val MaxSlideStep = 0.35f
 
 /** Frames a 160 ms animation runs for, from the first frame that shows it moving to the one it ends on. */
 private val CheckboxFrames = 8..11
+
+/** Largest slider thumb move from one frame to the next, as a share of the whole glide. */
+private const val MaxGlideStep = 0.2f
+
+/** Frames a change with animations off may take to show: the write, the recomposition and the jump. */
+private const val SettleFrames = 4
 
 /** Thumb travel from off to on. */
 private const val Travel = 20f
@@ -1287,6 +1299,164 @@ class MotionAndTeardownTest {
         compose.writePaused { visible = false }
         compose.mainClock.advanceTimeByFrame()
         assertFalse("frames requested after the list left mid-change", framePending())
+    }
+
+    private var sliderValue by mutableStateOf<Int?>(0)
+
+    /** Whether the slider's caller keeps what `onValueChange` hands it. */
+    private var sliderKeepsChanges = true
+
+    /** A slider of 25 a step on a track that starts `16.dp` in and is `256.dp` long. */
+    private fun showSlider(visible: () -> Boolean = { true }) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PaltaTheme {
+                Box(Modifier.testTag(SliderTag).size(288.dp, 80.dp).background(MeterBackdrop)) {
+                    if (visible()) {
+                        Slider(sliderValue, { if (sliderKeepsChanges) sliderValue = it }, SliderLabel, step = 25)
+                    }
+                }
+            }
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+    }
+
+    /** The slider's thumb in dp from the track's start, or null while there is none. */
+    private fun sliderThumb(): ThumbSpan? {
+        val row = compose.rectIn(SliderTag, compose.onNodeWithContentDescription(SliderLabel))
+        return SliderProbe(compose.onNodeWithTag(SliderTag).pixels(), row, compose.density.density).thumb
+    }
+
+    private fun sliderFrames(count: Int): List<ThumbSpan?> = List(count) {
+        compose.mainClock.advanceTimeBy(Frame)
+        sliderThumb()
+    }
+
+    /** Runs [count] frames without capturing them. Idles after each, so state a touch wrote reaches the next one. */
+    private fun skipFrames(count: Int) = repeat(count) {
+        compose.mainClock.advanceTimeBy(Frame)
+        compose.waitForIdle()
+    }
+
+    /** The point on the slider's track [dp] from its start. */
+    private fun onTrack(dp: Float) = Offset((16f + dp) * compose.density.density, 56f * compose.density.density)
+
+    private fun tapSlider(dp: Float) = compose.onNodeWithTag(SliderTag).performTouchInput { click(onTrack(dp)) }
+
+    /**
+     * Presses the middle of an unknown slider and waits 16 frames for the stretch to settle while the thumb is still
+     * hidden, then drags right, which starts the thumb's fade-in. Returns with the finger down, before the thumb
+     * comes in.
+     */
+    private fun dragUnknownSlider() {
+        val step = Offset(20f * compose.density.density, 0f)
+        compose.onNodeWithTag(SliderTag).performTouchInput { down(onTrack(128f)) }
+        skipFrames(16)
+        repeat(2) { compose.onNodeWithTag(SliderTag).performTouchInput { moveBy(step) } }
+    }
+
+    private fun liftFromSlider() = compose.onNodeWithTag(SliderTag).performTouchInput { up() }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun sliderTapGlidesAcrossTheTrackWithoutJumps() {
+        showSlider()
+        val rest = checkNotNull(sliderThumb()).center
+        tapSlider(244f)
+        val centers = listOf(rest) + sliderFrames(40).map { checkNotNull(it) { "the thumb left the track" }.center }
+        centers.zipWithNext().forEachIndexed { index, (a, b) ->
+            assertTrue("thumb steps ${b - a} dp on frame ${index + 1}", b - a in -0.5f..MaxGlideStep * (244f - 12f))
+        }
+        assertEquals("thumb after 640 ms", 244f, centers.last(), 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun sliderPressStretchesTheThumbAndReturnsWithoutJumps() {
+        sliderValue = 50
+        showSlider()
+        fun widths() = sliderFrames(16).map { checkNotNull(it) { "the thumb left the track" }.width }
+        val rest = checkNotNull(sliderThumb()).width
+        assertEquals("thumb width at rest", 24f, rest, 0.3f)
+        compose.onNodeWithTag(SliderTag).performTouchInput { down(onTrack(128f)) }
+        val grow = listOf(rest) + widths()
+        assertStretch("press", grow, 28f)
+        val started = grow.indexOfFirst { it > rest + 0.05f }
+        val done = grow.indexOfFirst { it >= 28f - 0.3f }
+        assertTrue("the stretch takes ${(done - started) * Frame} ms from its first frame", (done - started) * Frame <= 160 + Frame)
+        liftFromSlider()
+        assertStretch("release", listOf(grow.last()) + widths(), 24f)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun unknownSliderThumbFadesInAndOutOver160Ms() {
+        sliderValue = null
+        sliderKeepsChanges = false
+        showSlider()
+        dragUnknownSlider()
+        val fadeIn = framesToSettle("the thumb coming in") { sliderThumb() != null }
+        // The first frames can be too faint to find a thumb in.
+        assertTrue("the thumb comes in over $fadeIn frames", fadeIn in 6..11)
+        val held = checkNotNull(sliderThumb()).width
+        liftFromSlider()
+        val fadeOut = framesToSettle("the thumb leaving") { (sliderThumb()?.width ?: 0f) < held - 0.3f }
+        assertTrue("the thumb leaves over $fadeOut frames", fadeOut in CheckboxFrames)
+        assertEquals("a thumb is left with no value", null, sliderThumb())
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun sliderSettlesOnTheNextFrameWithAnimationsOff() {
+        motion.scaleFactor = 0f
+        sliderValue = 50
+        showSlider()
+        tapSlider(244f)
+        skipFrames(SettleFrames)
+        assertEquals("thumb after a tap", 244f, checkNotNull(sliderThumb()).center, 0.5f)
+        assertFalse("frames requested once the tap settled", framePending())
+
+        compose.writePaused {
+            sliderKeepsChanges = false
+            sliderValue = null
+        }
+        skipFrames(SettleFrames)
+        dragUnknownSlider()
+        skipFrames(SettleFrames)
+        assertTrue("no thumb while dragging from unknown", sliderThumb() != null)
+        liftFromSlider()
+        skipFrames(SettleFrames)
+        assertEquals("a thumb is left with no value", null, sliderThumb())
+        assertFalse("frames requested once the release settled", framePending())
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun sliderRemovedMidGlideOrMidFadeRequestsNoFrames() {
+        var visible by mutableStateOf(true)
+        showSlider { visible }
+        assertFalse("a slider at rest waits for frames", framePending())
+        tapSlider(244f)
+        skipFrames(5)
+        assertTrue("a gliding thumb waits for frames", framePending())
+        compose.writePaused { visible = false }
+        compose.mainClock.advanceTimeByFrame()
+        assertFalse("frames requested after the slider left mid-glide", framePending())
+
+        compose.writePaused {
+            sliderKeepsChanges = false
+            sliderValue = null
+            visible = true
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        dragUnknownSlider()
+        skipFrames(16)
+        liftFromSlider()
+        skipFrames(4)
+        assertTrue("a leaving thumb waits for frames", framePending())
+        compose.writePaused { visible = false }
+        compose.mainClock.advanceTimeByFrame()
+        assertFalse("frames requested after the slider left mid-fade", framePending())
     }
 
     @Test

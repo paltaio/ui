@@ -76,8 +76,8 @@ private class SlotNode(var slot: SectionSlot) : Modifier.Node(), ParentDataModif
 }
 
 /**
- * Groups direct [ListRow] children and [RadioGroup] lists on a single plane. Give them no outer padding or offsets.
- * A layout wrapper makes a row or list standalone.
+ * Groups direct [ListRow] and [Slider] children and [RadioGroup] lists on a single plane. Give them no outer padding
+ * or offsets. A layout wrapper makes a row, slider or list standalone.
  * Other children occupy the full width and need their own padding inside the corners.
  *
  * @throws IllegalArgumentException if [headerAside] or [actions] is set while [header] is null.

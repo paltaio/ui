@@ -29,24 +29,24 @@ class ListRowDeviceTest {
 
     /**
      * Scrolls the list until the node [selector] finds is on screen, clear of the top and bottom
-     * fifth. [selector] builds a fresh selector on each call, because `BySelector` methods mutate it.
+     * fifth, or as close to that as the end of the page lets it come. [selector] builds a fresh selector
+     * on each call, because `BySelector` methods mutate it.
      */
     private fun reveal(selector: () -> BySelector): UiObject2 {
-        val list = checkNotNull(device.findObject(By.scrollable(true))) { "no scrolling list on route list" }
+        val list = checkNotNull(device.findObject(By.scrollable(true))) { "no scrolling list on screen" }
         val height = device.displayHeight
         repeat(30) {
             val found = device.findObject(selector())
-            if (found == null) {
-                list.scroll(Direction.DOWN, 0.6f)
-            } else {
-                val bounds = found.visibleBounds
-                when {
-                    bounds.bottom > height * 0.8 -> list.scroll(Direction.DOWN, 0.3f)
-                    bounds.top < height * 0.2 -> list.scroll(Direction.UP, 0.3f)
-                    else -> return found
-                }
+            val bounds = found?.visibleBounds
+            val more = when {
+                bounds == null -> list.scroll(Direction.DOWN, 0.6f)
+                bounds.bottom > height * 0.8 -> list.scroll(Direction.DOWN, 0.3f)
+                bounds.top < height * 0.2 -> list.scroll(Direction.UP, 0.3f)
+                else -> return checkNotNull(found)
             }
-            device.waitForIdle()
+            // Capped, so a page that keeps changing on screen does not hold every scroll for the default 10 s.
+            device.waitForIdle(1_000L)
+            if (!more && bounds != null) device.findObject(selector())?.let { return it }
         }
         throw AssertionError("${selector()} never came on screen")
     }
@@ -137,13 +137,13 @@ class ListRowDeviceTest {
     fun tapOnACheckboxRowFlipsItOnlyWhenEnabledAndNotLoading() {
         instrumentation.launchRoute(device, "controls")
         val enabled = { checkbox("Auto-play on boot") }
-        val row = find(enabled())
+        val row = reveal(enabled)
         val before = row.isChecked
         row.click()
         assertFlippedOnce("Auto-play on boot", enabled, !before)
 
         for (title in listOf("Lock volume", "Sync playlist")) {
-            val inert = find(checkbox(title))
+            val inert = reveal { checkbox(title) }
             val checked = inert.isChecked
             val bounds = inert.visibleBounds
             device.click(bounds.centerX(), bounds.centerY())

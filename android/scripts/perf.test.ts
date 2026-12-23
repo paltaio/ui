@@ -9,6 +9,8 @@ import {
 	options,
 	overlayCycles,
 	sheetDrag,
+	sliderSweeps,
+	sliderTrack,
 	swipeCoordinates,
 	touchPackets,
 	parseFrameStats,
@@ -416,6 +418,50 @@ describe('media route', () => {
 			{ file: 'motion-slowmo.mp4', slowmo: true }
 		]);
 	});
+});
+
+describe('slider', () => {
+	test('drags on the controls route at 120 Hz and can record', () => {
+		const slider = (...args: string[]) => config('--scenario', 'slider', ...args);
+		expect(slider()).toMatchObject({ route: 'controls', idleOnly: false, rates: [120] });
+		expect(slider('--record').record).toBe(true);
+		expect(() => slider('--open', 'container')).toThrow('--open');
+	});
+
+	test('records at normal speed and in slow motion', () => {
+		expect(recordings('slider')).toEqual([
+			{ file: 'slider-normal.mp4', slowmo: false },
+			{ file: 'slider-slowmo.mp4', slowmo: true }
+		]);
+	});
+
+	test('finds the track by the description of the gallery slider', () => {
+		const tree =
+			'<node package="io.palta.ui.gallery" text="Volume" content-desc="" bounds="[44,500][300,550]"/>' +
+			'<node package="other" text="" content-desc="Volume" bounds="[0,0][1080,80]"/>' +
+			'<node package="io.palta.ui.gallery" text="" content-desc="Volume limit" bounds="[44,1500][1036,1720]"/>' +
+			'<node content-desc="Volume" package="io.palta.ui.gallery" text="" bounds="[44,600][1036,820]"/>';
+		// The track's middle is 56 dp down the 80 dp row.
+		expect(sliderTrack(tree, 'Volume')).toEqual({ y: 754, left: 44, right: 1036 });
+		expect(() => sliderTrack(tree, 'Brightness')).toThrow('Brightness');
+	});
+
+	test('sweeps out and back along the track with at least 600 ms of contact each', () => {
+		const sweeps = sliderSweeps(
+			{ y: 754, left: 40, right: 1040 },
+			{ x: (pixel) => pixel * 10, y: (pixel) => pixel * 2 }
+		);
+		expect(sweeps).toMatchObject([
+			{ x: 2400, y: 1508, toX: 8900 },
+			{ x: 8900, y: 1508, toX: 1900 }
+		]);
+		for (const sweep of sweeps) {
+			// The first packet is the touch down, and one move follows every 8 ms.
+			const moves = Array.from(touchPackets(sweep, 1)).slice(1);
+			expect(moves.length * 8).toBeGreaterThanOrEqual(600);
+		}
+	});
+
 });
 
 describe('corner benchmark', () => {

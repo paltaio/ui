@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -85,6 +86,8 @@ import io.palta.ui.components.Phone
 import io.palta.ui.components.Phone412
 import io.palta.ui.components.PlaneTag
 import io.palta.ui.components.SheetSpecimen
+import io.palta.ui.components.Slider
+import io.palta.ui.components.SliderProbe
 import io.palta.ui.components.SpecimenDialog
 import io.palta.ui.components.SpecimenMenu
 import io.palta.ui.components.SpecimenSheet
@@ -116,6 +119,7 @@ import io.palta.ui.components.assertInk
 import io.palta.ui.components.audioDetail
 import io.palta.ui.components.segment
 import io.palta.ui.components.segmentLabel
+import io.palta.ui.components.textBoundsIn
 import io.palta.ui.foundation.PaltaFocusRingPlacement
 import io.palta.ui.foundation.Pixels
 import io.palta.ui.foundation.SquircleShape
@@ -188,6 +192,7 @@ private const val CheckboxOffTag = "leaf-checkbox-off"
 private const val CheckboxLoadingTag = "leaf-checkbox-loading"
 private const val SelectedRowTag = "leaf-row-selected"
 private const val RadioListTag = "leaf-radio-list"
+private const val SlidersTag = "leaf-sliders"
 
 private val White = Color(0xFFFFFFFF)
 private val PlaneShape = SquircleShape(28.dp)
@@ -261,6 +266,7 @@ private fun Leaves(
     withCodeInputs: Boolean,
     withCheckboxes: Boolean,
     withRadioList: Boolean,
+    withSliders: Boolean,
 ) {
     Row {
         Column {
@@ -290,6 +296,19 @@ private fun Leaves(
         if (withCodeInputs) CodeInputLeaves()
         if (withCheckboxes) CheckboxLeaves()
         if (withRadioList) RadioListLeaves()
+        if (withSliders) SliderLeaves()
+    }
+}
+
+/** A slider with an icon, one with no value and a disabled one in a Section. */
+@Composable
+private fun SliderLeaves() {
+    Box(Modifier.testTag(SlidersTag).width(288.dp)) {
+        Section {
+            Slider(50, {}, "Volume", leadingIcon = PaltaIcons.Sound)
+            Slider(null, {}, "Brightness")
+            Slider(50, {}, "Night ceiling", enabled = false)
+        }
     }
 }
 
@@ -673,7 +692,7 @@ class ThemeSwitchRecompositionTest {
         recorder.beginLeaves()
         Leaves(
             instruments, withControl, withFoundation, withComponents, withList, withButtons, withScreens, withSwitches,
-            withInputs, withCodeInputs, withCheckboxes, withRadioList,
+            withInputs, withCodeInputs, withCheckboxes, withRadioList, withSliders,
         )
         recorder.endLeaves()
     }
@@ -688,6 +707,7 @@ class ThemeSwitchRecompositionTest {
     private var withCodeInputs = false
     private var withCheckboxes = false
     private var withRadioList = false
+    private var withSliders = false
 
     /** A spinner is on screen, so the clock stays paused. */
     private val paused get() = withComponents || withSwitches || withCheckboxes
@@ -711,6 +731,7 @@ class ThemeSwitchRecompositionTest {
         codeInputs: Boolean = false,
         checkboxes: Boolean = false,
         radioList: Boolean = false,
+        sliders: Boolean = false,
         beforeSettle: () -> Unit = {},
     ) {
         withControl = control
@@ -724,6 +745,7 @@ class ThemeSwitchRecompositionTest {
         withCodeInputs = codeInputs
         withCheckboxes = checkboxes
         withRadioList = radioList
+        withSliders = sliders
         // Lazy list items compose during layout, after the content lambda has returned.
         recorder.recordUntilSettled = screens
         compose.waitForIdle()
@@ -1230,6 +1252,43 @@ class ThemeSwitchRecompositionTest {
         assertInk("disabled title", pixels, text("Surround"), group, colors.inkFaint)
         val optical = row("Optical")
         assertPixel("hairline between options", pixels, optical.center.x, optical.top, colors.hairline.compositeOver(group))
+
+        assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
+        assertEquals("leaf scope entries", 0, recorder.leafEntries)
+    }
+
+    @Test
+    @Config(qualifiers = Phone)
+    fun sliderLeavesRedrawWithoutRecomposing() {
+        start(sliders = true)
+        fiftyFlipsAndABurstToPaperIndigo()
+
+        val paper = PaltaAppearance.Paper.tokens
+        val colors = paper.colors
+        val group = colors.group
+        val trackOn = paper.accents.indigo.switchTrackOn
+        val pixels = compose.onNodeWithTag(SlidersTag).pixels()
+        fun slider(label: String, startDp: Float) = SliderProbe(
+            pixels, compose.rectIn(SlidersTag, compose.onNodeWithContentDescription(label)), compose.density.density, startDp,
+        )
+        fun assertText(text: String, ink: Color) =
+            assertInk(text, pixels, compose.textBoundsIn(SlidersTag, text), group, ink)
+
+        val volume = slider("Volume", 54f)
+        val middle = volume.length / 2
+        assertColor("fill", volume.at(middle / 2), trackOn)
+        assertColor("track", volume.at(middle * 1.5f), colors.meterTrack.compositeOver(group))
+        assertColor("thumb", volume.at(middle), colors.switchThumb)
+        assertColor("thumb's outline", volume.at(middle, -11.2f), trackOn)
+        assertText("Volume", colors.inkStrong)
+
+        val brightness = slider("Brightness", 16f)
+        assertColor("outline with no value", brightness.at(40f, -2.65f), colors.inkMuted)
+        assertColor("inside the outline", brightness.at(40f), group)
+        assertText("Unknown", colors.inkMuted)
+
+        val faded = trackOn.copy(alpha = 0.4f).compositeOver(group)
+        assertColor("disabled fill", slider("Night ceiling", 16f).at(40f), faded)
 
         assertEquals("leaf scope invalidations", 0, recorder.leafInvalidations)
         assertEquals("leaf scope entries", 0, recorder.leafEntries)

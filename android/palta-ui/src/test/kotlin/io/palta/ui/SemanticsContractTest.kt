@@ -2,19 +2,25 @@ package io.palta.ui
 
 import android.view.View
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -35,10 +41,13 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.palta.ui.components.AlertSpecimen
 import io.palta.ui.components.AudioOutputs
@@ -69,6 +78,7 @@ import io.palta.ui.components.PairSubtitle
 import io.palta.ui.components.PairTitle
 import io.palta.ui.components.PaltaTone
 import io.palta.ui.components.Phone
+import io.palta.ui.components.Phone320
 import io.palta.ui.components.Phone412
 import io.palta.ui.components.RadioGroup
 import io.palta.ui.components.RadioGroupStyle
@@ -79,6 +89,8 @@ import io.palta.ui.components.Section
 import io.palta.ui.components.Separator
 import io.palta.ui.components.Sheet
 import io.palta.ui.components.SheetSpecimen
+import io.palta.ui.components.Slider
+import io.palta.ui.components.SliderProbe
 import io.palta.ui.components.SpecimenDialog
 import io.palta.ui.components.SpecimenMenu
 import io.palta.ui.components.SpecimenSheet
@@ -92,6 +104,10 @@ import io.palta.ui.components.ToastHostState
 import io.palta.ui.components.audioDetail
 import io.palta.ui.components.compositionError
 import io.palta.ui.components.scrollList
+import io.palta.ui.components.textBoundsIn
+import io.palta.ui.components.textLayout
+import io.palta.ui.foundation.pixels
+import io.palta.ui.foundation.rectIn
 import io.palta.ui.icons.PaltaIcons
 import io.palta.ui.theme.PaltaTheme
 import org.junit.Assert.assertEquals
@@ -537,6 +553,75 @@ class SemanticsContractTest {
                 assertEquals("$label disabled", !enabled, SemanticsProperties.Disabled in row.config)
                 assertEquals("$label focusable", enabled, SemanticsProperties.Focused in row.config)
             }
+        }
+    }
+
+    @Test
+    fun sliderIsOneNodeThatReadsItsLabelOnceWithItsValueAsState() {
+        compose.setContent {
+            PaltaTheme {
+                Column {
+                    Box(Modifier.testTag("known")) {
+                        Slider(40, {}, "Volume", valueText = { "$it%" }, leadingIcon = PaltaIcons.Sound)
+                    }
+                    Box(Modifier.testTag("unknown")) { Slider(null, {}, "Brightness", step = 5, unknownLabel = "Not set") }
+                    Box(Modifier.testTag("disabled")) { Slider(60, {}, "Night ceiling", enabled = false) }
+                }
+            }
+        }
+        for ((tag, reading, progress) in listOf(
+            Triple("known", listOf("Volume", "40%"), ProgressBarRangeInfo(40f, 0f..100f, 0)),
+            Triple("unknown", listOf("Brightness", "Not set"), ProgressBarRangeInfo(0f, 0f..100f, 19)),
+            Triple("disabled", listOf("Night ceiling", "60"), ProgressBarRangeInfo(60f, 0f..100f, 0)),
+        )) {
+            val nodes = compose.onNodeWithTag(tag).fetchSemanticsNode().descendants()
+            assertEquals("$tag nodes", 1, nodes.size)
+            val config = nodes.single().config
+            assertEquals("$tag name", listOf(reading.first()), config.getOrNull(SemanticsProperties.ContentDescription))
+            assertEquals("$tag state", reading.last(), config.getOrNull(SemanticsProperties.StateDescription))
+            assertNull("$tag text read beside the name", config.getOrNull(SemanticsProperties.Text))
+            assertEquals("$tag range", progress, config.getOrNull(SemanticsProperties.ProgressBarRangeInfo))
+            val enabled = tag != "disabled"
+            assertEquals("$tag disabled", !enabled, SemanticsProperties.Disabled in config)
+            assertEquals("$tag focusable", enabled, SemanticsProperties.Focused in config)
+            assertEquals("$tag takes focus requests", enabled, SemanticsActions.RequestFocus in config)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Phone320)
+    fun sliderAtFontScaleTwoStacksItsValueUnderItsLabelOverAFullTrack() {
+        var direction by mutableStateOf(LayoutDirection.Ltr)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalLayoutDirection provides direction,
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f),
+            ) {
+                PaltaTheme {
+                    Box(Modifier.testTag("host").width(288.dp).background(PaltaTheme.colors.group)) {
+                        Slider(100, {}, "Volume limit", valueText = { "$it%" })
+                    }
+                }
+            }
+        }
+        val dp = compose.density.density
+        for (side in LayoutDirection.entries) {
+            compose.runOnIdle { direction = side }
+            compose.waitForIdle()
+            for (text in listOf("Volume limit", "100%")) {
+                val layout = compose.onNodeWithText(text, useUnmergedTree = true).textLayout()
+                assertTrue("$side: \"$text\" is cut off", !layout.hasVisualOverflow)
+            }
+            val row = compose.rectIn("host", compose.onNodeWithContentDescription("Volume limit"))
+            val label = compose.textBoundsIn("host", "Volume limit")
+            val value = compose.textBoundsIn("host", "100%")
+            assertTrue("$side: the value at ${value.top} px overlaps the label down to ${label.bottom} px", value.top >= label.bottom)
+            assertTrue("$side: the value reaches into the touch band", value.bottom <= row.bottom - 48 * dp + 1)
+            val starts = listOf(label, value).map { if (side == LayoutDirection.Ltr) it.left / dp else (row.right - it.right) / dp }
+            for (start in starts) assertEquals("$side: text start in dp", 16f, start, 0.5f)
+
+            val thumb = checkNotNull(SliderProbe(compose.onNodeWithTag("host").pixels(), row, dp).thumb) { "$side: no thumb" }
+            assertEquals("$side: thumb of the last value in dp", if (side == LayoutDirection.Ltr) 244f else 12f, thumb.center, 0.5f)
         }
     }
 

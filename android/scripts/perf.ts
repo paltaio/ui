@@ -100,9 +100,10 @@ function touchPacket(...events: [number, number, number][]) {
 
 type Touch = { x: number; y: number } & (
 	| { tapSteps: number }
-	| { toX: number }
+	| { toX: number; steps?: number }
 	| { toY: number; returnToStart?: boolean }
 );
+type HorizontalDrag = Extract<Touch, { toX: number }>;
 
 export function* touchPackets(touch: Touch, trackingId: number) {
 	yield touchPacket(
@@ -117,7 +118,8 @@ export function* touchPackets(touch: Touch, trackingId: number) {
 	const from = horizontal ? touch.x : touch.y;
 	const to = horizontal ? touch.toX : 'toY' in touch ? touch.toY : from;
 	const back = 'toY' in touch && touch.returnToStart;
-	const steps = 'tapSteps' in touch ? touch.tapSteps : horizontal ? 10 : back ? 48 : 12;
+	const steps =
+		'tapSteps' in touch ? touch.tapSteps : 'toX' in touch ? (touch.steps ?? 10) : back ? 48 : 12;
 	for (let step = 1; step <= (back ? 2 * steps : steps); step++) {
 		const fraction = 1 - Math.abs(step / steps - 1);
 		yield touchPacket([EV_ABS, axis, Math.round(from + (to - from) * fraction)]);
@@ -383,7 +385,10 @@ export function options(args = process.argv.slice(2)) {
 	const { serial, out, refresh, scenario } = values;
 	const delta = scenario === 'squircle-delta';
 	const mediaList = scenario === 'media-list';
-	const route = values.route ?? (delta ? 'squircle-ab' : mediaList ? 'media' : 'synthetic');
+	const slider = scenario === 'slider';
+	const route =
+		values.route ??
+		(delta ? 'squircle-ab' : mediaList ? 'media' : slider ? 'controls' : 'synthetic');
 	const navStyle = values['nav-style'] ?? (mediaList ? 'floating' : undefined);
 	const tab = values.tab ?? (mediaList ? 'content' : undefined);
 	if (navStyle !== undefined && !navStyles.includes(navStyle))
@@ -401,9 +406,9 @@ export function options(args = process.argv.slice(2)) {
 	const sheet = scenario === 'sheet' || scenario === 'sheet-ime';
 	const motion = scenario === 'shadow-motion';
 	const overlays = scenario === 'overlays';
-	if (scenario !== 'scroll' && !mediaList && !motion && !overlays && !sheet && !delta)
+	if (scenario !== 'scroll' && !mediaList && !slider && !motion && !overlays && !sheet && !delta)
 		throw new Error(
-			'Expected --scenario scroll, media-list, shadow-motion, overlays, sheet, sheet-ime or squircle-delta'
+			'Expected --scenario scroll, media-list, slider, shadow-motion, overlays, sheet, sheet-ime or squircle-delta'
 		);
 	const { toast, open } = values;
 	if (
@@ -419,7 +424,7 @@ export function options(args = process.argv.slice(2)) {
 	const idleOnly = (open !== undefined || toast !== undefined) && scenario === 'scroll';
 	if (
 		open !== undefined &&
-		(!/^[\w.-]+$/.test(open) || motion || sheet || mediaList || route === 'toast')
+		(!/^[\w.-]+$/.test(open) || motion || sheet || mediaList || slider || route === 'toast')
 	)
 		throw new Error('Expected --open <key> on a static route or overlays');
 	if (
@@ -428,8 +433,8 @@ export function options(args = process.argv.slice(2)) {
 		!['container', 'pair', 'network', 'long', 'plain', 'nested'].includes(open)
 	)
 		throw new Error('Unknown sheet specimen');
-	if (mediaList && (refresh === '60' || values.jank))
-		throw new Error('media-list requires 120 Hz without --jank');
+	if ((mediaList || slider) && (refresh === '60' || values.jank))
+		throw new Error(`${scenario} requires 120 Hz without --jank`);
 	const requires120 = delta || motion || overlays || sheet || idleOnly;
 	if (requires120 && (refresh === '60' || values.record || values.jank))
 		throw new Error('These measurements require 120 Hz without --record or --jank');
@@ -472,7 +477,12 @@ export function options(args = process.argv.slice(2)) {
 					: overlays || (idleOnly && route === 'synthetic')
 						? 'overlays'
 						: route,
-		rates: requires120 || mediaList ? [120] : refresh === 'both' ? [120, 60] : [Number(refresh)]
+		rates:
+			requires120 || mediaList || slider
+				? [120]
+				: refresh === 'both'
+					? [120, 60]
+					: [Number(refresh)]
 	};
 }
 
@@ -501,6 +511,40 @@ export function nodeCenter(tree: string, text: string) {
 		if (top < bottom && Number.isSafeInteger(bottom)) return Math.round((top + bottom) / 2);
 	}
 	throw new Error(`Missing gallery bounds for ${text}`);
+}
+
+interface SliderTrack {
+	y: number;
+	left: number;
+	right: number;
+}
+
+/** The slider's row on screen, with y at the middle of its track: 56 dp down the 80 dp row. */
+export function sliderTrack(tree: string, label: string): SliderTrack {
+	for (const [node] of tree.matchAll(/<node\b[^>]*>/g)) {
+		if (!node.includes(`content-desc="${label}"`) || !node.includes(`package="${gallery}"`))
+			continue;
+		const bounds = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+		const [left = NaN, top = NaN, right = NaN, bottom = NaN] = bounds?.slice(1).map(Number) ?? [];
+		if (left < right && top < bottom)
+			return { y: Math.round(top + (bottom - top) * 0.7), left, right };
+	}
+	throw new Error(`Missing gallery slider ${label}`);
+}
+
+/** A drag out and one back. One packet every 8 ms keeps each in contact for 640 ms. */
+export function sliderSweeps(
+	{ y, left, right }: SliderTrack,
+	scale: Pick<SwipeCoordinates, 'x' | 'y'>
+): [HorizontalDrag, HorizontalDrag] {
+	const x = (share: number) => scale.x(Math.round(left + (right - left) * share));
+	const sweep = (from: number, to: number) => ({
+		x: x(from),
+		y: scale.y(y),
+		toX: x(to),
+		steps: 80
+	});
+	return [sweep(0.2, 0.85), sweep(0.85, 0.15)];
 }
 
 export function sheetDrag(
@@ -792,6 +836,19 @@ function device(config: Config, signal: AbortSignal) {
 		}
 	}
 
+	const uiTree = () => run(['shell', '-tt', 'uiautomator', 'dump', '/dev/tty']);
+
+	async function volumeSweeps(size: SwipeCoordinates) {
+		return sliderSweeps(sliderTrack(await uiTree(), 'Volume'), size);
+	}
+
+	async function sweep(node: string, sweeps: Touch[]) {
+		for (const gesture of sweeps) {
+			await touchSwipe(node, gesture);
+			await wait(500);
+		}
+	}
+
 	async function activeMode() {
 		const display = await shell('dumpsys', 'display');
 		return (display.match(/^.*mActiveSfDisplayMode=.*$/m) ??
@@ -846,10 +903,7 @@ function device(config: Config, signal: AbortSignal) {
 	async function overlayTargets(size: SwipeCoordinates): Promise<OverlayTargets> {
 		if (!config.sheet) return { trigger: size.restart };
 		// Locate controls before the run. UiAutomator disconnects after each dump.
-		const center = async (text: string) => {
-			const tree = await run(['shell', '-tt', 'uiautomator', 'dump', '/dev/tty']);
-			return nodeCenter(tree, text);
-		};
+		const center = async (text: string) => nodeCenter(await uiTree(), text);
 		const trigger = size.y(await center(config.ime ? 'pair' : 'container'));
 		if (config.ime) return { trigger };
 		await touchSwipe(size.node, { x: size.cx, y: trigger, tapSteps: 12 });
@@ -924,7 +978,10 @@ function device(config: Config, signal: AbortSignal) {
 		restoreBaseline,
 		prepare,
 		displaySize,
+		touchSwipe,
 		swipePairs,
+		volumeSweeps,
+		sweep,
 		overlayRun,
 		overlayTargets,
 		overlayWindow,
@@ -942,6 +999,11 @@ type Device = ReturnType<typeof device>;
 
 export function recordings(scenario: string) {
 	if (scenario === 'media-list') return [{ file: 'media-list-normal.mp4', slowmo: false }];
+	if (scenario === 'slider')
+		return [
+			{ file: 'slider-normal.mp4', slowmo: false },
+			{ file: 'slider-slowmo.mp4', slowmo: true }
+		];
 	return [
 		{ file: 'scroll-normal.mp4', slowmo: false },
 		{ file: 'motion-slowmo.mp4', slowmo: true }
@@ -953,23 +1015,39 @@ async function record(
 	out: string,
 	{ file, slowmo }: ReturnType<typeof recordings>[number],
 	originalScale: string,
-	size: SwipeCoordinates
+	size: SwipeCoordinates,
+	slider: boolean
 ) {
 	const remote = `/data/local/tmp/palta-${file}`;
 	const path = join(out, file);
 	let snapshot: string | undefined;
 	try {
-		if (slowmo) {
-			await device.put(animation, '10');
-		} else {
+		if (slowmo) await device.put(animation, '10');
+		if (slider || !slowmo) {
 			await device.stop();
 			await device.launch(false);
 			await device.wait(600);
 		}
+		const sweeps = slider ? await device.volumeSweeps(size) : null;
 		await device.reset();
+		async function dragSlider([out, back]: [HorizontalDrag, HorizontalDrag]) {
+			if (slowmo) {
+				// Held until the thumb has widened, which takes 1.6 s, then left to glide to the tap.
+				await device.touchSwipe(size.node, { x: out.toX, y: out.y, tapSteps: 220 });
+				await device.wait(4000);
+				await device.sweep(size.node, [back]);
+				await device.wait(1500);
+			} else {
+				await device.sweep(size.node, [out, back, out, back]);
+			}
+		}
 		async function gesture() {
 			try {
 				await device.wait(200);
+				if (sweeps) {
+					await dragSlider(sweeps);
+					return;
+				}
 				if (slowmo) return await device.instrument('animateMotionRoute');
 				await device.swipePairs(2, size);
 			} finally {
@@ -1094,11 +1172,15 @@ async function measure(device: Device, config: Config, rate: number, corners = c
 		await device.stop();
 		await device.launch(config.jank, undefined, corners);
 		await device.wait(600);
-		await device.swipePairs(1, size);
+		// Located before the runs, since the dump itself makes the gallery draw.
+		const sweeps = config.scenario === 'slider' ? await device.volumeSweeps(size) : null;
+		if (sweeps) await device.sweep(size.node, sweeps);
+		else await device.swipePairs(1, size);
 		await device.wait(300);
 		for (let i = 0; i < config.runs; i++) {
 			await device.reset();
-			await device.swipePairs(2, size);
+			if (sweeps) await device.sweep(size.node, sweeps);
+			else await device.swipePairs(2, size);
 			runs.push(await device.frames(undefined, true));
 			modes.push(await device.activeMode());
 		}
@@ -1197,7 +1279,14 @@ async function main() {
 			const size = await phone.displaySize();
 			await phone.refresh(config.refresh === '60' ? 60 : 120);
 			for (const recording of recordings(scenario)) {
-				const video = await record(phone, out, recording, baseline.get(animation) ?? 'null', size);
+				const video = await record(
+					phone,
+					out,
+					recording,
+					baseline.get(animation) ?? 'null',
+					size,
+					scenario === 'slider'
+				);
 				videos.push(video);
 				budgets.push({ name: video.file, passed: video.passed });
 			}
