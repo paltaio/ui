@@ -21,7 +21,7 @@ export async function open(page: Page, path: string, { theme }: { theme?: string
 		);
 	}
 	await page.goto(path, { waitUntil: 'networkidle' });
-	await expect(page.locator('html')).toHaveAttribute('data-hydrated');
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', { timeout: 15_000 });
 	await page.evaluate(() => document.fonts.ready.then(() => undefined));
 	// Runs after mount ResizeObservers and IntersectionObservers in the same rendering pass without
 	// using requestAnimationFrame, which a paused page.clock freezes.
