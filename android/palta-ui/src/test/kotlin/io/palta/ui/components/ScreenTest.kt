@@ -1,9 +1,18 @@
 package io.palta.ui.components
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,20 +23,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.tooling.CompositionObserverHandle
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -35,11 +50,13 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -387,6 +404,105 @@ class ScreenTest {
         compose.onRoot().performTouchInput { click(Offset(width / 2f, underHeader)) }
         compose.waitForIdle()
         assertEquals("taps reaching a row under the header", 0, h.tapsOf("studio-display"))
+    }
+
+    /**
+     * Moves focus down a list longer than the screen, on into the bar at the bottom, and back up from the last row.
+     * Every focused item has to stay 4.dp below the header and 24.dp above that bar, which leaves room for a focus ring
+     * drawn outside the item and for the fade above floating tabs. [inBar] matches what takes focus in the bar.
+     */
+    private fun assertFocusedRowsClearTheBars(
+        inBar: SemanticsMatcher,
+        bottomBar: (@Composable RowScope.() -> Unit)? = null,
+        navTabs: (@Composable () -> Unit)? = null,
+    ) {
+        val modes = InputModes()
+        lateinit var focus: FocusManager
+        show {
+            h.view = LocalView.current
+            modes.manager = LocalInputModeManager.current
+            focus = LocalFocusManager.current
+            Screen(title = "Boxes", bottomBar = bottomBar, navTabs = navTabs) {
+                items(20) {
+                    // Box 2 scrolls into view on the way up and Box 17 on the way down.
+                    if (it == 2 || it == 17) Button("Box $it", onClick = {}) else ListRow("Box $it", onClick = {})
+                }
+            }
+        }
+        val top = header().bottom + px(4f)
+        val bottom = bar().top - px(24f)
+        fun move(direction: FocusDirection) {
+            compose.runOnIdle { focus.moveFocus(direction) }
+            compose.waitForIdle()
+        }
+        fun assertClear(index: Int, heading: String) {
+            compose.onNode(isFocused()).assert(hasText("Box $index")) { "Box $index has no focus going $heading" }
+            val item = bounds(isFocused())
+            assertTrue("Box $index going $heading starts at ${item.top}, above $top", item.top >= top - 1f)
+            assertTrue("Box $index going $heading ends at ${item.bottom}, below $bottom", item.bottom <= bottom + 1f)
+        }
+
+        compose.enterKeyboardMode(modes)
+        compose.onNode(hasText("Box 0")).requestFocus()
+        assertClear(0, "down")
+        for (index in 1..19) {
+            move(FocusDirection.Down)
+            assertClear(index, "down")
+        }
+        move(FocusDirection.Down)
+        compose.onNode(isFocused()).assert(inBar) { "focus did not move from the last row into the bar" }
+
+        compose.onNode(hasText("Box 19")).requestFocus()
+        assertClear(19, "up")
+        for (index in 18 downTo 0) {
+            move(FocusDirection.Up)
+            assertClear(index, "up")
+        }
+    }
+
+    @Test
+    fun focusedRowsStayClearOfFloatingTabs() {
+        val tabs = TabbedHandles(NavTabsStyle.Floating)
+        assertFocusedRowsClearTheBars(
+            inBar = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+            navTabs = { MediaTabs(tabs) },
+        )
+    }
+
+    @Test
+    fun focusedRowsStayClearOfTheBottomBar() = assertFocusedRowsClearTheBars(
+        inBar = hasText("Pair a box"),
+        bottomBar = { Button("Pair a box", onClick = {}, modifier = Modifier.weight(1f)) },
+    )
+
+    @Test
+    fun scrollerInsideTheListKeepsTheSpecSetAroundTheScreen() {
+        val containers = mutableSetOf<Float>()
+        val around = object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+                containers += containerSize
+                return super.calculateScrollDistance(offset, size, containerSize)
+            }
+        }
+        val scroll = ScrollState(0)
+        show {
+            h.view = LocalView.current
+            CompositionLocalProvider(LocalBringIntoViewSpec provides around) {
+                Screen(title = "Boxes", bottomBar = { Button("Pair a box", onClick = {}) }) {
+                    item {
+                        Row(Modifier.width(200.dp).horizontalScroll(scroll)) {
+                            repeat(4) { Box(Modifier.testTag("cell $it").size(100.dp, 48.dp).focusable()) }
+                        }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("cell 1").requestFocus()
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertTrue("the spec around the screen saw containers $containers", px(200f) in containers)
+            assertEquals("scroll to a cell already in view", 0, scroll.value)
+        }
     }
 
     @Test

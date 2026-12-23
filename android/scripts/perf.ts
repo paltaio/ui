@@ -435,7 +435,7 @@ export function options(args = process.argv.slice(2)) {
 	if (
 		route === 'sheet' &&
 		open !== undefined &&
-		!['container', 'pair', 'network', 'long', 'plain', 'nested'].includes(open)
+		!['container', 'pair', 'network', 'long', 'plain', 'nested', 'rows'].includes(open)
 	)
 		throw new Error('Unknown sheet specimen');
 	if (touchRoute && (refresh === '60' || values.jank))

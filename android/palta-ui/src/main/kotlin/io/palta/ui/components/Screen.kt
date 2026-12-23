@@ -3,6 +3,8 @@ package io.palta.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -190,6 +193,46 @@ private class ScreenPadding(
     }
 }
 
+/** Scrolls a focused row clear of the header and of whatever covers the bottom of the screen. */
+private class ScreenBringIntoViewSpec(
+    private val outer: BringIntoViewSpec,
+    private val scroll: ScreenScroll,
+    private val bottom: ScreenBottom,
+    private val density: Density,
+    private val bottomInsets: WindowInsets,
+) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val top = scroll.headerHeight + with(density) { 4.dp.toPx() }
+        val covered = top + maxOf(bottom.clearance(), bottomInsets.getBottom(density)) + with(density) { 24.dp.toPx() }
+        return outer.calculateScrollDistance(offset - top, size, (containerSize - covered).coerceAtLeast(0f))
+    }
+}
+
+/** Gives each item [spec] back, so a scroller inside one does not make room for the screen's bars. */
+private class ScreenListScope(
+    private val list: LazyListScope,
+    private val spec: BringIntoViewSpec,
+) : LazyListScope {
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) =
+        list.item(key, contentType) {
+            CompositionLocalProvider(LocalBringIntoViewSpec provides this@ScreenListScope.spec) { content() }
+        }
+
+    override fun items(
+        count: Int,
+        key: ((index: Int) -> Any)?,
+        contentType: (index: Int) -> Any?,
+        itemContent: @Composable LazyItemScope.(index: Int) -> Unit,
+    ) = list.items(count, key, contentType) { index ->
+        CompositionLocalProvider(LocalBringIntoViewSpec provides this@ScreenListScope.spec) { itemContent(index) }
+    }
+
+    override fun stickyHeader(key: Any?, contentType: Any?, content: @Composable LazyItemScope.(Int) -> Unit) =
+        list.stickyHeader(key, contentType) { index ->
+            CompositionLocalProvider(LocalBringIntoViewSpec provides this@ScreenListScope.spec) { content(index) }
+        }
+}
+
 private enum class ScreenKey { LargeTitle }
 
 private enum class ScreenSlot { Header, List, NavTabs, BottomBar }
@@ -203,7 +246,9 @@ private enum class ScreenSlot { Header, List, NavTabs, BottomBar }
  *
  * [navTabs] holds a [NavTabs]. The keyboard covers the tabs instead of lifting them. A [bottomBar] set at the same
  * time replaces them, such as while the user selects rows, and the two fade as it comes and goes. Put the actions
- * of a screen with tabs in [actions].
+ * of a screen with tabs in [actions]. With [navTabs] set, the last [bottomBar] stays composed while it fades out
+ * after [bottomBar] becomes null, so its lambda should capture immutable values rather than read the nullable state
+ * that cleared it.
  *
  * @throws IllegalArgumentException if [subtitle] or [icon] is set without `largeTitle = true`.
  */
@@ -271,6 +316,10 @@ fun Screen(
     val padding = remember(bottom, density, bottomInsets) {
         ScreenPadding(scroll, bottom, density, safe.asPaddingValues(density), bottomInsets)
     }
+    val outerBringIntoView = LocalBringIntoViewSpec.current
+    val screenBringIntoView = remember(outerBringIntoView, bottom, density, bottomInsets) {
+        ScreenBringIntoViewSpec(outerBringIntoView, scroll, bottom, density, bottomInsets)
+    }
     val screenTabs = remember(bottom, base, bottomInsets, density) {
         val reachable = derivedStateOf {
             val height = bottom.tabsHeight
@@ -295,14 +344,16 @@ fun Screen(
                 titleVisibility = { if (largeTitle) scroll.titleVisibility() else 1f },
                 scrollFraction = { scroll.topFraction() },
             )
-            LazyColumn(
-                Modifier.layoutId(ScreenSlot.List).fillMaxSize().consumeWindowInsets(WindowInsets.safeDrawing),
-                state = listState, contentPadding = padding,
-            ) {
-                if (largeTitle) {
-                    item(key = ScreenKey.LargeTitle) { LargeTitle(title, subtitle, icon, scroll) }
+            CompositionLocalProvider(LocalBringIntoViewSpec provides screenBringIntoView) {
+                LazyColumn(
+                    Modifier.layoutId(ScreenSlot.List).fillMaxSize().consumeWindowInsets(WindowInsets.safeDrawing),
+                    state = listState, contentPadding = padding,
+                ) {
+                    if (largeTitle) {
+                        item(key = ScreenKey.LargeTitle) { LargeTitle(title, subtitle, icon, scroll) }
+                    }
+                    with(ScreenListScope(this, outerBringIntoView)) { content() }
                 }
-                content()
             }
             if (navTabs != null) {
                 Box(Modifier.layoutId(ScreenSlot.NavTabs)) {
