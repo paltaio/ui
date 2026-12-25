@@ -17,6 +17,7 @@
 	import Example from '../Example.svelte';
 	import ActionsMenu from './ActionsMenu.svelte';
 	import ListKeys from './ListKeys.svelte';
+	import Thumbnails from './Thumbnails.svelte';
 	import {
 		day,
 		docs,
@@ -177,6 +178,10 @@
 
 	<Example title="Two lines">
 		<Config {now}>{@render twoLines()}</Config>
+	</Example>
+
+	<Example title="Thumbnails">
+		<Config {now}><Thumbnails /></Config>
 	</Example>
 
 	<Example title="Actions">

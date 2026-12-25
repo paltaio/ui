@@ -11,8 +11,6 @@ export interface ListRowAnatomy {
 	title: string | Snippet;
 	/** The second line. */
 	description?: string | Snippet;
-	/** Decorative. An icon, or a snippet for an avatar or project mark up to 20px square. */
-	icon?: IconData | Snippet;
 	/** Short text at the end of the title line, such as a `Time`. */
 	meta?: string | Snippet;
 	/** `true` shows a dot, a number of 1 or more its count. The row's name says it in words. */
@@ -38,6 +36,24 @@ export type ListRowStatus =
 			statusLabel: string;
 	  }
 	| { status?: never; statusLabel?: never };
+
+/** What stands before the title: an icon, a status, or a picture. */
+export type ListRowLeading =
+	| ({
+			/** Decorative. An icon, or a snippet for an avatar or project mark up to 20px square. */
+			icon?: IconData | Snippet;
+			thumbnail?: undefined;
+	  } & ListRowStatus)
+	| {
+			/**
+			 * Decorative. A picture up to 64 by 48px, such as a screenshot or an `Avatar`, in a box that
+			 * keeps its size while the picture loads. Not with `icon` or `status`.
+			 */
+			thumbnail?: Snippet;
+			icon?: undefined;
+			status?: undefined;
+			statusLabel?: undefined;
+	  };
 
 /** `href` makes the row a link, `onSelect` a button, and neither a plain row. */
 export type ListRowKind =

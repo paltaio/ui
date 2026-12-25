@@ -17,7 +17,7 @@ hover. Renders a `<div>`, or an `<li>` inside a `ListRowList` or with `element="
 		setListRowList,
 		targetSelector
 	} from './list-row.svelte.js';
-	import type { ListRowAnatomy, ListRowKind, ListRowStatus } from './types.js';
+	import type { ListRowAnatomy, ListRowKind, ListRowLeading } from './types.js';
 	import '../../overlay/plain-button.css';
 	import './list-row.css';
 
@@ -43,7 +43,7 @@ hover. Renders a `<div>`, or an `<li>` inside a `ListRowList` or with `element="
 	}
 
 	type Props = ListRowAnatomy &
-		ListRowStatus &
+		ListRowLeading &
 		ListRowKind &
 		OwnProps &
 		Omit<
@@ -55,6 +55,7 @@ hover. Renders a `<div>`, or an `<li>` inside a `ListRowList` or with `element="
 		title,
 		description,
 		icon,
+		thumbnail,
 		status,
 		statusLabel,
 		meta,
@@ -111,24 +112,18 @@ hover. Renders a `<div>`, or an `<li>` inside a `ListRowList` or with `element="
 		});
 	}
 
-	// Destructured, the two props lose their pairing; the check restores it for ListRowContent.
-	const statusProps: ListRowStatus = $derived(
-		status && statusLabel !== undefined ? { status, statusLabel } : {}
+	// Destructured, these props lose their pairing; the checks restore it for ListRowContent.
+	const leading: ListRowLeading = $derived(
+		thumbnail
+			? { thumbnail }
+			: status && statusLabel !== undefined
+				? { icon, status, statusLabel }
+				: { icon }
 	);
 </script>
 
 {#snippet content()}
-	<ListRowContent
-		{title}
-		{description}
-		{icon}
-		{meta}
-		{unread}
-		{end}
-		{wrap}
-		{size}
-		{...statusProps}
-	/>
+	<ListRowContent {title} {description} {meta} {unread} {end} {wrap} {size} {...leading} />
 {/snippet}
 
 <svelte:element

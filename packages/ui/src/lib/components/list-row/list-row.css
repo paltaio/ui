@@ -15,6 +15,7 @@
 		--palta-list-row-gap: var(--palta-space-3);
 		--palta-list-row-line: var(--palta-leading-body);
 		--palta-list-row-end-side: left;
+		--palta-list-row-picture: 40px;
 
 		display: grid;
 		/* In a flex row, such as a tree row, it takes the free space, so the meta ends the row. */
@@ -33,12 +34,79 @@
 	.palta-list-row-content[data-size='sm'] {
 		--palta-list-row-gap: var(--palta-space-2);
 		--palta-list-row-line: var(--palta-leading-small);
+		--palta-list-row-picture: 32px;
 	}
 
 	.palta-list-row-content[data-lines='2'] {
 		grid-template-areas:
 			'start title meta meta end'
 			'start description description mark end';
+	}
+
+	/*
+	 * A thumbnail and the lines share one center. Only the flexible rows above and below the text
+	 * take height from the thumbnail: a line that cuts its text counts as 0px tall while `auto` rows
+	 * share it out, so four of those would add to the row's height.
+	 */
+	.palta-list-row-content[data-thumbnail] {
+		grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+		grid-template-areas:
+			'start . . . end'
+			'start title meta mark end'
+			'start . . . end';
+	}
+
+	.palta-list-row-content[data-thumbnail][data-lines='2'] {
+		grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+		grid-template-areas:
+			'start . . . end'
+			'start title meta meta end'
+			'start description description mark end'
+			'start . . . end';
+	}
+
+	/*
+	 * A picture up to 64 by 48px, in a box that never takes its size from the picture. The app sets
+	 * --palta-list-row-thumbnail-width and --palta-list-row-thumbnail-height on the list.
+	 */
+	.palta-list-row-thumbnail {
+		position: relative;
+		display: grid;
+		grid-area: start;
+		grid-template: 100% / 100%;
+		place-items: center;
+		inline-size: min(var(--palta-list-row-thumbnail-width, var(--palta-list-row-picture)), 64px);
+		block-size: min(var(--palta-list-row-thumbnail-height, var(--palta-list-row-picture)), 48px);
+		margin-inline-end: var(--palta-list-row-gap);
+		overflow: hidden;
+		border-radius: var(--palta-radius-sm);
+		background-color: var(--palta-color-tone-neutral-tint);
+	}
+
+	/* The line paints over the picture's outer pixel, so a picture the color of the row keeps an edge. */
+	.palta-list-row-thumbnail::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: 1px solid var(--palta-color-border-subtle);
+		border-radius: inherit;
+		pointer-events: none;
+	}
+
+	.palta-list-row-thumbnail > :is(img, video, canvas) {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	/* An avatar has its own shape and edge, and a mark on its corner reaches past it. */
+	.palta-list-row-thumbnail:has(.palta-avatar) {
+		overflow: visible;
+		background-color: transparent;
+	}
+
+	.palta-list-row-thumbnail:has(.palta-avatar)::after {
+		content: none;
 	}
 
 	/* As tall as the title's line, so the icon sits on that line. */
@@ -420,6 +488,11 @@
 
 		.palta-list-row[data-selected] .palta-list-row-start[data-status] {
 			--palta-list-row-status: HighlightText;
+		}
+
+		/* A selected host opts out of forced colors, so the line takes the color of its text. */
+		.palta-list-row-thumbnail::after {
+			border-color: currentColor;
 		}
 
 		.palta-list-row[data-selected] .palta-list-row-content[data-unread] > .palta-list-row-title {

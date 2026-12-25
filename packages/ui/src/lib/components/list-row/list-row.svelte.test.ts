@@ -16,11 +16,13 @@ import {
 	forcedColors,
 	line,
 	lines,
+	near,
 	opacity,
 	outline,
 	rect,
 	resolve,
-	ringColor
+	ringColor,
+	screenshotPixels
 } from '../style.test.utils.js';
 import ListRowHarness, { type Row } from './ListRowHarness.test.svelte';
 import ListRowSelectedHarness from './ListRowSelectedHarness.test.svelte';
@@ -190,6 +192,175 @@ test('with a meta, a one-line row is 40px tall and a two-line row 58px', async (
 
 	expect(rect(element('one')).height).toBe(40);
 	expect(rect(element('two')).height).toBe(58);
+});
+
+test('an empty thumbnail is 40px square, 32px in a small row, and takes its size from the list up to 64 by 48px', async () => {
+	const rows: Row[] = [
+		{ id: 'md', title: long, link: true, thumbnail: 'empty' },
+		{ id: 'sm', title: long, link: true, size: 'sm', thumbnail: 'empty' }
+	];
+	const sizes = () =>
+		['md', 'sm'].map((id) => {
+			const { width, height } = rect(part(id, 'list-row-thumbnail'));
+			return [Math.round(width * 10) / 10, Math.round(height * 10) / 10];
+		});
+	const { rerender } = await render(ListRowHarness, { list: true, rows });
+	expect(sizes()).toEqual([
+		[40, 40],
+		[32, 32]
+	]);
+
+	await rerender({ list: true, rows, thumbnailWidth: '54px', thumbnailHeight: '34px' });
+	expect(sizes()).toEqual([
+		[54, 34],
+		[54, 34]
+	]);
+
+	await rerender({ list: true, rows, thumbnailWidth: '100px', thumbnailHeight: '100px' });
+	expect(sizes()).toEqual([
+		[64, 48],
+		[64, 48]
+	]);
+});
+
+test('beside a thumbnail shorter or taller than the text, the lines stay together in its middle, with the meta and the count where a row without one has them', async () => {
+	const one: Row = { id: 'one', title: 'Quarterly report', meta: '4m ago', unread: 3, link: true };
+	const two: Row = { ...one, id: 'two', description: 'Finance' };
+	const rows: Row[] = [
+		one,
+		two,
+		{ ...one, id: 'one pictured', thumbnail: 'empty' },
+		{ ...two, id: 'two pictured', thumbnail: 'empty' },
+		{ id: 'one bare', title: 'Quarterly report', link: true, thumbnail: 'empty' },
+		{
+			id: 'two bare',
+			title: 'Quarterly report',
+			description: 'Finance',
+			link: true,
+			thumbnail: 'empty'
+		},
+		{
+			id: 'end',
+			title: 'Quarterly report',
+			description: 'Finance',
+			toggle: true,
+			thumbnail: 'empty'
+		}
+	];
+	const { rerender } = await render(ListRowHarness, { rows });
+
+	for (const [thumbnailHeight, heights] of [
+		['34px', { one: 54, two: 58 }],
+		['48px', { one: 68, two: 68 }]
+	] as const) {
+		await rerender({ rows, thumbnailHeight });
+		for (const id of ['one', 'two'] as const) {
+			const pictured = `${id} pictured`;
+			// Bare, no meta, count or `end` holds the height of a line.
+			for (const row of [pictured, `${id} bare`]) {
+				const what = `${row} at ${thumbnailHeight}`;
+				const title = rect(part(row, 'list-row-title'));
+				const last = id === 'two' ? rect(part(row, 'list-row-description')) : title;
+				const slot = rect(part(row, 'list-row-thumbnail'));
+
+				near((title.top + last.bottom) / 2, middle(slot), `${what}, middle of the text`, 0.5);
+				if (id === 'two') near(last.top, title.bottom, `${what}, second line`, 0.5);
+				near(rect(element(row)).height, heights[id], `${what}, height of the row`, 0.5);
+			}
+			for (const name of ['list-row-meta', 'list-row-unread']) {
+				const below = (row: string) =>
+					middle(rect(part(row, name))) - rect(part(row, 'list-row-title')).top;
+				near(below(pictured), below(id), `${pictured} at ${thumbnailHeight}, ${name}`, 0.5);
+			}
+		}
+		near(
+			middle(rect(part('end', 'list-row-end'))),
+			middle(rect(part('end', 'list-row-thumbnail'))),
+			`end at ${thumbnailHeight}`,
+			0.5
+		);
+	}
+});
+
+test('an avatar with a name in the thumbnail is not in the name of the row', async () => {
+	await render(ListRowHarness, {
+		rows: [{ id: 'row', title: 'Release notes', link: true, thumbnail: 'avatar' }]
+	});
+
+	expect(
+		part('row', 'list-row-thumbnail').querySelector('[aria-label="Ana Torres"]')
+	).not.toBeNull();
+	await expect
+		.element(page.getByTestId('row').getByRole('link'))
+		.toHaveAccessibleName('Release notes');
+});
+
+test('an img, a video or a canvas covers the whole thumbnail', async () => {
+	const kinds = ['img', 'video', 'canvas'] as const;
+	await render(ListRowHarness, {
+		rows: kinds.map((kind) => ({ id: kind, title: kind, link: true, thumbnail: kind })),
+		thumbnailWidth: '54px',
+		thumbnailHeight: '34px'
+	});
+	const picture = (id: string) => {
+		const node = part(id, 'list-row-thumbnail').firstElementChild;
+		if (!node) throw new Error(`the thumbnail of ${id} is empty`);
+		return node;
+	};
+	await expect.poll(() => (picture('img') as HTMLImageElement).naturalWidth).toBe(200);
+
+	for (const kind of kinds) {
+		const slot = rect(part(kind, 'list-row-thumbnail'));
+		const box = rect(picture(kind));
+		for (const side of ['left', 'top', 'right', 'bottom'] as const)
+			near(box[side], slot[side], `${kind} ${side}`, 0.1);
+		expect(getComputedStyle(picture(kind)).objectFit, kind).toBe('cover');
+	}
+});
+
+test('an avatar keeps its size in the middle of the thumbnail, with nothing drawn around it and the count on its corner whole', async () => {
+	await render(ListRowHarness, {
+		rows: [
+			{ id: 'small', title: 'Small', link: true, thumbnail: 'small avatar' },
+			{ id: 'plain', title: 'Plain', link: true, thumbnail: 'avatar' },
+			{ id: 'counted', title: 'Counted', link: true, thumbnail: 'counted avatar' }
+		]
+	});
+	const avatarOf = (id: string) => rect(part(id, 'avatar'));
+
+	const slot = rect(part('small', 'list-row-thumbnail'));
+	near(avatarOf('small').width, 32, 'width of the small avatar', 0.1);
+	near(middle(avatarOf('small')), middle(slot), 'middle of the small avatar', 0.5);
+	near(avatarOf('small').left - slot.left, slot.right - avatarOf('small').right, 'its sides', 0.5);
+
+	for (const id of ['plain', 'counted']) {
+		const row = element(id);
+		const { data, width, scale } = await screenshotPixels(row);
+		/** The color at a point of the page. */
+		const at = (x: number, y: number) => {
+			const column = Math.floor((x - rect(row).left) * scale);
+			const start = (Math.floor((y - rect(row).top) * scale) * width + column) * 4;
+			return [...data.slice(start, start + 3)].join();
+		};
+		const box = rect(part(id, 'list-row-thumbnail'));
+		const surface = at(box.right + 6, box.bottom + 6);
+		const [x, y, radius] = [box.left + box.width / 2, middle(box), box.width / 2];
+
+		// The corner at the bottom start, outside the circle of the avatar.
+		const around = new Set<string>();
+		for (let dx = 0.5; dx < radius; dx++) {
+			for (let dy = 0.5; dy < radius; dy++) {
+				if (Math.hypot(dx, dy) > radius + 1.5) around.add(at(x - dx, y + dy));
+			}
+		}
+		expect([...around], `around the ${id} avatar`).toEqual([surface]);
+
+		if (id === 'counted') {
+			const count = rect(part(id, 'count-badge'));
+			expect(count.right, 'the count reaches past the thumbnail').toBeGreaterThan(box.right + 3);
+			expect(at(box.right + 2, middle(count)), 'the count past the thumbnail').not.toBe(surface);
+		}
+	}
 });
 
 test('a status shows its filled glyph in the start column in its status color', async () => {

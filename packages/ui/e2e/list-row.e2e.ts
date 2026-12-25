@@ -1,10 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { shownAmount } from './dom.js';
+import { openForced } from './forced-colors.js';
 import { example, open } from './gallery.js';
-import { rect, visibleBox, type Box } from './geometry.js';
+import { boxesIn, rect, sameBox, visibleBox, type Box } from './geometry.js';
+import { colorAt } from './paint.js';
 import { hitAt } from './pointer.js';
 
 const actionsExample = (page: Page) => example(page, 'Actions');
+const thumbnailsExample = (page: Page) => example(page, 'Thumbnails');
 const keysExample = (page: Page) => example(page, 'List keys');
 const listOf = (scope: Locator) => scope.locator('[data-slot="list-row-list"]');
 const rowsOf = (scope: Locator) => scope.locator('[data-slot="list-row"]');
@@ -170,6 +173,84 @@ test.describe('pointer', () => {
 		await trigger.click();
 		await expect(page.getByRole('menu')).toBeVisible();
 		expect(page.url()).toBe(url);
+	});
+});
+
+test.describe('thumbnails', () => {
+	test('no row, title or thumbnail moves when the pictures arrive after the rows', async ({
+		page
+	}) => {
+		const scope = thumbnailsExample(page);
+		const pictures = scope.locator('[data-slot="list-row-thumbnail"] img');
+		await expect(pictures).not.toHaveCount(0);
+		const urls = await pictures.evaluateAll((imgs: HTMLImageElement[]) =>
+			imgs.map((img) => img.src)
+		);
+		let release = () => {};
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await page.route(
+			(url) => urls.includes(url.href),
+			async (route) => {
+				await held;
+				await route.continue();
+			}
+		);
+		// The load event waits for the held pictures, so nothing here waits for it.
+		await page.reload({ waitUntil: 'domcontentloaded' });
+		await expect(page.locator('html')).toHaveAttribute('data-hydrated', { timeout: 15_000 });
+		await page.waitForFunction(
+			() => [...document.fonts].every((font) => font.status !== 'loading'),
+			undefined,
+			{ polling: 100 }
+		);
+		/** How many of the pictures have arrived. */
+		const arrived = () =>
+			pictures.evaluateAll(
+				(imgs: HTMLImageElement[]) => imgs.filter((img) => img.naturalWidth > 0).length
+			);
+		const parts = scope.locator(
+			'[data-slot="list-row"], [data-slot="list-row-title"], [data-slot="list-row-thumbnail"]'
+		);
+		await scope.scrollIntoViewIfNeeded();
+		const before = await boxesIn(parts, scope);
+		expect(await arrived()).toBe(0);
+
+		release();
+		for (const picture of await pictures.all()) await picture.scrollIntoViewIfNeeded();
+		await expect.poll(arrived).toBe(urls.length);
+		const after = await boxesIn(parts, scope);
+		expect(after).toHaveLength(before.length);
+		const moved = after.filter((box, i) => !sameBox(box, before[i], 0.1));
+		expect(moved).toEqual([]);
+	});
+
+	test('in forced colors the line over a picture has the color of the text, on a row at rest and on the selected one', async ({
+		page
+	}) => {
+		await openForced(page, '/list-row');
+		const rows = rowsOf(thumbnailsExample(page));
+		const rest = rows.filter({ has: page.getByRole('link', { name: /^Checkout test/ }) });
+		const selected = rows.filter({ has: page.locator('[aria-current]') });
+		await expect
+			.poll(() =>
+				rest
+					.locator('[data-slot="list-row-thumbnail"] img')
+					.evaluate((img: HTMLImageElement) => img.naturalWidth)
+			)
+			.toBeGreaterThan(0);
+
+		for (const [name, row] of [
+			['at rest', rest],
+			['selected', selected]
+		] as const) {
+			await row.scrollIntoViewIfNeeded();
+			const slot = await rect(row.locator('[data-slot="list-row-thumbnail"]'));
+			const text = await row
+				.locator('[data-slot="list-row-title"]')
+				.evaluate((node) => getComputedStyle(node).color);
+			const line = await colorAt(page, { x: slot.x + slot.width / 2, y: slot.y + 0.5 });
+			expect(`rgb(${line.join(', ')})`, name).toBe(text);
+		}
 	});
 });
 
