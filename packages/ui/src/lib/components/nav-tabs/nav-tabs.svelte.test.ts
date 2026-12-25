@@ -1,12 +1,14 @@
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { NavTabsItem } from '#lib';
+import type { NavTabsBarItem, NavTabsItem } from '#lib';
 import { defaultMessages } from '../../config/messages.js';
 import { formatCount } from '../../format/count.js';
+import { iconActivity, iconBot, iconHome, iconList, iconUser } from '../../icons/index.js';
 import { expectNoAxe } from '../axe.test.utils.js';
 import { named, parkMouse, tab } from '../shared.test.utils.js';
-import { near, rect, resolve } from '../style.test.utils.js';
+import { near, px, rect, resolve } from '../style.test.utils.js';
+import NavTabsBarHarness from './NavTabsBarHarness.test.svelte';
 import NavTabsHarness from './NavTabsHarness.test.svelte';
 
 const nav = () => page.getByRole('navigation');
@@ -369,4 +371,232 @@ test('axe finds nothing in every theme, contrast included, with counts and dots 
 			expect(markOf(linkTo('#webhooks')), 'an idle link shows its count').not.toBeNull();
 		}
 	});
+});
+
+const barItems: NavTabsBarItem[] = [
+	{ href: '#overview', label: 'Overview', icon: iconHome },
+	{
+		href: '#tasks',
+		label: 'Tasks',
+		icon: iconList,
+		count: 3,
+		tone: 'warning',
+		markLabel: '3 to review'
+	},
+	{ href: '#sessions', label: 'Sessions', icon: iconBot, count: 128 },
+	{
+		href: '#profiles',
+		label: 'Profiles',
+		icon: iconUser,
+		dot: true,
+		tone: 'danger',
+		markLabel: 'needs attention'
+	},
+	{ label: 'More', icon: iconActivity, dot: true, open: false, onSelect: () => {} }
+];
+
+const plainBarItems: NavTabsBarItem[] = [
+	{ href: '#chats', label: 'Chats', dot: true, tone: 'danger' },
+	{ href: '#media', label: 'Media', count: 12, tone: 'warning' },
+	{ href: '#settings', label: 'Settings', count: 0 }
+];
+
+/** The links and buttons of the bar, in order. */
+const cells = () => [
+	...root().querySelectorAll<HTMLElement>(
+		'[data-slot="nav-tabs-link"], [data-slot="nav-tabs-button"]'
+	)
+];
+
+/** The count or dot of a cell. */
+const barMark = (cell: Element) =>
+	cell.querySelector<HTMLElement>('[data-slot="count-badge"], [data-slot="count-dot"]');
+
+test('the cells of a bar are its links and its button in item order, and only the link whose href equals current is current', async () => {
+	await render(NavTabsBarHarness, {
+		items: [
+			{ href: '/files', label: 'Files' },
+			{ href: '/files/shared', label: 'Shared' },
+			{ label: 'More', open: false, onSelect: () => {} }
+		],
+		current: '/files/shared'
+	});
+
+	expect(root().dataset.variant).toBe('bar');
+	expect(
+		cells().map((cell) => [cell.getAttribute('href'), cell.getAttribute('aria-current')])
+	).toEqual([
+		['/files', null],
+		['/files/shared', 'page'],
+		[null, null]
+	]);
+});
+
+test('three or five cells of a bar share its width equally, and a label too long for its cell is cut inside it, beside a whole dot', async () => {
+	const labels = ['Me', 'Notifications and alerts', 'Tasks', 'Sessions', 'Overview'];
+	const { rerender } = await render(NavTabsBarHarness, { items: [] });
+
+	for (const count of [3, 5]) {
+		await rerender({
+			items: labels.slice(0, count).map((label) => ({ href: `#${label}`, label, icon: iconList }))
+		});
+		await expect.poll(() => cells().length).toBe(count);
+
+		const bar = rect(root());
+		const boxes = cells().map(rect);
+		const padding = px('--palta-space-1');
+		near(boxes[0].left, bar.left + padding, `${count} cells, start`, 0.5);
+		near(boxes[count - 1].right, bar.right - padding, `${count} cells, end`, 0.5);
+		for (const [index, box] of boxes.entries()) {
+			near(box.width, boxes[0].width, `${count} cells, width of cell ${index + 1}`, 0.5);
+			near(box.top, boxes[0].top, `${count} cells, top of cell ${index + 1}`, 0.5);
+		}
+
+		const [label] = parts('nav-tabs-label', cells()[1]);
+		expect(label.scrollWidth, 'the long label is cut').toBeGreaterThan(label.clientWidth);
+		expect(getComputedStyle(label).textOverflow).toBe('ellipsis');
+		expect(rect(label).left, 'the long label, start').toBeGreaterThanOrEqual(boxes[1].left - 0.5);
+		expect(rect(label).right, 'the long label, end').toBeLessThanOrEqual(boxes[1].right + 0.5);
+	}
+
+	await rerender({ items: labels.map((label) => ({ href: `#${label}`, label, dot: true })) });
+	await expect.poll(() => cells().every((cell) => barMark(cell) !== null)).toBe(true);
+	const [label] = parts('nav-tabs-label', cells()[1]);
+	expect(label.scrollWidth, 'the label before a dot is cut').toBeGreaterThan(label.clientWidth);
+	const dot = rect(barMark(cells()[1])!);
+	near(dot.width, 6, 'dot width', 0.1);
+	near(dot.height, 6, 'dot height', 0.1);
+});
+
+test('the button of a bar says it opens a dialog and whether it is open, and one press focuses it and then calls onSelect once', async () => {
+	/** Whether the button had focus at each call of `onSelect`. */
+	const calls: boolean[] = [];
+	const itemsWith = (open: boolean): NavTabsBarItem[] => [
+		{ href: '#overview', label: 'Overview', icon: iconHome },
+		{
+			label: 'More',
+			icon: iconActivity,
+			open,
+			onSelect: () => calls.push(document.activeElement === more.element())
+		}
+	];
+	const more = page.getByRole('button', { name: 'More', exact: true });
+	const { rerender } = await render(NavTabsBarHarness, { items: itemsWith(false) });
+
+	await expect.element(more).toHaveAttribute('aria-haspopup', 'dialog');
+	await expect.element(more).toHaveAttribute('aria-expanded', 'false');
+
+	// A click with no pointer behind it, as a screen reader sends, moves no focus by itself.
+	(more.element() as HTMLElement).click();
+	expect(calls, 'after a click with no pointer').toEqual([true]);
+	await more.click();
+	expect(calls, 'after a mouse click').toEqual([true, true]);
+	await userEvent.keyboard('{Enter}');
+	expect(calls, 'after Enter').toEqual([true, true, true]);
+
+	await rerender({ items: itemsWith(true) });
+	await expect.element(more).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('a cell of a bar is named by its label and then the words of its mark, which shows in its tone', async () => {
+	const { rerender } = await render(NavTabsBarHarness, { items: barItems });
+	const over = defaultMessages.countOver.replace('{count}', formatCount(99, 'en'));
+	/** The tone whose color paints a count's text or a dot's fill, and the text. */
+	const shown = (cell: Element) => {
+		const mark = barMark(cell);
+		if (!mark) return null;
+		const { color, backgroundColor } = getComputedStyle(mark);
+		const paint = mark.dataset.slot === 'count-dot' ? backgroundColor : color;
+		const tone = ['warning', 'danger'].find(
+			(name) => resolve(`var(--palta-color-status-${name})`, root()) === paint
+		);
+		return [tone ?? 'neutral', mark.textContent];
+	};
+	const expectCells = async (
+		expected: readonly (readonly [name: string | RegExp, mark: string[] | null])[]
+	) => {
+		await expect.poll(() => cells().length).toBe(expected.length);
+		for (const [index, [name, mark]] of expected.entries()) {
+			const cell = cells()[index];
+			await expect.element(page.elementLocator(cell)).toHaveAccessibleName(name);
+			expect(shown(cell), String(name)).toEqual(mark);
+		}
+	};
+
+	await expectCells([
+		['Overview', null],
+		[named('Tasks', '3 to review'), ['warning', formatCount(3, 'en')]],
+		[named('Sessions', formatCount(128, 'en')), ['neutral', over]],
+		[named('Profiles', 'needs attention'), ['danger', '']],
+		[named('More', defaultMessages.tabDot), ['neutral', '']]
+	]);
+
+	await rerender({ items: plainBarItems });
+	await expectCells([
+		[named('Chats', defaultMessages.tabDot), ['danger', '']],
+		[named('Media', formatCount(12, 'en')), ['warning', formatCount(12, 'en')]],
+		['Settings', null]
+	]);
+});
+
+test('--palta-nav-tabs-safe-bottom adds its length under the cells, inside the bar', async () => {
+	const { rerender } = await render(NavTabsBarHarness, { items: barItems, safeBottom: '0px' });
+	const height = rect(root()).height;
+	const cellHeight = rect(cells()[0]).height;
+
+	await rerender({ safeBottom: '34px' });
+	await expect.poll(() => rect(root()).height - height).toBeCloseTo(34, 0);
+	const cell = rect(cells()[0]);
+	near(cell.height, cellHeight, 'cell height', 0.5);
+	near(
+		rect(root()).bottom - cell.bottom,
+		34 + px('--palta-space-1'),
+		'from the cells to the bottom edge',
+		0.5
+	);
+});
+
+test('in a 320px bar of five, "99+" starts at the middle of its icon and stays clear of the focus ring of its cell, in both directions', async () => {
+	const { rerender } = await render(NavTabsBarHarness, { items: barItems, width: '320px' });
+
+	for (const dir of ['ltr', 'rtl'] as const) {
+		await rerender({ dir });
+		await expect.poll(() => getComputedStyle(root()).direction).toBe(dir);
+		const cell = cells()[2];
+		const [icon] = parts('icon', cell);
+		expect(icon, 'the cell has an icon').toBeDefined();
+		const mark = rect(barMark(cell)!);
+		const box = rect(cell);
+		const middle = (rect(icon).left + rect(icon).right) / 2;
+
+		expect(mark.width, dir).toBeGreaterThan(0);
+		near(dir === 'ltr' ? mark.left : mark.right, middle, `${dir} start`, 1.5);
+		// The 2px ring around the mark, then the 2px focus ring inside the edge of the cell.
+		const clear = 4;
+		const end = dir === 'ltr' ? box.right - mark.right : mark.left - box.left;
+		expect(end, `${dir}, from the mark to the end of the cell`).toBeGreaterThanOrEqual(clear - 0.1);
+		expect(
+			mark.top - box.top,
+			`${dir}, from the top of the cell to the mark`
+		).toBeGreaterThanOrEqual(clear - 0.5);
+	}
+});
+
+test('axe finds nothing in every theme, contrast included, in a bar with icons and in one without', async () => {
+	// Axe cannot measure the contrast of a count that sits over an icon.
+	const dotted = barItems.map((item) => ({ ...item, count: undefined }));
+	await expectNoAxe(
+		NavTabsBarHarness,
+		[
+			{ items: dotted, current: '#profiles' },
+			{ items: plainBarItems, current: '#media' }
+		],
+		{
+			contrast: true,
+			prepare: () => {
+				const currentCell = root().querySelector('[aria-current="page"]');
+				expect(currentCell && barMark(currentCell), 'the current cell has a mark').not.toBeNull();
+			}
+		}
+	);
 });

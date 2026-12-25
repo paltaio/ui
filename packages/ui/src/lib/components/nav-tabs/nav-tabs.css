@@ -53,6 +53,119 @@
 		box-shadow: inset 0 0 0 var(--palta-line-tab-line) var(--palta-color-accent);
 	}
 
+	/*
+	 * The bar. `--palta-nav-tabs-surface` is its fill, opaque so that an app can fix the bar over
+	 * content, and `--palta-nav-tabs-safe-bottom` the room under its cells for the device's inset.
+	 */
+	.palta-nav-tabs-bar {
+		--palta-count-badge-ring: var(--palta-nav-tabs-surface, var(--palta-color-surface-base));
+
+		border-block-start: 1px solid var(--palta-color-border-default);
+		padding: var(--palta-space-1);
+		padding-block-end: calc(
+			var(--palta-space-1) + var(--palta-nav-tabs-safe-bottom, env(safe-area-inset-bottom, 0px))
+		);
+		background-color: var(--palta-nav-tabs-surface, var(--palta-color-surface-base));
+	}
+
+	.palta-nav-tabs-cells {
+		display: grid;
+		grid-auto-columns: minmax(0, 1fr);
+		grid-auto-flow: column;
+		gap: 1px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* The cell fills its item, so cells are as tall as the tallest one. */
+	.palta-nav-tabs-cell-item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.palta-nav-tabs-cell {
+		/* A mark over the icon, with its ring, stays clear of the focus ring inside the cell. */
+		--palta-count-badge-pull: 1px;
+
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: calc(var(--palta-space-1) / 2);
+		box-sizing: border-box;
+		min-block-size: var(--palta-space-12);
+		padding: calc(var(--palta-space-1) / 2);
+		border-radius: var(--palta-radius-md);
+		color: var(--palta-color-content-secondary);
+		font-family: inherit;
+		font-size: var(--palta-text-caption);
+		line-height: var(--palta-leading-caption);
+		font-weight: var(--palta-weight-medium);
+		text-decoration: none;
+		cursor: pointer;
+		transition-property: background-color, color;
+		transition-duration: var(--palta-duration-hover);
+		transition-timing-function: var(--palta-ease-standard);
+	}
+
+	.palta-nav-tabs-cell:focus-visible {
+		outline-offset: var(--palta-focus-offset-inside);
+	}
+
+	.palta-nav-tabs-cell .palta-icon {
+		inline-size: 20px;
+		block-size: 20px;
+	}
+
+	/*
+	 * From the middle of the icon toward the end of the cell, so a wide count leaves the icon clear.
+	 * The 1px keeps the ring of "99+" off the focus ring in a fifth of a 320px bar.
+	 */
+	.palta-nav-tabs-cell .palta-count-anchor > .palta-count-badge {
+		inset-inline: calc(50% - 1px) auto;
+	}
+
+	/* The mark's ring holds the cell's fill, so it fades with it. */
+	.palta-nav-tabs-cell .palta-count-anchor > :is(.palta-count-badge, .palta-count-dot) {
+		transition: box-shadow var(--palta-duration-hover) var(--palta-ease-standard);
+	}
+
+	.palta-nav-tabs-cell-text {
+		display: flex;
+		align-items: center;
+		gap: var(--palta-space-1);
+		max-inline-size: 100%;
+		white-space: nowrap;
+	}
+
+	/* The label gives way, not the dot. */
+	.palta-nav-tabs-cell-text > .palta-count-dot {
+		flex-shrink: 0;
+	}
+
+	.palta-nav-tabs-cell-text > .palta-count-badge[data-tone='neutral'] {
+		color: inherit;
+	}
+
+	@media (hover: hover) {
+		.palta-nav-tabs-cell:not([aria-current]):hover {
+			--palta-count-badge-tint: var(--palta-color-state-hover);
+
+			background-color: var(--palta-color-state-hover);
+			color: var(--palta-color-content-primary);
+		}
+	}
+
+	.palta-nav-tabs-cell[aria-current] {
+		--palta-count-badge-tint: var(--palta-color-state-selected);
+
+		background-color: var(--palta-color-state-selected);
+		box-shadow: inset 0 1px 0 var(--palta-color-edge-light);
+		color: var(--palta-color-content-primary);
+	}
+
 	/* Two classes, so it outranks the `md` height of `palta-tab` in either stylesheet order. */
 	@media (pointer: coarse) {
 		.palta-nav-tabs .palta-nav-tabs-link {
@@ -71,8 +184,39 @@
 			box-shadow: inset 0 0 0 var(--palta-line-tab-line) Highlight;
 		}
 
-		.palta-nav-tabs-link .palta-tab-mark > .palta-count-dot {
+		:is(.palta-nav-tabs-link .palta-tab-mark, a.palta-nav-tabs-cell .palta-nav-tabs-cell-text)
+			> .palta-count-dot {
 			background-color: LinkText;
+		}
+
+		/* Forced colors drop the fill, so the current cell is filled with the system highlight. */
+		.palta-nav-tabs-cell[aria-current] {
+			--palta-color-focus: HighlightText;
+
+			forced-color-adjust: none;
+			background-color: Highlight;
+			box-shadow: none;
+			color: HighlightText;
+		}
+
+		.palta-nav-tabs-cell[aria-current] > .palta-nav-tabs-cell-text > .palta-count-badge {
+			color: HighlightText;
+		}
+
+		.palta-nav-tabs-cell[aria-current] > .palta-nav-tabs-cell-text > .palta-count-dot {
+			background-color: HighlightText;
+		}
+	}
+
+	@media (forced-colors: active) and (hover: hover) {
+		/* Firefox paints a fill on a button as ButtonFace. */
+		.palta-nav-tabs-cell:not([aria-current]):hover {
+			background-color: transparent;
+		}
+
+		.palta-nav-tabs-cell:not([aria-current], :focus-visible):hover {
+			outline: 1px solid Highlight;
+			outline-offset: -1px;
 		}
 	}
 }

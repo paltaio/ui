@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { Button, NavTabs, PageHeader, Switch, type NavTabsItem } from '#lib';
+	import { Button, NavTabs, PageHeader, Switch, type NavTabsBarItem, type NavTabsItem } from '#lib';
 	import ComponentPage from '../ComponentPage.svelte';
 	import Example from '../Example.svelte';
 	import { route } from '../route.js';
+	import BottomBar from './BottomBar.svelte';
+	import PhoneFrame from './PhoneFrame.svelte';
 
 	const people: NavTabsItem[] = [
 		{ href: '#members', label: 'Members' },
@@ -25,6 +27,13 @@
 		{ href: '#domains', label: 'Domains' }
 	];
 
+	const library: NavTabsBarItem[] = [
+		{ href: '#chats', label: 'Chats', dot: true },
+		{ href: '#media', label: 'Media', count: 12 },
+		{ href: '#settings', label: 'Settings' }
+	];
+
+	let libraryPage = $state('#chats');
 	let peoplePage = $state('#members');
 	let projectPage = $state('#logs');
 	const worker = $state({ page: '#overview', runs: 12, logsNew: true, webhooks: true });
@@ -92,6 +101,22 @@
 				</label>
 			</div>
 		</div>
+	</Example>
+
+	<Example title="Bottom bar">
+		<BottomBar />
+	</Example>
+
+	<Example title="Bottom bar without icons">
+		<PhoneFrame title={library.find(({ href }) => href === libraryPage)?.label}>
+			<NavTabs
+				variant="bar"
+				label="Library"
+				items={library}
+				current={libraryPage}
+				onclick={route((href) => (libraryPage = href))}
+			/>
+		</PhoneFrame>
 	</Example>
 </ComponentPage>
 

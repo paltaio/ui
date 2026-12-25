@@ -4,6 +4,9 @@ The count or the dot after the label of a tab or a NavTabs link, and the words a
 reads after the label in its place. Renders nothing while it shows neither.
 -->
 <script lang="ts" module>
+	import type { ResolvedConfig } from '../../config/context.js';
+	import { formatCount } from '../../format/count.js';
+
 	/** The count a tab shows, rounded down: 1 or more, or none. */
 	function shownCount(count: number | undefined) {
 		if (count === undefined || !Number.isFinite(count) || count < 1) return undefined;
@@ -15,11 +18,22 @@ reads after the label in its place. Renders nothing while it shows neither.
 		if (shownCount(count) !== undefined) return 'count';
 		return dot && !disabled ? 'dot' : null;
 	}
+
+	/** Read after the label: `label`, else the count, else the `tabDot` message. */
+	export function markWords(
+		count: number | undefined,
+		label: string | undefined,
+		config: ResolvedConfig
+	) {
+		const shown = shownCount(count);
+		return (
+			label ?? (shown === undefined ? config.messages.tabDot : formatCount(shown, config.locale))
+		);
+	}
 </script>
 
 <script lang="ts">
 	import { getConfig } from '../../config/context.js';
-	import { formatCount } from '../../format/count.js';
 	import CountBadge from '../count-badge/CountBadge.svelte';
 	import CountDot from '../count-badge/CountDot.svelte';
 
@@ -39,9 +53,7 @@ reads after the label in its place. Renders nothing while it shows neither.
 	const config = getConfig();
 	const shown = $derived(shownCount(count));
 	const kind = $derived(markKind(count, dot, disabled));
-	const words = $derived(
-		label ?? (shown === undefined ? config.messages.tabDot : formatCount(shown, config.locale))
-	);
+	const words = $derived(markWords(count, label, config));
 </script>
 
 {#if kind}
