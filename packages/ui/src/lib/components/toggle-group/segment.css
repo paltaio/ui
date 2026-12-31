@@ -152,11 +152,14 @@
 
 	/*
 	 * The radio of a segment is the segment: it covers the label, under the label's content, which
-	 * lets every pointer event through to it.
+	 * lets every pointer event through to it. iOS gives a radio a width and height of 16px, so
+	 * `inset` alone does not stretch it.
 	 */
 	.palta-segment-input {
 		position: absolute;
 		inset: 0;
+		inline-size: 100%;
+		block-size: 100%;
 		z-index: -1;
 		margin: 0;
 		border-radius: inherit;
